@@ -1,0 +1,1 @@
+export function urgency(phase:string){return /final/i.test(phase)?'Final Hours':/tomorrow|tmr/i.test(phase)?'Ends Tomorrow':/today|tdy/i.test(phase)?'Ends Today':/sustain/i.test(phase)?'Ends Soon':'Limited Time';}

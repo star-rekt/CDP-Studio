@@ -1,0 +1,481 @@
+{
+  "pages": [
+    {
+      "id": "163:1409",
+      "name": "SAC DS \u00b7 02 Offer Amount",
+      "sets": [
+        {
+          "id": "163:1422",
+          "key": "48299a5d0a0ae5a3fbb2b50bfa765049bd827ae2",
+          "name": "SC/v1/Offer/Amount",
+          "variantCount": 4
+        }
+      ]
+    },
+    {
+      "id": "163:1472",
+      "name": "SAC DS \u00b7 03 Graphics",
+      "sets": [
+        {
+          "id": "163:1501",
+          "key": "6cb1a741434aa7e40fa4c343319fcce2e667d89d",
+          "name": "SC/v1/Graphic/Arrow/arrow-01",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1530",
+          "key": "bcd29d0177f14c2539c9279f1e07ebf7f1f00f5c",
+          "name": "SC/v1/Graphic/Arrow/arrow-02",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1559",
+          "key": "bfaf851b49a111ce3749c0db7b169cf958abee0e",
+          "name": "SC/v1/Graphic/Arrow/arrow-05",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1588",
+          "key": "1e1d2afb47128408166982785041133945360ed0",
+          "name": "SC/v1/Graphic/Arrow/arrow-07",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1617",
+          "key": "6c859a318feda253c316c9bdb7ad11f2713a7819",
+          "name": "SC/v1/Graphic/Arrow/arrow-09",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1646",
+          "key": "9d651ed485753e19a37666c844174974b20e347f",
+          "name": "SC/v1/Graphic/Arrow/arrow-12",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1675",
+          "key": "912b95860ed6e12090d9f54c3208649e5a837039",
+          "name": "SC/v1/Graphic/Arrow/arrow-14",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1704",
+          "key": "b48b53cd316fc46d30abd754ea9265b445853ba9",
+          "name": "SC/v1/Graphic/Arrow/arrow-16",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1717",
+          "key": "f360b1e9dd54fef115de85d048c9bac2638d128f",
+          "name": "SC/v1/Graphic/Circle/circle-1",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1730",
+          "key": "ff43000203e03b96a2a2a2a8702ece6ef144eab0",
+          "name": "SC/v1/Graphic/Circle/circle-2",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1743",
+          "key": "c9350f7c1e1a781eb9fe1c7eda84c3288ccf82c4",
+          "name": "SC/v1/Graphic/Circle/circle-3",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1760",
+          "key": "9fae41656bfaa3f2674e6d307914d66a0e862273",
+          "name": "SC/v1/Graphic/Underline/line-1",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1773",
+          "key": "9268b484091bc2b5f50e1055bb8f29ee1fc4f2ff",
+          "name": "SC/v1/Graphic/Underline/line-2",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1786",
+          "key": "f27a1237e8c5970b031480010d1634f11d024ddb",
+          "name": "SC/v1/Graphic/Underline/line-3",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1799",
+          "key": "aafee12fdfbeaa4e5b6b8d1cb23a8992ac5903fe",
+          "name": "SC/v1/Graphic/Underline/line-4",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1812",
+          "key": "807b4dcc5c8c5e9adb277dca9ce5a235fcbca827",
+          "name": "SC/v1/Graphic/Underline/line-5",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1825",
+          "key": "22fe9bf9efe3a85fa0dc136708b9841241814880",
+          "name": "SC/v1/Graphic/Brush/brush-strip",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1838",
+          "key": "8d66aa36f92c162d3d23f1249b89a8b4a80fbe99",
+          "name": "SC/v1/Graphic/Paper/torn-paper-wide",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1851",
+          "key": "3d66f2ae3a51f09286666721291c7881930189dd",
+          "name": "SC/v1/Graphic/Paper/torn-paper-tall",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1864",
+          "key": "67ea067119519ec8b70374a848384b9b9a66146d",
+          "name": "SC/v1/Graphic/Burst/burst-01",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1877",
+          "key": "1cae08cd2d48012dc8dda38c6dbe6873da5b8ac4",
+          "name": "SC/v1/Graphic/Burst/burst-02",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1898",
+          "key": "9fb9db1617dcb5002b2cdb80e48aed93cb62566d",
+          "name": "SC/v1/Graphic/Contour/Step-3",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1931",
+          "key": "27a73b9de66589fd0954c1d91cf8211bdbaed270",
+          "name": "SC/v1/Graphic/Contour/Step-6",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1952",
+          "key": "c67adff5067eaca907f574927278411e18cda0ae",
+          "name": "SC/v1/Graphic/Contour/Arch-3",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1985",
+          "key": "2bdaa5906b3715e2d3acd50f64456f98bffe6cdc",
+          "name": "SC/v1/Graphic/Contour/Arch-6",
+          "variantCount": 4
+        },
+        {
+          "id": "163:1998",
+          "key": "f64f7d0b346d1cfcd9a02bdc17fe1bc50979be3b",
+          "name": "SC/v1/Image/SteppedWindow",
+          "variantCount": 3
+        },
+        {
+          "id": "163:2003",
+          "key": "9ba65708458fa1d1c7c9ab5f9efa5babe4e893e6",
+          "name": "SC/v1/Texture/Topo",
+          "variantCount": 2
+        }
+      ]
+    },
+    {
+      "id": "170:2370",
+      "name": "SAC DS - 04 Components + Layouts",
+      "sets": [
+        {
+          "id": "172:2412",
+          "key": "8570b35f8fe0df801a07ad0fb1e930cd09201dff",
+          "name": "SC/v1/Offer/Copy",
+          "variantCount": 10
+        },
+        {
+          "id": "172:2425",
+          "key": "71b461e44d4d095a1641a0302146eb6520c63ece",
+          "name": "SC/v1/Promo/Coupon",
+          "variantCount": 4
+        },
+        {
+          "id": "172:2434",
+          "key": "39f3e403981609396e5afbe87405bd49a10cf10e",
+          "name": "SC/v1/Promo/Urgency",
+          "variantCount": 4
+        },
+        {
+          "id": "172:2474",
+          "key": "924f900dee601cc554472f5bdf3d14e9133939e2",
+          "name": "SC/v1/Promo/CTA",
+          "variantCount": 3
+        },
+        {
+          "id": "172:2533",
+          "key": "7c397c528f01dd1cc939bc5cab5acf907aa7a1cf",
+          "name": "SC/v1/Offer/Lockup",
+          "variantCount": 4
+        },
+        {
+          "id": "172:2768",
+          "key": "55a78656a640617a0daccd9977528c6268d7cd19",
+          "name": "SC/v1/Promo/Message",
+          "variantCount": 4
+        },
+        {
+          "id": "172:2905",
+          "key": "61563351c2633bff54ef920b72cb2bf3ecfdfe4f",
+          "name": "SC/v1/Brand/Logo",
+          "variantCount": 4
+        },
+        {
+          "id": "172:2966",
+          "key": "19e0be5fcab8bacde23af5421cb3fbdfea510c98",
+          "name": "SC/v1/Utility/Divider",
+          "variantCount": 6
+        },
+        {
+          "id": "172:2979",
+          "key": "e089c5285b8f26b323e3b37c10b5fccd585a3415",
+          "name": "SC/v1/Image/Asset",
+          "variantCount": 4
+        },
+        {
+          "id": "172:3040",
+          "key": "343488c236327a00ff36c1f654b9f6698ef2ca9b",
+          "name": "SC/v1/Image/Window",
+          "variantCount": 6
+        },
+        {
+          "id": "172:3158",
+          "key": "98b827d31aa918e61cbd86d6c0285bbab5e37658",
+          "name": "SC/v1/Tile",
+          "variantCount": 9
+        },
+        {
+          "id": "172:3177",
+          "key": "eddc1406ee2bd48e990294fed6292eced4ba0381",
+          "name": "SC/v1/Badge",
+          "variantCount": 6
+        },
+        {
+          "id": "172:3920",
+          "key": "7c16e62c26f57f0a7b74aff0764a3188339edc23",
+          "name": "SC/v1/Grid",
+          "variantCount": 9
+        },
+        {
+          "id": "172:4406",
+          "key": "921c3f93999bfd0be18367906c30f9229e724dd0",
+          "name": "SC/v1/Layout/Composition",
+          "variantCount": 6
+        },
+        {
+          "id": "172:4927",
+          "key": "2457d02ac0cdd5dade5926c71b096089f9378d14",
+          "name": "SC/v1/Channel/Site Module",
+          "variantCount": 8
+        },
+        {
+          "id": "172:7818",
+          "key": "75d42986dbedeb120f77448d48a488731e87a5b6",
+          "name": "SC/v1/Channel/Email Module",
+          "variantCount": 12
+        },
+        {
+          "id": "172:8467",
+          "key": "d48724c355bb4d10ddcae3fbcbebdcd7ff3efe95",
+          "name": "SC/v1/Channel/Social",
+          "variantCount": 6
+        },
+        {
+          "id": "172:12487",
+          "key": "160da541b11497c359db6902792846850b693f48",
+          "name": "SC/v1/Channel/Email Sequence",
+          "variantCount": 5
+        },
+        {
+          "id": "172:12494",
+          "key": "a20f7fd4fde70ad68e901c27f8cabfe000b5f371",
+          "name": "SC/v1/Channel/Text Link",
+          "variantCount": 2
+        }
+      ]
+    }
+  ],
+  "variables": 47,
+  "textStyles": 11,
+  "overflow": [],
+  "grids": [
+    {
+      "variant": "Content=Categories, Columns=2",
+      "count": 6,
+      "expected": 6
+    },
+    {
+      "variant": "Content=Categories, Columns=3",
+      "count": 6,
+      "expected": 6
+    },
+    {
+      "variant": "Content=Categories, Columns=6",
+      "count": 6,
+      "expected": 6
+    },
+    {
+      "variant": "Content=Brands, Columns=2",
+      "count": 4,
+      "expected": 4
+    },
+    {
+      "variant": "Content=Brands, Columns=3",
+      "count": 4,
+      "expected": 4
+    },
+    {
+      "variant": "Content=Brands, Columns=6",
+      "count": 4,
+      "expected": 4
+    },
+    {
+      "variant": "Content=Products, Columns=2",
+      "count": 4,
+      "expected": 4
+    },
+    {
+      "variant": "Content=Products, Columns=3",
+      "count": 4,
+      "expected": 4
+    },
+    {
+      "variant": "Content=Products, Columns=6",
+      "count": 4,
+      "expected": 4
+    }
+  ],
+  "sequences": [
+    {
+      "variant": "Send=Launch",
+      "modules": [
+        {
+          "name": "Hero",
+          "section": "Hero",
+          "headings": []
+        },
+        {
+          "name": "Module A",
+          "section": "CategoryGrid",
+          "headings": [
+            "Shop By Category"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "Send=Sustain",
+      "modules": [
+        {
+          "name": "Hero",
+          "section": "Hero",
+          "headings": []
+        },
+        {
+          "name": "Module A",
+          "section": "ProductRecs",
+          "headings": [
+            "Extra 20% Off Your Top Picks"
+          ]
+        },
+        {
+          "name": "Module B",
+          "section": "BrandGrid",
+          "headings": [
+            "Extra 20% Off Top Brands"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "Send=EndsTomorrow",
+      "modules": [
+        {
+          "name": "Hero",
+          "section": "Hero",
+          "headings": []
+        },
+        {
+          "name": "Module A",
+          "section": "CategoryGrid",
+          "headings": [
+            "Shop By Category"
+          ]
+        },
+        {
+          "name": "Module B",
+          "section": "BrandGrid",
+          "headings": [
+            "Extra 20% Off Top Brands"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "Send=EndsToday",
+      "modules": [
+        {
+          "name": "Hero",
+          "section": "Hero",
+          "headings": []
+        },
+        {
+          "name": "Module A",
+          "section": "ProductRecs",
+          "headings": [
+            "Extra 20% Off Your Top Picks"
+          ]
+        },
+        {
+          "name": "Module B",
+          "section": "CategoryGrid",
+          "headings": [
+            "Shop By Category"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "Send=FinalHours",
+      "modules": [
+        {
+          "name": "Hero",
+          "section": "Hero",
+          "headings": []
+        },
+        {
+          "name": "Module A",
+          "section": "ProductRecs",
+          "headings": [
+            "Extra 20% Off Your Top Picks"
+          ]
+        },
+        {
+          "name": "Module B",
+          "section": "ProductRecs",
+          "headings": [
+            "Extra 20% Off Best Sellers"
+          ]
+        }
+      ]
+    }
+  ],
+  "verifiedAt": "2026-09-24",
+  "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+  "totals": {
+    "componentSets": 47,
+    "variants": 221
+  },
+  "validationScope": "Remaining 19 families: visible direct-child bounds, all 9 grid item counts, and five email sequence module orders/headings. Screenshots reviewed for composition, guide, and review cards. This is not a campaign export approval.",
+  "graphicAttachment": {
+    "pattern": "Offer emphasis is nested in the offer row; follows urgency and support visibility changes.",
+    "property": "Show emphasis#191:0",
+    "verifiedScreenshot": "Send=Sustain"
+  }
+}

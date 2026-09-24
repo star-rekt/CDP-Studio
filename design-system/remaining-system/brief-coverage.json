@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "0.1.0",
+  "campaignType": "Bump",
+  "brief": "CHILLY20 Bump",
+  "requiredOutputs": {
+    "site": {
+      "HP Hero": [
+        "SC/v1/Channel/Site Module",
+        "Placement=Hero"
+      ],
+      "GT": [
+        "SC/v1/Channel/Site Module",
+        "Placement=GT"
+      ],
+      "CB": [
+        "SC/v1/Channel/Site Module",
+        "Placement=CB"
+      ],
+      "CPLP Tile": [
+        "SC/v1/Channel/Site Module",
+        "Placement=CPLP"
+      ],
+      "PLP/PDP Badging": [
+        "SC/v1/Badge",
+        "Context=PLP",
+        "Context=PDP"
+      ]
+    },
+    "email": {
+      "E1 Launch": [
+        "SC/v1/Channel/Email Sequence",
+        "Send=Launch"
+      ],
+      "E2 Sustain": [
+        "SC/v1/Channel/Email Sequence",
+        "Send=Sustain"
+      ],
+      "E3 Ends Tomorrow": [
+        "SC/v1/Channel/Email Sequence",
+        "Send=EndsTomorrow"
+      ],
+      "E4 Ends Today": [
+        "SC/v1/Channel/Email Sequence",
+        "Send=EndsToday"
+      ],
+      "E5 Final Hours": [
+        "SC/v1/Channel/Email Sequence",
+        "Send=FinalHours"
+      ]
+    },
+    "paidSocial": {
+      "Square": [
+        "SC/v1/Channel/Social",
+        "Format=Square"
+      ],
+      "Portrait": [
+        "SC/v1/Channel/Social",
+        "Format=Portrait"
+      ],
+      "Story": [
+        "SC/v1/Channel/Social",
+        "Format=Story"
+      ],
+      "Post Copy": [
+        "SC/v1/Channel/Text Link",
+        "Channel=SocialCopy"
+      ]
+    },
+    "affiliate": {
+      "Text Link": [
+        "SC/v1/Channel/Text Link",
+        "Channel=Affiliate"
+      ]
+    }
+  },
+  "contentFields": {
+    "offer": "SC/v1/Offer/Amount + SC/v1/Offer/Lockup",
+    "code": "SC/v1/Promo/Coupon",
+    "dates": "SC/v1/Offer/Copy Role=Date",
+    "urgency": "SC/v1/Promo/Urgency",
+    "categories": "SC/v1/Grid Content=Categories",
+    "brands": "SC/v1/Grid Content=Brands",
+    "bluecore": "SC/v1/Grid Content=Products"
+  },
+  "notes": [
+    "Brief coverage is about required creative output slots, not strict copy fact-checking.",
+    "Wrike fetch remains the input layer; this registry defines what the generator should compose after parsing the brief.",
+    "Code Connect mapping and publication follow review of the completed native component library."
+  ],
+  "assetInputs": [
+    "Approved participating-brand logos",
+    "Category product cutouts",
+    "Bluecore SKU images and product metadata",
+    "Final URLs",
+    "Approved pursuit photography"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "version": "0.1.0",
+  "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+  "pageId": "163:1472",
+  "nodes": [
+    {
+      "id": "163:2330",
+      "name": "Pointer / toward target",
+      "role": "pointer",
+      "requiresPurpose": true
+    },
+    {
+      "id": "163:2329",
+      "name": "Target / focal subject",
+      "role": "subject",
+      "note": "Abstract specimen representing this content role; not a campaign claim."
+    },
+    {
+      "id": "163:2340",
+      "name": "Enclosure / emphasis",
+      "role": "enclosure",
+      "requiresPurpose": true
+    },
+    {
+      "id": "163:2343",
+      "name": "Target / emphasized label",
+      "role": "offer",
+      "note": "Abstract specimen representing this content role; not a campaign claim."
+    },
+    {
+      "id": "163:2351",
+      "name": "SC/v1/Graphic/Underline/line-4",
+      "role": "contour",
+      "requiresPurpose": true
+    },
+    {
+      "id": "163:2347",
+      "name": "SC/v1/Image/SteppedWindow",
+      "role": "image",
+      "note": "Abstract specimen representing this content role; not a campaign claim."
+    }
+  ],
+  "edges": [
+    {
+      "id": "relation-1",
+      "predicate": "points_to",
+      "fromNodeId": "163:2330",
+      "toNodeId": "163:2329",
+      "intent": "Direct attention"
+    },
+    {
+      "id": "relation-2",
+      "predicate": "emphasizes",
+      "fromNodeId": "163:2340",
+      "toNodeId": "163:2343",
+      "intent": "Enclose a focus"
+    },
+    {
+      "id": "relation-3",
+      "predicate": "frames",
+      "fromNodeId": "163:2351",
+      "toNodeId": "163:2347",
+      "intent": "Frame a subject"
+    }
+  ],
+  "spatialReview": "Manual screenshot review; automatic anchor/collision placement is not implemented."
+}

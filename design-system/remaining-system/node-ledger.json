@@ -1,0 +1,1255 @@
+{
+  "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+  "pageId": "170:2370",
+  "reviewId": "172:13622",
+  "guidePageId": "187:1775",
+  "verifiedAt": "2026-09-24",
+  "components": [
+    {
+      "id": "172:2412",
+      "key": "8570b35f8fe0df801a07ad0fb1e930cd09201dff",
+      "name": "SC/v1/Offer/Copy",
+      "variants": [
+        {
+          "id": "172:2392",
+          "name": "Role=Prefix, Tone=Ink",
+          "width": 60,
+          "height": 30
+        },
+        {
+          "id": "172:2394",
+          "name": "Role=Prefix, Tone=Cream",
+          "width": 60,
+          "height": 30
+        },
+        {
+          "id": "172:2396",
+          "name": "Role=Suffix, Tone=Ink",
+          "width": 107,
+          "height": 56
+        },
+        {
+          "id": "172:2398",
+          "name": "Role=Suffix, Tone=Cream",
+          "width": 107,
+          "height": 56
+        },
+        {
+          "id": "172:2400",
+          "name": "Role=Qualifier, Tone=Ink",
+          "width": 560,
+          "height": 56
+        },
+        {
+          "id": "172:2402",
+          "name": "Role=Qualifier, Tone=Cream",
+          "width": 560,
+          "height": 56
+        },
+        {
+          "id": "172:2404",
+          "name": "Role=Date, Tone=Ink",
+          "width": 560,
+          "height": 32
+        },
+        {
+          "id": "172:2406",
+          "name": "Role=Date, Tone=Cream",
+          "width": 560,
+          "height": 32
+        },
+        {
+          "id": "172:2408",
+          "name": "Role=Support, Tone=Ink",
+          "width": 560,
+          "height": 34
+        },
+        {
+          "id": "172:2410",
+          "name": "Role=Support, Tone=Cream",
+          "width": 560,
+          "height": 34
+        }
+      ],
+      "properties": {
+        "Text#172:7": {
+          "type": "TEXT",
+          "defaultValue": "Extra"
+        },
+        "Role": {
+          "type": "VARIANT",
+          "defaultValue": "Prefix",
+          "variantOptions": [
+            "Prefix",
+            "Suffix",
+            "Qualifier",
+            "Date",
+            "Support"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2425",
+      "key": "71b461e44d4d095a1641a0302146eb6520c63ece",
+      "name": "SC/v1/Promo/Coupon",
+      "variants": [
+        {
+          "id": "172:2413",
+          "name": "Layout=Inline, Tone=Ink",
+          "width": 243,
+          "height": 36
+        },
+        {
+          "id": "172:2416",
+          "name": "Layout=Inline, Tone=Cream",
+          "width": 243,
+          "height": 36
+        },
+        {
+          "id": "172:2419",
+          "name": "Layout=Stacked, Tone=Ink",
+          "width": 124,
+          "height": 72
+        },
+        {
+          "id": "172:2422",
+          "name": "Layout=Stacked, Tone=Cream",
+          "width": 124,
+          "height": 72
+        }
+      ],
+      "properties": {
+        "Prefix#172:11": {
+          "type": "TEXT",
+          "defaultValue": "Use Code:"
+        },
+        "Show prefix#172:12": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Code#172:13": {
+          "type": "TEXT",
+          "defaultValue": "CHILLY20"
+        },
+        "Layout": {
+          "type": "VARIANT",
+          "defaultValue": "Inline",
+          "variantOptions": [
+            "Inline",
+            "Stacked"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2434",
+      "key": "39f3e403981609396e5afbe87405bd49a10cf10e",
+      "name": "SC/v1/Promo/Urgency",
+      "variants": [
+        {
+          "id": "172:2426",
+          "name": "Treatment=PlainInk",
+          "width": 127,
+          "height": 30
+        },
+        {
+          "id": "172:2428",
+          "name": "Treatment=PlainCream",
+          "width": 127,
+          "height": 30
+        },
+        {
+          "id": "172:2430",
+          "name": "Treatment=OrangeRibbon",
+          "width": 175,
+          "height": 54
+        },
+        {
+          "id": "172:2432",
+          "name": "Treatment=GreenRibbon",
+          "width": 175,
+          "height": 54
+        }
+      ],
+      "properties": {
+        "Label#172:15": {
+          "type": "TEXT",
+          "defaultValue": "Ends Today"
+        },
+        "Treatment": {
+          "type": "VARIANT",
+          "defaultValue": "PlainInk",
+          "variantOptions": [
+            "PlainInk",
+            "PlainCream",
+            "OrangeRibbon",
+            "GreenRibbon"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2474",
+      "key": "924f900dee601cc554472f5bdf3d14e9133939e2",
+      "name": "SC/v1/Promo/CTA",
+      "variants": [
+        {
+          "id": "172:2435",
+          "name": "Treatment=Ink",
+          "width": 361,
+          "height": 78.81967163085938
+        },
+        {
+          "id": "172:2444",
+          "name": "Treatment=Orange",
+          "width": 361,
+          "height": 78.81967163085938
+        },
+        {
+          "id": "172:2459",
+          "name": "Treatment=Cream",
+          "width": 361,
+          "height": 78.81967163085938
+        }
+      ],
+      "properties": {
+        "Label#172:18": {
+          "type": "TEXT",
+          "defaultValue": "Shop Extra 20% Off"
+        },
+        "Show icon#172:19": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Treatment": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Orange",
+            "Cream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2533",
+      "key": "7c397c528f01dd1cc939bc5cab5acf907aa7a1cf",
+      "name": "SC/v1/Offer/Lockup",
+      "variants": [
+        {
+          "id": "172:2475",
+          "name": "Layout=Stacked, Tone=Ink",
+          "width": 560,
+          "height": 246
+        },
+        {
+          "id": "172:2486",
+          "name": "Layout=Stacked, Tone=Cream",
+          "width": 560,
+          "height": 246
+        },
+        {
+          "id": "172:2502",
+          "name": "Layout=Inline, Tone=Ink",
+          "width": 560,
+          "height": 176
+        },
+        {
+          "id": "172:2515",
+          "name": "Layout=Inline, Tone=Cream",
+          "width": 560,
+          "height": 176
+        }
+      ],
+      "properties": {
+        "Show prefix#172:22": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Show qualifier#172:23": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Layout": {
+          "type": "VARIANT",
+          "defaultValue": "Stacked",
+          "variantOptions": [
+            "Stacked",
+            "Inline"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        },
+        "Show emphasis#191:0": {
+          "type": "BOOLEAN",
+          "defaultValue": false
+        }
+      }
+    },
+    {
+      "id": "172:2768",
+      "key": "55a78656a640617a0daccd9977528c6268d7cd19",
+      "name": "SC/v1/Promo/Message",
+      "variants": [
+        {
+          "id": "172:2604",
+          "name": "Align=Left, Tone=Ink",
+          "width": 560,
+          "height": 634.8197021484375
+        },
+        {
+          "id": "172:2634",
+          "name": "Align=Left, Tone=Cream",
+          "width": 560,
+          "height": 634.8197021484375
+        },
+        {
+          "id": "172:2686",
+          "name": "Align=Center, Tone=Ink",
+          "width": 560,
+          "height": 634.8197021484375
+        },
+        {
+          "id": "172:2716",
+          "name": "Align=Center, Tone=Cream",
+          "width": 560,
+          "height": 634.8197021484375
+        }
+      ],
+      "properties": {
+        "Show urgency#172:34": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Show support#172:35": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Show coupon#172:36": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Show dates#172:37": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Show CTA#172:38": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Align": {
+          "type": "VARIANT",
+          "defaultValue": "Left",
+          "variantOptions": [
+            "Left",
+            "Center"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2905",
+      "key": "61563351c2633bff54ef920b72cb2bf3ecfdfe4f",
+      "name": "SC/v1/Brand/Logo",
+      "variants": [
+        {
+          "id": "172:2769",
+          "name": "Tone=Ink, Size=Small",
+          "width": 180,
+          "height": 81.9378433227539
+        },
+        {
+          "id": "172:2803",
+          "name": "Tone=Ink, Size=Large",
+          "width": 300,
+          "height": 136.56307983398438
+        },
+        {
+          "id": "172:2837",
+          "name": "Tone=Cream, Size=Small",
+          "width": 180,
+          "height": 81.9378433227539
+        },
+        {
+          "id": "172:2871",
+          "name": "Tone=Cream, Size=Large",
+          "width": 300,
+          "height": 136.56307983398438
+        }
+      ],
+      "properties": {
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        },
+        "Size": {
+          "type": "VARIANT",
+          "defaultValue": "Small",
+          "variantOptions": [
+            "Small",
+            "Large"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2966",
+      "key": "19e0be5fcab8bacde23af5421cb3fbdfea510c98",
+      "name": "SC/v1/Utility/Divider",
+      "variants": [
+        {
+          "id": "172:2906",
+          "name": "Treatment=Rule, Tone=Ink",
+          "width": 600,
+          "height": 2
+        },
+        {
+          "id": "172:2914",
+          "name": "Treatment=Rule, Tone=Cream",
+          "width": 600,
+          "height": 2
+        },
+        {
+          "id": "172:2926",
+          "name": "Treatment=Brush, Tone=Ink",
+          "width": 337.0434875488281,
+          "height": 60
+        },
+        {
+          "id": "172:2934",
+          "name": "Treatment=Brush, Tone=Cream",
+          "width": 337.0434875488281,
+          "height": 60
+        },
+        {
+          "id": "172:2946",
+          "name": "Treatment=TornPaper, Tone=Ink",
+          "width": 94.38914489746094,
+          "height": 60.000003814697266
+        },
+        {
+          "id": "172:2954",
+          "name": "Treatment=TornPaper, Tone=Cream",
+          "width": 94.38914489746094,
+          "height": 60.000003814697266
+        }
+      ],
+      "properties": {
+        "Treatment": {
+          "type": "VARIANT",
+          "defaultValue": "Rule",
+          "variantOptions": [
+            "Rule",
+            "Brush",
+            "TornPaper"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:2979",
+      "key": "e089c5285b8f26b323e3b37c10b5fccd585a3415",
+      "name": "SC/v1/Image/Asset",
+      "variants": [
+        {
+          "id": "172:2967",
+          "name": "Fit=Fill, Tone=Photo",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:2970",
+          "name": "Fit=Fill, Tone=Tinted",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:2973",
+          "name": "Fit=Contain, Tone=Photo",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:2976",
+          "name": "Fit=Contain, Tone=Tinted",
+          "width": 420,
+          "height": 300
+        }
+      ],
+      "properties": {
+        "Fit": {
+          "type": "VARIANT",
+          "defaultValue": "Fill",
+          "variantOptions": [
+            "Fill",
+            "Contain"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Photo",
+          "variantOptions": [
+            "Photo",
+            "Tinted"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:3040",
+      "key": "343488c236327a00ff36c1f654b9f6698ef2ca9b",
+      "name": "SC/v1/Image/Window",
+      "variants": [
+        {
+          "id": "172:2980",
+          "name": "Shape=Rectangle, Treatment=Plain",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:2991",
+          "name": "Shape=Rectangle, Treatment=Graphic",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:3002",
+          "name": "Shape=Rounded, Treatment=Plain",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:3010",
+          "name": "Shape=Rounded, Treatment=Graphic",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:3021",
+          "name": "Shape=Stepped, Treatment=Plain",
+          "width": 420,
+          "height": 300
+        },
+        {
+          "id": "172:3029",
+          "name": "Shape=Stepped, Treatment=Graphic",
+          "width": 420,
+          "height": 300
+        }
+      ],
+      "properties": {
+        "Shape": {
+          "type": "VARIANT",
+          "defaultValue": "Rectangle",
+          "variantOptions": [
+            "Rectangle",
+            "Rounded",
+            "Stepped"
+          ]
+        },
+        "Treatment": {
+          "type": "VARIANT",
+          "defaultValue": "Plain",
+          "variantOptions": [
+            "Plain",
+            "Graphic"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:3158",
+      "key": "98b827d31aa918e61cbd86d6c0285bbab5e37658",
+      "name": "SC/v1/Tile",
+      "variants": [
+        {
+          "id": "172:3041",
+          "name": "Kind=Category, Treatment=Photo",
+          "width": 360,
+          "height": 390.8571472167969
+        },
+        {
+          "id": "172:3054",
+          "name": "Kind=Category, Treatment=AssetSlot",
+          "width": 360,
+          "height": 378
+        },
+        {
+          "id": "172:3067",
+          "name": "Kind=Category, Treatment=Dark",
+          "width": 360,
+          "height": 390.8571472167969
+        },
+        {
+          "id": "172:3080",
+          "name": "Kind=Brand, Treatment=Photo",
+          "width": 360,
+          "height": 378
+        },
+        {
+          "id": "172:3093",
+          "name": "Kind=Brand, Treatment=AssetSlot",
+          "width": 360,
+          "height": 378
+        },
+        {
+          "id": "172:3106",
+          "name": "Kind=Brand, Treatment=Dark",
+          "width": 360,
+          "height": 378
+        },
+        {
+          "id": "172:3119",
+          "name": "Kind=Product, Treatment=Photo",
+          "width": 360,
+          "height": 378
+        },
+        {
+          "id": "172:3132",
+          "name": "Kind=Product, Treatment=AssetSlot",
+          "width": 360,
+          "height": 378
+        },
+        {
+          "id": "172:3145",
+          "name": "Kind=Product, Treatment=Dark",
+          "width": 360,
+          "height": 378
+        }
+      ],
+      "properties": {
+        "Label#172:42": {
+          "type": "TEXT",
+          "defaultValue": "Product name"
+        },
+        "Support#172:43": {
+          "type": "TEXT",
+          "defaultValue": "Extra 20% Off"
+        },
+        "Show support#172:44": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Kind": {
+          "type": "VARIANT",
+          "defaultValue": "Category",
+          "variantOptions": [
+            "Category",
+            "Brand",
+            "Product"
+          ]
+        },
+        "Treatment": {
+          "type": "VARIANT",
+          "defaultValue": "Photo",
+          "variantOptions": [
+            "Photo",
+            "AssetSlot",
+            "Dark"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:3177",
+      "key": "eddc1406ee2bd48e990294fed6292eced4ba0381",
+      "name": "SC/v1/Badge",
+      "variants": [
+        {
+          "id": "172:3159",
+          "name": "Context=PLP, Tone=Ink",
+          "width": 364,
+          "height": 100
+        },
+        {
+          "id": "172:3162",
+          "name": "Context=PLP, Tone=Orange",
+          "width": 364,
+          "height": 100
+        },
+        {
+          "id": "172:3165",
+          "name": "Context=PDP, Tone=Ink",
+          "width": 632,
+          "height": 108
+        },
+        {
+          "id": "172:3168",
+          "name": "Context=PDP, Tone=Orange",
+          "width": 632,
+          "height": 108
+        },
+        {
+          "id": "172:3171",
+          "name": "Context=CPLP, Tone=Ink",
+          "width": 452,
+          "height": 108
+        },
+        {
+          "id": "172:3174",
+          "name": "Context=CPLP, Tone=Orange",
+          "width": 452,
+          "height": 108
+        }
+      ],
+      "properties": {
+        "Label#172:47": {
+          "type": "TEXT",
+          "defaultValue": "Extra 20% Off"
+        },
+        "Redemption#172:48": {
+          "type": "TEXT",
+          "defaultValue": "Code: CHILLY20 \u00b7 October 2\u20135"
+        },
+        "Context": {
+          "type": "VARIANT",
+          "defaultValue": "PLP",
+          "variantOptions": [
+            "PLP",
+            "PDP",
+            "CPLP"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Orange"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:3920",
+      "key": "7c16e62c26f57f0a7b74aff0764a3188339edc23",
+      "name": "SC/v1/Grid",
+      "variants": [
+        {
+          "id": "172:3178",
+          "name": "Content=Categories, Columns=2",
+          "width": 1080,
+          "height": 1865.4197998046875
+        },
+        {
+          "id": "172:3271",
+          "name": "Content=Categories, Columns=3",
+          "width": 1080,
+          "height": 962.464111328125
+        },
+        {
+          "id": "172:3372",
+          "name": "Content=Categories, Columns=6",
+          "width": 1080,
+          "height": 370.59747314453125
+        },
+        {
+          "id": "172:3472",
+          "name": "Content=Brands, Columns=2",
+          "width": 1080,
+          "height": 1274.5531005859375
+        },
+        {
+          "id": "172:3547",
+          "name": "Content=Brands, Columns=3",
+          "width": 1080,
+          "height": 908.464111328125
+        },
+        {
+          "id": "172:3622",
+          "name": "Content=Brands, Columns=6",
+          "width": 1080,
+          "height": 370.59747314453125
+        },
+        {
+          "id": "172:3696",
+          "name": "Content=Products, Columns=2",
+          "width": 1080,
+          "height": 1497.486328125
+        },
+        {
+          "id": "172:3771",
+          "name": "Content=Products, Columns=3",
+          "width": 1080,
+          "height": 1055.0418701171875
+        },
+        {
+          "id": "172:3846",
+          "name": "Content=Products, Columns=6",
+          "width": 1080,
+          "height": 392.70855712890625
+        }
+      ],
+      "properties": {
+        "Heading#172:50": {
+          "type": "TEXT",
+          "defaultValue": "Shop By Category"
+        },
+        "Content": {
+          "type": "VARIANT",
+          "defaultValue": "Categories",
+          "variantOptions": [
+            "Categories",
+            "Brands",
+            "Products"
+          ]
+        },
+        "Columns": {
+          "type": "VARIANT",
+          "defaultValue": "2",
+          "variantOptions": [
+            "2",
+            "3",
+            "6"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:4406",
+      "key": "921c3f93999bfd0be18367906c30f9229e724dd0",
+      "name": "SC/v1/Layout/Composition",
+      "variants": [
+        {
+          "id": "172:3921",
+          "name": "Direction=Collage, Tone=Ink",
+          "width": 1200,
+          "height": 1000
+        },
+        {
+          "id": "172:3970",
+          "name": "Direction=Collage, Tone=Cream",
+          "width": 1200,
+          "height": 1000
+        },
+        {
+          "id": "172:4054",
+          "name": "Direction=PhotoLed, Tone=Ink",
+          "width": 1200,
+          "height": 1000
+        },
+        {
+          "id": "172:4139",
+          "name": "Direction=PhotoLed, Tone=Cream",
+          "width": 1200,
+          "height": 1000
+        },
+        {
+          "id": "172:4230",
+          "name": "Direction=GraphicLed, Tone=Ink",
+          "width": 1200,
+          "height": 1000
+        },
+        {
+          "id": "172:4315",
+          "name": "Direction=GraphicLed, Tone=Cream",
+          "width": 1200,
+          "height": 1000
+        }
+      ],
+      "properties": {
+        "Direction": {
+          "type": "VARIANT",
+          "defaultValue": "Collage",
+          "variantOptions": [
+            "Collage",
+            "PhotoLed",
+            "GraphicLed"
+          ]
+        },
+        "Tone": {
+          "type": "VARIANT",
+          "defaultValue": "Ink",
+          "variantOptions": [
+            "Ink",
+            "Cream"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:4927",
+      "key": "2457d02ac0cdd5dade5926c71b096089f9378d14",
+      "name": "SC/v1/Channel/Site Module",
+      "variants": [
+        {
+          "id": "172:4407",
+          "name": "Placement=Hero, State=Launch",
+          "width": 1440,
+          "height": 920
+        },
+        {
+          "id": "172:4472",
+          "name": "Placement=Hero, State=EndsToday",
+          "width": 1440,
+          "height": 920
+        },
+        {
+          "id": "172:4537",
+          "name": "Placement=GT, State=Launch",
+          "width": 1414,
+          "height": 164
+        },
+        {
+          "id": "172:4602",
+          "name": "Placement=GT, State=EndsToday",
+          "width": 1414,
+          "height": 164
+        },
+        {
+          "id": "172:4667",
+          "name": "Placement=CB, State=Launch",
+          "width": 1414,
+          "height": 239
+        },
+        {
+          "id": "172:4732",
+          "name": "Placement=CB, State=EndsToday",
+          "width": 1414,
+          "height": 239
+        },
+        {
+          "id": "172:4797",
+          "name": "Placement=CPLP, State=Launch",
+          "width": 720,
+          "height": 480
+        },
+        {
+          "id": "172:4862",
+          "name": "Placement=CPLP, State=EndsToday",
+          "width": 720,
+          "height": 480
+        }
+      ],
+      "properties": {
+        "Headline#172:53": {
+          "type": "TEXT",
+          "defaultValue": "Extra 20% Off Select Fall Gear"
+        },
+        "Code and dates#172:54": {
+          "type": "TEXT",
+          "defaultValue": "Use Code CHILLY20 \u00b7 October 2\u20135"
+        },
+        "Placement": {
+          "type": "VARIANT",
+          "defaultValue": "Hero",
+          "variantOptions": [
+            "Hero",
+            "GT",
+            "CB",
+            "CPLP"
+          ]
+        },
+        "State": {
+          "type": "VARIANT",
+          "defaultValue": "Launch",
+          "variantOptions": [
+            "Launch",
+            "EndsToday"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:7818",
+      "key": "75d42986dbedeb120f77448d48a488731e87a5b6",
+      "name": "SC/v1/Channel/Email Module",
+      "variants": [
+        {
+          "id": "172:4928",
+          "name": "Section=Hero, Phase=Launch",
+          "width": 1200,
+          "height": 1175.9378662109375
+        },
+        {
+          "id": "172:5197",
+          "name": "Section=Hero, Phase=Sustain",
+          "width": 1200,
+          "height": 1175.9378662109375
+        },
+        {
+          "id": "172:5375",
+          "name": "Section=Hero, Phase=Urgency",
+          "width": 1200,
+          "height": 1175.9378662109375
+        },
+        {
+          "id": "172:5553",
+          "name": "Section=CategoryGrid, Phase=Launch",
+          "width": 1200,
+          "height": 1058.464111328125
+        },
+        {
+          "id": "172:5822",
+          "name": "Section=CategoryGrid, Phase=Sustain",
+          "width": 1200,
+          "height": 1058.464111328125
+        },
+        {
+          "id": "172:6091",
+          "name": "Section=CategoryGrid, Phase=Urgency",
+          "width": 1200,
+          "height": 1058.464111328125
+        },
+        {
+          "id": "172:6360",
+          "name": "Section=BrandGrid, Phase=Launch",
+          "width": 1200,
+          "height": 1370.5531005859375
+        },
+        {
+          "id": "172:6603",
+          "name": "Section=BrandGrid, Phase=Sustain",
+          "width": 1200,
+          "height": 1370.5531005859375
+        },
+        {
+          "id": "172:6846",
+          "name": "Section=BrandGrid, Phase=Urgency",
+          "width": 1200,
+          "height": 1370.5531005859375
+        },
+        {
+          "id": "172:7089",
+          "name": "Section=ProductRecs, Phase=Launch",
+          "width": 1200,
+          "height": 1593.486328125
+        },
+        {
+          "id": "172:7332",
+          "name": "Section=ProductRecs, Phase=Sustain",
+          "width": 1200,
+          "height": 1593.486328125
+        },
+        {
+          "id": "172:7575",
+          "name": "Section=ProductRecs, Phase=Urgency",
+          "width": 1200,
+          "height": 1593.486328125
+        }
+      ],
+      "properties": {
+        "Top banner#172:56": {
+          "type": "TEXT",
+          "defaultValue": "4 Days Only | Extra 20% Off"
+        },
+        "Section": {
+          "type": "VARIANT",
+          "defaultValue": "Hero",
+          "variantOptions": [
+            "Hero",
+            "CategoryGrid",
+            "BrandGrid",
+            "ProductRecs"
+          ]
+        },
+        "Phase": {
+          "type": "VARIANT",
+          "defaultValue": "Launch",
+          "variantOptions": [
+            "Launch",
+            "Sustain",
+            "Urgency"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:8467",
+      "key": "d48724c355bb4d10ddcae3fbcbebdcd7ff3efe95",
+      "name": "SC/v1/Channel/Social",
+      "variants": [
+        {
+          "id": "172:7819",
+          "name": "Format=Square, Direction=PhotoLed",
+          "width": 1080,
+          "height": 1080
+        },
+        {
+          "id": "172:7903",
+          "name": "Format=Square, Direction=GraphicLed",
+          "width": 1080,
+          "height": 1080
+        },
+        {
+          "id": "172:8035",
+          "name": "Format=Portrait, Direction=PhotoLed",
+          "width": 1080,
+          "height": 1350
+        },
+        {
+          "id": "172:8119",
+          "name": "Format=Portrait, Direction=GraphicLed",
+          "width": 1080,
+          "height": 1350
+        },
+        {
+          "id": "172:8251",
+          "name": "Format=Story, Direction=PhotoLed",
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "id": "172:8335",
+          "name": "Format=Story, Direction=GraphicLed",
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "properties": {
+        "Format": {
+          "type": "VARIANT",
+          "defaultValue": "Square",
+          "variantOptions": [
+            "Square",
+            "Portrait",
+            "Story"
+          ]
+        },
+        "Direction": {
+          "type": "VARIANT",
+          "defaultValue": "PhotoLed",
+          "variantOptions": [
+            "PhotoLed",
+            "GraphicLed"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:12487",
+      "key": "160da541b11497c359db6902792846850b693f48",
+      "name": "SC/v1/Channel/Email Sequence",
+      "variants": [
+        {
+          "id": "172:8468",
+          "name": "Send=Launch",
+          "width": 1200,
+          "height": 2234.40185546875
+        },
+        {
+          "id": "172:8975",
+          "name": "Send=Sustain",
+          "width": 1200,
+          "height": 4139.9775390625
+        },
+        {
+          "id": "172:9809",
+          "name": "Send=EndsTomorrow",
+          "width": 1200,
+          "height": 3604.955078125
+        },
+        {
+          "id": "172:10493",
+          "name": "Send=EndsToday",
+          "width": 1200,
+          "height": 3827.88818359375
+        },
+        {
+          "id": "172:11503",
+          "name": "Send=FinalHours",
+          "width": 1200,
+          "height": 4362.91064453125
+        }
+      ],
+      "properties": {
+        "Show Module A#172:59": {
+          "type": "BOOLEAN",
+          "defaultValue": true
+        },
+        "Send": {
+          "type": "VARIANT",
+          "defaultValue": "Launch",
+          "variantOptions": [
+            "Launch",
+            "Sustain",
+            "EndsTomorrow",
+            "EndsToday",
+            "FinalHours"
+          ]
+        }
+      }
+    },
+    {
+      "id": "172:12494",
+      "key": "a20f7fd4fde70ad68e901c27f8cabfe000b5f371",
+      "name": "SC/v1/Channel/Text Link",
+      "variants": [
+        {
+          "id": "172:12488",
+          "name": "Channel=Affiliate",
+          "width": 768,
+          "height": 124
+        },
+        {
+          "id": "172:12491",
+          "name": "Channel=SocialCopy",
+          "width": 768,
+          "height": 124
+        }
+      ],
+      "properties": {
+        "Copy#172:63": {
+          "type": "TEXT",
+          "defaultValue": "Extra 20% Off Select Fall Gear \u00b7 Use Code CHILLY20 \u00b7 October 2\u20135"
+        },
+        "Destination#172:64": {
+          "type": "TEXT",
+          "defaultValue": "Campaign destination URL"
+        },
+        "Channel": {
+          "type": "VARIANT",
+          "defaultValue": "Affiliate",
+          "variantOptions": [
+            "Affiliate",
+            "SocialCopy"
+          ]
+        }
+      }
+    }
+  ]
+}

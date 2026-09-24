@@ -1,0 +1,9 @@
+{
+  "codeConnect": {
+    "include": [
+      "templates/*.figma.ts"
+    ],
+    "label": "Javascript",
+    "language": "typescript"
+  }
+}
