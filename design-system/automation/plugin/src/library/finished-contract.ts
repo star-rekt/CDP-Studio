@@ -31,7 +31,6 @@ export const FINISHED_SOURCES:Record<string,FinishedSource>={
  'Home/Desktop':{id:'284:5556',type:'FRAME',roles:{hero:['284:5932'],announcement:['284:5557'],clearance:['284:5646']}},
  'Home/Mobile':{id:'284:5751',type:'FRAME',roles:{hero:['284:5983'],announcement:['284:5752'],clearance:['284:5837']}},
 };
-export const DIRECTION_NAMES=['Editorial collage','Photo / display offer','Photo / orange ticket'];
 export function categorySource(label:string):string|null{
  if(/women/i.test(label)&&!/foot|shoe/i.test(label))return 'Category/Women';
  if(/\bmen|men[’']s/i.test(label)&&!/foot|shoe/i.test(label))return 'Category/Men';

@@ -1,0 +1,19 @@
+{
+  "status": "contract-checks-passed",
+  "components": 105,
+  "recipes": 20,
+  "profiles": 3,
+  "gaps": 12,
+  "exampleRequirements": 103,
+  "exampleOutputs": 54,
+  "negativeCases": [
+    "black-surface",
+    "missing-coverage",
+    "underline-frames",
+    "unavailable-font-family",
+    "empty-image-carrier"
+  ],
+  "runtimeIntegrated": false,
+  "nativeCampaignRendered": false,
+  "visualApproval": false
+}

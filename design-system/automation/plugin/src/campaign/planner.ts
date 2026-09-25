@@ -4,7 +4,7 @@ import type {Requirement} from './types';
 import gallery from '../config/gallery.json';
 import {assetKey,brandKey,validateArtwork,type Artwork} from './media';
 import {styleSet,hashSeed,type StyleSpec} from './variation';
-import {DIRECTION_NAMES} from '../library/finished-contract';
+import {EXPLORATION_NAMES,explorationSet,type Exploration} from './exploration';
 
 export const PURSUITS=['hike','camp','ski','travel','lifestyle','climb','bike','snowboard','trail-run'] as const;
 export type Pursuit=typeof PURSUITS[number];
@@ -12,7 +12,7 @@ export type CampaignFields={name:string;offer:string;code:string;dates:string;qu
 export type Draft={briefText:string;fields:CampaignFields};
 export type Module={id:string;label:string;kind:'hero'|'categories'|'brands'|'products'|'unsupported';phase:string;banner:string;cta:string;support:string;heading:string;items:string[];brands:string[];cutouts:boolean;requirementIds:string[];unresolved:string[]};
 export type Asset={id:string;channel:string;placement:string;phase:string;width:number;height:number;viewport?:'Desktop'|'Mobile';category?:string;preview?:'Home'|'PDP'|'PLP'|'CPLP';modules:Module[];requirementIds:string[];unresolved:string[]};
-export type Plan={fields:CampaignFields;briefText:string;sourceFingerprint:string;assets:Asset[];handoff:{id:string;label:string;text:string;unresolved:boolean}[];requirements:Requirement[];issues:string[];blockingIssues:string[];inputs:string[];alternatives:string[];styles:StyleSpec[];styleSeed:string};
+export type Plan={fields:CampaignFields;briefText:string;sourceFingerprint:string;assets:Asset[];handoff:{id:string;label:string;text:string;unresolved:boolean}[];requirements:Requirement[];issues:string[];blockingIssues:string[];inputs:string[];alternatives:string[];styles:StyleSpec[];exploration:Exploration[];styleSeed:string};
 const children=(rs:Requirement[],id:string)=>rs.filter(r=>r.parentId===id);
 export function matchingImages(pursuit:Pursuit){return gallery.images.filter(i=>(i.pursuits as string[]).includes(pursuit));}
 export function readDraft(briefText:string):Draft{
@@ -145,7 +145,8 @@ export function planCampaign(draft:Draft):Plan{
   for(const m of a.modules)if(m.kind==='unsupported')blockingIssues.push('Unmapped email section: '+a.phase+' / '+m.label);
  }
  const styleSeed=f.styleSeed?.trim()||String(hashSeed([f.name,f.offer,f.code,f.dates,f.pursuit].join('|')));
- const styles=styleSet(styleSeed,f.imageId,matchingImages(f.pursuit).map(i=>i.id),f.varyImages??true);
- return {fields:JSON.parse(JSON.stringify(f)),briefText,sourceFingerprint:parsed.sourceFingerprint,assets,handoff,requirements:rs,issues:[...new Set(issues)],blockingIssues:[...new Set(blockingIssues)],inputs:[...new Set(parsed.inputs.filter(i=>!(/Category product cutouts/.test(i.label)&&assets.flatMap(a=>a.modules).filter(m=>m.kind==='categories'&&m.cutouts).every(m=>m.items.every(label=>f.artwork?.[assetKey('category',label)])))&&!(/Product recommendation SKUs/.test(i.label)&&[1,2,3,4].every(n=>f.artwork?.['product:'+n]))&&!(/Paid-social formats/.test(i.label)&&f.socialFormats.length)&&!(/Approved brand artwork/.test(i.label)&&campaignBrands.length&&campaignBrands.every(label=>brandKey(label)||f.artwork?.[assetKey('brand',label)]))).map(i=>i.label))],alternatives:DIRECTION_NAMES.map((name,i)=>`${i+1} · ${name}`),styles,styleSeed};
+ const exploration=explorationSet(styleSeed);
+ const styles=styleSet(styleSeed,f.imageId,matchingImages(f.pursuit).map(i=>i.id),f.varyImages??true).map((s,i)=>({...s,accent:exploration[i].accent,line:exploration[i].line,circle:exploration[i].circle,backing:exploration[i].paper}));
+ return {fields:JSON.parse(JSON.stringify(f)),briefText,sourceFingerprint:parsed.sourceFingerprint,assets,handoff,requirements:rs,issues:[...new Set(issues)],blockingIssues:[...new Set(blockingIssues)],inputs:[...new Set(parsed.inputs.filter(i=>!(/Category product cutouts/.test(i.label)&&assets.flatMap(a=>a.modules).filter(m=>m.kind==='categories'&&m.cutouts).every(m=>m.items.every(label=>f.artwork?.[assetKey('category',label)])))&&!(/Product recommendation SKUs/.test(i.label)&&[1,2,3,4].every(n=>f.artwork?.['product:'+n]))&&!(/Paid-social formats/.test(i.label)&&f.socialFormats.length)&&!(/Approved brand artwork/.test(i.label)&&campaignBrands.length&&campaignBrands.every(label=>brandKey(label)||f.artwork?.[assetKey('brand',label)]))).map(i=>i.label))],alternatives:EXPLORATION_NAMES.map((name,i)=>`${i+1} · ${name}`),styles,exploration,styleSeed};
 }
 export function assertBuildable(plan:Plan){if(plan.blockingIssues.length)throw Error('Build paused: requested outputs are not mapped. No artwork created.\n'+plan.blockingIssues.join('\n'));}

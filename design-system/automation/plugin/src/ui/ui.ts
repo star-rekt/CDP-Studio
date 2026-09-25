@@ -1,5 +1,5 @@
 import {campaignSupport} from '../campaign/support';
-import {finishedChoice,nextFinishedSeed} from '../campaign/finished-layout';
+import {nextFinishedSeed} from '../campaign/finished-layout';
 import {VERSION} from '../shared/version';
 import './ui.css';
 import {readDraft,planCampaign,assertBuildable,matchingImages,PURSUITS,type Draft,type Pursuit} from '../campaign/planner';
@@ -68,7 +68,7 @@ function review(){if(!draft)return home();const support=campaignSupport(draft.br
  const vary=el('label','Vary matching pursuit images across alternatives'),toggle=el('input');toggle.type='checkbox';toggle.checked=d.fields.varyImages??true;toggle.onchange=()=>{d.fields.varyImages=toggle.checked;review();};vary.prepend(toggle);root.append(vary);
  root.append(el('p','Uncheck reference photography to use the selected gallery photos and focal points. Reference merchandise remains FPO until replaced.','muted'));
  const styles=el('div','','notice');
- const showStyles=()=>{try{const p=planCampaign(d);styles.textContent=p.alternatives.map((name,i)=>name+'\n'+finishedChoice(p.styleSeed,i).description).join('\n\n');}catch{styles.textContent='Complete missing campaign fields to preview style choices.';}};
+ const showStyles=()=>{try{const p=planCampaign(d);styles.textContent=p.alternatives.map((name,i)=>name+'\n'+p.exploration[i].description).join('\n\n');}catch{styles.textContent='Complete missing campaign fields to preview style choices.';}};
  root.append(input('Style seed — same seed reproduces the same choices',d.fields.styleSeed??'',v=>{d.fields.styleSeed=v;showStyles();}),button('Shuffle layouts',()=>{d.fields.styleSeed=nextFinishedSeed(d.fields.styleSeed??'0');review();}),styles);showStyles();
  const focal=focalControls(d);if(focal)root.append(focal);root.append(artworkControls(d));
  root.append(el('p','Requested paid social defaults to all three reference formats; deselect only when a format is out of scope.','muted'));

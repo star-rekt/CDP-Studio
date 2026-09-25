@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "sac-gaps-0.1",
+  "items": [
+    {
+      "id": "G01-arrow-anchors",
+      "title": "Calibrate pointer tip anchors",
+      "impact": "blocking-unrestricted-pointer-placement",
+      "evidence": "Eight source arrows exist, but the registry explicitly says tip/target anchors require calibration.",
+      "closure": "Record normalized tip, direction and endpoint clearance for each arrow; validate on wide/narrow target placements.",
+      "currentHandling": "Keep existing authored arrow placements; exclude free points_to sampling."
+    },
+    {
+      "id": "G02-graphic-safe-bounds",
+      "title": "Measure safe insets and transform envelopes",
+      "impact": "blocking-parametric-graphics",
+      "evidence": "Circle/paper/brush/contour assets exist; per-target clear regions and stretch/rotation limits are not validated.",
+      "closure": "Record safe interior, proportional scaling rules and approved target sizes; screenshot boundary cases.",
+      "currentHandling": "Use existing shape variants with source geometry; do not invent continuous controls."
+    },
+    {
+      "id": "G03-image-safe-regions",
+      "title": "Complete image crop and copy-safe metadata",
+      "impact": "blocking-aggressive-crops",
+      "evidence": "Eight gallery assets have approximate focal points; subject boxes and copy-safe regions are null. Several pursuits have no gallery match.",
+      "closure": "Inspect and tag eligible imagery by pursuit, subject, copy-safe area, crop limits and resolution.",
+      "currentHandling": "Use a separate message region; disclose unavailable pursuit rather than substitute unrelated imagery."
+    },
+    {
+      "id": "G04-optional-brush-font",
+      "title": "Resolve optional brush-card font",
+      "impact": "conditional-family",
+      "evidence": "PestoFresco is unavailable; 28 of 29 finished source definitions have installed masters.",
+      "closure": "Enable the licensed font or approve a deliberately redesigned alternative before adding brush card to automatic selection.",
+      "currentHandling": "Use paired category cards with an explicit fallback and updated novelty identity."
+    },
+    {
+      "id": "G05-responsive-recipe-calibration",
+      "title": "Calibrate compositions at real export sizes",
+      "impact": "blocking-engine-rollout",
+      "evidence": "Components and reference frames exist, but the full finished campaign has not passed native visual review. Geometry validity is not aesthetic approval.",
+      "closure": "Validate long/short copy and wide/mobile/social recipes, hierarchy, compact density, masks and content growth.",
+      "currentHandling": "Keep rc.12 separate from this proposed policy system."
+    },
+    {
+      "id": "G06-merchandise-and-baked-copy",
+      "title": "Separate merchandise evidence from campaign approval",
+      "impact": "production-input",
+      "evidence": "Reference product/brand cards are FPO and some homepage promotions are flattened into imagery.",
+      "closure": "Provide approved SKUs, category cutouts, brand artwork and native campaign text replacements where required.",
+      "currentHandling": "Keep interface mockups contextual; label unresolved merchandise."
+    },
+    {
+      "id": "G07-selection-engine",
+      "title": "Implement campaign-level weighted selection",
+      "impact": "next-implementation",
+      "evidence": "rc.12 uses three fixed families with six arrangement choices. It does not implement these three exploration levels.",
+      "closure": "Build capability filtering, seeded weighted choices, full-campaign design specification, lock preservation and bounded sampling.",
+      "currentHandling": "These JSON policies remain inert until explicitly integrated."
+    },
+    {
+      "id": "G08-calibration-set",
+      "title": "Establish reviewed positive and negative examples",
+      "impact": "blocking-quality-claims",
+      "evidence": "No scored design dataset establishes that proposed numeric ranges produce good SAC layouts.",
+      "closure": "Review representative recipe/format candidates and failed examples; revise weights and keep versioned acceptance evidence.",
+      "currentHandling": "Treat scores as heuristics, never aesthetic proof."
+    },
+    {
+      "id": "G09-legacy-dark-variants",
+      "title": "Restrict legacy dark treatments",
+      "impact": "candidate-exclusion",
+      "evidence": "Legacy Tile has Dark and compositions have Ink variants, while the user rejected full-black campaign canvases.",
+      "closure": "Resolve paint roles at variant level; allow ink text/accents while excluding black full-canvas surfaces.",
+      "currentHandling": "Surface policy overrides a legacy variant name."
+    },
+    {
+      "id": "G10-empty-background",
+      "title": "Exclude empty extracted collage background",
+      "impact": "candidate-exclusion",
+      "evidence": "Installed Background/Collage has no image paint; collage photos live in four separate native sources.",
+      "closure": "Document as an empty structural artifact; use actual Texture and Photo components.",
+      "currentHandling": "Do not select it as photography."
+    },
+    {
+      "id": "G11-semantic-consistency",
+      "title": "Reconcile underline relation vocabulary",
+      "impact": "corrected-in-catalogue",
+      "evidence": "Graphic registry lists frames for underlines; the semantic predicate allows frames only from contour/enclosure.",
+      "closure": "Catalogue restricts underline to emphasizes; runtime adapters must adopt the same vocabulary before sampling.",
+      "currentHandling": "Do not broaden the vocabulary silently."
+    },
+    {
+      "id": "G12-other-promotions",
+      "title": "Add promotion types independently",
+      "impact": "outside-bump-engine-scope",
+      "evidence": "Spend & Save, shipping modules, dual-CTA categories, lifecycle outputs and separate campaigns are not all represented by current Bump parsing/rendering.",
+      "closure": "Add typed promotion models and coverage recipes as a separate scope; do not use exploration to disguise unsupported requests.",
+      "currentHandling": "Block unsupported type clearly and preserve brief."
+    }
+  ]
+}

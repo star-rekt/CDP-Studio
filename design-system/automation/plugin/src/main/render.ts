@@ -1,9 +1,9 @@
+import {categoryRows} from '../campaign/exploration';
 import {errorMessage} from '../shared/errors';
 import {renderBoard,boardIndex} from './board';
 import {VERSION} from '../shared/version';
 import type {Part} from '../library/parts';
 import {resolveMaster,loadFonts} from '../library/render';
-import {resolveImagePaint} from '../library/images';
 import {planCampaign,assertBuildable,type Draft,type Plan,type Asset,type Module} from '../campaign/planner';
 import {diagnosticChunks} from '../campaign/diagnostics';
 import type {Report} from '../shared/messages';
@@ -13,12 +13,12 @@ import {urgency} from './copy';
 import {badgeFrame} from './placements';
 import {prepareShells,installShells,openShell,slot,referenceProduct,productCard,productDetails,productText,productPrice,replaceCardImage,topBanner,phoneChrome,type ShellLibrary} from './shells';
 import {prepareFinishedPack,installFinishedPack,type FinishedPack} from '../library/finished';
-import {finishedHero,finishedCategory,finishedBrands,finishedModuleHeader,finishedCompact,finishedHome,finishedSupport} from './finished-render';
-function collectRecipes(plan:Plan):Part[]{return [P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Ink'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Orange'})];}
+import {finishedHero,finishedCategory,explorationCategory,finishedBrands,finishedModuleHeader,finishedCompact,finishedHome,finishedSupport} from './finished-render';
+function collectRecipes(plan:Plan):Part[]{return [P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Ink'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Orange'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Cream'}),P('Offer/Amount',{Size:'XL',Tone:'Ink'}),P('Offer/Amount',{Size:'XL',Tone:'Cream'}),P('Brand/Logo',{Tone:'Ink',Size:'Small'}),P('Image/Window',{Shape:'Stepped',Treatment:'Plain'}),...plan.exploration.flatMap(s=>[P(s.paper,{Color:'Cream'}),P('Graphic/Paper/torn-paper-wide',{Color:'Orange'}),P(s.line,{Color:'Ink'}),P(s.circle,{Color:s.foreground==='cream'?'Cream':'Ink'})])];}
 export async function preflight(draft:Draft){const plan=planCampaign(draft),errors=new Set<string>();
  assertBuildable(plan);
  if(plan.fields.referenceImagery===false&&!plan.fields.imageId)throw Error("Choose a pursuit photo or enable finished-reference photography before building.");
- for(const p of collectRecipes(plan)){try{const master=await resolveMaster(p);await loadFonts(master);if(p.family==='SC/v1/Image/Window')resolveImagePaint(master,[]);}catch(e){errors.add(p.family+': '+String(e));}}
+ for(const p of collectRecipes(plan)){try{const master=await resolveMaster(p);await loadFonts(master);if(/Graphic\/Paper\//.test(p.family)&&master.findAllWithCriteria({types:['VECTOR']}).length!==1)throw Error('Expected one editable vector path carrier.');}catch(e){errors.add(p.family+': '+String(e));}}
  for(const style of ['Regular','Bold','ExtraBold'])try{await figma.loadFontAsync({family:'Quiet Sans',style});}catch{errors.add('Install/enable Quiet Sans '+style+'.');}
  if(errors.size)throw Error('Library/font check failed before creating artwork.\n'+[...errors].join('\n'));
  for(const [key,art]of Object.entries(plan.fields.artwork??{}))getHash(key+':'+art.data,art.data);
@@ -30,7 +30,11 @@ async function grid(parent:FrameNode,plan:Plan,m:Module,v:number,w:number,librar
  n.fills=[paint(C.white)];finishedModuleHeader(n,pack,m.heading,inner);
  const items=m.items.length?m.items:['1','2','3','4'];
  if(m.kind==='categories'){
-  for(const name of items)await finishedCategory(n,pack,plan,name,v,inner);
+  if(plan.exploration[v].category==='reference'){for(const name of items)await finishedCategory(n,pack,plan,name,v,inner);}
+  else {let index=0;for(const count of categoryRows(plan.exploration[v],items.length,w)){
+   const row=stack(n,'Category row / '+plan.exploration[v].category,inner,gap);row.layoutMode='HORIZONTAL';row.counterAxisSizingMode='AUTO';row.primaryAxisSizingMode='FIXED';
+   const cw=(inner-gap*(count-1))/count;for(let j=0;j<count;j++)await explorationCategory(row,pack,plan,items[index++],v,cw,undefined,count===1);
+  }}
  }else if(m.kind==='brands'){
   await finishedBrands(n,pack,plan,m,v,inner);
  }else if(m.kind==='products'){
@@ -44,15 +48,15 @@ async function phonePreview(parent:FrameNode,plan:Plan,a:Asset,v:number,library:
  if(a.preview==='Home'){const home=await finishedHome(parent,pack,plan,a,v);if(a.viewport==='Mobile')phoneChrome(library,parent,home);label(parent,'Context note','Reference storefront context; non-campaign merchandise and other offers are FPO.',a.width,12);return home;}
  const kind=a.preview!,content=openShell(library,parent,kind,375);
  const gt=plan.assets.find(x=>x.placement==='GT'&&x.viewport==='Mobile'&&x.phase===a.phase)??plan.assets.find(x=>x.placement==='GT'&&x.viewport==='Mobile');
- if(gt)finishedCompact(slot(content,'campaign.gt'),pack,plan,gt);
+ if(gt)finishedCompact(slot(content,'campaign.gt'),pack,plan,gt,v);
  const categories=[...new Map(plan.assets.filter(x=>x.category&&x.viewport==='Mobile').map(x=>[x.category,x])).values()];
  let focus:FrameNode|undefined;
  if(kind==='CPLP'){
-  await finishedHero(slot(content,'campaign.hero'),pack,plan,a.phase,v,375,440);
+  await finishedHero(slot(content,'campaign.hero'),pack,plan,a.phase,v,375,v===2?640:440);
   const cb=plan.assets.find(x=>x.placement==='CB'&&x.viewport==='Mobile'&&x.phase===a.phase)??plan.assets.find(x=>x.placement==='CB'&&x.viewport==='Mobile');
-  if(cb)finishedCompact(slot(content,'campaign.cb'),pack,plan,cb);
+  if(cb)finishedCompact(slot(content,'campaign.cb'),pack,plan,cb,v);
   if(kind==='CPLP'){const nav=slot(content,'category.navigation');nav.paddingLeft=nav.paddingRight=20;nav.paddingTop=nav.paddingBottom=20;nav.itemSpacing=16;label(nav,'Landing page title','Shop '+plan.fields.qualifier,335,24,'ExtraBold');label(nav,'Category navigation',categories.map(c=>c.category).join(' · '),335,15);}
-  for(const c of categories)await finishedCategory(slot(content,'campaign.categories'),pack,plan,c.category!,v,375,160);
+  for(const c of categories)await explorationCategory(slot(content,'campaign.categories'),pack,plan,c.category!,v,375,160);
  }
  if(kind==='PLP'){
   const heading=slot(content,'listing.heading');heading.paddingLeft=heading.paddingRight=20;heading.paddingTop=heading.paddingBottom=20;
@@ -91,12 +95,13 @@ export async function buildCampaign(draft:Draft,onProgress:(message:string)=>voi
   const wrapper=frame(section,[plan.fields.name,plan.alternatives[v],a.preview?(a.viewport==='Desktop'?'Desktop screen / ':'Mobile screen / ')+a.preview:a.channel,a.placement,a.category,a.phase,a.viewport,`${a.width}px`].filter(Boolean).join(' / '),a.width,1,true);
   activeWrapper=wrapper;
   if(a.preview)await phonePreview(wrapper,plan,a,v,library,pack);
-  else if(a.channel==='Email'){const shell=openShell(library,wrapper,'Email',a.width),firstHero=a.modules.find(m=>m.kind==='hero');topBanner(library,slot(shell,'campaign.top-banner'),a.width,firstHero?.banner||urgency(a.phase));for(const m of a.modules){if(m.kind==='hero'){const target=slot(shell,'campaign.hero');await finishedHero(target,pack,plan,a.phase,v,a.width,a.width<600?440:v===2?826:960);await finishedSupport(target,plan,m,a.width);await brandRow(target,plan,m.brands,a.width);}else await grid(slot(shell,'campaign.modules'),plan,m,v,a.width,library,pack);}}
-  else if(a.category)await finishedCategory(wrapper,pack,plan,a.category,v,a.width,a.height);
+  else if(a.channel==='Email'){const shell=openShell(library,wrapper,'Email',a.width),firstHero=a.modules.find(m=>m.kind==='hero');topBanner(library,slot(shell,'campaign.top-banner'),a.width,firstHero?.banner||urgency(a.phase));for(const m of a.modules){if(m.kind==='hero'){const target=slot(shell,'campaign.hero');await finishedHero(target,pack,plan,a.phase,v,a.width,a.width<600?(v===2?680:v===1?520:440):(v===2?1200:960));await finishedSupport(target,plan,m,a.width);await brandRow(target,plan,m.brands,a.width);}else await grid(slot(shell,'campaign.modules'),plan,m,v,a.width,library,pack);}}
+  else if(a.category)await explorationCategory(wrapper,pack,plan,a.category,v,a.width,a.height);
   else if(/Badging/.test(a.placement))await badgeFrame(wrapper,plan,a.width,a.height,v);
-  else if(a.placement==='GT'||a.placement==='CB')finishedCompact(wrapper,pack,plan,a);
+  else if(a.placement==='GT'||a.placement==='CB')finishedCompact(wrapper,pack,plan,a,v);
   else await finishedHero(wrapper,pack,plan,a.phase,v,a.width,a.height,a.channel==='Paid Social');
   if(!a.preview)wrapper.exportSettings=[{format:'PNG',constraint:{type:'SCALE',value:1}}];
+  wrapper.setSharedPluginData('sacCampaign','exploration',JSON.stringify(plan.exploration[v]));
   wrapper.setPluginData('sac-style',JSON.stringify({seed:plan.styleSeed,...plan.styles[v]}));wrapper.setPluginData('sac-requirements',JSON.stringify(a.requirementIds));wrapper.setPluginData('sac-unresolved',JSON.stringify(a.unresolved));
   for(const t of a.preview?[]:wrapper.findAllWithCriteria({types:['TEXT']})){let p:BaseNode|null=t,visible=true;while(p&&p!==wrapper){if('visible'in p&&!p.visible){visible=false;break;}p=p.parent;}if(!visible)continue;const b=t.absoluteBoundingBox,r=wrapper.absoluteBoundingBox;if(b&&r&&(b.x<r.x-1||b.y<r.y-1||b.x+b.width>r.x+r.width+1||b.y+b.height>r.y+r.height+1))report.warnings.push('Text outside asset: '+wrapper.name+' / '+t.name);}
   report.created.push({nodeId:wrapper.id,name:wrapper.name});activeWrapper=null;return wrapper;

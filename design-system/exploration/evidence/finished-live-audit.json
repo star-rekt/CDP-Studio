@@ -1,0 +1,972 @@
+{
+  "pageId": "305:3757",
+  "components": [
+    {
+      "id": "305:3765",
+      "name": "SC/v2/Finished/Copy/Collage",
+      "width": 703,
+      "height": 338.3333435058594,
+      "properties": {
+        "offer#305:0": {
+          "type": "TEXT",
+          "defaultValue": "EXTRA 20% OFF"
+        },
+        "coupon#305:1": {
+          "type": "TEXT",
+          "defaultValue": "CODE CHILLY20"
+        },
+        "cta#305:2": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        },
+        "urgency#305:3": {
+          "type": "TEXT",
+          "defaultValue": "4 DAYS ONLY"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 691,
+          "height": 113
+        },
+        {
+          "name": "Slot / coupon / 0",
+          "type": "TEXT",
+          "width": 674.43212890625,
+          "height": 70
+        },
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 207,
+          "height": 32
+        },
+        {
+          "name": "Slot / urgency / 0",
+          "type": "TEXT",
+          "width": 691,
+          "height": 43
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Sofia Pro / Bold"
+      ]
+    },
+    {
+      "id": "305:3777",
+      "name": "SC/v2/Finished/Copy/Display",
+      "width": 734,
+      "height": 481.8603515625,
+      "properties": {
+        "offer#305:4": {
+          "type": "TEXT",
+          "defaultValue": "20% OFF"
+        },
+        "coupon#305:5": {
+          "type": "TEXT",
+          "defaultValue": "CODE PEAK20"
+        },
+        "prefix#305:6": {
+          "type": "TEXT",
+          "defaultValue": "EXTRA "
+        },
+        "urgency#305:7": {
+          "type": "TEXT",
+          "defaultValue": "4 DAYS ONLY"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 734,
+          "height": 121
+        },
+        {
+          "name": "Slot / coupon / 0",
+          "type": "TEXT",
+          "width": 725.036865234375,
+          "height": 46
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 548,
+          "height": 121
+        },
+        {
+          "name": "Slot / urgency / 0",
+          "type": "TEXT",
+          "width": 395,
+          "height": 46
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / ExtraBold",
+        "Sofia Pro / Medium",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "305:3791",
+      "name": "SC/v2/Finished/Copy/Ticket",
+      "width": 759.55859375,
+      "height": 336.7919921875,
+      "properties": {
+        "offer#305:8": {
+          "type": "TEXT",
+          "defaultValue": "EXTRA 20% OFF"
+        },
+        "coupon#305:9": {
+          "type": "TEXT",
+          "defaultValue": "CODE AUTUMN20"
+        },
+        "cta#305:10": {
+          "type": "TEXT",
+          "defaultValue": "SHOP NOW >"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 621.5580444335938,
+          "height": 207
+        },
+        {
+          "name": "Slot / coupon / 0",
+          "type": "TEXT",
+          "width": 369,
+          "height": 26
+        },
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 271,
+          "height": 26
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "305:3805",
+      "name": "SC/v2/Finished/Background/Collage",
+      "width": 1400,
+      "height": 894.4444580078125,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:3857",
+      "name": "SC/v2/Finished/Background/Photo",
+      "width": 1080,
+      "height": 1080,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:3962",
+      "name": "SC/v2/Finished/Background/Ticket",
+      "width": 1200,
+      "height": 826,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:3965",
+      "name": "SC/v2/Finished/Photo/Collage1",
+      "width": 419.02777099609375,
+      "height": 433.6111145019531,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:3968",
+      "name": "SC/v2/Finished/Photo/Collage2",
+      "width": 402.5,
+      "height": 578.4722290039062,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:3971",
+      "name": "SC/v2/Finished/Photo/Collage3",
+      "width": 415.1388854980469,
+      "height": 296.52777099609375,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:3974",
+      "name": "SC/v2/Finished/Photo/Collage4",
+      "width": 415.1388854980469,
+      "height": 251.80555725097656,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:4013",
+      "name": "SC/v2/Finished/Brand/Signature",
+      "width": 232.68836975097656,
+      "height": 106.02055358886719,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:4015",
+      "name": "SC/v2/Finished/Texture/Chalkboard",
+      "width": 704,
+      "height": 704,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:4018",
+      "name": "SC/v2/Finished/Texture/Halftone",
+      "width": 704,
+      "height": 704,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:4021",
+      "name": "SC/v2/Finished/Texture/Grunge",
+      "width": 704,
+      "height": 704,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:4193",
+      "name": "SC/v2/Finished/Texture/Topo",
+      "width": 704,
+      "height": 704,
+      "properties": {},
+      "roles": [],
+      "fonts": []
+    },
+    {
+      "id": "305:4205",
+      "name": "SC/v2/Finished/Category/Compact",
+      "width": 975.5499877929688,
+      "height": 165.31666564941406,
+      "properties": {
+        "title#305:11": {
+          "type": "TEXT",
+          "defaultValue": "Men’s Apparel"
+        },
+        "offer#305:12": {
+          "type": "TEXT",
+          "defaultValue": "UP TO 60% OFF"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 312.4666748046875,
+          "height": 312.4666748046875
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 413,
+          "height": 49
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 307,
+          "height": 30
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "305:4222",
+      "name": "SC/v2/Finished/Category/Men",
+      "width": 1052,
+      "height": 388.36334228515625,
+      "properties": {
+        "title#305:13": {
+          "type": "TEXT",
+          "defaultValue": "Men’s Apparel"
+        },
+        "offer#305:14": {
+          "type": "TEXT",
+          "defaultValue": "60 % OFF"
+        },
+        "prefix#305:15": {
+          "type": "TEXT",
+          "defaultValue": "UP\nTO "
+        },
+        "secondary#305:16": {
+          "type": "TEXT",
+          "defaultValue": "+ EXTRA 20% OFF"
+        },
+        "cta#305:17": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 487,
+          "height": 487
+        },
+        {
+          "name": "Slot / image / 1",
+          "type": "RECTANGLE",
+          "width": 461,
+          "height": 461
+        },
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 377,
+          "height": 44
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 374,
+          "height": 60
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 46,
+          "height": 60
+        },
+        {
+          "name": "Slot / secondary / 0",
+          "type": "TEXT",
+          "width": 281,
+          "height": 23
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "305:4238",
+      "name": "SC/v2/Finished/Category/Women",
+      "width": 1052,
+      "height": 388.36334228515625,
+      "properties": {
+        "title#305:18": {
+          "type": "TEXT",
+          "defaultValue": "Women’s Apparel"
+        },
+        "offer#305:19": {
+          "type": "TEXT",
+          "defaultValue": "60 % OFF"
+        },
+        "prefix#305:20": {
+          "type": "TEXT",
+          "defaultValue": "UP\nTO "
+        },
+        "secondary#305:21": {
+          "type": "TEXT",
+          "defaultValue": "+ EXTRA 20% OFF"
+        },
+        "cta#305:22": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 459,
+          "height": 44
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 374,
+          "height": 60
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 46,
+          "height": 60
+        },
+        {
+          "name": "Slot / secondary / 0",
+          "type": "TEXT",
+          "width": 281,
+          "height": 23
+        },
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 443,
+          "height": 443
+        },
+        {
+          "name": "Slot / image / 1",
+          "type": "RECTANGLE",
+          "width": 466,
+          "height": 466
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "305:4254",
+      "name": "SC/v2/Finished/Category/Footwear",
+      "width": 1052,
+      "height": 388.36334228515625,
+      "properties": {
+        "title#305:23": {
+          "type": "TEXT",
+          "defaultValue": "Footwear"
+        },
+        "offer#305:24": {
+          "type": "TEXT",
+          "defaultValue": "60 % OFF"
+        },
+        "prefix#305:25": {
+          "type": "TEXT",
+          "defaultValue": "UP\nTO "
+        },
+        "secondary#305:26": {
+          "type": "TEXT",
+          "defaultValue": "+ EXTRA 20% OFF"
+        },
+        "cta#305:27": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 250,
+          "height": 44
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 374,
+          "height": 60
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 46,
+          "height": 60
+        },
+        {
+          "name": "Slot / secondary / 0",
+          "type": "TEXT",
+          "width": 281,
+          "height": 23
+        },
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 572,
+          "height": 572
+        },
+        {
+          "name": "Slot / image / 1",
+          "type": "RECTANGLE",
+          "width": 425,
+          "height": 425
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "305:4270",
+      "name": "SC/v2/Finished/Category/Camp",
+      "width": 1052,
+      "height": 388.36334228515625,
+      "properties": {
+        "title#305:28": {
+          "type": "TEXT",
+          "defaultValue": "Camp Gear"
+        },
+        "offer#305:29": {
+          "type": "TEXT",
+          "defaultValue": "60 % OFF"
+        },
+        "prefix#305:30": {
+          "type": "TEXT",
+          "defaultValue": "UP\nTO "
+        },
+        "secondary#305:31": {
+          "type": "TEXT",
+          "defaultValue": "+ EXTRA 20% OFF"
+        },
+        "cta#305:32": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 290,
+          "height": 44
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 374,
+          "height": 60
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 46,
+          "height": 60
+        },
+        {
+          "name": "Slot / secondary / 0",
+          "type": "TEXT",
+          "width": 281,
+          "height": 23
+        },
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 1044.883056640625,
+          "height": 1044.883056640625
+        },
+        {
+          "name": "Slot / image / 1",
+          "type": "RECTANGLE",
+          "width": 1043.6480712890625,
+          "height": 1043.6480712890625
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "305:4286",
+      "name": "SC/v2/Finished/Category/Ski",
+      "width": 1052,
+      "height": 388.36334228515625,
+      "properties": {
+        "title#305:33": {
+          "type": "TEXT",
+          "defaultValue": "Ski Gear"
+        },
+        "offer#305:34": {
+          "type": "TEXT",
+          "defaultValue": "60 % OFF"
+        },
+        "prefix#305:35": {
+          "type": "TEXT",
+          "defaultValue": "UP\nTO "
+        },
+        "secondary#305:36": {
+          "type": "TEXT",
+          "defaultValue": "+ EXTRA 20% OFF"
+        },
+        "cta#305:37": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 218,
+          "height": 44
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 374,
+          "height": 60
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 46,
+          "height": 60
+        },
+        {
+          "name": "Slot / secondary / 0",
+          "type": "TEXT",
+          "width": 281,
+          "height": 23
+        },
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 579.1131591796875,
+          "height": 579.1131591796875
+        },
+        {
+          "name": "Slot / image / 1",
+          "type": "RECTANGLE",
+          "width": 902,
+          "height": 902
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "305:4302",
+      "name": "SC/v2/Finished/Category/Snowboard",
+      "width": 1052,
+      "height": 388.36334228515625,
+      "properties": {
+        "title#305:38": {
+          "type": "TEXT",
+          "defaultValue": "Snowboard Gear"
+        },
+        "offer#305:39": {
+          "type": "TEXT",
+          "defaultValue": "60 % OFF"
+        },
+        "prefix#305:40": {
+          "type": "TEXT",
+          "defaultValue": "UP\nTO "
+        },
+        "secondary#305:41": {
+          "type": "TEXT",
+          "defaultValue": "+ EXTRA 20% OFF"
+        },
+        "cta#305:42": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / title / 0",
+          "type": "TEXT",
+          "width": 435,
+          "height": 44
+        },
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 374,
+          "height": 60
+        },
+        {
+          "name": "Slot / prefix / 0",
+          "type": "TEXT",
+          "width": 46,
+          "height": 60
+        },
+        {
+          "name": "Slot / secondary / 0",
+          "type": "TEXT",
+          "width": 281,
+          "height": 23
+        },
+        {
+          "name": "Slot / image / 0",
+          "type": "RECTANGLE",
+          "width": 538,
+          "height": 538
+        },
+        {
+          "name": "Slot / image / 1",
+          "type": "RECTANGLE",
+          "width": 165.79042053222656,
+          "height": 805.4595336914062
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "305:4309",
+      "name": "SC/v2/Finished/Brand/Photo",
+      "width": 527,
+      "height": 529,
+      "properties": {
+        "offer#305:43": {
+          "type": "TEXT",
+          "defaultValue": "UP TO 50% OFF"
+        },
+        "cta#305:44": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 396,
+          "height": 44
+        },
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 167,
+          "height": 26
+        },
+        {
+          "name": "Slot / logo / 0",
+          "type": "VECTOR",
+          "width": 388,
+          "height": 43.5379524230957
+        }
+      ],
+      "fonts": [
+        "Montserrat / Medium",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "305:4330",
+      "name": "SC/v2/Finished/Brand/Split",
+      "width": 1118,
+      "height": 496,
+      "properties": {
+        "offer#305:45": {
+          "type": "TEXT",
+          "defaultValue": "UP TO 50% OFF"
+        },
+        "cta#305:46": {
+          "type": "TEXT",
+          "defaultValue": "Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / offer / 0",
+          "type": "TEXT",
+          "width": 343,
+          "height": 34
+        },
+        {
+          "name": "Slot / cta / 0",
+          "type": "TEXT",
+          "width": 156,
+          "height": 24
+        },
+        {
+          "name": "Slot / logo / 0",
+          "type": "FRAME",
+          "width": 229.7849578857422,
+          "height": 107.44998168945312
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "305:4335",
+      "name": "SC/v2/Finished/Site/GT",
+      "width": 1414,
+      "height": 164,
+      "properties": {
+        "copy#305:47": {
+          "type": "TEXT",
+          "defaultValue": "Sale Offer Info Details Shop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / copy / 0",
+          "type": "TEXT",
+          "width": 723,
+          "height": 55
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold"
+      ]
+    },
+    {
+      "id": "305:4342",
+      "name": "SC/v2/Finished/Site/CB",
+      "width": 1414,
+      "height": 239,
+      "properties": {
+        "copy#305:48": {
+          "type": "TEXT",
+          "defaultValue": "Sale Offer Info Details\nShop Now"
+        }
+      },
+      "roles": [
+        {
+          "name": "Slot / copy / 0",
+          "type": "TEXT",
+          "width": 511,
+          "height": 140
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold"
+      ]
+    },
+    {
+      "id": "305:4541",
+      "name": "SC/v2/Finished/Home/Desktop",
+      "width": 1440,
+      "height": 4836.4443359375,
+      "properties": {},
+      "roles": [
+        {
+          "name": "Slot / announcement / 0",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 36
+        },
+        {
+          "name": "Slot / hero / 0",
+          "type": "FRAME",
+          "width": 1400,
+          "height": 894.4444580078125
+        },
+        {
+          "name": "Slot / clearance / 0",
+          "type": "FRAME",
+          "width": 1400,
+          "height": 77
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Medium",
+        "Sofia Pro / Regular",
+        "Sofia Pro / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "305:4724",
+      "name": "SC/v2/Finished/Home/Mobile",
+      "width": 375,
+      "height": 5434.58349609375,
+      "properties": {},
+      "roles": [
+        {
+          "name": "Slot / announcement / 0",
+          "type": "FRAME",
+          "width": 375,
+          "height": 32
+        },
+        {
+          "name": "Slot / hero / 0",
+          "type": "FRAME",
+          "width": 375,
+          "height": 239.5833282470703
+        },
+        {
+          "name": "Slot / clearance / 0",
+          "type": "FRAME",
+          "width": 375,
+          "height": 78
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Medium",
+        "Sofia Pro / Regular",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold",
+        "Sofia Pro / Bold"
+      ]
+    }
+  ],
+  "shellPages": [
+    {
+      "id": "275:6055",
+      "name": "SAC Library / Campaign shells v1"
+    }
+  ]
+}

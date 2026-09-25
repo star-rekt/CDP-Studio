@@ -1,0 +1,1588 @@
+{
+  "schemaVersion": "sac-campaign-design-spec-0.1",
+  "status": "hand-authored-illustration-not-generated-artwork",
+  "profileId": "level-2",
+  "seed": "example-001",
+  "versions": {
+    "catalogue": "sac-exploration-catalogue-0.1",
+    "policies": "sac-policies-0.1",
+    "briefFingerprint": "3b6ef7a2",
+    "capabilitySnapshot": "2026-09-25 / evidence live audits"
+  },
+  "scope": "One complete CHILLY20 campaign at one exploration level. Other levels must preserve this output/requirement inventory.",
+  "campaignIdentity": {
+    "primaryRecipe": "hero.photo-ticket",
+    "offerFamily": "SC/v2/Finished/Copy/Ticket",
+    "palette": {
+      "surface": "#F5EBDF",
+      "text": "#101010",
+      "accent": "#F14222"
+    },
+    "graphicLanguage": [
+      "ticket-container",
+      "supporting-underline"
+    ],
+    "typeRoles": {
+      "display": "Quiet Sans ExtraBold",
+      "body": "Quiet Sans Regular",
+      "cta": "Sofia Pro Bold"
+    }
+  },
+  "lockedContent": {
+    "name": "CHILLY20 Bump",
+    "offer": "20%",
+    "code": "CHILLY20",
+    "dates": "10/2 - 10/5",
+    "qualifier": "Select Fall Gear",
+    "cta": "Shop Extra 20% Off"
+  },
+  "locks": [
+    "lockedContent",
+    "campaignIdentity.offerFamily"
+  ],
+  "selectionTrace": {
+    "mode": "compatible-recombination",
+    "proposedSubstitution": "Use paired category cards and photo brand cards with the same campaign palette",
+    "rejectedChoices": [
+      "Unanchored free arrow placement",
+      "PestoFresco brush card while font is unavailable",
+      "Full black campaign surface"
+    ],
+    "note": "Illustrative decisions only; no scored candidate search or native composition took place."
+  },
+  "requirements": [
+    "coupon-cart-handoff",
+    "site-cplp-tile-unspecified",
+    "site-hp-hero-launch",
+    "site-hp-hero-ends-today",
+    "site-gt-launch",
+    "site-gt-ends-today",
+    "site-cb-launch",
+    "site-cb-ends-today",
+    "site-plp-pdp-badging-launch",
+    "site-rules-destination",
+    "site-cplp-link-mens-clothing",
+    "site-cplp-link-womens-clothing",
+    "site-cplp-link-camp-gear",
+    "site-cplp-link-climb-gear",
+    "site-cplp-link-bike-gear",
+    "site-cplp-link-ski-gear",
+    "site-cplp-link-snowboard-gear",
+    "site-cplp-link-mens-footwear",
+    "site-cplp-link-womens-footwear",
+    "affiliate-text-link",
+    "paid-social-ad-set",
+    "paid-social-copy",
+    "email-10-2-launch",
+    "email-10-2-launch-top-banner",
+    "email-10-2-launch-hero",
+    "email-10-2-launch-hero-support-copy",
+    "email-10-2-launch-hero-brand-logo",
+    "email-10-2-launch-hero-offer-lockup",
+    "email-10-2-launch-hero-cta",
+    "email-10-2-launch-product-cutout-cat-tiles",
+    "email-10-2-launch-product-cutout-cat-tiles-mens-clothing",
+    "email-10-2-launch-product-cutout-cat-tiles-womens-clothing",
+    "email-10-2-launch-product-cutout-cat-tiles-camp-gear",
+    "email-10-2-launch-product-cutout-cat-tiles-ski-gear",
+    "email-10-2-launch-product-cutout-cat-tiles-snowboard-gear",
+    "email-10-2-launch-product-cutout-cat-tiles-footwear",
+    "email-10-2-launch-product-cutout-cat-tiles-cta",
+    "email-10-3-sustain",
+    "email-10-3-sustain-top-banner",
+    "email-10-3-sustain-hero",
+    "email-10-3-sustain-product-recs-aka-bluecore-skus",
+    "email-10-3-sustain-product-recs-aka-bluecore-skus-headline",
+    "email-10-3-sustain-product-recs-aka-bluecore-skus-cta",
+    "email-10-3-sustain-brand-tiles",
+    "email-10-3-sustain-brand-tiles-headline",
+    "email-10-3-sustain-brand-tiles-tnf",
+    "email-10-3-sustain-brand-tiles-pat",
+    "email-10-3-sustain-brand-tiles-rab",
+    "email-10-3-sustain-brand-tiles-mtn-hdwr",
+    "email-10-4-ends-tmr",
+    "email-10-4-ends-tmr-top-banner",
+    "email-10-4-ends-tmr-hero",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles-mens-clothing",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles-womens-clothing",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles-camp-gear",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles-ski-gear",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles-snowboard-gear",
+    "email-10-4-ends-tmr-product-cutout-cat-tiles-footwear",
+    "email-10-4-ends-tmr-brand-tiles",
+    "email-10-4-ends-tmr-brand-tiles-headline",
+    "email-10-4-ends-tmr-brand-tiles-tnf",
+    "email-10-4-ends-tmr-brand-tiles-pat",
+    "email-10-4-ends-tmr-brand-tiles-rab",
+    "email-10-4-ends-tmr-brand-tiles-mtn-hdwr",
+    "email-10-5-ends-tdy",
+    "email-10-5-ends-tdy-top-banner",
+    "email-10-5-ends-tdy-hero",
+    "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+    "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-headline",
+    "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-cta",
+    "email-10-5-ends-tdy-cat-tiles",
+    "email-10-5-ends-tdy-cat-tiles-mens-clothing",
+    "email-10-5-ends-tdy-cat-tiles-womens-clothing",
+    "email-10-5-ends-tdy-cat-tiles-camp-gear",
+    "email-10-5-ends-tdy-cat-tiles-ski-gear",
+    "email-10-5-ends-tdy-cat-tiles-snowboard-gear",
+    "email-10-5-ends-tdy-cat-tiles-footwear",
+    "email-10-5-final-hrs",
+    "email-10-5-final-hrs-top-banner",
+    "email-10-5-final-hrs-hero",
+    "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+    "email-10-5-final-hrs-product-recs-aka-bluecore-skus-headline",
+    "email-10-5-final-hrs-product-recs-aka-bluecore-skus-cta",
+    "email-10-5-final-hrs-bluecore-skus",
+    "email-10-5-final-hrs-bluecore-skus-headline",
+    "email-10-5-final-hrs-bluecore-skus-cta",
+    "email-10-3-sustain-hero-support-copy",
+    "email-10-3-sustain-hero-brand-logo",
+    "email-10-3-sustain-hero-offer-lockup",
+    "email-10-3-sustain-hero-cta",
+    "email-10-4-ends-tmr-hero-support-copy",
+    "email-10-4-ends-tmr-hero-brand-logo",
+    "email-10-4-ends-tmr-hero-offer-lockup",
+    "email-10-4-ends-tmr-hero-cta",
+    "email-10-5-ends-tdy-hero-support-copy",
+    "email-10-5-ends-tdy-hero-brand-logo",
+    "email-10-5-ends-tdy-hero-offer-lockup",
+    "email-10-5-ends-tdy-hero-cta",
+    "email-10-5-final-hrs-hero-support-copy",
+    "email-10-5-final-hrs-hero-brand-logo",
+    "email-10-5-final-hrs-hero-offer-lockup",
+    "email-10-5-final-hrs-hero-cta"
+  ],
+  "outputs": [
+    {
+      "id": "site-cplp-tile-unspecified-category:men-s-clothing",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-mens-clothing"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:men-s-clothing-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-mens-clothing"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:women-s-clothing",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-womens-clothing"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:women-s-clothing-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-womens-clothing"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:camp-gear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-camp-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:camp-gear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-camp-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:climb-gear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-climb-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:climb-gear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-climb-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:bike-gear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-bike-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:bike-gear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-bike-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:ski-gear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-ski-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:ski-gear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-ski-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:snowboard-gear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-snowboard-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:snowboard-gear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-snowboard-gear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:men-s-footwear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-mens-footwear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:men-s-footwear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-mens-footwear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:women-s-footwear",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Desktop",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-womens-footwear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-tile-unspecified-category:women-s-footwear-mobile",
+      "channel": "Site",
+      "placement": "CPLP Tile",
+      "viewport": "Mobile",
+      "phase": "Unspecified",
+      "recipe": "category.paired",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-womens-footwear"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-hp-hero-launch",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Desktop",
+      "phase": "Launch",
+      "recipe": "hero.photo-ticket",
+      "requirementIds": [
+        "site-hp-hero-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-hp-hero-launch-mobile",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "hero.photo-ticket",
+      "requirementIds": [
+        "site-hp-hero-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-hp-hero-launch-desktop-context",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Desktop",
+      "phase": "Launch",
+      "recipe": "context.home",
+      "requirementIds": [
+        "site-hp-hero-launch"
+      ],
+      "modules": [],
+      "preview": true
+    },
+    {
+      "id": "site-hp-hero-launch-context",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "context.home",
+      "requirementIds": [
+        "site-hp-hero-launch"
+      ],
+      "modules": [],
+      "preview": true
+    },
+    {
+      "id": "site-hp-hero-ends-today",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Desktop",
+      "phase": "Ends Today",
+      "recipe": "hero.photo-ticket",
+      "requirementIds": [
+        "site-hp-hero-ends-today"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-hp-hero-ends-today-mobile",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Mobile",
+      "phase": "Ends Today",
+      "recipe": "hero.photo-ticket",
+      "requirementIds": [
+        "site-hp-hero-ends-today"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-hp-hero-ends-today-desktop-context",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Desktop",
+      "phase": "Ends Today",
+      "recipe": "context.home",
+      "requirementIds": [
+        "site-hp-hero-ends-today"
+      ],
+      "modules": [],
+      "preview": true
+    },
+    {
+      "id": "site-hp-hero-ends-today-context",
+      "channel": "Site",
+      "placement": "HP Hero",
+      "viewport": "Mobile",
+      "phase": "Ends Today",
+      "recipe": "context.home",
+      "requirementIds": [
+        "site-hp-hero-ends-today"
+      ],
+      "modules": [],
+      "preview": true
+    },
+    {
+      "id": "site-gt-launch",
+      "channel": "Site",
+      "placement": "GT",
+      "viewport": "Desktop",
+      "phase": "Launch",
+      "recipe": "site.gt",
+      "requirementIds": [
+        "site-gt-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-gt-launch-mobile",
+      "channel": "Site",
+      "placement": "GT",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "site.gt",
+      "requirementIds": [
+        "site-gt-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-gt-ends-today",
+      "channel": "Site",
+      "placement": "GT",
+      "viewport": "Desktop",
+      "phase": "Ends Today",
+      "recipe": "site.gt",
+      "requirementIds": [
+        "site-gt-ends-today"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-gt-ends-today-mobile",
+      "channel": "Site",
+      "placement": "GT",
+      "viewport": "Mobile",
+      "phase": "Ends Today",
+      "recipe": "site.gt",
+      "requirementIds": [
+        "site-gt-ends-today"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cb-launch",
+      "channel": "Site",
+      "placement": "CB",
+      "viewport": "Desktop",
+      "phase": "Launch",
+      "recipe": "site.cb",
+      "requirementIds": [
+        "site-cb-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cb-launch-mobile",
+      "channel": "Site",
+      "placement": "CB",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "site.cb",
+      "requirementIds": [
+        "site-cb-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cb-ends-today",
+      "channel": "Site",
+      "placement": "CB",
+      "viewport": "Desktop",
+      "phase": "Ends Today",
+      "recipe": "site.cb",
+      "requirementIds": [
+        "site-cb-ends-today"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-cb-ends-today-mobile",
+      "channel": "Site",
+      "placement": "CB",
+      "viewport": "Mobile",
+      "phase": "Ends Today",
+      "recipe": "site.cb",
+      "requirementIds": [
+        "site-cb-ends-today"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-plp-pdp-badging-launch-PLP",
+      "channel": "Site",
+      "placement": "PLP Badging",
+      "viewport": "Desktop",
+      "phase": "Launch",
+      "recipe": "site.badge",
+      "requirementIds": [
+        "site-plp-pdp-badging-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-plp-pdp-badging-launch-PLP-mobile",
+      "channel": "Site",
+      "placement": "PLP Badging",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "site.badge",
+      "requirementIds": [
+        "site-plp-pdp-badging-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-plp-pdp-badging-launch-PLP-context",
+      "channel": "Site",
+      "placement": "PLP Badging",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "context.plp",
+      "requirementIds": [
+        "site-plp-pdp-badging-launch"
+      ],
+      "modules": [],
+      "preview": true
+    },
+    {
+      "id": "site-plp-pdp-badging-launch-PDP",
+      "channel": "Site",
+      "placement": "PDP Badging",
+      "viewport": "Desktop",
+      "phase": "Launch",
+      "recipe": "site.badge",
+      "requirementIds": [
+        "site-plp-pdp-badging-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-plp-pdp-badging-launch-PDP-mobile",
+      "channel": "Site",
+      "placement": "PDP Badging",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "site.badge",
+      "requirementIds": [
+        "site-plp-pdp-badging-launch"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "site-plp-pdp-badging-launch-PDP-context",
+      "channel": "Site",
+      "placement": "PDP Badging",
+      "viewport": "Mobile",
+      "phase": "Launch",
+      "recipe": "context.pdp",
+      "requirementIds": [
+        "site-plp-pdp-badging-launch"
+      ],
+      "modules": [],
+      "preview": true
+    },
+    {
+      "id": "paid-social-ad-set-square",
+      "channel": "Paid Social",
+      "placement": "Square",
+      "viewport": null,
+      "phase": "Unspecified",
+      "recipe": "social.adapt",
+      "requirementIds": [
+        "paid-social-ad-set"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "paid-social-ad-set-portrait",
+      "channel": "Paid Social",
+      "placement": "Portrait",
+      "viewport": null,
+      "phase": "Unspecified",
+      "recipe": "social.adapt",
+      "requirementIds": [
+        "paid-social-ad-set"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "paid-social-ad-set-story",
+      "channel": "Paid Social",
+      "placement": "Story",
+      "viewport": null,
+      "phase": "Unspecified",
+      "recipe": "social.adapt",
+      "requirementIds": [
+        "paid-social-ad-set"
+      ],
+      "modules": [],
+      "preview": false
+    },
+    {
+      "id": "email-10-2-launch",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Desktop",
+      "phase": "10/2: Launch",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-2-launch",
+        "email-10-2-launch-top-banner",
+        "email-10-2-launch-hero",
+        "email-10-2-launch-hero-support-copy",
+        "email-10-2-launch-hero-brand-logo",
+        "email-10-2-launch-hero-offer-lockup",
+        "email-10-2-launch-hero-cta",
+        "email-10-2-launch-product-cutout-cat-tiles",
+        "email-10-2-launch-product-cutout-cat-tiles-mens-clothing",
+        "email-10-2-launch-product-cutout-cat-tiles-womens-clothing",
+        "email-10-2-launch-product-cutout-cat-tiles-camp-gear",
+        "email-10-2-launch-product-cutout-cat-tiles-ski-gear",
+        "email-10-2-launch-product-cutout-cat-tiles-snowboard-gear",
+        "email-10-2-launch-product-cutout-cat-tiles-footwear",
+        "email-10-2-launch-product-cutout-cat-tiles-cta"
+      ],
+      "modules": [
+        {
+          "id": "email-10-2-launch-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-2-launch-hero",
+            "email-10-2-launch-hero-support-copy",
+            "email-10-2-launch-hero-brand-logo",
+            "email-10-2-launch-hero-offer-lockup",
+            "email-10-2-launch-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-2-launch-product-cutout-cat-tiles",
+          "kind": "categories",
+          "recipe": "category.paired",
+          "items": [
+            "Men's Clothing",
+            "Women's Clothing",
+            "Camp Gear",
+            "Ski Gear",
+            "Snowboard Gear",
+            "Footwear"
+          ],
+          "requirementIds": [
+            "email-10-2-launch-product-cutout-cat-tiles",
+            "email-10-2-launch-product-cutout-cat-tiles-mens-clothing",
+            "email-10-2-launch-product-cutout-cat-tiles-womens-clothing",
+            "email-10-2-launch-product-cutout-cat-tiles-camp-gear",
+            "email-10-2-launch-product-cutout-cat-tiles-ski-gear",
+            "email-10-2-launch-product-cutout-cat-tiles-snowboard-gear",
+            "email-10-2-launch-product-cutout-cat-tiles-footwear",
+            "email-10-2-launch-product-cutout-cat-tiles-cta"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-2-launch-mobile",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Mobile",
+      "phase": "10/2: Launch",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-2-launch",
+        "email-10-2-launch-top-banner",
+        "email-10-2-launch-hero",
+        "email-10-2-launch-hero-support-copy",
+        "email-10-2-launch-hero-brand-logo",
+        "email-10-2-launch-hero-offer-lockup",
+        "email-10-2-launch-hero-cta",
+        "email-10-2-launch-product-cutout-cat-tiles",
+        "email-10-2-launch-product-cutout-cat-tiles-mens-clothing",
+        "email-10-2-launch-product-cutout-cat-tiles-womens-clothing",
+        "email-10-2-launch-product-cutout-cat-tiles-camp-gear",
+        "email-10-2-launch-product-cutout-cat-tiles-ski-gear",
+        "email-10-2-launch-product-cutout-cat-tiles-snowboard-gear",
+        "email-10-2-launch-product-cutout-cat-tiles-footwear",
+        "email-10-2-launch-product-cutout-cat-tiles-cta"
+      ],
+      "modules": [
+        {
+          "id": "email-10-2-launch-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-2-launch-hero",
+            "email-10-2-launch-hero-support-copy",
+            "email-10-2-launch-hero-brand-logo",
+            "email-10-2-launch-hero-offer-lockup",
+            "email-10-2-launch-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-2-launch-product-cutout-cat-tiles",
+          "kind": "categories",
+          "recipe": "category.paired",
+          "items": [
+            "Men's Clothing",
+            "Women's Clothing",
+            "Camp Gear",
+            "Ski Gear",
+            "Snowboard Gear",
+            "Footwear"
+          ],
+          "requirementIds": [
+            "email-10-2-launch-product-cutout-cat-tiles",
+            "email-10-2-launch-product-cutout-cat-tiles-mens-clothing",
+            "email-10-2-launch-product-cutout-cat-tiles-womens-clothing",
+            "email-10-2-launch-product-cutout-cat-tiles-camp-gear",
+            "email-10-2-launch-product-cutout-cat-tiles-ski-gear",
+            "email-10-2-launch-product-cutout-cat-tiles-snowboard-gear",
+            "email-10-2-launch-product-cutout-cat-tiles-footwear",
+            "email-10-2-launch-product-cutout-cat-tiles-cta"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-3-sustain",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Desktop",
+      "phase": "10/3: Sustain",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-3-sustain",
+        "email-10-3-sustain-top-banner",
+        "email-10-3-sustain-hero",
+        "email-10-3-sustain-hero-support-copy",
+        "email-10-3-sustain-hero-brand-logo",
+        "email-10-3-sustain-hero-offer-lockup",
+        "email-10-3-sustain-hero-cta",
+        "email-10-3-sustain-product-recs-aka-bluecore-skus",
+        "email-10-3-sustain-product-recs-aka-bluecore-skus-headline",
+        "email-10-3-sustain-product-recs-aka-bluecore-skus-cta",
+        "email-10-3-sustain-brand-tiles",
+        "email-10-3-sustain-brand-tiles-headline",
+        "email-10-3-sustain-brand-tiles-tnf",
+        "email-10-3-sustain-brand-tiles-pat",
+        "email-10-3-sustain-brand-tiles-rab",
+        "email-10-3-sustain-brand-tiles-mtn-hdwr"
+      ],
+      "modules": [
+        {
+          "id": "email-10-3-sustain-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-3-sustain-hero",
+            "email-10-3-sustain-hero-support-copy",
+            "email-10-3-sustain-hero-brand-logo",
+            "email-10-3-sustain-hero-offer-lockup",
+            "email-10-3-sustain-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-3-sustain-product-recs-aka-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-3-sustain-product-recs-aka-bluecore-skus",
+            "email-10-3-sustain-product-recs-aka-bluecore-skus-headline",
+            "email-10-3-sustain-product-recs-aka-bluecore-skus-cta"
+          ]
+        },
+        {
+          "id": "email-10-3-sustain-brand-tiles",
+          "kind": "brands",
+          "recipe": "brand.photo",
+          "items": [
+            "TNF",
+            "PAT",
+            "Rab",
+            "MTN HDWR"
+          ],
+          "requirementIds": [
+            "email-10-3-sustain-brand-tiles",
+            "email-10-3-sustain-brand-tiles-headline",
+            "email-10-3-sustain-brand-tiles-tnf",
+            "email-10-3-sustain-brand-tiles-pat",
+            "email-10-3-sustain-brand-tiles-rab",
+            "email-10-3-sustain-brand-tiles-mtn-hdwr"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-3-sustain-mobile",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Mobile",
+      "phase": "10/3: Sustain",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-3-sustain",
+        "email-10-3-sustain-top-banner",
+        "email-10-3-sustain-hero",
+        "email-10-3-sustain-hero-support-copy",
+        "email-10-3-sustain-hero-brand-logo",
+        "email-10-3-sustain-hero-offer-lockup",
+        "email-10-3-sustain-hero-cta",
+        "email-10-3-sustain-product-recs-aka-bluecore-skus",
+        "email-10-3-sustain-product-recs-aka-bluecore-skus-headline",
+        "email-10-3-sustain-product-recs-aka-bluecore-skus-cta",
+        "email-10-3-sustain-brand-tiles",
+        "email-10-3-sustain-brand-tiles-headline",
+        "email-10-3-sustain-brand-tiles-tnf",
+        "email-10-3-sustain-brand-tiles-pat",
+        "email-10-3-sustain-brand-tiles-rab",
+        "email-10-3-sustain-brand-tiles-mtn-hdwr"
+      ],
+      "modules": [
+        {
+          "id": "email-10-3-sustain-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-3-sustain-hero",
+            "email-10-3-sustain-hero-support-copy",
+            "email-10-3-sustain-hero-brand-logo",
+            "email-10-3-sustain-hero-offer-lockup",
+            "email-10-3-sustain-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-3-sustain-product-recs-aka-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-3-sustain-product-recs-aka-bluecore-skus",
+            "email-10-3-sustain-product-recs-aka-bluecore-skus-headline",
+            "email-10-3-sustain-product-recs-aka-bluecore-skus-cta"
+          ]
+        },
+        {
+          "id": "email-10-3-sustain-brand-tiles",
+          "kind": "brands",
+          "recipe": "brand.photo",
+          "items": [
+            "TNF",
+            "PAT",
+            "Rab",
+            "MTN HDWR"
+          ],
+          "requirementIds": [
+            "email-10-3-sustain-brand-tiles",
+            "email-10-3-sustain-brand-tiles-headline",
+            "email-10-3-sustain-brand-tiles-tnf",
+            "email-10-3-sustain-brand-tiles-pat",
+            "email-10-3-sustain-brand-tiles-rab",
+            "email-10-3-sustain-brand-tiles-mtn-hdwr"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-4-ends-tmr",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Desktop",
+      "phase": "10/4: Ends Tmr",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-4-ends-tmr",
+        "email-10-4-ends-tmr-top-banner",
+        "email-10-4-ends-tmr-hero",
+        "email-10-4-ends-tmr-hero-support-copy",
+        "email-10-4-ends-tmr-hero-brand-logo",
+        "email-10-4-ends-tmr-hero-offer-lockup",
+        "email-10-4-ends-tmr-hero-cta",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-mens-clothing",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-womens-clothing",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-camp-gear",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-ski-gear",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-snowboard-gear",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-footwear",
+        "email-10-4-ends-tmr-brand-tiles",
+        "email-10-4-ends-tmr-brand-tiles-headline",
+        "email-10-4-ends-tmr-brand-tiles-tnf",
+        "email-10-4-ends-tmr-brand-tiles-pat",
+        "email-10-4-ends-tmr-brand-tiles-rab",
+        "email-10-4-ends-tmr-brand-tiles-mtn-hdwr"
+      ],
+      "modules": [
+        {
+          "id": "email-10-4-ends-tmr-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-4-ends-tmr-hero",
+            "email-10-4-ends-tmr-hero-support-copy",
+            "email-10-4-ends-tmr-hero-brand-logo",
+            "email-10-4-ends-tmr-hero-offer-lockup",
+            "email-10-4-ends-tmr-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-4-ends-tmr-product-cutout-cat-tiles",
+          "kind": "categories",
+          "recipe": "category.paired",
+          "items": [
+            "Men's Clothing",
+            "Women's Clothing",
+            "Camp Gear",
+            "Ski Gear",
+            "Snowboard Gear",
+            "Footwear"
+          ],
+          "requirementIds": [
+            "email-10-4-ends-tmr-product-cutout-cat-tiles",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-mens-clothing",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-womens-clothing",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-camp-gear",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-ski-gear",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-snowboard-gear",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-footwear"
+          ]
+        },
+        {
+          "id": "email-10-4-ends-tmr-brand-tiles",
+          "kind": "brands",
+          "recipe": "brand.photo",
+          "items": [
+            "TNF",
+            "PAT",
+            "Rab",
+            "MTN HDWR"
+          ],
+          "requirementIds": [
+            "email-10-4-ends-tmr-brand-tiles",
+            "email-10-4-ends-tmr-brand-tiles-headline",
+            "email-10-4-ends-tmr-brand-tiles-tnf",
+            "email-10-4-ends-tmr-brand-tiles-pat",
+            "email-10-4-ends-tmr-brand-tiles-rab",
+            "email-10-4-ends-tmr-brand-tiles-mtn-hdwr"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-4-ends-tmr-mobile",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Mobile",
+      "phase": "10/4: Ends Tmr",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-4-ends-tmr",
+        "email-10-4-ends-tmr-top-banner",
+        "email-10-4-ends-tmr-hero",
+        "email-10-4-ends-tmr-hero-support-copy",
+        "email-10-4-ends-tmr-hero-brand-logo",
+        "email-10-4-ends-tmr-hero-offer-lockup",
+        "email-10-4-ends-tmr-hero-cta",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-mens-clothing",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-womens-clothing",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-camp-gear",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-ski-gear",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-snowboard-gear",
+        "email-10-4-ends-tmr-product-cutout-cat-tiles-footwear",
+        "email-10-4-ends-tmr-brand-tiles",
+        "email-10-4-ends-tmr-brand-tiles-headline",
+        "email-10-4-ends-tmr-brand-tiles-tnf",
+        "email-10-4-ends-tmr-brand-tiles-pat",
+        "email-10-4-ends-tmr-brand-tiles-rab",
+        "email-10-4-ends-tmr-brand-tiles-mtn-hdwr"
+      ],
+      "modules": [
+        {
+          "id": "email-10-4-ends-tmr-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-4-ends-tmr-hero",
+            "email-10-4-ends-tmr-hero-support-copy",
+            "email-10-4-ends-tmr-hero-brand-logo",
+            "email-10-4-ends-tmr-hero-offer-lockup",
+            "email-10-4-ends-tmr-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-4-ends-tmr-product-cutout-cat-tiles",
+          "kind": "categories",
+          "recipe": "category.paired",
+          "items": [
+            "Men's Clothing",
+            "Women's Clothing",
+            "Camp Gear",
+            "Ski Gear",
+            "Snowboard Gear",
+            "Footwear"
+          ],
+          "requirementIds": [
+            "email-10-4-ends-tmr-product-cutout-cat-tiles",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-mens-clothing",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-womens-clothing",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-camp-gear",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-ski-gear",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-snowboard-gear",
+            "email-10-4-ends-tmr-product-cutout-cat-tiles-footwear"
+          ]
+        },
+        {
+          "id": "email-10-4-ends-tmr-brand-tiles",
+          "kind": "brands",
+          "recipe": "brand.photo",
+          "items": [
+            "TNF",
+            "PAT",
+            "Rab",
+            "MTN HDWR"
+          ],
+          "requirementIds": [
+            "email-10-4-ends-tmr-brand-tiles",
+            "email-10-4-ends-tmr-brand-tiles-headline",
+            "email-10-4-ends-tmr-brand-tiles-tnf",
+            "email-10-4-ends-tmr-brand-tiles-pat",
+            "email-10-4-ends-tmr-brand-tiles-rab",
+            "email-10-4-ends-tmr-brand-tiles-mtn-hdwr"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-5-ends-tdy",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Desktop",
+      "phase": "10/5: Ends Tdy",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-5-ends-tdy",
+        "email-10-5-ends-tdy-top-banner",
+        "email-10-5-ends-tdy-hero",
+        "email-10-5-ends-tdy-hero-support-copy",
+        "email-10-5-ends-tdy-hero-brand-logo",
+        "email-10-5-ends-tdy-hero-offer-lockup",
+        "email-10-5-ends-tdy-hero-cta",
+        "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+        "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-headline",
+        "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-cta",
+        "email-10-5-ends-tdy-cat-tiles",
+        "email-10-5-ends-tdy-cat-tiles-mens-clothing",
+        "email-10-5-ends-tdy-cat-tiles-womens-clothing",
+        "email-10-5-ends-tdy-cat-tiles-camp-gear",
+        "email-10-5-ends-tdy-cat-tiles-ski-gear",
+        "email-10-5-ends-tdy-cat-tiles-snowboard-gear",
+        "email-10-5-ends-tdy-cat-tiles-footwear"
+      ],
+      "modules": [
+        {
+          "id": "email-10-5-ends-tdy-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-5-ends-tdy-hero",
+            "email-10-5-ends-tdy-hero-support-copy",
+            "email-10-5-ends-tdy-hero-brand-logo",
+            "email-10-5-ends-tdy-hero-offer-lockup",
+            "email-10-5-ends-tdy-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+            "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-headline",
+            "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-ends-tdy-cat-tiles",
+          "kind": "categories",
+          "recipe": "category.paired",
+          "items": [
+            "Men's Clothing",
+            "Women's Clothing",
+            "Camp Gear",
+            "Ski Gear",
+            "Snowboard Gear",
+            "Footwear"
+          ],
+          "requirementIds": [
+            "email-10-5-ends-tdy-cat-tiles",
+            "email-10-5-ends-tdy-cat-tiles-mens-clothing",
+            "email-10-5-ends-tdy-cat-tiles-womens-clothing",
+            "email-10-5-ends-tdy-cat-tiles-camp-gear",
+            "email-10-5-ends-tdy-cat-tiles-ski-gear",
+            "email-10-5-ends-tdy-cat-tiles-snowboard-gear",
+            "email-10-5-ends-tdy-cat-tiles-footwear"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-5-ends-tdy-mobile",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Mobile",
+      "phase": "10/5: Ends Tdy",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-5-ends-tdy",
+        "email-10-5-ends-tdy-top-banner",
+        "email-10-5-ends-tdy-hero",
+        "email-10-5-ends-tdy-hero-support-copy",
+        "email-10-5-ends-tdy-hero-brand-logo",
+        "email-10-5-ends-tdy-hero-offer-lockup",
+        "email-10-5-ends-tdy-hero-cta",
+        "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+        "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-headline",
+        "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-cta",
+        "email-10-5-ends-tdy-cat-tiles",
+        "email-10-5-ends-tdy-cat-tiles-mens-clothing",
+        "email-10-5-ends-tdy-cat-tiles-womens-clothing",
+        "email-10-5-ends-tdy-cat-tiles-camp-gear",
+        "email-10-5-ends-tdy-cat-tiles-ski-gear",
+        "email-10-5-ends-tdy-cat-tiles-snowboard-gear",
+        "email-10-5-ends-tdy-cat-tiles-footwear"
+      ],
+      "modules": [
+        {
+          "id": "email-10-5-ends-tdy-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-5-ends-tdy-hero",
+            "email-10-5-ends-tdy-hero-support-copy",
+            "email-10-5-ends-tdy-hero-brand-logo",
+            "email-10-5-ends-tdy-hero-offer-lockup",
+            "email-10-5-ends-tdy-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-5-ends-tdy-product-recs-aka-bluecore-skus",
+            "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-headline",
+            "email-10-5-ends-tdy-product-recs-aka-bluecore-skus-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-ends-tdy-cat-tiles",
+          "kind": "categories",
+          "recipe": "category.paired",
+          "items": [
+            "Men's Clothing",
+            "Women's Clothing",
+            "Camp Gear",
+            "Ski Gear",
+            "Snowboard Gear",
+            "Footwear"
+          ],
+          "requirementIds": [
+            "email-10-5-ends-tdy-cat-tiles",
+            "email-10-5-ends-tdy-cat-tiles-mens-clothing",
+            "email-10-5-ends-tdy-cat-tiles-womens-clothing",
+            "email-10-5-ends-tdy-cat-tiles-camp-gear",
+            "email-10-5-ends-tdy-cat-tiles-ski-gear",
+            "email-10-5-ends-tdy-cat-tiles-snowboard-gear",
+            "email-10-5-ends-tdy-cat-tiles-footwear"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-5-final-hrs",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Desktop",
+      "phase": "10/5: Final Hrs",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-5-final-hrs",
+        "email-10-5-final-hrs-top-banner",
+        "email-10-5-final-hrs-hero",
+        "email-10-5-final-hrs-hero-support-copy",
+        "email-10-5-final-hrs-hero-brand-logo",
+        "email-10-5-final-hrs-hero-offer-lockup",
+        "email-10-5-final-hrs-hero-cta",
+        "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+        "email-10-5-final-hrs-product-recs-aka-bluecore-skus-headline",
+        "email-10-5-final-hrs-product-recs-aka-bluecore-skus-cta",
+        "email-10-5-final-hrs-bluecore-skus",
+        "email-10-5-final-hrs-bluecore-skus-headline",
+        "email-10-5-final-hrs-bluecore-skus-cta"
+      ],
+      "modules": [
+        {
+          "id": "email-10-5-final-hrs-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-5-final-hrs-hero",
+            "email-10-5-final-hrs-hero-support-copy",
+            "email-10-5-final-hrs-hero-brand-logo",
+            "email-10-5-final-hrs-hero-offer-lockup",
+            "email-10-5-final-hrs-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+            "email-10-5-final-hrs-product-recs-aka-bluecore-skus-headline",
+            "email-10-5-final-hrs-product-recs-aka-bluecore-skus-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-final-hrs-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-5-final-hrs-bluecore-skus",
+            "email-10-5-final-hrs-bluecore-skus-headline",
+            "email-10-5-final-hrs-bluecore-skus-cta"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "email-10-5-final-hrs-mobile",
+      "channel": "Email",
+      "placement": "Full email",
+      "viewport": "Mobile",
+      "phase": "10/5: Final Hrs",
+      "recipe": "email.sequence",
+      "requirementIds": [
+        "email-10-5-final-hrs",
+        "email-10-5-final-hrs-top-banner",
+        "email-10-5-final-hrs-hero",
+        "email-10-5-final-hrs-hero-support-copy",
+        "email-10-5-final-hrs-hero-brand-logo",
+        "email-10-5-final-hrs-hero-offer-lockup",
+        "email-10-5-final-hrs-hero-cta",
+        "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+        "email-10-5-final-hrs-product-recs-aka-bluecore-skus-headline",
+        "email-10-5-final-hrs-product-recs-aka-bluecore-skus-cta",
+        "email-10-5-final-hrs-bluecore-skus",
+        "email-10-5-final-hrs-bluecore-skus-headline",
+        "email-10-5-final-hrs-bluecore-skus-cta"
+      ],
+      "modules": [
+        {
+          "id": "email-10-5-final-hrs-hero",
+          "kind": "hero",
+          "recipe": "hero.photo-ticket",
+          "items": [
+            "Brand logo",
+            "Offer lockup"
+          ],
+          "requirementIds": [
+            "email-10-5-final-hrs-hero",
+            "email-10-5-final-hrs-hero-support-copy",
+            "email-10-5-final-hrs-hero-brand-logo",
+            "email-10-5-final-hrs-hero-offer-lockup",
+            "email-10-5-final-hrs-hero-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-5-final-hrs-product-recs-aka-bluecore-skus",
+            "email-10-5-final-hrs-product-recs-aka-bluecore-skus-headline",
+            "email-10-5-final-hrs-product-recs-aka-bluecore-skus-cta"
+          ]
+        },
+        {
+          "id": "email-10-5-final-hrs-bluecore-skus",
+          "kind": "products",
+          "recipe": "products.feed",
+          "items": [],
+          "requirementIds": [
+            "email-10-5-final-hrs-bluecore-skus",
+            "email-10-5-final-hrs-bluecore-skus-headline",
+            "email-10-5-final-hrs-bluecore-skus-cta"
+          ]
+        }
+      ],
+      "preview": false
+    },
+    {
+      "id": "site-cplp-context",
+      "channel": "Site",
+      "placement": "CPLP landing page",
+      "viewport": "Mobile",
+      "phase": "Campaign",
+      "recipe": "context.cplp",
+      "requirementIds": [
+        "site-cplp-tile-unspecified",
+        "site-cplp-link-mens-clothing",
+        "site-cplp-link-womens-clothing",
+        "site-cplp-link-camp-gear",
+        "site-cplp-link-climb-gear",
+        "site-cplp-link-bike-gear",
+        "site-cplp-link-ski-gear",
+        "site-cplp-link-snowboard-gear",
+        "site-cplp-link-mens-footwear",
+        "site-cplp-link-womens-footwear"
+      ],
+      "modules": [],
+      "preview": true
+    }
+  ],
+  "handoff": [
+    {
+      "id": "coupon-cart-handoff",
+      "unresolved": false
+    },
+    {
+      "id": "site-rules-destination",
+      "unresolved": true
+    },
+    {
+      "id": "site-cplp-link-mens-clothing",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-womens-clothing",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-camp-gear",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-climb-gear",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-bike-gear",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-ski-gear",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-snowboard-gear",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-mens-footwear",
+      "unresolved": false
+    },
+    {
+      "id": "site-cplp-link-womens-footwear",
+      "unresolved": false
+    },
+    {
+      "id": "affiliate-text-link",
+      "unresolved": false
+    },
+    {
+      "id": "paid-social-copy",
+      "unresolved": false
+    },
+    {
+      "id": "email-10-2-launch-subject",
+      "unresolved": false
+    },
+    {
+      "id": "email-10-3-sustain-subject",
+      "unresolved": false
+    },
+    {
+      "id": "email-10-4-ends-tmr-subject",
+      "unresolved": false
+    },
+    {
+      "id": "email-10-5-ends-tdy-subject",
+      "unresolved": false
+    },
+    {
+      "id": "email-10-5-final-hrs-subject",
+      "unresolved": false
+    }
+  ],
+  "validationBoundary": {
+    "structuralChecks": "executable in scripts/validate.mjs",
+    "nativeGeometry": "not-run",
+    "visualApproval": false
+  }
+}

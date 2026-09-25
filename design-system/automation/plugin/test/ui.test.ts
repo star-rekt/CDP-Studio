@@ -57,3 +57,7 @@ it('accepts the legacy CAMPFIRE20 brief through the UI without manual field repa
  expect(document.body.textContent).toContain('29 exports and 3 context previews');expect(document.body.textContent).toContain('Starter email · scope unconfirmed');expect(document.body.textContent).not.toContain('Build blocked');click('Build three alternatives');
  const sent=vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage).find(m=>m.type==='generate');expect(sent.draft.fields).toMatchObject({code:'CAMPFIRE20',offer:'20%',dates:'6/19–6/22'});
 });
+
+it('shows the installed exploration release and the three levels before generation',()=>{
+ expect(document.body.textContent).toContain('1.0.0-rc.13');const area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');for(const name of ['Reference-led','Controlled recombination','High exploration'])expect(document.body.textContent).toContain(name);expect(document.body.textContent).not.toContain('2 · Photo / display offer');
+});

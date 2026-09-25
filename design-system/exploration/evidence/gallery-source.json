@@ -1,0 +1,397 @@
+{
+  "source": "SAC IMAGE GALLERY",
+  "coverage": "Eight imported, linked starter assets from the supplied gallery. Other pursuits require further source ingestion; no unrelated image fallback.",
+  "selectionRules": {
+    "pursuit": "Filter by the requested pursuit first. Report an empty result rather than substitute an unrelated pursuit.",
+    "assetKind": "Lifestyle photos do not satisfy product-cutout or brand-logo requirements.",
+    "crop": "Use reviewed subject boxes when available. An approximate focal point is not a subject box. Inspect pixels before tight crops.",
+    "copyPlacement": "Copy-safe areas are unreviewed until explicitly recorded. Do not assume blank sky or dark texture is safe.",
+    "scale": "Check rendition pixel dimensions against the output; source original resolution is not verified.",
+    "reuse": "Prefer the native.family linked component directly. Its single Image child is the stable replaceable paint slot."
+  },
+  "images": [
+    {
+      "id": "gallery-3-3",
+      "label": "Autumn trail backpacker",
+      "tags": [
+        "hike",
+        "fall",
+        "forest",
+        "backpack"
+      ],
+      "focalPoint": {
+        "x": 0.38,
+        "y": 0.57
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "3:3",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=3-3",
+      "file": "3-3.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "hike"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1598,
+      "season": [
+        "fall"
+      ],
+      "terrain": [
+        "forest"
+      ],
+      "productCategories": [
+        "backpack"
+      ],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:3",
+        "componentKey": "dc7a38fbf00669376a7c7f70732638ed8e71de48",
+        "family": "SC/v1/Image/Library/gallery-3-3",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-35-7",
+      "label": "Forest basecamp",
+      "tags": [
+        "camp",
+        "forest",
+        "vehicle"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.62
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "35:7",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=35-7",
+      "file": "35-7.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "camp"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1601,
+      "season": [],
+      "terrain": [
+        "forest"
+      ],
+      "productCategories": [],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:5",
+        "componentKey": "3a7c03c1c55d17b442f5df5aa21b478664918c27",
+        "family": "SC/v1/Image/Library/gallery-35-7",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-113-2",
+      "label": "Skier on open snow",
+      "tags": [
+        "ski",
+        "winter",
+        "snow",
+        "landscape"
+      ],
+      "focalPoint": {
+        "x": 0.68,
+        "y": 0.6
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "113:2",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=113-2",
+      "file": "113-2.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "ski"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1601,
+      "season": [
+        "winter"
+      ],
+      "terrain": [
+        "snow",
+        "landscape"
+      ],
+      "productCategories": [],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:7",
+        "componentKey": "eb31f4f8a62e3491671e27b0bd6b5dabd74b0c16",
+        "family": "SC/v1/Image/Library/gallery-113-2",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-113-3",
+      "label": "Snow-day portrait",
+      "tags": [
+        "ski",
+        "winter",
+        "snow",
+        "apparel"
+      ],
+      "focalPoint": {
+        "x": 0.33,
+        "y": 0.55
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "113:3",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=113-3",
+      "file": "113-3.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "ski"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1601,
+      "season": [
+        "winter"
+      ],
+      "terrain": [
+        "snow"
+      ],
+      "productCategories": [
+        "apparel"
+      ],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:9",
+        "componentKey": "b372d99aef8c8b3b9d4aa0df08a24240eeb579e9",
+        "family": "SC/v1/Image/Library/gallery-113-3",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-62-3",
+      "label": "Trail layers with friends",
+      "tags": [
+        "hike",
+        "fall",
+        "apparel",
+        "forest"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.52
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "62:3",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=62-3",
+      "file": "62-3.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "hike"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1601,
+      "season": [
+        "fall"
+      ],
+      "terrain": [
+        "forest"
+      ],
+      "productCategories": [
+        "apparel"
+      ],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:11",
+        "componentKey": "f05ad6c969b4b941a6bb90a4be6e6e43b2371a7b",
+        "family": "SC/v1/Image/Library/gallery-62-3",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-288-3",
+      "label": "Travel layers by the harbour",
+      "tags": [
+        "travel",
+        "apparel",
+        "cool-weather"
+      ],
+      "focalPoint": {
+        "x": 0.55,
+        "y": 0.55
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "288:3",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=288-3",
+      "file": "288-3.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "travel"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1601,
+      "season": [],
+      "terrain": [],
+      "productCategories": [
+        "apparel"
+      ],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:13",
+        "componentKey": "cc9a695166648276b5b359e7b27af1aaf895a06f",
+        "family": "SC/v1/Image/Library/gallery-288-3",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-288-9",
+      "label": "Packed for a cold morning",
+      "tags": [
+        "camp",
+        "travel",
+        "apparel",
+        "cool-weather"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "288:9",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=288-9",
+      "file": "288-9.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "camp",
+        "travel"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1601,
+      "season": [],
+      "terrain": [],
+      "productCategories": [
+        "apparel"
+      ],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:15",
+        "componentKey": "d0c0eebded4779cdf0881ce032f37a93b704b1d7",
+        "family": "SC/v1/Image/Library/gallery-288-9",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    },
+    {
+      "id": "gallery-389-22",
+      "label": "Cabin delivery",
+      "tags": [
+        "cabin",
+        "shipping",
+        "holiday"
+      ],
+      "focalPoint": {
+        "x": 0.55,
+        "y": 0.6
+      },
+      "sourceFileKey": "ZbmNd04wAFBvGUpE7AQsKD",
+      "sourceNodeId": "389:22",
+      "sourceUrl": "https://www.figma.com/design/ZbmNd04wAFBvGUpE7AQsKD/SAC-IMAGE-GALLERY?node-id=389-22",
+      "file": "389-22.jpg",
+      "resolution": "2400px longest edge",
+      "status": "available",
+      "review": "Visual tags and focal point reviewed; focal coordinates approximate.",
+      "pursuits": [
+        "lifestyle"
+      ],
+      "assetKind": "lifestyle",
+      "orientation": "landscape",
+      "width": 2400,
+      "height": 1599,
+      "season": [
+        "holiday"
+      ],
+      "terrain": [
+        "cabin"
+      ],
+      "productCategories": [],
+      "subjectBox": null,
+      "copySafeAreas": null,
+      "compositionReview": "pending",
+      "native": {
+        "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+        "pageId": "243:2",
+        "componentId": "243:17",
+        "componentKey": "32482b4f2300b8104954c9cabe449a3bc963fd91",
+        "family": "SC/v1/Image/Library/gallery-389-22",
+        "imageSlot": [
+          "Image"
+        ]
+      }
+    }
+  ]
+}

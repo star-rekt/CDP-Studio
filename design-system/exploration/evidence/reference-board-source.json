@@ -1,0 +1,1741 @@
+{
+  "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
+  "pageId": "279:2",
+  "pageName": "Blake- Examples",
+  "modules": [
+    {
+      "id": "280:12",
+      "name": "Email 7",
+      "width": 1200,
+      "height": 5564.83935546875,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "280:13",
+          "name": "HEADER",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:20",
+          "name": "Hero 4",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:46",
+          "name": "Product Feed Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:49",
+          "name": "Frame 2246",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:1624",
+          "name": "Frame 4650",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3199",
+          "name": "Product Feed Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3202",
+          "name": "Frame 4649",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3217",
+          "name": "Footer",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / SemiBold",
+        "PestoFresco / Regular",
+        "Sofia Pro / Black",
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Sofia Pro / Bold"
+      ]
+    },
+    {
+      "id": "280:3275",
+      "name": "Email 3",
+      "width": 1200,
+      "height": 5651.83935546875,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "280:3276",
+          "name": "SL/PH",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3284",
+          "name": "HEADER",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3291",
+          "name": "Frame 4732",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3299",
+          "name": "Email Hero",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3324",
+          "name": "SAC Email Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3383",
+          "name": "SAC Email Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3386",
+          "name": "SAC Bluecore SKUs",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3413",
+          "name": "SAC Email CTA",
+          "type": "FRAME"
+        },
+        {
+          "id": "280:3416",
+          "name": "Footer",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / Regular",
+        "Inter / Regular",
+        "Quiet Sans / SemiBold",
+        "PestoFresco / Regular",
+        "Sofia Pro / Black",
+        "Sofia Pro / Medium"
+      ]
+    },
+    {
+      "id": "284:106",
+      "name": "Frame 2246",
+      "width": 1200,
+      "height": 912,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:107",
+          "name": "Gifts Background",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:1578",
+          "name": "Group 3296",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold"
+      ]
+    },
+    {
+      "id": "284:1600",
+      "name": "Frame 2657",
+      "width": 1200,
+      "height": 534,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:1601",
+          "name": "Frame 2651",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Light",
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold"
+      ]
+    },
+    {
+      "id": "284:1623",
+      "name": "Frame 2663",
+      "width": 1200,
+      "height": 1722,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:1624",
+          "name": "Frame 2200",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:1626",
+          "name": "Frame 2203",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:1628",
+          "name": "Group 3378",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:1630",
+          "name": "Group 3246",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:1635",
+          "name": "Rectangle 3543",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1636",
+          "name": "Group 3377",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold",
+        "Sofia Pro / Black",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Light",
+        "Quiet Sans / SemiBold"
+      ]
+    },
+    {
+      "id": "284:1644",
+      "name": "Hero",
+      "width": 1200,
+      "height": 2087,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:1645",
+          "name": "Rectangle 3580",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1646",
+          "name": "Rectangle 3547",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1647",
+          "name": "Rectangle 3573",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1648",
+          "name": "Rectangle 3574",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1649",
+          "name": "Rectangle 3575",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1650",
+          "name": "Rectangle 3571",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1651",
+          "name": "Rectangle 3572",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:1652",
+          "name": "Group 3310",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:1678",
+          "name": "Frame 2203",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:1680",
+          "name": "Group 3311",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:1721",
+      "name": "Frame 2255",
+      "width": 1200,
+      "height": 965,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:1722",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:1897",
+          "name": "Group 3311",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / SemiBold"
+      ]
+    },
+    {
+      "id": "284:1938",
+      "name": "Frame 2228",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:1939",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:1958",
+      "name": "Frame 2664",
+      "width": 1200,
+      "height": 912,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:1959",
+          "name": "Gifts Background",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:3430",
+          "name": "Group 3296",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / ExtraBold"
+      ]
+    },
+    {
+      "id": "284:3452",
+      "name": "Frame 2256",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3453",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3470",
+      "name": "Frame 2264",
+      "width": 1200,
+      "height": 2169,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3471",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3489",
+          "name": "Frame 2236",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3507",
+          "name": "Frame 2235",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3533",
+      "name": "Frame 2270",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3534",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "PestoFresco / Regular",
+        "Quiet Sans / ExtraBold Italic",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3551",
+      "name": "Frame 3329",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3552",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / ExtraBold Italic",
+        "PestoFresco / Regular",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3571",
+      "name": "Frame 3331",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3572",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "PestoFresco / Regular",
+        "Quiet Sans / ExtraBold Italic",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3590",
+      "name": "Frame 2282",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3591",
+          "name": "Frame 2660",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Light",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "284:3605",
+      "name": "Frame 3339",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3606",
+          "name": "Frame 2660",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Light",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "284:3620",
+      "name": "Frame 2274",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3621",
+          "name": "Group 3383",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3656",
+      "name": "Frame 3319",
+      "width": 1200,
+      "height": 538,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3657",
+          "name": "Frame 3306",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "284:3663",
+      "name": "Frame 3321",
+      "width": 1200,
+      "height": 538,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3664",
+          "name": "Frame 3306",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "284:3671",
+      "name": "Frame 3327",
+      "width": 1200,
+      "height": 579,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3672",
+          "name": "Frame 2234",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3689",
+      "name": "Frame 3307",
+      "width": 1200,
+      "height": 1191,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3690",
+          "name": "Frame 3301",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3696",
+          "name": "Frame 3305",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3702",
+          "name": "Frame 3304",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3708",
+          "name": "Frame 3306",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Regular",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3714",
+      "name": "Frame 2283",
+      "width": 1200,
+      "height": 2771,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3715",
+          "name": "Frame 2650",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3731",
+          "name": "Frame 2651",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3746",
+          "name": "Group 3209",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:3748",
+          "name": "Frame 2654",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3763",
+          "name": "Frame 2653",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3778",
+          "name": "Frame 2652",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3793",
+          "name": "Frame 2653",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Light",
+        "Quiet Sans / Regular"
+      ]
+    },
+    {
+      "id": "284:3808",
+      "name": "Hero 1/24 3",
+      "width": 1200,
+      "height": 2840,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3809",
+          "name": "Rectangle 3571",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:3810",
+          "name": "Rectangle 3572",
+          "type": "RECTANGLE"
+        },
+        {
+          "id": "284:3811",
+          "name": "Frame 2213",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3814",
+          "name": "Backcountry",
+          "type": "INSTANCE"
+        },
+        {
+          "id": "284:3815",
+          "name": "Group 3246",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:3820",
+          "name": "Group 3309",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:3827",
+          "name": "Frame 2203",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:3829",
+          "name": "Group 3381",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:3858",
+      "name": "Frame 3340",
+      "width": 1200,
+      "height": 912,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:3859",
+          "name": "Gifts Background",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:5330",
+          "name": "Group 3296",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / SemiBold"
+      ]
+    },
+    {
+      "id": "284:6005",
+      "name": "SAC TB Desktop",
+      "width": 1378.001953125,
+      "height": 77.67508697509766,
+      "layout": "HORIZONTAL",
+      "children": [
+        {
+          "id": "284:6006",
+          "name": "Text Input 1",
+          "type": "TEXT"
+        },
+        {
+          "id": "284:6007",
+          "name": "Text Input 1",
+          "type": "TEXT"
+        },
+        {
+          "id": "284:6008",
+          "name": "Regular",
+          "type": "INSTANCE"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold",
+        "Sofia Pro / Regular"
+      ]
+    },
+    {
+      "id": "284:6013",
+      "name": "SAC TB Mobile",
+      "width": 387.5631103515625,
+      "height": 71.83753967285156,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "284:6014",
+          "name": "Text Input 1",
+          "type": "TEXT"
+        },
+        {
+          "id": "284:6015",
+          "name": "Text Input 1",
+          "type": "TEXT"
+        },
+        {
+          "id": "284:6016",
+          "name": "Regular",
+          "type": "INSTANCE"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold",
+        "Sofia Pro / Regular"
+      ]
+    },
+    {
+      "id": "284:6000",
+      "name": "SAC CPLP Tile",
+      "width": 1440,
+      "height": 480,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "284:6001",
+          "name": "Men’s Apparel SAC CPLP Tile",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6003",
+          "name": "Men’s Apparel SAC CPLP Tile",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:6009",
+      "name": "SAC GT",
+      "width": 1414,
+      "height": 164,
+      "layout": "HORIZONTAL",
+      "children": [
+        {
+          "id": "284:6010",
+          "name": "Chevron Left",
+          "type": "VECTOR"
+        },
+        {
+          "id": "284:6011",
+          "name": "Tktk Tktk Shop Now",
+          "type": "TEXT"
+        },
+        {
+          "id": "284:6012",
+          "name": "Chevron Right",
+          "type": "VECTOR"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold",
+        "Sofia Pro / Regular"
+      ]
+    },
+    {
+      "id": "284:6017",
+      "name": "SAC CB",
+      "width": 1414,
+      "height": 239,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "284:6018",
+          "name": "Tktkt Tktk Shop Now",
+          "type": "TEXT"
+        },
+        {
+          "id": "284:6019",
+          "name": "Carousel Dots",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold"
+      ]
+    },
+    {
+      "id": "284:5556",
+      "name": "Desktop — 1441",
+      "width": 1440,
+      "height": 4836.4443359375,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "284:5557",
+          "name": "Announcement Bar",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5562",
+          "name": "Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5576",
+          "name": "Primary Nav",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5586",
+          "name": "Content",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5700",
+          "name": "Footer",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Medium",
+        "Sofia Pro / Regular",
+        "Sofia Pro / Bold",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:5751",
+      "name": "Mobile — 375",
+      "width": 375,
+      "height": 5434.58349609375,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "284:5752",
+          "name": "Announcement Bar",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5757",
+          "name": "Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5769",
+          "name": "Search Row",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5983",
+          "name": "Hero Launch",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5784",
+          "name": "Section Header — Bargain Bin",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5787",
+          "name": "Bargain Bin — 2-up",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5810",
+          "name": "Top Brands",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5821",
+          "name": "Section Header — Save By Category",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5824",
+          "name": "Category Grid — 2-up",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5837",
+          "name": "Clearance Banner",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5840",
+          "name": "Section Header — Season's Best Steals",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5843",
+          "name": "Activity Cards — stacked",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5847",
+          "name": "SEO Heading Block",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5850",
+          "name": "Shop By Category — Link Groups",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:5891",
+          "name": "Footer",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Medium",
+        "Sofia Pro / Regular",
+        "Quiet Sans / ExtraBold",
+        "Quiet Sans / Regular",
+        "Quiet Sans / Bold",
+        "Sofia Pro / Bold"
+      ]
+    },
+    {
+      "id": "284:6172",
+      "name": "SAC Email Basic Layout",
+      "width": 1200,
+      "height": 4581.83935546875,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "284:6173",
+          "name": "SL/PH",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6181",
+          "name": "HEADER",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6188",
+          "name": "Email TB",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6196",
+          "name": "Email Hero",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6197",
+          "name": "SAC Email Body",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6202",
+          "name": "SAC Email Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6205",
+          "name": "SAC Bluecore SKUs",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6232",
+          "name": "SAC Email CTA",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6235",
+          "name": "Footer",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / Regular",
+        "Inter / Regular",
+        "Quiet Sans / SemiBold"
+      ]
+    },
+    {
+      "id": "284:6247",
+      "name": "Paid_9x16 SC26_0051",
+      "width": 1080,
+      "height": 1920,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:6248",
+          "name": "SAC Bump Lockup 3",
+          "type": "FRAME"
+        },
+        {
+          "id": "284:6261",
+          "name": "Group 2905",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold",
+        "Quiet Sans / ExtraBold",
+        "Sofia Pro / Medium",
+        "Sofia Pro / Black",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:6298",
+      "name": "Paid_4x5 SC26_0051",
+      "width": 1080,
+      "height": 1350,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:6299",
+          "name": "Group 2905",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:6336",
+          "name": "SAC Bump Lockup 3",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold",
+        "Quiet Sans / ExtraBold",
+        "Sofia Pro / Medium",
+        "Sofia Pro / Black",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "284:6349",
+      "name": "Paid_1x1 SC26_0051",
+      "width": 1080,
+      "height": 1080,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "284:6350",
+          "name": "Group 2905",
+          "type": "GROUP"
+        },
+        {
+          "id": "284:6387",
+          "name": "MASTER — Bump Lockup 3",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Sofia Pro / Bold",
+        "Quiet Sans / ExtraBold",
+        "Sofia Pro / Medium",
+        "Sofia Pro / Black",
+        "Quiet Sans / Bold"
+      ]
+    },
+    {
+      "id": "290:6401",
+      "name": "GIF",
+      "width": 1080,
+      "height": 1080,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "290:6402",
+          "name": "Paid_1x1-SC-0050 1",
+          "type": "RECTANGLE"
+        }
+      ],
+      "fonts": []
+    },
+    {
+      "id": "290:6403",
+      "name": "GIF",
+      "width": 1080,
+      "height": 1350,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "290:6404",
+          "name": "Paid_4x5-SC-0050 1",
+          "type": "RECTANGLE"
+        }
+      ],
+      "fonts": []
+    },
+    {
+      "id": "290:6405",
+      "name": "GIF",
+      "width": 1080,
+      "height": 1920,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "290:6406",
+          "name": "Paid_9x16-SC26_0050 2",
+          "type": "RECTANGLE"
+        }
+      ],
+      "fonts": []
+    },
+    {
+      "id": "290:6414",
+      "name": "Chalkboard",
+      "width": 704,
+      "height": 704,
+      "layout": "NONE",
+      "children": [],
+      "fonts": []
+    },
+    {
+      "id": "290:6419",
+      "name": "Halftone",
+      "width": 704,
+      "height": 704,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "290:6420",
+          "name": "image 32",
+          "type": "RECTANGLE"
+        }
+      ],
+      "fonts": []
+    },
+    {
+      "id": "290:6421",
+      "name": "Grunge",
+      "width": 704,
+      "height": 704,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "290:6422",
+          "name": "Grunge Texture 4K 25 2",
+          "type": "RECTANGLE"
+        }
+      ],
+      "fonts": []
+    },
+    {
+      "id": "290:6423",
+      "name": "Topo",
+      "width": 704,
+      "height": 704,
+      "layout": "NONE",
+      "children": [
+        {
+          "id": "290:6424",
+          "name": "Topo",
+          "type": "GROUP"
+        }
+      ],
+      "fonts": []
+    },
+    {
+      "id": "290:6604",
+      "name": "Email 1",
+      "width": 1200,
+      "height": 6459.83935546875,
+      "layout": "VERTICAL",
+      "children": [
+        {
+          "id": "290:6605",
+          "name": "SL/PH",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6613",
+          "name": "HEADER",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6620",
+          "name": "Email Hero",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6640",
+          "name": "SAC Email Body",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6645",
+          "name": "SAC Email Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6650",
+          "name": "SAC Bluecore SKUs",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6677",
+          "name": "SAC Email CTA",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6680",
+          "name": "SAC Email Header",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6683",
+          "name": "Frame 4752",
+          "type": "FRAME"
+        },
+        {
+          "id": "290:6707",
+          "name": "Footer",
+          "type": "FRAME"
+        }
+      ],
+      "fonts": [
+        "Quiet Sans / Bold",
+        "Quiet Sans / Regular",
+        "Inter / Regular",
+        "Quiet Sans / SemiBold",
+        "Quiet Sans / ExtraBold",
+        "Sofia Pro / Medium"
+      ]
+    }
+  ],
+  "swatches": [
+    {
+      "id": "290:6415",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.9450980424880981,
+            "g": 0.25882354378700256,
+            "b": 0.13333334028720856
+          },
+          "boundVariables": {}
+        }
+      ]
+    },
+    {
+      "id": "290:6416",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.9607843160629272,
+            "g": 0.9215686321258545,
+            "b": 0.8745098114013672
+          },
+          "boundVariables": {}
+        }
+      ]
+    },
+    {
+      "id": "290:6417",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.3921568691730499,
+            "g": 0.08627451211214066,
+            "b": 0.03921568766236305
+          },
+          "boundVariables": {}
+        }
+      ]
+    },
+    {
+      "id": "290:6418",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.1921568661928177,
+            "g": 0.21960784494876862,
+            "b": 0.3607843220233917
+          },
+          "boundVariables": {}
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "id": "290:6414",
+      "name": "Chalkboard",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.9450980424880981,
+            "g": 0.25882354378700256,
+            "b": 0.13333334028720856
+          },
+          "boundVariables": {}
+        },
+        {
+          "type": "IMAGE",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "SCREEN",
+          "scaleMode": "CROP",
+          "scalingFactor": 0.5,
+          "filters": {
+            "exposure": 0,
+            "contrast": 0,
+            "saturation": 0,
+            "temperature": 0,
+            "tint": 0,
+            "highlights": 0,
+            "shadows": 0
+          },
+          "imageTransform": [
+            [
+              -0.4736063480377197,
+              5.621053574789386e-17,
+              0.7313243746757507
+            ],
+            [
+              9.308434824882141e-17,
+              -0.7104094624519348,
+              0.862346887588501
+            ]
+          ],
+          "imageHash": "672fabf9c45f8efee0949d738aa2530b67ba6367"
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "290:6419",
+      "name": "Halftone",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.9607843160629272,
+            "g": 0.9254902005195618,
+            "b": 0.8745098114013672
+          },
+          "boundVariables": {}
+        }
+      ],
+      "children": [
+        {
+          "id": "290:6420",
+          "type": "RECTANGLE",
+          "paints": [
+            {
+              "type": "IMAGE",
+              "imageHash": "05631e129c31da42d3d954c5718d6f692edd363c"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "290:6421",
+      "name": "Grunge",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.1921568661928177,
+            "g": 0.21960784494876862,
+            "b": 0.3607843220233917
+          },
+          "boundVariables": {}
+        }
+      ],
+      "children": [
+        {
+          "id": "290:6422",
+          "type": "RECTANGLE",
+          "paints": [
+            {
+              "type": "IMAGE",
+              "imageHash": "7dbc3dc80a1e4f867a69df68251d2bf81f7a3d36"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "290:6423",
+      "name": "Topo",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": false,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.1921568661928177,
+            "g": 0.21960784494876862,
+            "b": 0.3607843220233917
+          },
+          "boundVariables": {}
+        },
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.9529411792755127,
+            "g": 0.3803921639919281,
+            "b": 0.27450981736183167
+          },
+          "boundVariables": {}
+        }
+      ],
+      "children": [
+        {
+          "id": "290:6424",
+          "type": "GROUP",
+          "paints": []
+        }
+      ]
+    }
+  ],
+  "extraction": {
+    "status": "inspected-not-promoted",
+    "families": [
+      {
+        "family": "Home/Responsive",
+        "sourceIds": [
+          "284:5556",
+          "284:5751"
+        ],
+        "slots": [
+          "announcement",
+          "hero",
+          "bargain-grid",
+          "brand-rail",
+          "category-grid",
+          "activity-cards",
+          "footer"
+        ],
+        "notes": "Use actual desktop/mobile anatomy. Several merchandise tiles are flattened image fills; do not pretend baked-in offers are editable."
+      },
+      {
+        "family": "Hero/EditorialCollage",
+        "sourceIds": [
+          "284:5932",
+          "284:5983"
+        ],
+        "slots": [
+          "urgency",
+          "offer",
+          "coupon",
+          "cta",
+          "photo-1",
+          "photo-2",
+          "photo-3",
+          "photo-4"
+        ],
+        "notes": "Preserve asymmetric photo sizing and copy-to-image balance. Source desktop and mobile are separate recipes."
+      },
+      {
+        "family": "Hero/PhotoTicket",
+        "sourceIds": [
+          "290:6620"
+        ],
+        "slots": [
+          "photo",
+          "ticket",
+          "offer",
+          "coupon",
+          "cta",
+          "urgency-strip",
+          "brand-row"
+        ],
+        "notes": "Ticket groups offer/code/CTA. Photo subject occupies a separate region. Raster urgency strip must become editable before phase variations."
+      },
+      {
+        "family": "Offer/PhotoDisplay",
+        "sourceIds": [
+          "284:6248",
+          "284:6336",
+          "284:6387"
+        ],
+        "slots": [
+          "amount",
+          "prefix",
+          "coupon",
+          "urgency-ribbon",
+          "cta"
+        ],
+        "notes": "Keep white display text and ribbon relationships; preserve textured text paints. Existing social aspect-ratio arrangements are authored separately."
+      },
+      {
+        "family": "Social/PhotoBump",
+        "sourceIds": [
+          "284:6247",
+          "284:6298",
+          "284:6349"
+        ],
+        "slots": [
+          "photo",
+          "offer-lockup",
+          "brand-logo"
+        ],
+        "notes": "Square, portrait and story recipes. Do not resize email artwork to approximate them."
+      },
+      {
+        "family": "Category/CompactCutoutRows",
+        "sourceIds": [
+          "280:3324"
+        ],
+        "slots": [
+          "heading",
+          "category",
+          "cutout",
+          "offer",
+          "arrow"
+        ],
+        "notes": "Repeated white rows in a textured colored enclosure. Promote a row independently of the group and use brief category count."
+      },
+      {
+        "family": "Category/PairedCutoutOffer",
+        "sourceIds": [
+          "284:3715",
+          "284:3731",
+          "284:3748",
+          "284:3763",
+          "284:3778",
+          "284:3793"
+        ],
+        "slots": [
+          "category",
+          "cutout-primary",
+          "cutout-secondary",
+          "base-offer",
+          "bump-offer",
+          "cta"
+        ],
+        "notes": "Base up-to discount and extra coupon discount are separate semantic fields. Hide absent base offer rather than borrow historical sale copy."
+      },
+      {
+        "family": "Brand/PhotoCard",
+        "sourceIds": [
+          "284:3452",
+          "284:3470",
+          "284:3689",
+          "284:3656",
+          "284:3663"
+        ],
+        "slots": [
+          "brand-artwork",
+          "photo",
+          "offer",
+          "support",
+          "cta"
+        ],
+        "notes": "One/two-column and editorial variations; logo may be a raster asset and must be tagged separately from the photo."
+      },
+      {
+        "family": "Promotion/PhotoBrush",
+        "sourceIds": [
+          "284:3533",
+          "284:3551",
+          "284:3571"
+        ],
+        "slots": [
+          "photo",
+          "brush-heading",
+          "display-amount",
+          "qualifier",
+          "cta"
+        ],
+        "notes": "PestoFresco + Quiet Sans ExtraBold Italic are part of the source look; preserve font roles, not a universal Quiet Sans replacement."
+      },
+      {
+        "family": "Site/CompactPlacements",
+        "sourceIds": [
+          "284:6009",
+          "284:6017",
+          "284:6005",
+          "284:6013",
+          "284:6000"
+        ],
+        "slots": [
+          "offer",
+          "detail",
+          "cta",
+          "chevrons",
+          "carousel-dots",
+          "image"
+        ],
+        "notes": "GT, CB, TB and CPLP are distinct placements. Reference widths include 1378.002/387.563 for TB; normalize intentionally, not silently."
+      },
+      {
+        "family": "Email/FinishedSequence",
+        "sourceIds": [
+          "280:12",
+          "280:3275",
+          "290:6604",
+          "284:6172"
+        ],
+        "slots": [
+          "review-sl-ph",
+          "header",
+          "top-banner",
+          "hero",
+          "support",
+          "module-headings",
+          "modules",
+          "cta",
+          "footer"
+        ],
+        "notes": "Review metadata stays outside export body. Select modules per brief; historical full emails are composition benchmarks, not fixed campaign content."
+      },
+      {
+        "family": "Surface/Texture",
+        "sourceIds": [
+          "290:6414",
+          "290:6419",
+          "290:6421",
+          "290:6423"
+        ],
+        "slots": [
+          "surface-color",
+          "texture-paint",
+          "blend-mode",
+          "opacity",
+          "crop"
+        ],
+        "notes": "Chalkboard, halftone, grunge and topo; reuse actual source paints/paths. Preserve SCREEN/CROP behavior where present."
+      }
+    ],
+    "firstDirectionSet": [
+      "Editorial collage",
+      "Full-bleed photo / display offer",
+      "Photo / ticket offer"
+    ],
+    "rules": [
+      "Keep existing parser, requirement coverage, Wrike/paste entry and three alternatives.",
+      "Choose a coherent recipe family for the campaign; vary supported roles and corresponding channel layouts.",
+      "Preserve original source artwork; extract into a new library page.",
+      "Do not replace entire source font hierarchy with one font.",
+      "No invented category discounts, approved merchandise or editable controls for rasterized content.",
+      "GIF-labeled assets are image rectangles in the inspected tree; animation/export capability requires separate verification.",
+      "Validate native screenshots of whole emails, desktop/mobile contexts and all site/social placements, not just schema tests."
+    ]
+  }
+}

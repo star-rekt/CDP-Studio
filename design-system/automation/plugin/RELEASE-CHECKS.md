@@ -42,3 +42,15 @@ The provided spend-save-brief.txt asks for Spend $200 / Save $40, automatic chec
 ## rc.12 legacy Bump parsing
 
 CAMPFIRE20 fixture now extracts its campaign name, 20% offer, code and 6/19–6/22 without manual edits. GT and CB retain Launch/Ends Today at both viewports; standalone Hero remains one unspecified phase; seven inline CPLP categories retain exact source evidence. The plan has 29 exports + 3 contexts per direction and no blocking issues. An unspecified Email channel receives one desktop/mobile starter draft with explicit unresolved scope, not additional inferred sends/modules. The UI test reaches generation with the extracted fields. Existing malformed-send tests still block orphan sections. These are parser/planner/UI checks; no native full-campaign completion is claimed.
+
+
+## rc.13 — exploration connected to the production plugin
+
+Both user-reported pages 317:60113 (AUTUMN20) and 311:52287 (CAMPFIRE20) report rc.12 in their saved shared source index. The earlier exploration comparison was separate and could not change those builds.
+
+This release adds a seeded campaign exploration specification to the planner and connects it to the production hero/category/GT/CB renderers and UI. It retains existing component masters, shell/layout coverage, imagery, copied-brief parsing and Wrike transport. Levels 2 and 3 no longer dispatch to the old fixed photo/display and photo/ticket hero branches. The source index retains the selected exploration specification. UI labels/version identify the update before the user spends time generating.
+
+Automated checks cover replay, Shuffle changing actual recipe selection, reference/graphic catalogue validity, non-overlapping content/photo regions across site/email/social formats, odd category counts, unchanged requirement coverage and copy across seeds, UI submission, and production dispatch. These are code and contract checks, not desktop visual acceptance. Full rc.13 native campaign generation still requires Figma desktop with Quiet Sans. The remote visual prototype's Sofia Pro substitution is not evidence that this production build passes native typography or full-campaign review.
+
+
+Native rc.13 dependency verification: the installed torn-paper wide/tall variants each expose one editable vector. The decorative Step-3 family exposes three concentric contours, so it is not treated as a single image mask. Production uses the existing steppedWindow geometry function, with Image/Window provenance, for corner cuts. The compiled production paperBacking and steppedWindow helpers were run in Figma on proof board 329:326: wide paper 530×120, tall paper 320×360, and photo mask 530×220 all rendered at the requested bounds and were screenshot-reviewed. This verifies those geometry paths only; it does not replace the full desktop generation review.

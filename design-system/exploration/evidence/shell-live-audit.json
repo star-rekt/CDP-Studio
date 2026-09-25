@@ -1,0 +1,190 @@
+[
+  {
+    "id": "275:6061",
+    "name": "SC/v1/Shell/Part/Device",
+    "width": 411,
+    "height": 841,
+    "slots": []
+  },
+  {
+    "id": "275:6066",
+    "name": "SC/v1/Shell/Part/Status",
+    "width": 375,
+    "height": 50,
+    "slots": []
+  },
+  {
+    "id": "275:6068",
+    "name": "SC/v1/Shell/Part/Product1",
+    "width": 475,
+    "height": 475,
+    "slots": []
+  },
+  {
+    "id": "275:6070",
+    "name": "SC/v1/Shell/Part/Product2",
+    "width": 475,
+    "height": 475,
+    "slots": []
+  },
+  {
+    "id": "275:6072",
+    "name": "SC/v1/Shell/Part/Product3",
+    "width": 475,
+    "height": 475,
+    "slots": []
+  },
+  {
+    "id": "275:6074",
+    "name": "SC/v1/Shell/Part/Product4",
+    "width": 475,
+    "height": 475,
+    "slots": []
+  },
+  {
+    "id": "275:6149",
+    "name": "SC/v1/Shell/Part/ProductCard",
+    "width": 160,
+    "height": 288.88592529296875,
+    "slots": [
+      "Slot / merchandise.brand",
+      "Slot / merchandise.name",
+      "Slot / campaign.badge"
+    ]
+  },
+  {
+    "id": "275:6448",
+    "name": "SC/v1/Shell/Part/ProductDetails",
+    "width": 335,
+    "height": 662.8809814453125,
+    "slots": [
+      "Slot / merchandise.brand",
+      "Slot / merchandise.name",
+      "Slot / campaign.badge"
+    ]
+  },
+  {
+    "id": "275:6499",
+    "name": "SC/v1/Shell/Part/Filters",
+    "width": 375,
+    "height": 51.333335876464844,
+    "slots": []
+  },
+  {
+    "id": "275:6529",
+    "name": "SC/v1/Shell/Part/EmailHeader1200",
+    "width": 1200,
+    "height": 170,
+    "slots": []
+  },
+  {
+    "id": "275:6530",
+    "name": "SC/v1/Shell/Part/EmailFooter1200",
+    "width": 1200,
+    "height": 460.83917236328125,
+    "slots": []
+  },
+  {
+    "id": "275:6518",
+    "name": "SC/v1/Shell/Part/EmailHeader375",
+    "width": 375,
+    "height": 96,
+    "slots": []
+  },
+  {
+    "id": "275:6528",
+    "name": "SC/v1/Shell/Part/EmailFooter375",
+    "width": 375,
+    "height": 276,
+    "slots": []
+  },
+  {
+    "id": "275:6540",
+    "name": "SC/v1/Shell/Part/EmailBanner375",
+    "width": 375,
+    "height": 72,
+    "slots": [
+      "Slot / campaign.banner-copy"
+    ]
+  },
+  {
+    "id": "275:6549",
+    "name": "SC/v1/Shell/Part/EmailBanner1200",
+    "width": 1200,
+    "height": 110,
+    "slots": [
+      "Slot / campaign.banner-copy"
+    ]
+  },
+  {
+    "id": "275:6559",
+    "name": "SC/v1/Shell/Home/375",
+    "width": 375,
+    "height": 101,
+    "slots": [
+      "Slot / campaign.gt",
+      "Slot / campaign.hero",
+      "Slot / campaign.cb",
+      "Slot / campaign.categories",
+      "Slot / merchandise"
+    ]
+  },
+  {
+    "id": "275:6570",
+    "name": "SC/v1/Shell/CPLP/375",
+    "width": 375,
+    "height": 102,
+    "slots": [
+      "Slot / campaign.gt",
+      "Slot / campaign.hero",
+      "Slot / campaign.cb",
+      "Slot / category.navigation",
+      "Slot / campaign.categories",
+      "Slot / merchandise"
+    ]
+  },
+  {
+    "id": "275:6598",
+    "name": "SC/v1/Shell/PLP/375",
+    "width": 375,
+    "height": 150.33334350585938,
+    "slots": [
+      "Slot / campaign.gt",
+      "Slot / listing.heading",
+      "Slot / merchandise"
+    ]
+  },
+  {
+    "id": "275:6606",
+    "name": "SC/v1/Shell/PDP/375",
+    "width": 375,
+    "height": 99,
+    "slots": [
+      "Slot / campaign.gt",
+      "Slot / merchandise",
+      "Slot / product.details"
+    ]
+  },
+  {
+    "id": "275:6623",
+    "name": "SC/v1/Shell/Email/375",
+    "width": 375,
+    "height": 375,
+    "slots": [
+      "Slot / campaign.top-banner",
+      "Slot / campaign.hero",
+      "Slot / campaign.modules"
+    ]
+  },
+  {
+    "id": "275:6643",
+    "name": "SC/v1/Shell/Email/1200",
+    "width": 1200,
+    "height": 633.8391723632812,
+    "slots": [
+      "Slot / campaign.top-banner",
+      "Slot / campaign.hero",
+      "Slot / campaign.modules"
+    ]
+  }
+]

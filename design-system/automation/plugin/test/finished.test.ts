@@ -35,7 +35,7 @@ it.each([['chilly20-brief.md',47,5],['autumn20-brief.txt',43,3]])('retains expor
  const d=readDraft(readFileSync('docs/fixtures/'+name,'utf8')),p=planCampaign(d);
  expect(p.assets.filter(a=>!a.preview)).toHaveLength(Number(count));expect(p.assets.filter(a=>a.preview)).toHaveLength(7);
  expect(p.assets.filter(a=>a.channel==='Email'&&a.viewport==='Desktop')).toHaveLength(Number(sends));
- expect(p.alternatives).toEqual(['1 · Editorial collage','2 · Photo / display offer','3 · Photo / orange ticket']);
+ expect(p.alternatives).toEqual(['1 · Reference-led','2 · Controlled recombination','3 · High exploration']);
  d.fields.imageId='';expect(planCampaign(d).assets.find(a=>a.placement==='HP Hero')!.unresolved).toEqual([]);
 });
 

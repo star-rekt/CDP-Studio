@@ -1,12 +1,14 @@
-# SAC Campaign Builder · rc.12
+# SAC Campaign Builder · rc.13
 
 Standalone deterministic Figma plugin. Use a pasted full brief or a Wrike API token + project link. No Claude, model API, MCP bridge or local server is required.
 
 ## Run
 
-Import `manifest.json` in Figma desktop → Plugins → Development. Run **SAC Campaign Builder** in **Figma_Automation_tests** (`ioB3sP8LwBiTUPQN7jlF81`). The header should show **1.0.0-rc.12**. Keep the existing SAC library, the reference shell page and **Blake- Examples** (`279:2`) for first installation. Enable the original fonts: Quiet Sans (including italic styles), Sofia Pro, the Flama reference fonts. PestoFresco is optional: when unavailable, brush-photo cards use the matching paired category layout with a visible warning. Preflight checks the actual source fonts and slots before creating artwork.
+Import `manifest.json` in Figma desktop → Plugins → Development. Run **SAC Campaign Builder** in **Figma_Automation_tests** (`ioB3sP8LwBiTUPQN7jlF81`). The header should show **1.0.0-rc.13**. Keep the existing SAC library, the reference shell page and **Blake- Examples** (`279:2`) for first installation. Enable the original fonts: Quiet Sans (including italic styles), Sofia Pro, the Flama reference fonts. PestoFresco is optional: when unavailable, brush-photo cards use the matching paired category layout with a visible warning. Preflight checks the actual source fonts and slots before creating artwork.
 
-Read the brief, review the editable fields and output checklist, then build. Each run creates a new campaign page and preserves earlier artwork. Three authored directions are used: **Editorial collage**, **Photo / display offer**, and **Photo / orange ticket**. Shuffle layouts advances through six reproducible arrangements: mirrored placement, collage texture/photo order, category treatment and brand-card composition. These changes also apply when reference photography is enabled. The panel displays the selected choices. It does not invent new design families.
+Read the brief, review the editable fields and output checklist, then build. Each run creates a new campaign page and preserves earlier artwork. Three exploration levels now drive the actual renderer: **Reference-led**, **Controlled recombination**, and **High exploration**. The first chooses among existing collage/display/ticket compositions. The second combines photography, paper enclosures and coupon underlines in responsive band/split/overlap arrangements. The third uses display offer components, stepped photographs, circle emphasis, paper coupon groups and a wider SAC palette. Category modules change from reference rows to cutout grids and a featured-first grid. GT/CB adapt to the selected campaign surface. Shuffle changes the seed, arrangement, graphic variants, palette and merchandise layout while preserving brief copy and output coverage. The same seed and release replay the same selection.
+
+Close and reopen the development plugin after an update. Confirm **1.0.0-rc.13** and the three level names in its review panel before building. Earlier campaign pages remain unchanged; generate a new page to compare. The separate Figma exploration demonstration was a visual prototype, not output from rc.12. This release connects exploration selection to the plugin.
 
 **Keep finished-reference photography** is enabled by default. Uncheck it to use the selected pursuit gallery photo and focal point in hero photography. Category cards use matching reference cutouts or pursuit photography; uploaded category artwork takes precedence. Unknown categories do not borrow unrelated merchandise.
 
@@ -16,7 +18,7 @@ First build installs **SAC Library / Finished compositions v1**. Future builds r
 
 Text targets are named semantic slots, and text component properties are exposed on the masters. New campaign copy replaces reference offers, coupon codes and dates. Generated outer compositions detach to permit resizing and text reflow; they retain master provenance but do not receive later master edits automatically. Future generations use the edited masters. Original reference frames are preserved. Missing or ambiguous masters/slots fail with a diagnostic; an interrupted installation is retained and labeled incomplete.
 
-Category directions use compact cutout rows, paired product cards and brush-headline photographic cards. Brand modules use photo or split cards. Historical secondary discounts are hidden. Reference merchandise remains illustrative until approved. Homepage mockups preserve native navigation, merchandise and footer context outside the campaign slots; other storefront promotions may be baked into reference images and are FPO.
+Reference-led category output uses compact/paired reference cards and optional brush-photo cards. Levels 2 and 3 reuse the same matched cutout paints in new responsive cards; uploaded artwork takes precedence. A Photo bands override retains the photographic reference treatment. Brand modules use photo or split cards. Historical secondary discounts are hidden. Reference merchandise remains illustrative until approved. Homepage mockups preserve native navigation, merchandise and footer context outside the campaign slots; other storefront promotions may be baked into reference images and are FPO.
 
 ## Coverage and board navigation
 
@@ -43,7 +45,8 @@ The plugin currently depends on this test file's local libraries. It is not port
 
 Use Node 24: `npm ci`, `npm run check`, then `npm run package`. Build embeds gallery photos and brand vectors; no runtime image URL fetch is required. Generated `dist`, embedded JSON, dependencies and release archives stay ignored in Git. See `docs/brand-artwork-sources.md` for logo provenance.
 
-- `src/campaign`: parsing, coverage, deterministic selection, responsive composition regions and board grouping.
+- `src/campaign`: parsing, coverage, seeded exploration selection, responsive composition regions and board grouping.
+- `src/main/exploration-render.ts`: native component-based construction for exploration levels 2 and 3.
 - `src/library/finished-contract.ts`, `finished.ts`: verified source identities, slot paths, master installation and copy binding.
 - `src/main/finished-render.ts`: finished heroes, category/brand modules, GT/CB and homepage contexts.
 - `src/main/shells.ts`: existing reusable email/device/product shells.
