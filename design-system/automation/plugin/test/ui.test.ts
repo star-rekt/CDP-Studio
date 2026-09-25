@@ -18,7 +18,7 @@ it('shows extracted values and optional collapsed editing without asking the use
 it('lets the user shuffle styles locally and submits the chosen reproducible seed',()=>{
  const area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');
  const seed=()=>[...document.querySelectorAll('label')].find(l=>l.textContent?.includes('Style seed'))!.querySelector('input')!;
- const original=seed().value;click('Shuffle styles');expect(seed().value).not.toBe(original);const selected=seed().value;click('Review output checklist');click('Build three alternatives');
+ const original=seed().value,before=document.body.textContent;click('Shuffle layouts');expect(document.body.textContent).not.toBe(before);expect(seed().value).not.toBe(original);const selected=seed().value;click('Review output checklist');click('Build three alternatives');
  const messages=vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage);expect(messages.find(m=>m.type==='generate')?.draft.fields.styleSeed).toBe(selected);
 });
 it('shows mobile coverage, selected social formats and artwork controls before generation',()=>{
@@ -26,7 +26,7 @@ it('shows mobile coverage, selected social formats and artwork controls before g
  expect(document.querySelectorAll('input[type=file]').length).toBeGreaterThanOrEqual(10);
  expect(document.body.textContent).toContain('Adjust image focal point');
  const social=[...document.querySelectorAll('fieldset input[type=checkbox]')] as HTMLInputElement[];expect(social).toHaveLength(3);expect(social.every(c=>c.checked)).toBe(true);
- click('Review output checklist');expect(document.body.textContent).toContain('47 exports and 5 context previews');expect(document.body.textContent).toContain('Mobile');
+ click('Review output checklist');expect(document.body.textContent).toContain('47 exports and 7 context previews');expect(document.body.textContent).toContain('Mobile');
 });
 it('displays the selected gallery preview without remote image requests',()=>{
  const area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');
@@ -41,4 +41,19 @@ it('offers visible jump buttons for named board sections after generation',()=>{
  receive({type:'result',report:{status:'built-needs-review',pageId:'1:1',created:[],warnings:[],unresolved:[],sections:[{nodeId:'1:2',name:'01 · Mobile screens'},{nodeId:'1:3',name:'05 · Email · Mobile'}]}});
  expect(document.body.textContent).toContain('Jump to a section');click('01 · Mobile screens');
  expect(vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage)).toContainEqual({type:'focus',nodeId:'1:2'});
+});
+it('distinguishes completed outputs from partial artwork and links to the retained frame',()=>{
+ receive({type:'result',report:{status:'partial',pageId:'1:1',created:[],incomplete:[{nodeId:'1:9',name:'Desktop Home'}],warnings:['Image dimensions not available'],unresolved:[],sections:[{nodeId:'1:2',name:'Screen mockups'}]}});
+ expect(document.body.textContent).toContain('0 completed frames; 1 partial frame(s) retained');expect(document.body.textContent).toContain('Generation did not finish');
+ click('INCOMPLETE · Desktop Home');expect(vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage)).toContainEqual({type:'focus',nodeId:'1:9'});
+});
+it('explains unsupported Spend & Save before displaying irrelevant required Bump fields',()=>{
+ const brief=readFileSync('docs/fixtures/spend-save-brief.txt','utf8'),area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');
+ expect(document.body.textContent).toContain('Campaign type not yet supported');expect(document.body.textContent).toContain('Spend/Save: Spend $200 Save $40');expect(document.body.textContent).not.toContain('Complete campaign name');
+ expect([...document.querySelectorAll('button')].some(b=>b.textContent==='Build three alternatives')).toBe(false);click('Back to brief');expect(document.querySelector('textarea')!.value).toBe(brief);
+});
+it('accepts the legacy CAMPFIRE20 brief through the UI without manual field repairs',()=>{
+ const brief=readFileSync('docs/fixtures/campfire20-brief.md','utf8'),area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');click('Review output checklist');
+ expect(document.body.textContent).toContain('29 exports and 3 context previews');expect(document.body.textContent).toContain('Starter email · scope unconfirmed');expect(document.body.textContent).not.toContain('Build blocked');click('Build three alternatives');
+ const sent=vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage).find(m=>m.type==='generate');expect(sent.draft.fields).toMatchObject({code:'CAMPFIRE20',offer:'20%',dates:'6/19–6/22'});
 });

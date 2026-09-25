@@ -6,7 +6,7 @@ it.each(['chilly20-brief.md','autumn20-brief.txt'])('groups every %s output once
  const p=planCampaign(readDraft(readFileSync('docs/fixtures/'+name,'utf8'))),groups=boardGroups(p.assets);
  expect(groups.map(g=>g.key)).toEqual(['screens','gt','site-desktop','site-mobile','email-desktop','email-mobile','social']);
  const ids=groups.flatMap(g=>g.assets.map(a=>a.id));expect(ids).toHaveLength(p.assets.length);expect(new Set(ids).size).toBe(ids.length);expect(ids.sort()).toEqual(p.assets.map(a=>a.id).sort());
- expect(groups[0].assets.every(a=>a.preview&&a.viewport==='Mobile')).toBe(true);expect(groups.slice(1).flatMap(g=>g.assets).every(a=>!a.preview)).toBe(true);
+ expect(groups[0].assets.every(a=>!!a.preview)).toBe(true);expect(groups.slice(1).flatMap(g=>g.assets).every(a=>!a.preview)).toBe(true);
  for(const g of groups){const m=sectionMetrics(g.assets);for(const a of g.assets)for(let v=0;v<3;v++){expect(m.columnX(v)+a.width).toBeLessThanOrEqual(m.width-m.padding);if(v<2)expect(m.columnX(v)+a.width).toBeLessThan(m.columnX(v+1));}}
 });
 it('advances comparison rows past the tallest native result, including expanded email copy',()=>{

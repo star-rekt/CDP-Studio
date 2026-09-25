@@ -1,7 +1,7 @@
 import type {Asset} from './planner';
 export type BoardGroup={key:string;title:string;assets:Asset[]};
 const groups=[
- ['screens','01 · Mobile screens · Home / CPLP / PLP / PDP'],
+ ['screens','01 · Screen mockups · Desktop + Mobile'],
  ['gt','02 · Global Text (GT) · Launch / Ends Today · Desktop + Mobile'],
  ['site-desktop','03 · Site exports · Desktop'],
  ['site-mobile','04 · Site exports · Mobile'],

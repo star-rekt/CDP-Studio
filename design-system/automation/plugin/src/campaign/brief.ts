@@ -4,15 +4,15 @@ export type SourceSpan={start:number;end:number;line:number};
 export type BriefBlock={id:string;heading:string;text:string;source:SourceSpan;disposition:'context'|'requirements'|'needs-interpretation';requirementIds:string[]};
 export type InputNeed={id:string;label:string;sourceQuote:string;source:SourceSpan;requirementIds:string[];state:'unresolved'};
 export type BriefMap={version:string;sourceFingerprint:string;requirements:Requirement[];blocks:BriefBlock[];inputs:InputNeed[];issues:{blockId:string;message:string}[];status:'structured-draft';requiresSemanticReview:true};
-const clean=(s:string)=>s.trim().replace(/^#{1,6}\s+/,'').replace(/^[-*·]\s+/,'').replace(/\*\*/g,'').replace(/:\s*$/,'').trim();
+const clean=(s:string)=>s.replace(/&(?:#x20|#32|nbsp|#160);/gi,' ').trim().replace(/^#{1,6}\s+/,'').replace(/^[-*·]\s+/,'').replace(/\*\*/g,'').replace(/:\s*$/,'').trim();
 const slug=(s:string)=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'item';
 function hash(s:string){let a=2166136261;for(let i=0;i<s.length;i++)a=Math.imul(a^s.charCodeAt(i),16777619);return (a>>>0).toString(16);}
 const sendPattern=/^(?:E|Email)\s*\d+\s*[:\-–—]\s*(.+)$/i;
 const modulePattern=/^Section\s+\d+\s*[:\-–—]\s*(.+)$/i;
 function heading(raw:string){
- const h=clean(raw).replace(/\s+x\s*\d+$/i,'');
+ const h=clean(raw).replace(/\s*(?:\([x×]\s*\d+\)|[x×]\s*\d+)$/i,'');
  if(/^(?:HP )?Hero$/i.test(h))return 'HP Hero';
- if(/^Global Text$/i.test(h))return 'GT';
+ if(/^Global Text(?: Banner)?$/i.test(h))return 'GT';
  if(/^Campaign Banner$/i.test(h))return 'CB';
  if(/^PLP\s*(?:&|and|\/)\s*PDP Badging$/i.test(h))return 'PLP/PDP Badging';
  if(/^Site Assets Requested$/i.test(h))return 'Site Assets';
@@ -31,7 +31,7 @@ export function segmentBrief(source:string):BriefBlock[]{
     const explicit=/^\s*#{1,6}\s+/.test(raw)||/^\s*\*\*[^*]+\*\*\s*:?(?:\s*)$/.test(raw);
     // Plain list items under Site Assets are not headings; plain placements with following phases are.
     const next=clean(lines.slice(i+1).find(l=>l.trim())??'');
-    const output=outputHeadings.test(h)&&(!/^(HP Hero|Hero|GT|CB|PLP\/PDP Badging|CPLP Tile|Paid Social|Email|Affiliate Text Link|Coupon Code or Cart Logic)$/i.test(h)||sendPattern.test(next)||/^(Launch|Ends Today|\d+\s+(set|text)|$)/i.test(next));
+    const output=outputHeadings.test(h)&&(!/^(HP Hero|Hero|GT|CB|PLP\/PDP Badging|CPLP Tile|Paid Social|Email|Affiliate Text Link|Coupon Code or Cart Logic)$/i.test(h)||sendPattern.test(next)||/^(Launch|Ends Today|\d+\s+(set|text)|$)/i.test(next)||(/^(HP Hero|GT|CB|PLP\/PDP Badging|CPLP Tile)$/i.test(h)&&(contextHeadings.test(heading(next))||heading(next)==='Site Asset Notes')));
     if(h&&((explicit&&h.length<180)||contextHeadings.test(h)||output||(/^(?:PLP|PDP).*Badging$/i.test(h)&&(/:\s*$/.test(raw)||/^Badging required/i.test(next)))||/^Site Asset Notes$/i.test(h)||sendPattern.test(h)||modulePattern.test(h))){if(offset===0)starts[0]={start:0,line:i+1,heading:h};else starts.push({start:offset,line:i+1,heading:h});}
     offset+=lines[i].length;
   }
@@ -83,7 +83,7 @@ export function extractBrief(source:string):BriefMap {
         site(b,h,phases.length?phases:['Unspecified']);
         if(!phases.length)input(b,`${h} phase/delivery specification`,b.requirementIds);
       }else if(/^Site Assets$/i.test(h)){
-        b.disposition='context';for(const line of lines){const label=clean(line);if(!outputHeadings.test(label)){issues.push({blockId:b.id,message:'Unrecognized site placement: '+label});continue;}if(!blocks.some(other=>other!==b&&placement(other.heading).toLowerCase()===placement(label).toLowerCase()))site(b,label,['Unspecified']);}
+        b.disposition='context';for(const line of lines){const label=heading(line);if(!outputHeadings.test(label)){issues.push({blockId:b.id,message:'Unrecognized site placement: '+label});continue;}if(!blocks.some(other=>other!==b&&placement(other.heading).toLowerCase()===placement(label).toLowerCase()))site(b,label,['Unspecified']);}
       }else if(/^CPLP Text Links$/i.test(h)){for(const line of lines)add(b,'site-cplp-link-'+clean(line),{channel:'Site',placement:'CPLP text link: '+clean(line),phase:'Unspecified',kind:'copy',expectedText:clean(line)},line);}
       else if(/^Main CPLP Rules Page$/i.test(h)){const r=add(b,'site-rules-destination',{channel:'Site',placement:'Main CPLP rules-page destination',phase:'Campaign',kind:'handoff',details:t});if(!/https?:\/\//.test(t))input(b,'CPLP destination URL',[r.id]);}
       else if(/^Affiliates?$|^Affiliate Text Link$/i.test(h)){add(b,'affiliate-text-link',{channel:'Affiliate',placement:'Text link',phase:'Campaign',kind:'copy',details:t});}
@@ -102,7 +102,15 @@ export function extractBrief(source:string):BriefMap {
   // Inline placement summaries supplement detailed sections without duplicating their phases.
   for(const b of blocks)for(const raw of body(b).split(/\r?\n/)){
     const match=clean(raw).match(/^Site Placements:\s*(.+)$/i);if(!match)continue;
-    for(const label of match[1].split(/\s*,\s*/)){if(!outputHeadings.test(label)){issues.push({blockId:b.id,message:'Unrecognized inline site placement: '+label});continue;}if(!requirements.some(r=>r.channel==='Site'&&r.placement===placement(label)))site(b,label,['Unspecified']);}
+    for(const rawLabel of match[1].split(/\s*,\s*/)){const label=heading(rawLabel);if(!outputHeadings.test(label)){issues.push({blockId:b.id,message:'Unrecognized inline site placement: '+label});continue;}if(!requirements.some(r=>r.channel==='Site'&&r.placement===placement(label)))site(b,label,['Unspecified']);}
+  }
+  // Older briefs keep comma-separated landing-page links inside Merch Direction.
+  for(const b of blocks)for(const raw of body(b).split(/\r?\n/)){
+    const match=clean(raw).match(/^CPLP Text Links:\s*(.+)$/i);if(!match)continue;
+    for(const item of match[1].split(/\s*[,|]\s*/).map(clean).filter(Boolean)){
+      if(requirements.some(r=>r.placement.toLowerCase()===('CPLP text link: '+item).toLowerCase()))continue;
+      add(b,'site-cplp-link-'+item,{channel:'Site',placement:'CPLP text link: '+item,phase:'Unspecified',kind:'copy',expectedText:item},raw.includes(item)?item:raw);
+    }
   }
   // Channel summary is a minimum scope, even if a detailed section is missing.
   for(const b of blocks.filter(b=>/^Channels? Assets Requested$/i.test(b.heading))){for(const raw of body(b).split(/\r?\n/).map(s=>s.trim()).filter(Boolean)){

@@ -4,10 +4,10 @@ The active plugin is **design-system/automation/plugin**. After building, import
 
 - Inputs: Wrike API token + project permalink, or independent pasted brief.
 - Output: three deterministic SAC Bump campaign alternatives, reusable components with editable campaign slots, and a campaign checklist/copy handoff.
-- Current target: Figma_Automation_tests, using its existing SAC component library and installed Quiet Sans / Sofia Pro fonts.
+- Current target: Figma_Automation_tests, using its existing SAC component library and installed original reference fonts (Quiet Sans, Sofia Pro, Flama; optional PestoFresco).
 - Missing product cutouts, brand logos, SKUs, destinations and unrecognized brief sections stay unresolved; placeholders are not completed assets.
 
-Read **design-system/automation/plugin/README.md** for installation, development and supported scope. Read **RELEASE-CHECKS.md** in the same folder for verified checks and remaining native limitations. Current release: **1.0.0-rc.7**. The user has reported a positive visual review; complete production acceptance is still recorded separately from code checks.
+Read **design-system/automation/plugin/README.md** for installation, development and supported scope. Read **RELEASE-CHECKS.md** in the same folder for verified checks and remaining native limitations. Current release: **1.0.0-rc.12**. The finished-reference integration is packaged. Native GT/CB samples were verified; full-campaign desktop visual acceptance remains pending.
 
 ## Build from a fresh checkout
 

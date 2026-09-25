@@ -31,7 +31,7 @@ it.each(['chilly20-brief.md','autumn20-brief.txt'])('makes all GT phases/viewpor
  const gt=groups.find(g=>g.key==='gt')!;
  expect(gt.assets.map(a=>[a.phase,a.viewport])).toEqual([['Launch','Desktop'],['Launch','Mobile'],['Ends Today','Desktop'],['Ends Today','Mobile']]);
  expect(groups.filter(g=>g!==gt).flatMap(g=>g.assets).some(a=>a.placement==='GT')).toBe(false);
- expect(plan.assets.filter(a=>a.preview).every(a=>a.width===411)).toBe(true);
+ expect(plan.assets.filter(a=>a.preview).every(a=>a.width===(a.viewport==='Desktop'?1440:411))).toBe(true);
 });
 it('assigns three distinct brand surfaces and mobile compositions without changing campaign copy',()=>{
  for(let i=0;i<40;i++){

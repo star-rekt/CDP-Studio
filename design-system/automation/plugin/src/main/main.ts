@@ -1,3 +1,4 @@
+import {errorMessage} from '../shared/errors';
 import {preflight,buildCampaign} from './render';
 import imageBytes from '../config/image-bytes.json';
 import type {UiToMain,MainToUi} from '../shared/messages';
@@ -25,5 +26,5 @@ figma.ui.onmessage=async(msg:UiToMain)=>{
  case 'preflight':post({type:'preflight',plan:await preflight(msg.draft)});break;
  case 'generate':post({type:'result',report:await buildCampaign(msg.draft,message=>post({type:'progress',message}))});break;
  case 'focus':{const n=await figma.getNodeByIdAsync(msg.nodeId);if(n&&'visible'in n){let page:BaseNode|null=n;while(page&&page.type!=='PAGE')page=page.parent;if(page&&page.type==='PAGE'&&page.id!==figma.currentPage.id)await figma.setCurrentPageAsync(page as PageNode);figma.currentPage.selection=[n];figma.viewport.scrollAndZoomIntoView([n]);}break;}
- }}catch(e){post({type:'error',message:e instanceof Error?e.message:'Operation failed.'});}finally{busy=false;}
+ }}catch(e){post({type:'error',message:msg.type+' failed: '+errorMessage(e)});}finally{busy=false;}
 };

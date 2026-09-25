@@ -1,3 +1,4 @@
+import {errorMessage} from '../shared/errors';
 import {catalog,type Part} from './parts';
 function childInstances(node: ChildrenMixin): InstanceNode[] {
   const out: InstanceNode[] = [];
@@ -16,7 +17,7 @@ export async function loadFonts(node: InstanceNode | ComponentNode | FrameNode |
   }
   await Promise.all([...fonts.values()].map(font => {
     const key=JSON.stringify(font);
-    if(!loadedFonts.has(key))loadedFonts.set(key,figma.loadFontAsync(font).catch(error=>{loadedFonts.delete(key);throw error;}));
+    if(!loadedFonts.has(key))loadedFonts.set(key,figma.loadFontAsync(font).catch(error=>{loadedFonts.delete(key);throw Error('Font '+font.family+' / '+font.style+': '+errorMessage(error));}));
     return loadedFonts.get(key)!;
   }));
 }

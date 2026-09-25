@@ -28,10 +28,10 @@ export async function photo(parent:FrameNode,plan:Plan,id:string,x:number,y:numb
 export function uploaded(parent:FrameNode,key:string,a:Artwork,x:number,y:number,w:number,h:number,fit:'FIT'|'FILL'='FIT'){
  const n=rect(parent,a.name,x,y,w,h);n.fills=[{type:'IMAGE',imageHash:getHash(key+':'+a.data,a.data),scaleMode:fit}];return n;
 }
-export async function logo(parent:FrameNode,plan:Plan,name:string,x:number,y:number,w:number,h:number){const custom=plan.fields.artwork?.[assetKey('brand',name)];if(custom){uploaded(parent,assetKey('brand',name),custom,x,y,w,h);return;}
- const key=brandKey(name),svg=(brands as Record<string,string>)[key];if(!svg){const t=label(parent,'Brand / artwork unresolved',name,w,h*.38,'Bold',C.ink,'CENTER');t.x=x;t.y=y;return;}
+export async function logo(parent:FrameNode,plan:Plan,name:string,x:number,y:number,w:number,h:number,color=C.ink){const custom=plan.fields.artwork?.[assetKey('brand',name)];if(custom){uploaded(parent,assetKey('brand',name),custom,x,y,w,h);return;}
+ const key=brandKey(name),svg=(brands as Record<string,string>)[key];if(!svg){const t=label(parent,'Brand / artwork unresolved',name,w,h*.38,'Bold',color,'CENTER');t.x=x;t.y=y;return;}
  const n=figma.createNodeFromSvg(svg);parent.appendChild(n);n.name='Reference brand logo / '+name;
- for(const child of n.findAll(c=>'fills'in c)){const c=child as GeometryMixin;c.fills=(c.fills as Paint[]).map(p=>p.type==='SOLID'?{...p,color:rgb(C.ink)}:p);}
+ for(const child of n.findAll(c=>'fills'in c)){const c=child as GeometryMixin;c.fills=(c.fills as Paint[]).map(p=>p.type==='SOLID'?{...p,color:rgb(color)}:p);}
  const ratio=Math.min(w/n.width,h/n.height);n.rescale(ratio);n.x=x+(w-n.width)/2;n.y=y+(h-n.height)/2;
 }
 export async function brandRow(parent:FrameNode,plan:Plan,names:string[],w:number){if(!names.length)return;const mobile=w<600,h=mobile?68:136,n=frame(parent,'Approved reference brand logos',w,h),gap=mobile?16:40,pad=mobile?20:70,cw=(w-pad*2-gap*(names.length-1))/names.length;

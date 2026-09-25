@@ -1,3 +1,5 @@
+import {campaignSupport} from '../campaign/support';
+import {finishedChoice,nextFinishedSeed} from '../campaign/finished-layout';
 import {VERSION} from '../shared/version';
 import './ui.css';
 import {readDraft,planCampaign,assertBuildable,matchingImages,PURSUITS,type Draft,type Pursuit} from '../campaign/planner';
@@ -50,8 +52,8 @@ function focalControls(d:Draft){const id=d.fields.imageId;if(!id)return;const bo
  preview.onclick=e=>{const rect=preview.getBoundingClientRect();const renderedRatio=preview.naturalWidth/preview.naturalHeight;const rw=Math.min(rect.width,rect.height*renderedRatio),rh=rw/renderedRatio;point.x=Math.max(0,Math.min(1,(e.clientX-rect.left-(rect.width-rw)/2)/rw));point.y=Math.max(0,Math.min(1,(e.clientY-rect.top-(rect.height-rh)/2)/rh));d.fields.focalPoints??={};d.fields.focalPoints[id]={...point};coords.textContent=`Focal point: ${Math.round(point.x*100)}%, ${Math.round(point.y*100)}%`;};
  send({type:'image-preview',imageId:id});return box;
 }
-function review(){if(!draft)return home();shell('Review campaign');const d=draft;
- root.append(el('p','Three system-based alternatives with seeded layout, graphic and image variation. Desktop and mobile layouts are included, with separate phone context previews.'));
+function review(){if(!draft)return home();const support=campaignSupport(draft.briefText);if(!support.supported){shell('Campaign type not yet supported');root.append(el('p',support.message,'notice'),el('p',`${draft.fields.name} · ${draft.fields.offer} · ${draft.fields.dates}`),el('p','Your brief is retained. Editing missing fields will not enable this promotion type. The primary offer, checkout rules and any separate campaigns need their own supported mappings.'),button('Back to brief',home));return;}shell('Review campaign');const d=draft;
+ root.append(el('p','Three finished composition families: editorial collage, photo/display offer and orange ticket. Includes desktop/mobile homepage mockups and all requested campaign exports.'));
  const summary=el('div','','notice');
  const summaryText=()=>`${d.fields.name}\nOffer: ${d.fields.offer||'Not found'} · Code: ${d.fields.code||'Not found'}\nDates: ${d.fields.dates||'Not found'}\nCTA: ${d.fields.cta||'Not found'}`;
  summary.textContent=summaryText();root.append(el('p','These values were read from your brief. You do not need to type them again. Edit only if you want to change them.'),summary);
@@ -60,13 +62,14 @@ function review(){if(!draft)return home();shell('Review campaign');const d=draft
  if(fields.open)root.append(el('p','Some required values were not found. Complete only the missing fields below.','notice'));
  for(const [key,label]of [['name','Campaign name'],['offer','Extra discount'],['code','Coupon code'],['dates','Dates — exact display copy'],['qualifier','Offer qualifier'],['support','Default hero support copy'],['cta','Default CTA']] as const)fields.append(input(label,d.fields[key],v=>{d.fields[key]=v;summary.textContent=summaryText();}));
  root.append(fields);
+ const reference=el('label','Keep finished-reference photography'),referenceToggle=el('input');referenceToggle.type='checkbox';referenceToggle.checked=d.fields.referenceImagery!==false;referenceToggle.onchange=()=>{d.fields.referenceImagery=referenceToggle.checked;review();};reference.prepend(referenceToggle);root.append(reference);
  root.append(options('Image pursuit',PURSUITS.map(v=>({value:v,label:v})),d.fields.pursuit,v=>{d.fields.pursuit=v as Pursuit;d.fields.imageId=matchingImages(d.fields.pursuit)[0]?.id??'';review();}));
  root.append(options('Campaign image',[{value:'',label:'No matching photo / leave unresolved'},...matchingImages(d.fields.pursuit).map(i=>({value:i.id,label:i.label}))],d.fields.imageId,v=>{d.fields.imageId=v;review();}));
  const vary=el('label','Vary matching pursuit images across alternatives'),toggle=el('input');toggle.type='checkbox';toggle.checked=d.fields.varyImages??true;toggle.onchange=()=>{d.fields.varyImages=toggle.checked;review();};vary.prepend(toggle);root.append(vary);
- root.append(el('p','The selected photo anchors direction 1. Turn variation off to use it in all three directions.','muted'));
+ root.append(el('p','Uncheck reference photography to use the selected gallery photos and focal points. Reference merchandise remains FPO until replaced.','muted'));
  const styles=el('div','','notice');
- const showStyles=()=>{try{const p=planCampaign(d);styles.textContent=p.styles.map(s=>`${s.name}\n${s.columns} columns · ${s.accent} · ${s.circle.split('/').pop()} · ${s.line.split('/').pop()} · ${s.backing.split('/').pop()}`).join('\n\n');}catch{styles.textContent='Complete missing campaign fields to preview style choices.';}};
- root.append(input('Style seed — same seed reproduces the same choices',d.fields.styleSeed??'',v=>{d.fields.styleSeed=v;showStyles();}),button('Shuffle styles',()=>{const seed=new Uint32Array(1);crypto.getRandomValues(seed);d.fields.styleSeed=String(seed[0]);review();}),styles);showStyles();
+ const showStyles=()=>{try{const p=planCampaign(d);styles.textContent=p.alternatives.map((name,i)=>name+'\n'+finishedChoice(p.styleSeed,i).description).join('\n\n');}catch{styles.textContent='Complete missing campaign fields to preview style choices.';}};
+ root.append(input('Style seed — same seed reproduces the same choices',d.fields.styleSeed??'',v=>{d.fields.styleSeed=v;showStyles();}),button('Shuffle layouts',()=>{d.fields.styleSeed=nextFinishedSeed(d.fields.styleSeed??'0');review();}),styles);showStyles();
  const focal=focalControls(d);if(focal)root.append(focal);root.append(artworkControls(d));
  root.append(el('p','Requested paid social defaults to all three reference formats; deselect only when a format is out of scope.','muted'));
  const formats=el('fieldset');formats.append(el('legend','Paid social formats (select requested sizes)'));
@@ -91,7 +94,7 @@ window.onmessage=(event:MessageEvent)=>{const msg=event.data?.pluginMessage as M
  case 'saved':pending=false;hasToken=msg.hasToken;home();status('Wrike settings saved.');break;
  case 'error':pending=false;for(const b of root.querySelectorAll('button'))b.disabled=false;status(msg.message);break;
  case 'progress':status(msg.message);break;
- case 'preflight':pending=false;for(const b of root.querySelectorAll('button'))b.disabled=false;status('Components and fonts are available. No artwork created.');break;
- case 'result':{pending=false;shell(msg.report.status==='partial'?'Build interrupted — artwork retained':'Campaign drafts created');root.append(el('p',`${msg.report.created.length} frames on the new campaign page. Visual review is still required.`));if(msg.report.sections?.length){root.append(el('h3','Jump to a section'));for(const section of msg.report.sections)root.append(button(section.name,()=>send({type:'focus',nodeId:section.nodeId})));}for(const warning of [...new Set([...msg.report.warnings,...msg.report.unresolved])])root.append(el('p',warning,'notice'));const list=el('details');list.append(el('summary','Find generated frames'));for(const a of msg.report.created)list.append(button(a.name,()=>send({type:'focus',nodeId:a.nodeId})));root.append(list,button('Back to campaign',review));break;}
+ case 'preflight':pending=false;for(const b of root.querySelectorAll('button'))b.disabled=false;status('Components and required fonts are available. No artwork created.'+(msg.plan?.issues?.filter(i=>/Brush-photo/.test(i)).length?'\n'+msg.plan.issues.filter(i=>/Brush-photo/.test(i)).join('\n'):''));break;
+ case 'result':{pending=false;shell(msg.report.status==='partial'?'Build interrupted — artwork retained':'Campaign drafts created');root.append(el('p',msg.report.status==='partial'?`${msg.report.created.length} completed frames; ${msg.report.incomplete?.length??0} partial frame(s) retained. Generation did not finish.`:`${msg.report.created.length} frames on the new campaign page. Visual review is still required.`));if(msg.report.sections?.length){root.append(el('h3','Jump to a section'));for(const section of msg.report.sections)root.append(button(section.name,()=>send({type:'focus',nodeId:section.nodeId})));}for(const warning of [...new Set([...msg.report.warnings,...msg.report.unresolved])])root.append(el('p',warning,'notice'));const list=el('details');list.append(el('summary','Find generated frames'));for(const a of [...msg.report.created,...(msg.report.incomplete??[]).map(a=>({...a,name:'INCOMPLETE · '+a.name}))])list.append(button(a.name,()=>send({type:'focus',nodeId:a.nodeId})));root.append(list,button('Back to campaign',review));break;}
  }};
 send({type:'ready'});

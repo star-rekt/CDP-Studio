@@ -10,13 +10,13 @@ it('maps the exact AUTUMN20 brief to three sends, nine modules and both viewport
  const d=readDraft(source),p=planCampaign(d);expect(d.fields).toMatchObject({code:'AUTUMN20',offer:'20%',dates:'September 19–September 21, 2026',cta:'Shop Now'});
  expect(p.blockingIssues).toEqual([]);const sends=p.assets.filter(a=>a.channel==='Email'&&a.viewport==='Desktop');
  expect(sends.map(a=>a.phase)).toEqual(['Launch','Ends Tmr','Ends Tdy']);expect(sends.map(a=>a.modules.map(m=>m.kind))).toEqual([['hero','products','brands'],['hero','products','brands'],['hero','products','products']]);
- for(const a of p.assets.filter(a=>a.viewport==='Desktop'))expect(p.assets.find(m=>m.id===a.id+'-mobile')).toMatchObject({viewport:'Mobile',width:375,requirementIds:a.requirementIds});
- expect(p.assets.filter(a=>!a.preview)).toHaveLength(43);expect(p.assets.filter(a=>a.preview)).toHaveLength(5);
+ for(const a of p.assets.filter(a=>a.viewport==='Desktop'&&!a.preview))expect(p.assets.find(m=>m.id===a.id+'-mobile')).toMatchObject({viewport:'Mobile',width:375,requirementIds:a.requirementIds});
+ expect(p.assets.filter(a=>!a.preview)).toHaveLength(43);expect(p.assets.filter(a=>a.preview)).toHaveLength(7);
 });
 it('keeps launch and ends-today aliases, separate PLP/PDP badges and all mobile screen previews',()=>{
- const p=planCampaign(readDraft(source));for(const placement of ['HP Hero','GT','CB'])expect(p.assets.filter(a=>a.placement===placement&&a.viewport==='Desktop').map(a=>a.phase)).toEqual(['Launch','Ends Today']);
+ const p=planCampaign(readDraft(source));for(const placement of ['HP Hero','GT','CB'])expect(p.assets.filter(a=>a.placement===placement&&a.viewport==='Desktop'&&!a.preview).map(a=>a.phase)).toEqual(['Launch','Ends Today']);
  for(const placement of ['PLP Badging','PDP Badging'])for(const viewport of ['Desktop','Mobile'])expect(p.assets.filter(a=>a.placement===placement&&a.viewport===viewport&&!a.preview)).toHaveLength(1);
- expect(p.assets.filter(a=>a.preview).map(a=>a.preview).sort()).toEqual(['CPLP','Home','Home','PDP','PLP']);
+ expect(p.assets.filter(a=>a.preview&&a.viewport==='Mobile').map(a=>a.preview).sort()).toEqual(['CPLP','Home','Home','PDP','PLP']);
  for(const viewport of ['Desktop','Mobile'])expect(p.assets.filter(a=>a.category&&a.viewport===viewport)).toHaveLength(9);
  expect(p.issues.some(i=>i.includes('derived from the requested CPLP text links'))).toBe(true);
 });

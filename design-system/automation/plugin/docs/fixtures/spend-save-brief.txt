@@ -1,0 +1,203 @@
+Brief Owner (you): 
+Derek Kitching
+
+Figma Board Link:
+
+Coupon Code/Cart Logic:
+Cart Logic: Spend $200, Save $40 — auto-applied at checkout, no promo code required
+ERP Code: SAC_2026_Q3_All_All_$50_All_Cart_SPEND200SAVE40SEPT
+ Auto at cart
+
+Channels Assets Requested:
+Affiliate Text Link
+Paid Social
+Coupon Code or Cart Logic
+Email
+
+Affiliates:
+1 affiliate text link
+
+Paid Social: 
+1 set of ads + copy 
+CLAUDE INFO
+Sale Type
+Spend & Save
+
+Offer
+Spend/Save: Spend $200 Save $40
+
+Code
+SPEND200SAVE40SEPT
+
+Dates
+9/26-9/29
+
+Categories
+All Site. Focus on Men's Fleece, Women's Fleece, Men's Footwear, Women's Footwear, Sunglasses, Camp Gear, Bike Gear
+
+Brands
+The North Face, Black Diamond, Mountain Hardwear, SMITH, Castelli, Giro, Fox Racing, Columbia, Helly Hansen
+
+Sale Name
+Spend and Save
+
+Site Assets
+HP Hero
+GT
+CB
+PLP/PDP Badging
+CPLP Tile
+
+HP Hero
+Launch
+Ends Today
+
+GT
+Launch
+Ends Today
+
+CB
+Launch
+Ends Today
+
+PLP/PDP Badging
+Launch
+
+Category
+Sitewide
+ADDITIONAL INFO
+Summary of Site Changes / Promos Overview:
+Spend $200, Save $40 (September 26–29, 2026)
+
+Campaign Synopsis:
+As summer winds down, SAC is giving customers a compelling reason to shop — and to stock up ahead of fall and winter. This 4-day Spend & Save promo offers $40 off a $200+ cart, auto-applied at checkout with no code required. The deal spans end-of-summer clearance alongside fresh fall arrivals, making it ideal for customers transitioning their gear from camping season into fleece, footwear, and bike layers. The broad assortment — Fleece, Camp Gear, Bike Gear, Footwear, and Sunglasses — ensures relevance for a wide range of outdoor customers.
+
+Key Messages:
+·      Spend $200, Save $40 — applied automatically at checkout
+·      No promo code needed
+·      4 days only: September 26–29
+·      Shop end-of-summer deals and gear up for fall and winter
+·      Wide assortment — Fleece, Camp Gear, Bike, Footwear, Sunglasses
+
+Merch Direction
+
+Assortment spans two seasonal objectives: clearing late-summer inventory (Camp Gear, Sunglasses) while driving early adoption of fall-season categories (Fleece, Footwear, Bike Gear). VisMerch to curate rules page with best available pricing and inventory depth across the categories below.
+
+CPLP Tiles on Rules Page:
+·      Men's Fleece
+·      Women's Fleece
+·      Camp Gear
+·      Bike Gear
+·      Men's Footwear
+·      Women's Footwear
+·      Sunglasses
+
+Campaign Details
+
+Dates: September 26–29, 2026
+Site Placements: Hero, GT, CB
+Cart Logic: Spend $200, Save $40 — auto-applied at checkout, no promo code required
+ERP Code: SAC_2026_Q3_All_All_$50_All_Cart_SPEND200SAVE40SEPT
+Promo Code: Not required
+
+Site Experience
+
+Main CPLP Rules Page: rc/spend-save
+
+CPLP Tiles:
+·      Men's Fleece
+·      Women's Fleece
+·      Camp Gear
+·      Bike Gear
+·      Men's Footwear
+·      Women's Footwear
+·      Sunglasses
+
+Badging:
+Apply "Spend $200 Save $40" and "Ends 9/29" badging on eligible PLPs and PDPs.
+
+Creative Direction
+
+Key Narrative:
+Summer's not over — but your window to save is closing. For 4 days, spend $200 and save $40, automatically. Whether you're grabbing last-chance camp deals or layering up for what's next, now is the time to fill the gaps in your kit before fall hits.
+
+Emails:
+E1 - 9/26: Launch
+TB: 4 Days Only | $40 Off $200+
+Section 1 - Hero
+Copy: No body copy under the hero. All support copy should be in the hero design. Lock up will do the heavy lifting. End of summer/ fall lifestyle imagery.
+Design: Side by side design with CTA on the left. Example here
+CTA Option 1: Save $40 Off
+CTA Option 2: Shop Now
+Section 2 - Product Recs (aka Bluecore SKUs)
+Save $40 Off Top Picks
+CTA: Shop All
+Section 3 - Brand Tiles
+Featured Brands: TNF  |  OR  |  PAT  |  MTN HDWR 
+Section 4 - Evergreen Free Shipping Secondary
+Secondary banner promoting free shipping on select gear. This has never been created. In the past we have only used a text banner to promote this. I think using a graphic based design that resembles the TB could be a good options. TB Design 1 and TB version 2
+
+E2 - 9/27: Sustain
+TB: Your $40 Off Expires Soon
+Section 1 - Hero
+Design & Copy: Same as E1 but different image 
+CTA Option 1: Save $40 Off
+CTA Option 2: Shop Now
+Section 2 - Horizontal CAT Secondaries 
+Featured Categories: Men's & Women's Fleece (dual CTA)  |  Men's & Women's Footwear (dual CTA)  |  Camp Gear  |  Bike Gear
+CTA: Shop All
+Section 3 - Brand Tiles
+Featured Brands: TNF  |  OR  |  PAT  |  MTN HDWR 
+
+E3 - 9/28: Ends Tmr
+Section 1 - Hero
+Design & Copy: Same as E1 but emphasis on urgency messaging. Leverage "Ends Tomorrow" callouts to drive clicks
+CTA Option 1: Save $40 Off
+CTA Option 2: Shop Now
+Section 2 - Product Recs 
+Save $40 Off Top Picks
+CTA: Shop All
+Section 3 - CAT Tiles
+Featured Categories: Men's Clothing |  Women's Clothing  |  Men's Footwear  |  Women's Footwear  |  Camp Gear  |  Bike Gear
+
+E4 - 9/29: Ends Tdy
+Section 1 - Hero
+Design & Copy: Same as E1 but emphasis on urgency messaging. Leverage "Ends Tonight"/ "Last Call" callouts to drive clicks
+CTA Option 1: Save $40 Off
+CTA Option 2: Shop Now
+Section 2 - Product Recs 
+Save $40 Off Top Picks
+CTA: Shop All
+Section 3 - Evergreen Free Shipping Secondary
+
+Additional Emails Needed **NOT PART OF THE SPEND & SAVE**
+E5 - 9/30: {Insert Brand Name} Spotlight
+Section 1 - Hero
+Design: Template here. Gif hero if possible
+Section 2 - Product Recs 
+Top Picks
+CTA: Shop All
+Section 3 - Additional Promo Secondaries
+More Ways To Save
+TBD 
+
+E6 - 10/1: Preseason Deals: Ski & Snow
+Section 1 - Hero
+Copy: Leverage mid season markups to position this email as the perfect time to buy snow gear
+Design: Ski imagery. Up to 70% off lockup. Callout to preseason deals
+Dual CTA: Shop Ski  |  Shop Snowboard
+Section 2 - Ski/Snowboard Product Recs 
+Up To 70% Off Top Picks
+CTA: Shop All
+Section 3 - Brand Tiles (no %)
+TNF  |  HH |  SMITH  |  MTN HDWR  | Atomic  |  Burton
+
+Lifecycle Asset Requests: 
+
+2x Email secondaries: Can utilize hero imagery, just shorten for Lifecycle use
+1. Spend 200 Save 40 Launch- 3 days only in lockup and ends date. CTA Shop Now 
+2. Spend 200 Save 40 Final hours- push urgency and final hours messaging in this asset 
+
+2x email text banners: 
+1. Spend $200, save 40! 3 days only | Shop Now 
+2. Spend $200, Save 40 ends tomorrow! Shop Now
