@@ -1,0 +1,412 @@
+{
+ "schemaVersion": "sac-semantics-0.1",
+ "generatedFrom": [
+  "design-system/exploration/semantic-vocabulary.json",
+  "design-system/exploration/compatibility-rules.json"
+ ],
+ "judgmentBoundary": "A graph can be valid and still look poor. Actual-size and thumbnail visual review remain necessary.",
+ "roles": [
+  "offer",
+  "qualifier",
+  "coupon",
+  "urgency",
+  "cta",
+  "subject",
+  "image",
+  "category",
+  "brand",
+  "pointer",
+  "enclosure",
+  "underline",
+  "container",
+  "texture",
+  "contour"
+ ],
+ "predicates": [
+  {
+   "predicate": "points_to",
+   "from": [
+    "pointer"
+   ],
+   "to": [
+    "offer",
+    "cta",
+    "subject",
+    "category"
+   ],
+   "constraints": [
+    "aim the arrowhead toward the target anchor",
+    "leave a visible endpoint gap",
+    "avoid crossing critical copy",
+    "arrow direction is source-specific; store a reviewed tip anchor before automatic placement"
+   ]
+  },
+  {
+   "predicate": "emphasizes",
+   "from": [
+    "enclosure",
+    "underline"
+   ],
+   "to": [
+    "offer",
+    "coupon",
+    "urgency",
+    "category"
+   ],
+   "constraints": [
+    "one explicit target",
+    "preserve text clear space",
+    "do not obscure glyphs"
+   ]
+  },
+  {
+   "predicate": "contains",
+   "from": [
+    "container"
+   ],
+   "to": [
+    "offer",
+    "coupon",
+    "urgency",
+    "category"
+   ],
+   "constraints": [
+    "contents share one semantic purpose",
+    "maintain inset from irregular edges"
+   ]
+  },
+  {
+   "predicate": "frames",
+   "from": [
+    "contour",
+    "enclosure"
+   ],
+   "to": [
+    "subject",
+    "image"
+   ],
+   "constraints": [
+    "preserve subject silhouette",
+    "avoid accidental tangents",
+    "allow breathing room"
+   ]
+  },
+  {
+   "predicate": "masks",
+   "from": [
+    "container"
+   ],
+   "to": [
+    "image"
+   ],
+   "constraints": [
+    "preserve image fill as replaceable",
+    "retain meaningful subject region",
+    "crop is separate from mask geometry"
+   ]
+  },
+  {
+   "predicate": "supports_background",
+   "from": [
+    "texture"
+   ],
+   "to": [
+    "image",
+    "container"
+   ],
+   "constraints": [
+    "subordinate contrast and density",
+    "do not obscure message",
+    "retain source asset provenance"
+   ]
+  },
+  {
+   "predicate": "qualifies",
+   "from": [
+    "qualifier"
+   ],
+   "to": [
+    "offer"
+   ],
+   "constraints": [
+    "keep relationship spatially apparent"
+   ]
+  },
+  {
+   "predicate": "redeems",
+   "from": [
+    "coupon"
+   ],
+   "to": [
+    "offer"
+   ],
+   "constraints": [
+    "associate code with the correct offer"
+   ]
+  },
+  {
+   "predicate": "acts_on",
+   "from": [
+    "cta"
+   ],
+   "to": [
+    "offer",
+    "category"
+   ],
+   "constraints": [
+    "action copy and destination intent agree"
+   ]
+  },
+  {
+   "predicate": "depicts",
+   "from": [
+    "image"
+   ],
+   "to": [
+    "subject",
+    "category"
+   ],
+   "constraints": [
+    "use catalog metadata or supplied brief evidence",
+    "do not infer unsupported product claims"
+   ]
+  },
+  {
+   "predicate": "identifies",
+   "from": [
+    "brand"
+   ],
+   "to": [
+    "subject",
+    "offer"
+   ],
+   "constraints": [
+    "use approved logo assets",
+    "do not imply unsupported brand participation"
+   ]
+  },
+  {
+   "predicate": "urgency_for",
+   "from": [
+    "urgency"
+   ],
+   "to": [
+    "offer"
+   ],
+   "constraints": [
+    "use the brief's editable phase messaging"
+   ]
+  }
+ ],
+ "principles": [
+  {
+   "id": "hierarchy",
+   "rule": "Choose a primary focal role, a secondary role and supporting detail. Use scale, position and contrast to make that order visible.",
+   "check": "The intended primary subject remains dominant when viewed as a small thumbnail."
+  },
+  {
+   "id": "emphasis",
+   "rule": "Give each region one strongest accent. A circle, burst or arrow must identify a specific focus.",
+   "check": "Every emphasis graphic has an explicit target; several equally loud accents are flagged for review."
+  },
+  {
+   "id": "contrast",
+   "rule": "Separate meaningful layers using value, size, density and shape; palette membership alone does not guarantee readability.",
+   "check": "Review foreground/background contrast and copy legibility at actual output dimensions."
+  },
+  {
+   "id": "balance",
+   "rule": "Balance visual weight, allowing deliberate asymmetry. Account for bright accents and dense images, not just bounding boxes.",
+   "check": "The composition feels intentional rather than unintentionally pulled to one edge."
+  },
+  {
+   "id": "negative-space",
+   "rule": "Protect breathing room around the offer, subject and CTA. Decorative geometry can occupy the remaining space.",
+   "check": "Marks do not collide with glyphs, crop essential subject features or crowd the CTA."
+  },
+  {
+   "id": "alignment",
+   "rule": "Use shared anchors, baselines or deliberate offsets; derive placements from related elements.",
+   "check": "Every departure from the underlying alignment has a compositional reason."
+  },
+  {
+   "id": "proximity",
+   "rule": "Place related content closer together than unrelated groups.",
+   "check": "Coupon prefix stays with code; graphic emphasis stays with its target."
+  },
+  {
+   "id": "scale-and-proportion",
+   "rule": "Scale gestures proportionally and tune their weight against the target. Allow expressive scale contrast.",
+   "check": "Avoid accidental distortion; small output still preserves the recognizable gesture."
+  },
+  {
+   "id": "rhythm-and-repetition",
+   "rule": "Repeat line or shape families with a deliberate interval and controlled variation.",
+   "check": "Contour spacing stays open; repetition creates rhythm without visual noise."
+  },
+  {
+   "id": "movement",
+   "rule": "Use arrow direction, line flow and image subject orientation to lead toward the intended focus or next element.",
+   "check": "A pointer does not lead away from its target or out of the composition."
+  },
+  {
+   "id": "unity-and-consistency",
+   "rule": "Keep palette, typography and graphic gesture coherent across assets while adapting composition to the channel.",
+   "check": "Sibling deliverables feel related without being identical crops."
+  },
+  {
+   "id": "variety",
+   "rule": "Explore meaningful differences in hierarchy, crop, mask, scale, density or spatial arrangement.",
+   "check": "Alternates vary at least two relevant compositional decisions, not only color or copy. This is an exploration heuristic, not a fixed template rule."
+  },
+  {
+   "id": "figure-ground",
+   "rule": "Make the foreground subject distinguishable from its backdrop. Masks and silhouettes should support that separation.",
+   "check": "Subject boundaries remain clear; texture does not flatten all layers into one plane."
+  },
+  {
+   "id": "gestalt-similarity",
+   "rule": "Use common shape or treatment to signal common meaning.",
+   "check": "Different-looking treatments do not accidentally imply different semantics for equivalent items."
+  },
+  {
+   "id": "gestalt-common-region",
+   "rule": "A containing paper, badge or frame implies that its contents belong together.",
+   "check": "Do not accidentally enclose unrelated content or omit one member of an intended group."
+  },
+  {
+   "id": "gestalt-continuity",
+   "rule": "Use flowing curves and line paths to support a coherent visual route.",
+   "check": "Discontinuities and tangents are intentional rather than accidental intersections."
+  },
+  {
+   "id": "gestalt-closure",
+   "rule": "Open circles and partial contours may imply enclosure without drawing a rigid box.",
+   "check": "The enclosure remains perceptible and does not cut through the emphasized text."
+  },
+  {
+   "id": "gestalt-common-fate",
+   "rule": "When motion is introduced later, move semantically related elements together.",
+   "check": "Not applicable to the current static library; retain for future motion work."
+  },
+  {
+   "id": "affordance-and-semiotics",
+   "rule": "Action-looking cues must correspond to actions; decorative pointers should not imply false navigation. Shape and symbol meaning matters.",
+   "check": "A burst signals emphasis/urgency, not a fabricated certification or product guarantee."
+  },
+  {
+   "id": "legibility-and-accessibility",
+   "rule": "Keep critical information readable and avoid relying on color alone. Review actual export size and contrast.",
+   "check": "Graphic effects remain secondary to comprehension; retain editable text and meaningful layer names."
+  },
+  {
+   "id": "context-and-relevance",
+   "rule": "Choose imagery and motifs that fit the category, season and campaign intent.",
+   "check": "A visual relation is supported by the brief or supplied assets, rather than invented product or brand claims."
+  }
+ ],
+ "hardRules": [
+  {
+   "id": "coverage",
+   "rule": "Every requested asset, phase, viewport, section and item is accounted for; unresolved defaults remain explicitly unapproved."
+  },
+  {
+   "id": "business-copy",
+   "rule": "Offer, qualifier, code, redemption mode and phase copy remain supplied/edited campaign values. Exploration never changes them."
+  },
+  {
+   "id": "supported-promotion",
+   "rule": "Current runtime supports coupon percentage Bump only; Spend & Save and unrelated subcampaigns require explicit capability support."
+  },
+  {
+   "id": "semantic-edges",
+   "rule": "Endpoints exist and match the exact semantic predicate role vocabulary; every non-ambient graphic has a target and intent."
+  },
+  {
+   "id": "available-dependencies",
+   "rule": "Component, property, slot, font and image existence are checked before mutation. Optional fallback is disclosed and included in novelty scoring."
+  },
+  {
+   "id": "brand-identity",
+   "rule": "Keep logo geometry and approved fonts; no full black campaign background. A variant named Ink or Dark is not surface approval."
+  },
+  {
+   "id": "copy-fit",
+   "rule": "No clipped/overflowing essential text. Preserve required copy instead of trimming it to fit."
+  },
+  {
+   "id": "subject-protection",
+   "rule": "No aggressive crop or photo-overlay placement without reviewed subject/copy-safe evidence; use a dedicated copy region otherwise."
+  },
+  {
+   "id": "format-adaptation",
+   "rule": "Respect each requested export dimension; compact/mobile recipes are independently composed."
+  },
+  {
+   "id": "semantic-merchandise",
+   "rule": "Do not substitute lifestyle images for product cutouts, infer brand participation, or bind a price to another product."
+  },
+  {
+   "id": "fixed-shells",
+   "rule": "Keep navigation, footer/device anatomy and functional grouping fixed across exploration levels."
+  },
+  {
+   "id": "retained-artwork",
+   "rule": "Failures preserve and identify incomplete work. No candidate is complete or promoted solely because its contract passed."
+  },
+  {
+   "id": "locks",
+   "rule": "User-locked components, images, copy and palette roles cannot change during shuffle."
+  }
+ ],
+ "conditionalRules": [
+  {
+   "id": "busy-photo",
+   "when": "Photo region has unreviewed copy-safe area or insufficient local contrast",
+   "then": "Move copy to a separate region or use a tested opaque backing; texture over the same copy area is ineligible."
+  },
+  {
+   "id": "accent-budget",
+   "when": "Offer already has a dominant enclosure or burst",
+   "then": "Additional marks must be supporting; do not assign multiple primary emphasis targets in the same region."
+  },
+  {
+   "id": "arrow-calibration",
+   "when": "Pointer has no reviewed tip/direction anchor",
+   "then": "Exclude automatic points_to placement; preserve an existing authored placement only."
+  },
+  {
+   "id": "coupon-enclosure",
+   "when": "Ticket/paper contains coupon",
+   "then": "Keep prefix/code together with clear inset and the associated offer relationship."
+  },
+  {
+   "id": "grid-reflow",
+   "when": "Columns change",
+   "then": "Preserve every requested item and SKU/copy association; calculate height from content."
+  },
+  {
+   "id": "no-percent-brand",
+   "when": "Brief requests brand tiles with no percentage",
+   "then": "Suppress promotional amount in those cards at every level."
+  },
+  {
+   "id": "subject-evidence",
+   "when": "Only approximate focal point exists",
+   "then": "Do not treat it as a measured subject box or safe copy region."
+  },
+  {
+   "id": "unsupported-transform",
+   "when": "Component does not expose the proposed variant or geometric operation",
+   "then": "Reject candidate; do not detach silently to claim an unsupported transform."
+  }
+ ],
+ "measurementTargets": {
+  "status": "proposed thresholds for calibration; no accessibility certification implied",
+  "smallTextContrastMinimum": 4.5,
+  "largeDisplayContrastMinimum": 3,
+  "primarySalienceCheck": "Thumbnail + actual export size human review",
+  "geometry": "Native bounds and clear-space checks, not only authored coordinates",
+  "imageFallback": "Native aspect-preserving FILL if dimensions unavailable, with crop-review note"
+ }
+}

@@ -1,0 +1,549 @@
+{
+ "schemaVersion": "sac-graphic-geometry-0.1",
+ "status": "verified 2026-09-28; supersedes the anchors placeholder in graphic-registry.json",
+ "note": "graphic-registry.json is hash-pinned by exploration/evidence/provenance.json and is deliberately not edited; this sidecar supplies the geometry it declares uncalibrated.",
+ "derivedFrom": "design-system/graphics/assets/*.svg",
+ "rasterResolution": 320,
+ "assets": {
+  "arrow-01": {
+   "viewBox": [
+    122,
+    136
+   ],
+   "kind": "arrow",
+   "sourceAspect": 0.8971,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   "detailDensity": 24.43,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 31,
+   "tip": [
+    0.0282,
+    0.9917
+   ],
+   "tail": [
+    0.7922,
+    0.0047
+   ],
+   "direction": [
+    -0.6201,
+    0.7845
+   ],
+   "tipClearance": 0.0662,
+   "headConfidence": 1.98
+  },
+  "arrow-02": {
+   "viewBox": [
+    220,
+    87
+   ],
+   "kind": "arrow",
+   "sourceAspect": 2.5287,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   "detailDensity": 13.06,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 22,
+   "tip": [
+    0.9998,
+    0.5754
+   ],
+   "tail": [
+    0,
+    0.319
+   ],
+   "direction": [
+    0.4331,
+    0.9013
+   ],
+   "tipClearance": 0.0438,
+   "headConfidence": 1.32
+  },
+  "arrow-05": {
+   "viewBox": [
+    296,
+    71
+   ],
+   "kind": "arrow",
+   "sourceAspect": 4.169,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   "detailDensity": 7.65,
+   "aspectTolerance": 0.046,
+   "minRenderPx": 18,
+   "tip": [
+    1,
+    0.5763
+   ],
+   "tail": [
+    0,
+    1
+   ],
+   "direction": [
+    0.9303,
+    0.3669
+   ],
+   "tipClearance": 0.0545,
+   "headConfidence": 4.43
+  },
+  "arrow-07": {
+   "viewBox": [
+    246,
+    287
+   ],
+   "kind": "arrow",
+   "sourceAspect": 0.8571,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   "detailDensity": 17.87,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 62,
+   "tip": [
+    0.8058,
+    0.9823
+   ],
+   "tail": [
+    0.0075,
+    0.0111
+   ],
+   "direction": [
+    0.8579,
+    0.5138
+   ],
+   "tipClearance": 0.0481,
+   "headConfidence": 2.49
+  },
+  "arrow-09": {
+   "viewBox": [
+    202,
+    97
+   ],
+   "kind": "arrow",
+   "sourceAspect": 2.0825,
+   "inkBounds": {
+    "x": 0,
+    "y": 0.0004,
+    "width": 1,
+    "height": 0.9996
+   },
+   "detailDensity": 13.49,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 24,
+   "tip": [
+    0.9997,
+    0.6241
+   ],
+   "tail": [
+    0,
+    0.8718
+   ],
+   "direction": [
+    0.7995,
+    -0.6007
+   ],
+   "tipClearance": 0.0577,
+   "headConfidence": 4.12
+  },
+  "arrow-12": {
+   "viewBox": [
+    253,
+    67
+   ],
+   "kind": "arrow",
+   "sourceAspect": 3.7761,
+   "inkBounds": {
+    "x": 0.0001,
+    "y": 0,
+    "width": 0.9999,
+    "height": 0.9999
+   },
+   "detailDensity": 12.57,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 17,
+   "tip": [
+    0.0001,
+    0.413
+   ],
+   "tail": [
+    1,
+    0.6271
+   ],
+   "direction": [
+    -0.9979,
+    -0.0652
+   ],
+   "tipClearance": 0.0557,
+   "headConfidence": 3.29
+  },
+  "arrow-14": {
+   "viewBox": [
+    219,
+    41
+   ],
+   "kind": "arrow",
+   "sourceAspect": 5.3415,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   "detailDensity": 11.82,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 16,
+   "tip": [
+    0,
+    0.8615
+   ],
+   "tail": [
+    1,
+    0.8082
+   ],
+   "direction": [
+    -0.9539,
+    0.3002
+   ],
+   "tipClearance": 0.0561,
+   "headConfidence": 1.92
+  },
+  "arrow-16": {
+   "viewBox": [
+    274,
+    246
+   ],
+   "kind": "arrow",
+   "sourceAspect": 1.1138,
+   "inkBounds": {
+    "x": 0.0089,
+    "y": 0.2455,
+    "width": 0.9557,
+    "height": 0.4363
+   },
+   "detailDensity": 21.26,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 62,
+   "tip": [
+    0.9646,
+    0.5262
+   ],
+   "tail": [
+    0.0089,
+    0.399
+   ],
+   "direction": [
+    0.9817,
+    -0.1903
+   ],
+   "tipClearance": 0.0592,
+   "headConfidence": 2.93
+  },
+  "brush-strip": {
+   "viewBox": [
+    646,
+    115
+   ],
+   "kind": "backing",
+   "sourceAspect": 5.6174,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 0.9998
+   },
+   "detailDensity": 5.74,
+   "aspectTolerance": 0.061,
+   "minRenderPx": 29,
+   "safeInterior": {
+    "x": 0.0156,
+    "y": 0.0702,
+    "width": 0.9437,
+    "height": 0.8947
+   },
+   "safeInteriorSource": "filled-area"
+  },
+  "burst-01": {
+   "viewBox": [
+    273,
+    183
+   ],
+   "kind": "backing",
+   "sourceAspect": 1.4918,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 0.9979
+   },
+   "detailDensity": 9.04,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 46,
+   "safeInterior": {
+    "x": 0.2687,
+    "y": 0.2233,
+    "width": 0.5156,
+    "height": 0.493
+   },
+   "safeInteriorSource": "filled-area"
+  },
+  "burst-02": {
+   "viewBox": [
+    184,
+    148
+   ],
+   "kind": "backing",
+   "sourceAspect": 1.2432,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 0.9984,
+    "height": 0.9999
+   },
+   "detailDensity": 4.39,
+   "aspectTolerance": 0.08,
+   "minRenderPx": 37,
+   "safeInterior": {
+    "x": 0.225,
+    "y": 0.214,
+    "width": 0.4938,
+    "height": 0.5953
+   },
+   "safeInteriorSource": "filled-area"
+  },
+  "circle-1": {
+   "viewBox": [
+    479,
+    234
+   ],
+   "kind": "enclosure",
+   "sourceAspect": 2.047,
+   "inkBounds": {
+    "x": 0.0006,
+    "y": 0.0015,
+    "width": 0.9969,
+    "height": 0.9952
+   },
+   "detailDensity": 2.15,
+   "aspectTolerance": 0.163,
+   "minRenderPx": 59,
+   "safeInterior": {
+    "x": 0.25,
+    "y": 0.2372,
+    "width": 0.5938,
+    "height": 0.5128
+   },
+   "safeInteriorSource": "ink-free-pocket"
+  },
+  "circle-2": {
+   "viewBox": [
+    484,
+    297
+   ],
+   "kind": "enclosure",
+   "sourceAspect": 1.6296,
+   "inkBounds": {
+    "x": 0,
+    "y": 0.0016,
+    "width": 0.9982,
+    "height": 0.997
+   },
+   "detailDensity": 1.95,
+   "aspectTolerance": 0.18,
+   "minRenderPx": 74,
+   "safeInterior": {
+    "x": 0.2031,
+    "y": 0.1786,
+    "width": 0.5437,
+    "height": 0.5051
+   },
+   "safeInteriorSource": "ink-free-pocket"
+  },
+  "circle-3": {
+   "viewBox": [
+    483,
+    104
+   ],
+   "kind": "enclosure",
+   "sourceAspect": 4.6442,
+   "inkBounds": {
+    "x": 0,
+    "y": 0.0004,
+    "width": 0.9981,
+    "height": 0.9908
+   },
+   "detailDensity": 2.78,
+   "aspectTolerance": 0.126,
+   "minRenderPx": 26,
+   "safeInterior": {
+    "x": 0.5594,
+    "y": 0.7101,
+    "width": 0.4406,
+    "height": 0.2899
+   },
+   "safeInteriorSource": "ink-free-pocket"
+  },
+  "line-1": {
+   "viewBox": [
+    640,
+    98
+   ],
+   "kind": "underline",
+   "sourceAspect": 6.5306,
+   "inkBounds": {
+    "x": 0,
+    "y": 0.0002,
+    "width": 0.9988,
+    "height": 0.9967
+   },
+   "detailDensity": 3,
+   "aspectTolerance": 0.117,
+   "minRenderPx": 25,
+   "stretchAxis": "x",
+   "medianThickness": 0.2245,
+   "inkCentreY": 0.3134
+  },
+  "line-2": {
+   "viewBox": [
+    631,
+    119
+   ],
+   "kind": "underline",
+   "sourceAspect": 5.3025,
+   "inkBounds": {
+    "x": 0,
+    "y": 0.0013,
+    "width": 0.9997,
+    "height": 0.9933
+   },
+   "detailDensity": 2.32,
+   "aspectTolerance": 0.151,
+   "minRenderPx": 30,
+   "stretchAxis": "x",
+   "medianThickness": 0.1167,
+   "inkCentreY": 0.3605
+  },
+  "line-3": {
+   "viewBox": [
+    634,
+    102
+   ],
+   "kind": "underline",
+   "sourceAspect": 6.2157,
+   "inkBounds": {
+    "x": 0.0003,
+    "y": 0.0017,
+    "width": 0.999,
+    "height": 0.9951
+   },
+   "detailDensity": 1.23,
+   "aspectTolerance": 0.284,
+   "minRenderPx": 26,
+   "stretchAxis": "x",
+   "medianThickness": 0.1765,
+   "inkCentreY": 0.3988
+  },
+  "line-4": {
+   "viewBox": [
+    632,
+    96
+   ],
+   "kind": "underline",
+   "sourceAspect": 6.5833,
+   "inkBounds": {
+    "x": 0.0002,
+    "y": 0.0026,
+    "width": 0.9988,
+    "height": 0.9895
+   },
+   "detailDensity": 1.47,
+   "aspectTolerance": 0.238,
+   "minRenderPx": 24,
+   "stretchAxis": "x",
+   "medianThickness": 0.4286,
+   "inkCentreY": 0.3891
+  },
+  "line-5": {
+   "viewBox": [
+    634,
+    126
+   ],
+   "kind": "underline",
+   "sourceAspect": 5.0317,
+   "inkBounds": {
+    "x": 0,
+    "y": 0.0009,
+    "width": 0.9991,
+    "height": 0.9948
+   },
+   "detailDensity": 2.57,
+   "aspectTolerance": 0.136,
+   "minRenderPx": 32,
+   "stretchAxis": "x",
+   "medianThickness": 0.2344,
+   "inkCentreY": 0.3778
+  },
+  "torn-paper-tall": {
+   "viewBox": [
+    759,
+    837
+   ],
+   "kind": "backing",
+   "sourceAspect": 0.9068,
+   "inkBounds": {
+    "x": 0.0097,
+    "y": 0.0054,
+    "width": 0.979,
+    "height": 0.9944
+   },
+   "detailDensity": 35.66,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 190,
+   "safeInterior": {
+    "x": 0.0241,
+    "y": 0.0375,
+    "width": 0.9414,
+    "height": 0.9344
+   },
+   "safeInteriorSource": "filled-area"
+  },
+  "torn-paper-wide": {
+   "viewBox": [
+    1043,
+    663
+   ],
+   "kind": "backing",
+   "sourceAspect": 1.5732,
+   "inkBounds": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 0.9992
+   },
+   "detailDensity": 33.92,
+   "aspectTolerance": 0.04,
+   "minRenderPx": 166,
+   "safeInterior": {
+    "x": 0.0156,
+    "y": 0.0345,
+    "width": 0.9594,
+    "height": 0.936
+   },
+   "safeInteriorSource": "filled-area"
+  }
+ }
+}

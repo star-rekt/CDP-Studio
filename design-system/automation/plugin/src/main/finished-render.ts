@@ -4,7 +4,7 @@ import type {Plan,Asset,Module} from '../campaign/planner';
 import {selectedRegions,finishedChoice} from '../campaign/finished-layout';
 import {categorySource,finishedCopy} from '../library/finished-contract';
 import {finishedInstance,roles,oneRole,bindCopy,setReferenceText,type FinishedPack} from '../library/finished';
-import {C,P,frame,stack,label,paint,rect,getHash,instance} from './canvas';
+import {C,P,frame,stack,label,paint,rect,getHash,instance,setTone} from './canvas';
 import {logo,cta} from './assets';
 import {assetKey,focalCrop} from '../campaign/media';
 import gallery from '../config/gallery.json';
@@ -106,7 +106,7 @@ export async function explorationCategory(parent:FrameNode,pack:FinishedPack,pla
  const cw=horizontal?w*.53-pad:w-pad*2,content=stack(n,'Category message / semantic group',cw,w<220?6:10);content.x=horizontal?w*.47:pad;content.y=horizontal?pad:height*.54+pad*.5;
  label(content,'Category title',title,cw,w<220?18:mobile?25:Math.min(48,w*.045),'ExtraBold',ink);
  label(content,'Category offer','EXTRA '+plan.fields.offer+' OFF',cw,w<220?13:mobile?17:28,'Bold',ink);
- if(theme.level===3){const line=frame(content,'Graphic / emphasizes category',cw,w<220?5:9);line.fills=[];await instance(line,P(theme.line,{Color:theme.foreground==='cream'?'Cream':'Ink'}),0,0,cw*.8,line.height);}
+ if(theme.level===3){const line=frame(content,'Graphic / emphasizes category',cw,w<220?5:9);line.fills=[];const rule=await instance(line,P(theme.line),0,0,cw*.8,line.height);setTone(rule,theme.foreground==='cream'?'Cream':'Ink');}
  label(content,'Category CTA','Shop Now',cw,w<220?13:mobile?16:23,'Bold',ink);
  if(h)label(content,'Coupon and dates',plan.fields.code+' · '+plan.fields.dates,cw,w<220?10:mobile?12:20,'Regular',ink);
  if(!h&&!horizontal)n.resize(w,Math.max(height,content.y+content.height+pad));

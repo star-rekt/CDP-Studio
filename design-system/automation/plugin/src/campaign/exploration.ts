@@ -1,19 +1,78 @@
 import {hashSeed,type Box} from './variation';
-export const EXPLORATION_VERSION='sac-exploration-v1';
-export const EXPLORATION_NAMES=['Reference-led','Controlled recombination','High exploration'] as const;
+import {sample,DEGREES,degreeName,enforcementOf,type Degree,type Choice} from './guide';
+export const EXPLORATION_VERSION='sac-exploration-v2';
+export const EXPLORATION_NAMES=DEGREES.map(degreeName) as readonly string[];
 export type Surface='cream'|'white'|'orange'|'green'|'blue';
-export type Exploration={level:1|2|3;recipe:'reference'|'paper-band'|'paper-split'|'paper-overlap'|'poster-split'|'poster-stack'|'poster-mosaic';reference:0|1|2;mirror:boolean;surface:Surface;foreground:'ink'|'cream';accent:'Orange'|'Green';paper:string;line:string;circle:string;photoShape:'Rounded'|'Stepped';category:'reference'|'cards'|'feature-grid';columns:1|2|3;brandPhoto:boolean;photoOffset:number;texture:string;description:string};
-/** Same seed and engine version replay the campaign identity. Content never enters a random branch. */
+
+/** Concrete families each guide device can resolve to. The guide names the device; the
+ *  seed picks which member of that family is used. */
+const DEVICE_FAMILIES:Record<string,readonly string[]>={
+ 'brush-slab':['Graphic/Brush/brush-strip'],
+ 'torn-badge':['Graphic/Paper/torn-paper-wide','Graphic/Paper/torn-paper-tall'],
+ 'torn-edge':['Graphic/Paper/torn-paper-wide'],
+ ring:['Graphic/Circle/circle-1','Graphic/Circle/circle-2','Graphic/Circle/circle-3'],
+ burst:['Graphic/Burst/burst-01','Graphic/Burst/burst-02'],
+ arrow:['Graphic/Arrow/arrow-01','Graphic/Arrow/arrow-02','Graphic/Arrow/arrow-05','Graphic/Arrow/arrow-07',
+        'Graphic/Arrow/arrow-09','Graphic/Arrow/arrow-12','Graphic/Arrow/arrow-14','Graphic/Arrow/arrow-16'],
+ underline:['Graphic/Underline/line-1','Graphic/Underline/line-2','Graphic/Underline/line-3',
+            'Graphic/Underline/line-4','Graphic/Underline/line-5'],
+ contour:['Graphic/Contour/Step-3','Graphic/Contour/Step-6','Graphic/Contour/Arch-3','Graphic/Contour/Arch-6'],
+ none:[]};
+/** Guide image treatments map onto the renderer's existing region recipes. */
+const TREATMENT_RECIPE:Record<string,Exploration['recipe']>={
+ 'full-bleed':'poster-split','panel-beside':'paper-split','band-above':'paper-band',
+ 'stepped-container':'poster-stack','cutout-collage':'poster-mosaic'};
+const GUIDE_SURFACE:Record<string,Surface>={photo:'cream',cream:'cream',red:'orange',navy:'blue',white:'white'};
+
+export type Exploration={level:1|2|3;degree:Degree;enforcement:'hard'|'advisory';choice:Choice;
+ recipe:'reference'|'paper-band'|'paper-split'|'paper-overlap'|'poster-split'|'poster-stack'|'poster-mosaic';
+ reference:0|1|2;mirror:boolean;surface:Surface;foreground:'ink'|'cream';accent:'Orange'|'Green';
+ paper:string;line:string;circle:string;device:string;deviceFamily:string|null;target:string;graphicCount:number;
+ prefixOrientation:string;couponPosition:string;align:string;lockupLayout:string;
+ offerTreatment:string;offerTexture:string;crop:string;
+ photoShape:'Rounded'|'Stepped';category:'reference'|'cards'|'feature-grid';columns:1|2|3;
+ brandPhoto:boolean;photoOffset:number;texture:string;description:string};
+
+/** Every choice comes from the authored guide. Content never enters a random branch. */
 export function explorationSet(seed:string):Exploration[]{
- const ordinal=/^\d+$/.test(seed)?Number(seed)>>>0:hashSeed(seed);
- let state=hashSeed(EXPLORATION_VERSION+'|'+seed);const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const pick=<T>(a:readonly T[]):T=>a[Math.floor(random()*a.length)];
- return ([0,1,2] as const).map(i=>{
-  const level=(i+1) as 1|2|3,reference=(Math.floor(ordinal/2)%3) as 0|1|2,mirror=ordinal%2===1;
-  const recipe:Exploration['recipe']=i===0?'reference':i===1?(['paper-band','paper-split','paper-overlap'] as const)[ordinal%3]:(['poster-split','poster-stack','poster-mosaic'] as const)[ordinal%3];
-  const surface:Surface=i===0?'cream':i===1?pick(['white','cream'] as const):pick(['green','orange','blue','cream'] as const);
-  const spec:Exploration={level,recipe,reference,mirror,surface,foreground:surface==='blue'?'cream':'ink',accent:pick(['Orange','Green'] as const),paper:pick(['Graphic/Paper/torn-paper-wide','Graphic/Paper/torn-paper-tall']),line:pick(['Graphic/Underline/line-1','Graphic/Underline/line-2','Graphic/Underline/line-3','Graphic/Underline/line-4','Graphic/Underline/line-5','Graphic/Brush/brush-strip']),circle:pick(['Graphic/Circle/circle-1','Graphic/Circle/circle-2','Graphic/Circle/circle-3']),photoShape:i===2?'Stepped':'Rounded',category:i===0?'reference':i===1?'cards':'feature-grid',columns:i===0?1:i===1?2:pick([2,3] as const),brandPhoto:random()>.5,photoOffset:Math.floor(random()*4),texture:pick(['Texture/Halftone','Texture/Topo','Texture/Grunge']),description:''};
-  spec.description=(i===0?['Reference collage','Reference photo / display','Reference photo / ticket'][reference]:recipe.replace(/-/g,' '))+' · '+(mirror?'reversed':'forward')+' · '+surface+' · '+spec.category+' · '+(i===0?'native reference graphics':i===1?'paper enclosure + underline':'stepped images + offer emphasis + coupon enclosure');return spec;
+ return DEGREES.map((degree,i)=>{
+  const level=(i+1) as 1|2|3,choice=sample(degree,seed);
+  const r=(k:string)=>hashSeed(EXPLORATION_VERSION+'|'+seed+'|'+degree+'|'+k)/4294967296;
+  const pick=<T>(a:readonly T[],k:string):T=>a[Math.floor(r(k)*a.length)%Math.max(1,a.length)];
+  const device=choice['graphic.device']??'none';
+  const family=DEVICE_FAMILIES[device]??[];
+  const deviceFamily=family.length?pick(family,'family'):null;
+  const surface=GUIDE_SURFACE[choice['colour.surface']??'cream']??'cream';
+  const recipe:Exploration['recipe']=level===1?'reference':TREATMENT_RECIPE[choice['image.treatment']??'full-bleed'];
+  const spec:Exploration={
+   level,degree,enforcement:enforcementOf(degree),choice,recipe,
+   reference:Math.floor(r('reference')*3) as 0|1|2,
+   mirror:(choice['text.copySide']??'right')==='left',
+   surface,foreground:surface==='blue'?'cream':'ink',
+   accent:(choice['colour.accentHue']??'red-orange')==='green'?'Green':'Orange',
+   paper:deviceFamily&&/Paper|Brush/.test(deviceFamily)?deviceFamily:pick(DEVICE_FAMILIES['torn-badge'],'paper'),
+   line:deviceFamily&&/Underline|Brush/.test(deviceFamily)?deviceFamily:pick(DEVICE_FAMILIES.underline,'line'),
+   circle:deviceFamily&&/Circle/.test(deviceFamily)?deviceFamily:pick(DEVICE_FAMILIES.ring,'circle'),
+   device,deviceFamily,target:choice['graphic.target']??'offer',
+   graphicCount:Number(choice['graphic.count']??'1'),
+   prefixOrientation:choice['text.prefixOrientation']??'horizontal',
+   couponPosition:choice['text.couponPosition']??'below',
+   align:choice['text.align']??'Left',
+   lockupLayout:choice['text.lockupLayout']??'Stacked',
+   offerTreatment:choice['colour.offerTreatment']??'same-as-neighbours',
+   offerTexture:choice['type.offerTexture']??'plain',
+   crop:choice['image.crop']??'centred',
+   photoShape:(choice['image.treatment']??'')==='stepped-container'?'Stepped':'Rounded',
+   category:level===1?'reference':level===2?'cards':'feature-grid',
+   columns:(level===1?1:pick([2,3] as const,'columns')) as 1|2|3,
+   brandPhoto:r('brandPhoto')>.5,photoOffset:Math.floor(r('photoOffset')*4),
+   texture:pick(['Texture/Halftone','Texture/Topo','Texture/Grunge'],'texture'),description:''};
+  spec.description=[degreeName(degree),choice['image.treatment']??recipe,
+   spec.mirror?'copy left':'copy right',surface,
+   device==='none'?'no accent':device+' on '+spec.target,
+   spec.prefixOrientation==='rotated-90'?'rotated prefix':'horizontal prefix',
+   'coupon '+spec.couponPosition].join(' · ');
+  return spec;
  });
 }
 /** All three levels retain the same business content, formats and hard constraints. */

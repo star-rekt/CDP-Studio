@@ -7,14 +7,15 @@ import {resolveMaster,loadFonts} from '../library/render';
 import {planCampaign,assertBuildable,type Draft,type Plan,type Asset,type Module} from '../campaign/planner';
 import {diagnosticChunks} from '../campaign/diagnostics';
 import type {Report} from '../shared/messages';
-import {C,P,paint,colorVariables,imageHashes,frame,stack,label,getHash} from './canvas';
+import {findings,unmetRequests} from '../campaign/principles';
+import {C,P,paint,colorVariables,imageHashes,frame,stack,label,getHash,tone} from './canvas';
 import {uploaded,brandRow,cta} from './assets';
 import {urgency} from './copy';
 import {badgeFrame} from './placements';
 import {prepareShells,installShells,openShell,slot,referenceProduct,productCard,productDetails,productText,productPrice,replaceCardImage,topBanner,phoneChrome,type ShellLibrary} from './shells';
 import {prepareFinishedPack,installFinishedPack,type FinishedPack} from '../library/finished';
 import {finishedHero,finishedCategory,explorationCategory,finishedBrands,finishedModuleHeader,finishedCompact,finishedHome,finishedSupport} from './finished-render';
-function collectRecipes(plan:Plan):Part[]{return [P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Ink'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Orange'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Cream'}),P('Offer/Amount',{Size:'XL',Tone:'Ink'}),P('Offer/Amount',{Size:'XL',Tone:'Cream'}),P('Brand/Logo',{Tone:'Ink',Size:'Small'}),P('Image/Window',{Shape:'Stepped',Treatment:'Plain'}),...plan.exploration.flatMap(s=>[P(s.paper,{Color:'Cream'}),P('Graphic/Paper/torn-paper-wide',{Color:'Orange'}),P(s.line,{Color:'Ink'}),P(s.circle,{Color:s.foreground==='cream'?'Cream':'Ink'})])];}
+function collectRecipes(plan:Plan):Part[]{return [P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Ink'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Orange'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Cream'}),P('Promo/Message',{Align:'Left',Tone:'Ink'}),P('Promo/Message',{Align:'Left',Tone:'Cream'}),P('Offer/Lockup',{Layout:'Stacked',Tone:'Ink','Show emphasis':true}),P('Offer/Lockup',{Layout:'Stacked',Tone:'Cream','Show emphasis':true}),P('Promo/Urgency',{Label:'x',Treatment:'PlainInk'}),P('Promo/Urgency',{Label:'x',Treatment:'PlainCream'}),P('Promo/Coupon',{Prefix:'CODE','Show prefix':true,Code:'x',Layout:'Inline',Tone:'Ink'}),P('Offer/Copy',{Text:'x',Role:'Qualifier',Tone:'Ink'}),P('Offer/Copy',{Text:'x',Role:'Date',Tone:'Ink'}),P('Offer/Amount',{Size:'XL',Tone:'Ink'}),P('Offer/Amount',{Size:'XL',Tone:'Cream'}),P('Brand/Logo',{Tone:'Ink',Size:'Small'}),P('Image/Window',{Shape:'Stepped',Treatment:'Plain'}),...plan.exploration.flatMap(s=>[P(s.paper),P('Graphic/Paper/torn-paper-wide'),P(s.line),P(s.circle)])];}
 export async function preflight(draft:Draft){const plan=planCampaign(draft),errors=new Set<string>();
  assertBuildable(plan);
  if(plan.fields.referenceImagery===false&&!plan.fields.imageId)throw Error("Choose a pursuit photo or enable finished-reference photography before building.");
@@ -23,6 +24,8 @@ export async function preflight(draft:Draft){const plan=planCampaign(draft),erro
  if(errors.size)throw Error('Library/font check failed before creating artwork.\n'+[...errors].join('\n'));
  for(const [key,art]of Object.entries(plan.fields.artwork??{}))getHash(key+':'+art.data,art.data);
  colorVariables.clear();for(const variable of await figma.variables.getLocalVariablesAsync('COLOR')){const key=Object.entries(C).find(([name])=>variable.name==='color/'+name)?.[1];if(key)colorVariables.set(key.toUpperCase(),variable);}
+ tone.collection=null;tone.modes.clear();
+ for(const c of await figma.variables.getLocalVariableCollectionsAsync())if(c.name==='SAC v1 · Tone'){tone.collection=c;for(const m of c.modes)tone.modes.set(m.name,m.modeId);}
  await prepareShells();const finished=await prepareFinishedPack();plan.issues.push(...finished.warnings);
  return plan;
 }
@@ -85,7 +88,8 @@ async function phonePreview(parent:FrameNode,plan:Plan,a:Asset,v:number,library:
  label(parent,'Context note','375px screen · scrollable preview. Merchandise, prices and controls are FPO; replace/approve before use.',411,12);
  return phone;
 }
-export async function buildCampaign(draft:Draft,onProgress:(message:string)=>void=()=>{}):Promise<Report>{
+export async function buildCampaign(draft:Draft,onProgress:(message:string)=>void=()=>{
+ findings.length=0;unmetRequests.length=0;}):Promise<Report>{
  onProgress('Checking components, image slots and fonts…');imageHashes.clear();const plan=await preflight(draft);onProgress('Preparing reusable SAC shells…');const preparedShells=await prepareShells(),preparedFinished=await prepareFinishedPack();const library=await installShells(preparedShells),pack=await installFinishedPack(preparedFinished),page=figma.createPage();page.name='SAC Campaign / '+plan.fields.name+' / seed '+plan.styleSeed;await figma.setCurrentPageAsync(page);
  const report:Report={pageId:page.id,created:[],warnings:[...plan.issues],unresolved:[...new Set([...plan.assets.flatMap(a=>a.unresolved),...plan.handoff.filter(h=>h.unresolved).map(h=>h.label),...plan.inputs])],status:'built-needs-review'};
  let activeWrapper:FrameNode|null=null;
@@ -106,6 +110,8 @@ export async function buildCampaign(draft:Draft,onProgress:(message:string)=>voi
   for(const t of a.preview?[]:wrapper.findAllWithCriteria({types:['TEXT']})){let p:BaseNode|null=t,visible=true;while(p&&p!==wrapper){if('visible'in p&&!p.visible){visible=false;break;}p=p.parent;}if(!visible)continue;const b=t.absoluteBoundingBox,r=wrapper.absoluteBoundingBox;if(b&&r&&(b.x<r.x-1||b.y<r.y-1||b.x+b.width>r.x+r.width+1||b.y+b.height>r.y+r.height+1))report.warnings.push('Text outside asset: '+wrapper.name+' / '+t.name);}
   report.created.push({nodeId:wrapper.id,name:wrapper.name});activeWrapper=null;return wrapper;
  });
+ for(const u of unmetRequests)for(const r of u.requests)report.warnings.push(`Guide request unmet \u00b7 ${u.asset} \u00b7 ${r}`);
+ for(const f of findings)for(const v of f.violations)report.warnings.push(`${v.severity==='hard'?'BLOCKS':'Review'} \u00b7 ${v.rule} \u00b7 ${f.asset} \u00b7 ${v.mark}: ${v.message}`);
  report.warnings.push(...pack.warnings.filter(w=>!report.warnings.includes(w)));
  report.sections=board.destinations;
  const handoffSection=figma.createSection();page.appendChild(handoffSection);handoffSection.name='08 · Checklist and copy handoff';handoffSection.x=0;handoffSection.y=board.nextY;
