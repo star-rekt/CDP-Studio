@@ -13,5 +13,15 @@ it('preserves layered paints and treats invalid dimensions as unavailable',async
 });
 it('uses focal cropping when dimensions are available and preserves effects',async()=>{
  const result=await referencePaints([photo],400,400,async()=>({width:1600,height:800}));
- expect(result.fallbackHashes).toEqual([]);expect(result.fills[0]).toEqual(photo);
+ expect(result.fallbackHashes).toEqual([]);
+ const out=result.fills[0] as ImagePaint;
+ // effects, hash and blending survive the recrop
+ expect(out.imageHash).toBe('photo-hash');
+ expect(out.scaleMode).toBe('CROP');
+ expect(out.filters).toEqual({contrast:.12});
+ expect(out.opacity).toBe(.85);
+ expect(out.blendMode).toBe('MULTIPLY');
+ // the sampled region must match the target aspect, or the photo is distorted
+ const [[sw],[,sh]]=out.imageTransform as number[][];
+ expect((1600*sw)/(800*sh)).toBeCloseTo(400/400,5);
 });

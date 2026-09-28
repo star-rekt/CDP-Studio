@@ -1,6 +1,5 @@
 import {errorMessage} from '../shared/errors';
 import {preflight,buildCampaign} from './render';
-import imageBytes from '../config/image-bytes.json';
 import type {UiToMain,MainToUi} from '../shared/messages';
 figma.showUI(__html__,{width:480,height:760,themeColors:true,title:'SAC Campaign Builder'});
 const post=(message:MainToUi)=>figma.ui.postMessage(message);
@@ -10,7 +9,6 @@ figma.ui.onmessage=async(msg:UiToMain)=>{
  if(busy){post({type:'error',message:'A build or check is already running.'});return;}
  busy=true;
  try{switch(msg.type){
- case 'image-preview':{const data=(imageBytes as Record<string,string>)[msg.imageId];if(data)post({type:'image-preview',imageId:msg.imageId,data:'data:image/jpeg;base64,'+data});break;}
  case 'ready':{
   // Retire the old optional API credential without reading or transmitting it.
   await figma.clientStorage.deleteAsync('apiKey');await figma.clientStorage.deleteAsync('copyMode');

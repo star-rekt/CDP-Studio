@@ -4,7 +4,6 @@ import {VERSION} from '../shared/version';
 import './ui.css';
 import {readDraft,planCampaign,assertBuildable,matchingImages,PURSUITS,type Draft,type Pursuit} from '../campaign/planner';
 import {assetKey,type Artwork} from '../campaign/media';
-import gallery from '../config/gallery.json';
 import {fetchProjectBrief,WRIKE_HOSTS,type WrikeHost} from '../integrations/wrike';
 import type {MainToUi,UiToMain} from '../shared/messages';
 const root=document.getElementById('app')!;
@@ -45,13 +44,6 @@ function artworkControls(d:Draft){const box=el('details');box.append(el('summary
  if(key.startsWith('product:')&&existing)for(const [field,title]of [['productName','Product name'],['brand','Brand'],['price','Price display copy']] as const)row.append(input(title,existing[field]??'',v=>existing[field]=v));box.append(row);
  }return box;
 }
-function focalControls(d:Draft){const id=d.fields.imageId;if(!id)return;const box=el('details');box.append(el('summary','Adjust image focal point'));
- const initial=d.fields.focalPoints?.[id]??gallery.images.find(i=>i.id===id)?.focalPoint??{x:.5,y:.5};const point={...initial};
- const preview=el('img');preview.id='focal-preview';preview.alt='Selected gallery image';preview.style.cssText='display:block;width:100%;max-height:280px;object-fit:contain';box.append(preview,el('p','Click the subject to keep that point inside aspect-correct crops. This does not infer a subject boundary.'));
- const coords=el('p',`Focal point: ${Math.round(point.x*100)}%, ${Math.round(point.y*100)}%`);box.append(coords);
- preview.onclick=e=>{const rect=preview.getBoundingClientRect();const renderedRatio=preview.naturalWidth/preview.naturalHeight;const rw=Math.min(rect.width,rect.height*renderedRatio),rh=rw/renderedRatio;point.x=Math.max(0,Math.min(1,(e.clientX-rect.left-(rect.width-rw)/2)/rw));point.y=Math.max(0,Math.min(1,(e.clientY-rect.top-(rect.height-rh)/2)/rh));d.fields.focalPoints??={};d.fields.focalPoints[id]={...point};coords.textContent=`Focal point: ${Math.round(point.x*100)}%, ${Math.round(point.y*100)}%`;};
- send({type:'image-preview',imageId:id});return box;
-}
 function review(){if(!draft)return home();const support=campaignSupport(draft.briefText);if(!support.supported){shell('Campaign type not yet supported');root.append(el('p',support.message,'notice'),el('p',`${draft.fields.name} · ${draft.fields.offer} · ${draft.fields.dates}`),el('p','Your brief is retained. Editing missing fields will not enable this promotion type. The primary offer, checkout rules and any separate campaigns need their own supported mappings.'),button('Back to brief',home));return;}shell('Review campaign');const d=draft;
  root.append(el('p','Three finished composition families: editorial collage, photo/display offer and orange ticket. Includes desktop/mobile homepage mockups and all requested campaign exports.'));
  const summary=el('div','','notice');
@@ -70,7 +62,7 @@ function review(){if(!draft)return home();const support=campaignSupport(draft.br
  const styles=el('div','','notice');
  const showStyles=()=>{try{const p=planCampaign(d);styles.textContent=p.alternatives.map((name,i)=>name+'\n'+p.exploration[i].description).join('\n\n');}catch{styles.textContent='Complete missing campaign fields to preview style choices.';}};
  root.append(input('Style seed — same seed reproduces the same choices',d.fields.styleSeed??'',v=>{d.fields.styleSeed=v;showStyles();}),button('Shuffle layouts',()=>{d.fields.styleSeed=nextFinishedSeed(d.fields.styleSeed??'0');review();}),styles);showStyles();
- const focal=focalControls(d);if(focal)root.append(focal);root.append(artworkControls(d));
+ root.append(artworkControls(d));
  root.append(el('p','Requested paid social defaults to all three reference formats; deselect only when a format is out of scope.','muted'));
  const formats=el('fieldset');formats.append(el('legend','Paid social formats (select requested sizes)'));
  for(const [format,size]of [['Square','1080 × 1080'],['Portrait','1080 × 1350'],['Story','1080 × 1920']]){const l=el('label',`${format} · ${size}`),c=el('input');c.type='checkbox';c.checked=d.fields.socialFormats.includes(format);c.onchange=()=>{d.fields.socialFormats=d.fields.socialFormats.filter(f=>f!==format);if(c.checked)d.fields.socialFormats.push(format);};l.prepend(c);formats.append(l);}root.append(formats);
@@ -89,7 +81,7 @@ function checklist(){if(!draft)return;try{const plan=planCampaign(draft);shell('
  }catch(e){status(e instanceof Error?e.message:String(e));}}
 function run(type:'preflight'|'generate'){if(pending||!draft)return;try{assertBuildable(planCampaign(draft));pending=true;for(const b of root.querySelectorAll('button'))b.disabled=true;status('Checking library and fonts…');send({type,draft});}catch(e){status(String(e));}}
 window.onmessage=(event:MessageEvent)=>{const msg=event.data?.pluginMessage as MainToUi|undefined;if(!msg)return;
- switch(msg.type){case 'image-preview':{const img=document.getElementById('focal-preview') as HTMLImageElement|null;if(img&&draft?.fields.imageId===msg.imageId)img.src=msg.data;break;}case 'init':hasToken=msg.hasToken;host=WRIKE_HOSTS.includes(msg.host as WrikeHost)?msg.host as WrikeHost:'www.wrike.com';home();break;
+ switch(msg.type){case 'init':hasToken=msg.hasToken;host=WRIKE_HOSTS.includes(msg.host as WrikeHost)?msg.host as WrikeHost:'www.wrike.com';home();break;
  case 'token':token=msg.token;hasToken=!!token;break;
  case 'saved':pending=false;hasToken=msg.hasToken;home();status('Wrike settings saved.');break;
  case 'error':pending=false;for(const b of root.querySelectorAll('button'))b.disabled=false;status(msg.message);break;

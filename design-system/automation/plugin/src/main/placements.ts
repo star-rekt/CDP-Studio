@@ -58,7 +58,7 @@ export async function categoryTile(parent:FrameNode,plan:Plan,title:string,v:num
  const photographic=photoBand||s.layout==='stack';
  let color=C.ink,align:'LEFT'|'CENTER'='LEFT',tw=w-pad*2-w*.12,fs=mobile?30:100;
  if(photographic){
-  const id=categoryPhoto(title);if(id)await photo(n,plan,id,0,0,w,h);
+  const id=categoryPhoto(title);if(id)await photo(n,id,0,0,w,h);
   const scrim=rect(n,'Text contrast scrim',0,0,w,h,C.ink);scrim.opacity=.45;color=C.white;fs=Math.min(70,w*.067);
  }else if(s.layout==='split'){
   n.fills=[paint(C.cream)];rect(n,'Accent rail / groups category',0,0,mobile?6:14,h,accent);

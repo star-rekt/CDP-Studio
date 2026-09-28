@@ -5,9 +5,9 @@ import {resolveImagePaint} from '../library/images';
 import {assetKey,brandKey,focalCrop,steppedWindow,type Artwork} from '../campaign/media';
 import gallery from '../config/gallery.json';
 import brands from '../config/brand-artwork.json';
-import bytes from '../config/image-bytes.json';
+import {galleryHash} from '../library/gallery-source';
 import {C,rgb,P,frame,label,rect,instance,mark,getHash} from './canvas';
-export async function photo(parent:FrameNode,plan:Plan,id:string,x:number,y:number,w:number,h:number,shape:'Rounded'|'Stepped'='Rounded',style?:StyleSpec){
+export async function photo(parent:FrameNode,id:string,x:number,y:number,w:number,h:number,shape:'Rounded'|'Stepped'='Rounded',style?:StyleSpec){
  if(!id)return;const meta=gallery.images.find(i=>i.id===id);if(!meta)throw Error('Unknown gallery image '+id);
  if(style)await mark(parent,style,x-8,y-8,w+16,h+16,style.backing,'frames the pursuit photograph');
  const master=await resolveMaster(P('Image/Window',{Shape:shape,Treatment:'Plain'}));
@@ -19,8 +19,8 @@ export async function photo(parent:FrameNode,plan:Plan,id:string,x:number,y:numb
  if(n.type==='RECTANGLE')n.cornerRadius=Math.min(24,w*.04,h*.08);
  n.resize(w,h);if(shape==='Stepped'&&n.type==='VECTOR')n.vectorPaths=[{windingRule:'NONZERO',data:steppedWindow(w,h)}];
  n.strokes=[];n.x=x;n.y=y;n.name='Pursuit image / '+meta.label+' / '+shape;
- const transform=focalCrop(meta.width,meta.height,w,h,plan.fields.focalPoints?.[id]??meta.focalPoint);
- n.fills=[{type:'IMAGE',imageHash:getHash(id,(bytes as Record<string,string>)[id]),scaleMode:'CROP',imageTransform:transform}];
+ const transform=focalCrop(meta.width,meta.height,w,h,meta.focalPoint);
+ n.fills=[{type:'IMAGE',imageHash:await galleryHash(id),scaleMode:'CROP',imageTransform:transform}];
  n.setPluginData('sac-source-component',master.id);
 
  return n;

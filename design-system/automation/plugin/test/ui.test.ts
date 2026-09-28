@@ -24,16 +24,9 @@ it('lets the user shuffle styles locally and submits the chosen reproducible see
 it('shows mobile coverage, selected social formats and artwork controls before generation',()=>{
  const area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');
  expect(document.querySelectorAll('input[type=file]').length).toBeGreaterThanOrEqual(10);
- expect(document.body.textContent).toContain('Adjust image focal point');
  const social=[...document.querySelectorAll('fieldset input[type=checkbox]')] as HTMLInputElement[];expect(social).toHaveLength(3);expect(social.every(c=>c.checked)).toBe(true);
  click('Review output checklist');expect(document.body.textContent).toContain('47 exports and 7 context previews');expect(document.body.textContent).toContain('Mobile');
 });
-it('displays the selected gallery preview without remote image requests',()=>{
- const area=document.querySelector('textarea')!;area.value=brief;area.dispatchEvent(new Event('input'));click('Read pasted brief');
- const request=vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage).find(m=>m.type==='image-preview');expect(request).toBeDefined();receive({type:'image-preview',imageId:request.imageId,data:'data:image/jpeg;base64,abcd'});
- expect((document.getElementById('focal-preview') as HTMLImageElement).src).toBe('data:image/jpeg;base64,abcd');
-});
-
 it('blocks malformed requested emails in the UI before submitting any generation',()=>{
  const area=document.querySelector('textarea')!;area.value=readFileSync('docs/fixtures/autumn20-brief.txt','utf8').replace(/^E\d+: .+$/gm,'Unknown send');area.dispatchEvent(new Event('input'));click('Read pasted brief');click('Review output checklist');expect(document.body.textContent).toContain('Build blocked');click('Build three alternatives');expect(vi.mocked(window.postMessage).mock.calls.map(c=>c[0].pluginMessage).some(m=>m.type==='generate')).toBe(false);
 });

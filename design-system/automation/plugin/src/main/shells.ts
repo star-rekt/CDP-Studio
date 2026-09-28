@@ -1,5 +1,5 @@
 import {loadFonts} from '../library/render';
-import {SOURCES,SHELL_PAGE,SHELL_SLOTS,shellName,slotName,exactSlot,type SourceKey,type ShellKind} from '../library/shell-contract';
+import {SOURCES,SHELL_PAGE,SHELL_SLOTS,shellName,slotName,exactSlot,type SourceKey,type ShellKind,SHELL_KEYS} from '../library/shell-contract';
 import {C,paint,frame,stack,label} from './canvas';
 
 type SourceNode=FrameNode|GroupNode|InstanceNode;
@@ -29,6 +29,21 @@ export async function prepareShells():Promise<Prepared>{
   for(const m of masters.values())await loadFonts(m);
   return {page,masters,sources};
  }
+ // No local shell page: import the published masters. This is the path in any subscribed
+ // file, where the Planogram reference artwork does not exist.
+ const expectedNames=[...partKeys.map(partName),...shellSpecs.map(([kind,w])=>shellName(kind,w))];
+ let fromLibrary=0;
+ for(const name of expectedNames){
+  const published=SHELL_KEYS[name];if(!published)continue;
+  try{masters.set(name,await figma.importComponentByKeyAsync(published));fromLibrary++;}catch{}
+ }
+ if(fromLibrary===expectedNames.length){
+  for(const [kind,w]of shellSpecs)for(const name of SHELL_SLOTS[kind])slot(masters.get(shellName(kind,w))!,name);
+  slot(masters.get(partName('ProductCard'))!,'campaign.badge');slot(masters.get(partName('ProductDetails'))!,'campaign.badge');
+  for(const m2 of masters.values())await loadFonts(m2);
+  return {page,masters,sources};
+ }
+ masters.clear();
  for(const [key,ref]of Object.entries(SOURCES)){
   const n=await figma.getNodeByIdAsync(ref.id);
   if(!n||n.type!==ref.type||n.name!==ref.name)throw Error(`Missing shell reference ${key} (${ref.id}). Open Figma_Automation_tests with the supplied Planogram reference page intact for first-time library installation.`);
@@ -96,7 +111,9 @@ function normalizeResponsiveFooter(prepared:Prepared,source:FrameNode){
 }
 /** One persistent library, not one new library per campaign/direction. */
 export async function installShells(prepared:Prepared){
- if(prepared.page)return prepared;
+ // Masters already in hand -- from a local library page or imported from the published
+ // library -- means there is nothing to install.
+ if(prepared.page||prepared.masters.size)return prepared;
  const page=figma.createPage();page.name=SHELL_PAGE;prepared.page=page;
  try{
   for(const [key,source]of [['Device','device'],['Status','status']] as const){

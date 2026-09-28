@@ -21,15 +21,26 @@ export async function loadFonts(node: InstanceNode | ComponentNode | FrameNode |
     return loadedFonts.get(key)!;
   }));
 }
+/** Pick the variant of a set that satisfies the recipe's VARIANT props. */
+function matchVariant(set: ComponentSetNode, recipe: Part): ComponentNode {
+  const def = catalog[recipe.family];
+  const variant = set.children.find(n => n.type === 'COMPONENT' && Object.entries(recipe.props).every(([name, value]) => def.props[name].type !== 'VARIANT' || n.variantProperties?.[name] === value));
+  if (!variant || variant.type !== 'COMPONENT') throw new Error(`No matching variant: ${recipe.family}`);
+  return variant;
+}
+/**
+ * Resolve by node id first, which is the fast path inside the library's own file, then fall
+ * back to the published component key. The key path is what lets the plugin run in any file
+ * subscribed to the library rather than only in the file the components happen to live in.
+ */
 export async function resolveMaster(recipe: Part): Promise<ComponentNode> {
   const def = catalog[recipe.family];
   const node = await figma.getNodeByIdAsync(def.id);
   if(node?.type==='COMPONENT'&&node.name===recipe.family&&node.key===def.key)return node;
-  // This v1 runtime deliberately uses the verified local test library only.
-  if (!node || node.type !== 'COMPONENT_SET' || node.name !== recipe.family) throw new Error(`Missing local library: ${recipe.family}`);
-  const variant = node.children.find(n => n.type === 'COMPONENT' && Object.entries(recipe.props).every(([name, value]) => def.props[name].type !== 'VARIANT' || n.variantProperties?.[name] === value));
-  if (!variant || variant.type !== 'COMPONENT') throw new Error(`No matching variant: ${recipe.family}`);
-  return variant;
+  if(node?.type==='COMPONENT_SET'&&node.name===recipe.family)return matchVariant(node, recipe);
+  try { return await figma.importComponentByKeyAsync(def.key); } catch {}
+  try { return matchVariant(await figma.importComponentSetByKeyAsync(def.key), recipe); } catch {}
+  throw new Error(`Missing library component: ${recipe.family}. Subscribe this file to the SAC library, or open the library file.`);
 }
 export async function apply(node: InstanceNode, recipe: Part): Promise<void> {
   const def = catalog[recipe.family];

@@ -8,7 +8,7 @@ import {EXPLORATION_NAMES,explorationSet,type Exploration} from './exploration';
 
 export const PURSUITS=['hike','camp','ski','travel','lifestyle','climb','bike','snowboard','trail-run'] as const;
 export type Pursuit=typeof PURSUITS[number];
-export type CampaignFields={name:string;offer:string;code:string;dates:string;qualifier:string;support:string;cta:string;pursuit:Pursuit;imageId:string;copy:Record<string,string>;socialFormats:string[];styleSeed?:string;varyImages?:boolean;referenceImagery?:boolean;artwork?:Record<string,Artwork>;focalPoints?:Record<string,{x:number;y:number}>;categoryTreatment?:'Auto'|'Photo bands'|'Cutout grid'};
+export type CampaignFields={name:string;offer:string;code:string;dates:string;qualifier:string;support:string;cta:string;pursuit:Pursuit;imageId:string;copy:Record<string,string>;socialFormats:string[];styleSeed?:string;varyImages?:boolean;referenceImagery?:boolean;artwork?:Record<string,Artwork>;categoryTreatment?:'Auto'|'Photo bands'|'Cutout grid'};
 export type Draft={briefText:string;fields:CampaignFields};
 export type Module={id:string;label:string;kind:'hero'|'categories'|'brands'|'products'|'unsupported';phase:string;banner:string;cta:string;support:string;heading:string;items:string[];brands:string[];cutouts:boolean;requirementIds:string[];unresolved:string[]};
 export type Asset={id:string;channel:string;placement:string;phase:string;width:number;height:number;viewport?:'Desktop'|'Mobile';category?:string;preview?:'Home'|'PDP'|'PLP'|'CPLP';modules:Module[];requirementIds:string[];unresolved:string[]};
@@ -61,7 +61,6 @@ export function planCampaign(draft:Draft):Plan{
  if(f.varyImages!==undefined&&typeof f.varyImages!=='boolean')throw Error('Invalid image variation option.');
  validateArtwork(f.artwork);
  if(f.categoryTreatment&&!['Auto','Photo bands','Cutout grid'].includes(f.categoryTreatment))throw Error('Choose a supported category treatment.');
- for(const point of Object.values(f.focalPoints??{}))if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)throw Error('Focal points must be between 0 and 1.');
  const parsed=extractBrief(briefText),rs=parsed.requirements,assets:Asset[]=[],handoff:Plan['handoff']=[],issues=parsed.issues.map(i=>i.message);
  const campaignBrands=[...new Set(rs.filter(r=>r.kind==='visual'&&rs.some(p=>p.id===r.parentId&&/brand tiles/i.test(p.placement))).map(r=>r.placement))];
  const categoryLinks=rs.filter(r=>r.placement.startsWith('CPLP text link:'));

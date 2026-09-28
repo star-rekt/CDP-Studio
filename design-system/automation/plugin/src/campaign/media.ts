@@ -4,6 +4,7 @@ export const assetKey=(kind:string,label:string)=>kind+':'+label.toLowerCase().r
 export function brandKey(label:string){return /north|tnf/i.test(label)?'tnf':/patagonia|^pat$/i.test(label)?'pat':/mountain|mtn|mhw/i.test(label)?'mhw':/^rab$/i.test(label)?'rab':'';}
 export function categoryPhoto(label:string){const pursuit=/ski|snowboard/i.test(label)?'ski':/camp/i.test(label)?'camp':'hike';return gallery.images.find(i=>i.pursuits.includes(pursuit)&&(/clothing|apparel/i.test(label)?i.tags.includes('apparel'):true))?.id??gallery.images.find(i=>i.pursuits.includes(pursuit))?.id??'';}
 /** Largest aspect-correct image window, panned around the reviewed focal point. */
+/** Aspect-correct crop centred on the image's authored focal point. */
 export function focalCrop(iw:number,ih:number,w:number,h:number,focus={x:.5,y:.5}):[[number,number,number],[number,number,number]]{
  const ratio=w*ih/(h*iw),sw=Math.min(1,ratio),sh=Math.min(1,1/ratio);
  const clamp=(v:number,max:number)=>Math.max(0,Math.min(max,v));

@@ -8,7 +8,6 @@ const watch = process.argv.includes("--watch");
 
 mkdirSync(resolve(root, "dist"), { recursive: true });
 const gallery=JSON.parse(readFileSync(resolve(root,'src/config/gallery.json'),'utf8'));
-writeFileSync(resolve(root,'src/config/image-bytes.json'),JSON.stringify(Object.fromEntries(gallery.images.map(i=>[i.id,readFileSync(resolve(root,'assets/gallery',i.file)).toString('base64')]))));
 
 writeFileSync(resolve(root,'src/config/brand-artwork.json'),JSON.stringify(Object.fromEntries(['tnf','pat','mhw','rab'].map(id=>[id,readFileSync(resolve(root,'assets/brands',id+'.svg'),'utf8')]))));
 

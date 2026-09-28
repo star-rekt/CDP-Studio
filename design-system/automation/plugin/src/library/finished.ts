@@ -1,4 +1,4 @@
-import {FINISHED_SOURCES,FINISHED_PAGE,type FinishedSource} from './finished-contract';
+import {FINISHED_SOURCES,FINISHED_KEYS,FINISHED_PAGE,type FinishedSource} from './finished-contract';
 import {loadFonts} from './render';
 import {errorMessage} from '../shared/errors';
 type Source=FrameNode|GroupNode|RectangleNode;
@@ -18,6 +18,24 @@ export async function prepareFinishedPack(keys=Object.keys(FINISHED_SOURCES)):Pr
  const existing=figma.root.children.filter(p=>p.name===FINISHED_PAGE);if(existing.length>1)throw Error('Multiple finished composition libraries found. Resolve the duplicate before generating.');
  const pack:FinishedPack={page:existing[0]??null,masters:new Map(),sources:new Map(),paths:new Map(),warnings:[]};
  if(pack.page){await pack.page.loadAsync();for(const key of keys){const m=pack.page.children.filter(n=>n.type==='COMPONENT'&&n.name===name(key));if(m.length===0&&key==='Category/BrushPhoto'){pack.warnings.push('Brush-photo card is not installed; paired category cards will be used.');continue;}if(m.length!==1)throw Error('Finished composition library is incomplete: '+key);const master=m[0] as ComponentNode;validateRoles(master,FINISHED_SOURCES[key]);try{await loadFonts(master);}catch(e){if(key==='Category/BrushPhoto'){pack.warnings.push('Brush-photo card unavailable; paired category cards will be used. '+errorMessage(e));continue;}throw Error('Finished master '+key+': '+errorMessage(e));}pack.masters.set(key,master);}return pack;}
+ // No local library page: import the published masters instead. This is the path taken in
+ // any file subscribed to the SAC library, where the source artwork does not exist.
+ let fromLibrary=0;
+ for(const key of keys){
+  const published=FINISHED_KEYS[key];if(!published)continue;
+  try{
+   const master=await figma.importComponentByKeyAsync(published);
+   validateRoles(master,FINISHED_SOURCES[key]);await loadFonts(master);
+   pack.masters.set(key,master);fromLibrary++;
+  }catch(e){
+   if(key==='Category/BrushPhoto'){pack.warnings.push('Brush-photo card unavailable; paired category cards will be used. '+errorMessage(e));continue;}
+  }
+ }
+ if(fromLibrary){
+  if(fromLibrary<keys.filter(k=>FINISHED_KEYS[k]).length)
+   pack.warnings.push(`Imported ${fromLibrary} finished masters from the library; some were unavailable.`);
+  return pack;
+ }
  for(const key of keys){const def=FINISHED_SOURCES[key];if(!def)throw Error('Unknown finished recipe '+key);const n=await figma.getNodeByIdAsync(def.id);
   if(!n||n.type!==def.type)throw Error(`Missing finished reference ${key} (${def.id}). Keep Blake- Examples in this file for the first library installation.`);
   const source=n as Source,paths:Record<string,number[][]>={};
@@ -30,7 +48,7 @@ export async function prepareFinishedPack(keys=Object.keys(FINISHED_SOURCES)):Pr
 function detachChildren(root:SceneNode){if(!('children'in root))return;for(const c of [...root.children])detachChildren(c.type==='INSTANCE'?c.detachInstance():c);}
 /** Fonts and original geometry are preserved; only semantic targets get new names. */
 export async function installFinishedPack(pack:FinishedPack,pageName=FINISHED_PAGE){
- if(pack.page)return pack;
+ if(pack.page||pack.masters.size)return pack;
  const page=figma.createPage();page.name=pageName;pack.page=page;
  try{let x=0,y=0,row=0;
   for(const [key,source]of pack.sources){const def=FINISHED_SOURCES[key],copy=source.clone();page.appendChild(copy);

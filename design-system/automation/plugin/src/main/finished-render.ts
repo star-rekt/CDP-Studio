@@ -8,7 +8,7 @@ import {C,P,frame,stack,label,paint,rect,getHash,instance,setTone} from './canva
 import {logo,cta} from './assets';
 import {assetKey,focalCrop} from '../campaign/media';
 import gallery from '../config/gallery.json';
-import bytes from '../config/image-bytes.json';
+import {galleryHash} from '../library/gallery-source';
 
 function imagePaints(pack:FinishedPack,key:string):readonly Paint[]{
  const m=pack.masters.get(key);if(!m)throw Error('Missing reference paint '+key);
@@ -19,7 +19,7 @@ async function photograph(parent:FrameNode,pack:FinishedPack,key:string,plan:Pla
  const n=rect(parent,'Reference photography / '+key,x,y,w,h);let fills=imagePaints(pack,key);
  const id=plan.styles[v].imageId,meta=gallery.images.find(i=>i.id===id);
  if(override&&plan.fields.referenceImagery===false&&meta){
-  fills=[{type:'IMAGE',imageHash:getHash(id,(bytes as Record<string,string>)[id]),scaleMode:'CROP',imageTransform:focalCrop(meta.width,meta.height,w,h,plan.fields.focalPoints?.[id]??meta.focalPoint)}];
+  fills=[{type:'IMAGE',imageHash:await galleryHash(id),scaleMode:'CROP',imageTransform:focalCrop(meta.width,meta.height,w,h,meta.focalPoint)}];
  }else{
   const adjusted=await referencePaints(fills,w,h,async hash=>{
    if(!pack.imageSizes)pack.imageSizes=new Map();
@@ -84,7 +84,7 @@ export async function finishedCategory(parent:FrameNode,pack:FinishedPack,plan:P
  if(key==='Category/BrushPhoto'){
   // Replace the source skier photo for non-snow categories where gallery evidence exists.
   const pursuit=/camp|hike/i.test(title)?'camp':/clothing|apparel/i.test(title)?'lifestyle':/foot/i.test(title)?'hike':'ski';
-  const image=gallery.images.find(i=>i.pursuits.includes(pursuit));if(image)n.fills=[{type:'IMAGE',imageHash:getHash(image.id,(bytes as Record<string,string>)[image.id]),scaleMode:'FILL'}];
+  const image=gallery.images.find(i=>i.pursuits.includes(pursuit));if(image)n.fills=[{type:'IMAGE',imageHash:await galleryHash(image.id),scaleMode:'FILL'}];
  }
  if(h){const footer=w<600?28:44;host.layoutMode='NONE';host.resize(w,h);host.clipsContent=true;fit(n,0,0,w,h-footer);n.y=(h-footer-n.height)/2;const t=label(host,'Coupon and dates',`${plan.fields.code} · ${plan.fields.dates}`,w-24,w<600?11:20,'Bold',C.ink,'CENTER');t.x=12;t.y=h-footer+(footer-t.height)/2;}else{n.rescale(w/n.width);host.resize(w,n.height);}
  return host;

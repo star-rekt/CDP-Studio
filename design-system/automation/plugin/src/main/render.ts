@@ -114,13 +114,7 @@ export async function buildCampaign(draft:Draft,onProgress:(message:string)=>voi
  for(const f of findings)for(const v of f.violations)report.warnings.push(`${v.severity==='hard'?'BLOCKS':'Review'} \u00b7 ${v.rule} \u00b7 ${f.asset} \u00b7 ${v.mark}: ${v.message}`);
  report.warnings.push(...pack.warnings.filter(w=>!report.warnings.includes(w)));
  report.sections=board.destinations;
- const handoffSection=figma.createSection();page.appendChild(handoffSection);handoffSection.name='08 · Checklist and copy handoff';handoffSection.x=0;handoffSection.y=board.nextY;
- const handoff=frame(handoffSection,'Campaign checklist + copy handoff',1400,1,true);handoff.x=40;handoff.y=40;handoff.paddingTop=handoff.paddingBottom=handoff.paddingLeft=handoff.paddingRight=40;handoff.itemSpacing=24;
- label(handoff,'Status',`${plan.fields.name}\nBuilder ${VERSION} · Source ${plan.sourceFingerprint}\nSeed ${plan.styleSeed} · Three alternatives.\n${plan.assets.filter(a=>!a.preview).length*3} export frames + ${plan.assets.filter(a=>a.preview).length*3} context previews.\nOriginal brief and output manifest retained in page metadata.\nTemplate support copy and footer links remain editable. Reference merchandise is FPO, not a supplied campaign SKU. Review merchandise and destination links before export.`,1320,25);
- label(handoff,'Unresolved inputs',[...new Set([...report.unresolved,...report.warnings])].join('\n')||'No detected missing inputs. Visual review still required.',1320,22);
- for(const h of plan.handoff)label(handoff,h.label,h.label+'\n'+h.text,1320,22);
- const coverage=plan.requirements.map(r=>{const a=plan.assets.find(a=>a.requirementIds.includes(r.id));return `${a?(a.unresolved.length?'DRAFT / INPUT REQUIRED':'REPRESENTED'):plan.handoff.some(h=>h.id===r.id)?'HANDOFF':'UNBUILT'} · ${r.channel} · ${r.phase} · ${r.placement}`;});label(handoff,'Requirement coverage',coverage.join('\n'),1320,22);report.created.push({nodeId:handoff.id,name:handoff.name});
- handoffSection.resizeWithoutConstraints(1480,handoff.height+80);report.sections.push({nodeId:handoffSection.id,name:handoffSection.name});
+
  const index=boardIndex(page,plan,report.sections);report.created.push({nodeId:index.id,name:index.name});
  page.setPluginData('sac-builder',JSON.stringify({version:VERSION,status:'built-needs-review',sourceRequirements:plan.requirements.length}));figma.currentPage.selection=[];figma.viewport.scrollAndZoomIntoView([index]);return report;
  }catch(e){report.status='partial';if(activeWrapper){const retained=activeWrapper as FrameNode;report.incomplete=[{nodeId:retained.id,name:retained.name}];report.warnings.push('Interrupted output: '+retained.name);}report.warnings.push('Build interrupted: '+errorMessage(e));page.name+=' / INCOMPLETE';report.sections=page.children.filter(n=>n.type==='SECTION').map(n=>({nodeId:n.id,name:n.name}));return report;}finally{report.warnings.push(...pack.warnings.filter(w=>!report.warnings.includes(w)));}
