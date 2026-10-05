@@ -1,6 +1,6 @@
 {
   "name": "sac-campaign-builder",
-  "version": "1.0.0-rc.26",
+  "version": "1.0.0-rc.27",
   "private": true,
   "type": "module",
   "description": "Standalone deterministic SAC Bump campaign plugin",

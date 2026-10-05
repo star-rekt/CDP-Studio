@@ -56,8 +56,16 @@ figma.ui.onmessage=async(msg:UiToMain)=>{
   // with no reference at all announce "from 7 reference(s)" and name seven
   // campaigns the user never linked.
   post({type:'progress',message:g.groundMode==='references'
-   ?`Grounded in ${g.boardCount} board(s) from ${g.groups.length} reference(s): `+
-     g.groups.map(x=>(x.name??x.fileKey)+' ('+x.boards.length+')').join(', ')
+   // Report what each reference actually BRINGS. boardCount counts live-measured
+   // boards only, and a reference answered from the plugin's own dissections has
+   // none by construction -- so a working build announced "Grounded in 0
+   // board(s)", which reads as a failure and has been taken for one three times.
+   ?`Grounded in ${g.groups.length} reference(s): `+
+     g.coverage.map(c=>c.boards
+       ? `${c.name} (${c.boards} board${c.boards===1?'':'s'} measured live)`
+       : c.assets
+         ? `${c.name} (${c.assets} dissected asset${c.assets===1?'':'s'} across ${c.formats} format${c.formats===1?'':'s'})`
+         : `${c.name} (nothing readable — this reference will not ground anything)`).join(', ')
    :g.groundMode==='corpus-nearest'
    ?`No reference supplied. Grounded in the standing corpus on its nearest campaign: `+
      `${g.nearest!.campaign} (a ${g.nearest!.campaignType})`+

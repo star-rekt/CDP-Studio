@@ -6,6 +6,7 @@
 // answer carries where it came from, so a board can be traced back.
 
 import derived from "./derived-invariants.json";
+import dissections from "./dissections.json";
 import affinity from "./type-affinity.json";
 import specIndex from "./reference-specs.json";
 import { findSpec, type ReferenceSpec, type SpecElement } from "./reference-spec";
@@ -246,6 +247,10 @@ export function elementsFromSpec(spec: ReferenceSpec, w: number, h: number): Rep
   return out;
 }
 
+/** The bundled dissection for a file, if the plugin carries one. */
+const dissectionFor = (fileKey: string) =>
+  (dissections as unknown as Dissection[]).find(d => d.fileKey === fileKey) ?? null;
+
 export class Grounding {
   readonly campaignType: string;
   /** Whether the offer or the sale name carries the composition. The brief
@@ -309,6 +314,24 @@ export class Grounding {
     return this.nearest ? "corpus-nearest" : this.grounded ? "references" : "ungrounded";
   }
   get boardCount() { return this.groups.reduce((n, g) => n + g.boards.length, 0); }
+  /** What each reference actually brings, counting the bundled dissection when
+   *  no live board was read.
+   *
+   *  boardCount counts LIVE-measured boards only, and a reference answered from
+   *  the plugin's own dissections has none by construction. Reporting it made a
+   *  working build announce "Grounded in 0 board(s)", which reads as a failure
+   *  and has been mistaken for one three times. */
+  get coverage(): Array<{ name: string; boards: number; assets: number; formats: number }> {
+    return this.groups.map(g => {
+      const d = dissectionFor(g.fileKey);
+      return {
+        name: g.name ?? (d ? d.campaign : g.fileKey),
+        boards: g.boards.length,
+        assets: d ? d.assets.length : 0,
+        formats: d ? new Set(d.assets.map(a => a.type)).size : 0,
+      };
+    });
+  }
   /** References answered from the bundled dissections rather than a live read. */
   get dissectedOnly() { return this.groups.filter(g => !g.boards.length).map(g => g.name ?? g.fileKey); }
 

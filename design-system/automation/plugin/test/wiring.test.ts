@@ -127,3 +127,15 @@ it('keeps the reference index in step with the corpus',()=>{
   expect(new Set(row!.types)).toEqual(new Set(c.assets.map(a=>a.type)));
  }
 });
+
+it('never reports a working grounded build as zero',()=>{
+ // A reference answered from the bundled dissections has NO live-measured
+ // boards, so the old message read "Grounded in 0 board(s) from 1 reference(s)"
+ // on a build that was grounded and working. That was mistaken for a failure
+ // three separate times.
+ const m=read('src/main/main.ts');
+ expect(m).not.toMatch(/Grounded in \$\{g\.boardCount\}/);
+ expect(m).toMatch(/dissected asset/);
+ // And the count must come from the dissection, not from the live board list.
+ expect(read('src/campaign/grounding.ts')).toMatch(/get coverage\(\)/);
+});
