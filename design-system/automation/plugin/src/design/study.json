@@ -1,0 +1,5609 @@
+{
+ "schemaVersion": 1,
+ "status": "GENERATED, PENDING APPROVAL. Every candidate carries approved:null. A candidate becomes a live variation only when that is set to true and a reason is written in `why`. Nothing in the renderer reads this file until stage 2.",
+ "how": "For each promotion type, the two declared reference boards are read out of the embedded corpus and compared variable by variable. Agreement means the variable is fixed and belongs in the template; disagreement means it is a candidate for variation.",
+ "boardChoice": "The pair that shares the most formats, because a diff needs two samples. Declared order in type-affinity.json breaks ties.",
+ "tolerance": {
+  "rect": {
+   "value": 0.02,
+   "why": "Two per cent of the frame. Below this the two boards placed the block in the same position and the difference is measurement noise, not a decision."
+  },
+  "capHeight": {
+   "value": 0.01,
+   "why": "Offer scale is the loudest variable on the board, so it is held to a tighter tolerance than position."
+  },
+  "radius": {
+   "value": 0.005,
+   "why": "Corner radius is trimodal in the corpus; anything finer than this is the same cluster."
+  },
+  "coverage": {
+   "value": 0.05,
+   "why": "Union imagery coverage is sampled on a 48x48 raster, so it carries about one per cent of quantisation on its own."
+  }
+ },
+ "shapeFactor": {
+  "value": 1.35,
+  "why": "The ratio between the matched asset's aspect and the requested frame's. Beyond this the two are different placements however the type classifier names them."
+ },
+ "formats": [
+  {
+   "id": "hero-desktop",
+   "label": "HP Hero desktop",
+   "size": [
+    1440,
+    920
+   ]
+  },
+  {
+   "id": "hero-mobile",
+   "label": "HP Hero mobile",
+   "size": [
+    375,
+    680
+   ]
+  },
+  {
+   "id": "gt-desktop",
+   "label": "Global Text desktop",
+   "size": [
+    1414,
+    164
+   ]
+  },
+  {
+   "id": "gt-mobile",
+   "label": "Global Text mobile",
+   "size": [
+    375,
+    144
+   ]
+  },
+  {
+   "id": "cb-desktop",
+   "label": "Content Banner desktop",
+   "size": [
+    1414,
+    239
+   ]
+  },
+  {
+   "id": "cb-mobile",
+   "label": "Content Banner mobile",
+   "size": [
+    375,
+    200
+   ]
+  },
+  {
+   "id": "cplp-desktop",
+   "label": "CPLP tile desktop",
+   "size": [
+    1440,
+    480
+   ]
+  },
+  {
+   "id": "cplp-mobile",
+   "label": "CPLP tile mobile",
+   "size": [
+    375,
+    160
+   ]
+  },
+  {
+   "id": "plp-badge",
+   "label": "PLP badge",
+   "size": [
+    364,
+    100
+   ]
+  },
+  {
+   "id": "pdp-badge",
+   "label": "PDP badge",
+   "size": [
+    632,
+    108
+   ]
+  },
+  {
+   "id": "badge-mobile",
+   "label": "Badge mobile",
+   "size": [
+    375,
+    96
+   ]
+  },
+  {
+   "id": "social-square",
+   "label": "Paid social square",
+   "size": [
+    1080,
+    1080
+   ]
+  },
+  {
+   "id": "social-portrait",
+   "label": "Paid social 4:5",
+   "size": [
+    1080,
+    1350
+   ]
+  },
+  {
+   "id": "social-story",
+   "label": "Paid social story 9:16",
+   "size": [
+    1080,
+    1920
+   ]
+  }
+ ],
+ "types": {
+  "bump": {
+   "boards": [
+    "SC26_0060 Wk35-36 Bump",
+    "SC26_0058 Wk33 Bump"
+   ],
+   "formats": [
+    {
+     "format": "hero-desktop",
+     "label": "HP Hero desktop",
+     "size": [
+      1440,
+      920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 15,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 4,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "accentHue": "#F14222",
+      "copyW": "0.49",
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "collage / full-bleed-subject-opposite — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "groundRole",
+       "label": "Ground role",
+       "a": "texture",
+       "b": "photo-bleed",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "groundFill",
+       "label": "Ground fill",
+       "a": "#F5EBDF",
+       "b": "—",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "urgency",
+       "b": "CTA, code plate",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.038",
+       "b": "0.445",
+       "delta": 0.407,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.064",
+       "b": "0.261",
+       "delta": 0.197,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.344",
+       "b": "0.621",
+       "delta": 0.277,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.072",
+       "b": "0.163",
+       "delta": 0.091,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "imageryCoverage",
+       "label": "Imagery coverage",
+       "a": "0.51",
+       "b": "1",
+       "delta": 0.49,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "4",
+       "b": "1",
+       "delta": 3,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "bleed",
+       "label": "Full-bleed photograph",
+       "a": "false",
+       "b": "true",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0.031",
+       "b": "0",
+       "delta": 0.031,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "stepped-notch",
+       "b": "accent-band",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "generated",
+       "b": "rect",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "collage",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "hero-mobile",
+     "label": "HP Hero mobile",
+     "size": [
+      375,
+      680
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "hero-mobile",
+       "assetSize": [
+        375,
+        5435
+       ],
+       "assetsOfThisType": 24,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified hero-mobile but measures 375x5435 — 7.99x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 4,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a HP Hero mobile. SC26_0060 Wk35-36 Bump: Classified hero-mobile but measures 375x5435 — 7.99x off the requested shape. SC26_0058 Wk33 Bump: Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-desktop",
+     "label": "Global Text desktop",
+     "size": [
+      1414,
+      164
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "gt",
+       "assetSize": [
+        1414,
+        164
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "gt",
+       "assetSize": [
+        1414,
+        164
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "texture",
+      "groundFill": "#F5EBDF",
+      "accentHue": "—",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0.115",
+      "copyY": "0.383",
+      "copyH": "0.246",
+      "align": "centre",
+      "capHeight": "0.246",
+      "offerLines": "1",
+      "register": "sentence",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "flat-field-grain-type"
+     },
+     "candidates": [
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.774",
+       "b": "0.805",
+       "delta": 0.031,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "stepped-notch",
+       "b": "accent-band",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "generated",
+       "b": "rect",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "flat-field-grain-type",
+      "flat-field-grain-type"
+     ]
+    },
+    {
+     "format": "gt-mobile",
+     "label": "Global Text mobile",
+     "size": [
+      375,
+      144
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        375,
+        205
+       ],
+       "assetsOfThisType": 42,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 375x205 — 1.42x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "gt",
+       "assetSize": [
+        1414,
+        164
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a gt (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Global Text mobile. SC26_0060 Wk35-36 Bump: Classified compact-mobile but measures 375x205 — 1.42x off the requested shape. SC26_0058 Wk33 Bump: Answered by a gt (matched by related), which is a substitution, not this format."
+    },
+    {
+     "format": "cb-desktop",
+     "label": "Content Banner desktop",
+     "size": [
+      1414,
+      239
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "cb",
+       "assetSize": [
+        1414,
+        239
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "cb",
+       "assetSize": [
+        1414,
+        239
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "accent-field",
+      "groundFill": "#F14222",
+      "accentHue": "#F14222",
+      "accentRoles": "field",
+      "tone": "cream",
+      "copyX": "0.259",
+      "copyY": "0.169",
+      "copyW": "0.484",
+      "copyH": "0.491",
+      "align": "centre",
+      "capHeight": "0.491",
+      "offerLines": "1",
+      "register": "sentence",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "saturated-field"
+     },
+     "candidates": [
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "stepped-notch",
+       "b": "accent-band",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "generated",
+       "b": "rect",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "saturated-field",
+      "saturated-field"
+     ]
+    },
+    {
+     "format": "cb-mobile",
+     "label": "Content Banner mobile",
+     "size": [
+      375,
+      200
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        375,
+        205
+       ],
+       "assetsOfThisType": 42,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "gt",
+       "assetSize": [
+        1414,
+        164
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a gt (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "#72A022",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0.053",
+      "copyY": "0.137",
+      "copyW": "0.493",
+      "copyH": "0.746",
+      "align": "left",
+      "capHeight": "0",
+      "offerLines": "1",
+      "register": "sentence",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "stepped-notch",
+      "deviceRenders": "generated",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0.035",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0060 Wk35-36 Bump gives evidence here. SC26_0058 Wk33 Bump: Answered by a gt (matched by related), which is a substitution, not this format. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "cplp-desktop",
+     "label": "CPLP tile desktop",
+     "size": [
+      1440,
+      480
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 18,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "cb",
+       "assetSize": [
+        1414,
+        239
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cb (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "accentHue": "—",
+      "accentRoles": "—",
+      "tone": "cream",
+      "copyX": "0.238",
+      "copyY": "0.241",
+      "copyW": "0.523",
+      "copyH": "0.519",
+      "align": "centre",
+      "capHeight": "0.519",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "2",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "device": "stepped-notch",
+      "deviceRenders": "generated",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0060 Wk35-36 Bump gives evidence here. SC26_0058 Wk33 Bump: Answered by a cb (matched by aspect), which is a substitution, not this format. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "cplp-mobile",
+     "label": "CPLP tile mobile",
+     "size": [
+      375,
+      160
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        375,
+        205
+       ],
+       "assetsOfThisType": 42,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "gt",
+       "assetSize": [
+        1414,
+        164
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a gt (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "#72A022",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0.053",
+      "copyY": "0.137",
+      "copyW": "0.493",
+      "copyH": "0.746",
+      "align": "left",
+      "capHeight": "0",
+      "offerLines": "1",
+      "register": "sentence",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "stepped-notch",
+      "deviceRenders": "generated",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0.035",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0060 Wk35-36 Bump gives evidence here. SC26_0058 Wk33 Bump: Answered by a gt (matched by related), which is a substitution, not this format. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "plp-badge",
+     "label": "PLP badge",
+     "size": [
+      364,
+      100
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "measured-710x197",
+       "assetSize": [
+        710,
+        197
+       ],
+       "assetsOfThisType": 4,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "measured-401x113",
+       "assetSize": [
+        401,
+        113
+       ],
+       "assetsOfThisType": 4,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PLP badge. SC26_0060 Wk35-36 Bump: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment. SC26_0058 Wk33 Bump: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+    },
+    {
+     "format": "pdp-badge",
+     "label": "PDP badge",
+     "size": [
+      632,
+      108
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "cb",
+       "assetSize": [
+        1414,
+        239
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cb (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "cb",
+       "assetSize": [
+        1414,
+        239
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cb (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PDP badge. SC26_0060 Wk35-36 Bump: Answered by a cb (matched by aspect), which is a substitution, not this format. SC26_0058 Wk33 Bump: Answered by a cb (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "badge-mobile",
+     "label": "Badge mobile",
+     "size": [
+      375,
+      96
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        375,
+        205
+       ],
+       "assetsOfThisType": 42,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 375x205 — 2.14x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "gt",
+       "assetSize": [
+        1414,
+        164
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a gt (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Badge mobile. SC26_0060 Wk35-36 Bump: Classified compact-mobile but measures 375x205 — 2.14x off the requested shape. SC26_0058 Wk33 Bump: Answered by a gt (matched by related), which is a substitution, not this format."
+    },
+    {
+     "format": "social-square",
+     "label": "Paid social square",
+     "size": [
+      1080,
+      1080
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "photoCount": "2",
+      "deviceOnThisAsset": "true",
+      "archetype": "flat-field-grain-type / band — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "groundRole",
+       "label": "Ground role",
+       "a": "texture",
+       "b": "photo-bleed",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "groundFill",
+       "label": "Ground fill",
+       "a": "#F5EBDF",
+       "b": "—",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#79AC41",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "urgency, code, outline",
+       "b": "band, code, CTA",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.04",
+       "b": "0.267",
+       "delta": 0.227,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.246",
+       "b": "0.514",
+       "delta": 0.268,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.62",
+       "b": "0.697",
+       "delta": 0.077,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.498",
+       "b": "0.452",
+       "delta": 0.046,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.207",
+       "b": "0.23",
+       "delta": 0.023,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyRotation",
+       "label": "Copy rotation",
+       "a": "0",
+       "b": "3",
+       "delta": 3,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "imageryCoverage",
+       "label": "Imagery coverage",
+       "a": "0.918",
+       "b": "1",
+       "delta": 0.082,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "bleed",
+       "label": "Full-bleed photograph",
+       "a": "false",
+       "b": "true",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0",
+       "b": "0.032",
+       "delta": 0.032,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "stepped-notch",
+       "b": "accent-band",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "generated",
+       "b": "rect",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "accentFieldWidest",
+       "label": "Widest accent field",
+       "a": "0",
+       "b": "0.885",
+       "delta": 0.885,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "flat-field-grain-type",
+      "band"
+     ]
+    },
+    {
+     "format": "social-portrait",
+     "label": "Paid social 4:5",
+     "size": [
+      1080,
+      1350
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "photoCount": "2",
+      "deviceOnThisAsset": "true",
+      "archetype": "flat-field-grain-type / band — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "groundRole",
+       "label": "Ground role",
+       "a": "texture",
+       "b": "photo-bleed",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "groundFill",
+       "label": "Ground fill",
+       "a": "#F5EBDF",
+       "b": "—",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#79AC41",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "urgency, code, outline",
+       "b": "band, code, CTA",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.047",
+       "b": "0.264",
+       "delta": 0.217,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.34",
+       "b": "0.548",
+       "delta": 0.208,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.62",
+       "b": "0.699",
+       "delta": 0.079,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.399",
+       "b": "0.428",
+       "delta": 0.029,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.166",
+       "b": "0.179",
+       "delta": 0.013,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyRotation",
+       "label": "Copy rotation",
+       "a": "0",
+       "b": "3",
+       "delta": 3,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "imageryCoverage",
+       "label": "Imagery coverage",
+       "a": "0.878",
+       "b": "1",
+       "delta": 0.122,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "bleed",
+       "label": "Full-bleed photograph",
+       "a": "false",
+       "b": "true",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0",
+       "b": "0.033",
+       "delta": 0.033,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "stepped-notch",
+       "b": "accent-band",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "generated",
+       "b": "rect",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "accentFieldWidest",
+       "label": "Widest accent field",
+       "a": "0",
+       "b": "0.896",
+       "delta": 0.896,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "flat-field-grain-type",
+      "band"
+     ]
+    },
+    {
+     "format": "social-story",
+     "label": "Paid social story 9:16",
+     "size": [
+      1080,
+      1920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0060 Wk35-36 Bump",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0058 Wk33 Bump",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "photoCount": "2",
+      "deviceOnThisAsset": "true",
+      "archetype": "flat-field-grain-type / band — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "groundRole",
+       "label": "Ground role",
+       "a": "texture",
+       "b": "photo-bleed",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "groundFill",
+       "label": "Ground fill",
+       "a": "#F5EBDF",
+       "b": "—",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#79AC41",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "urgency, code, outline",
+       "b": "band, code, CTA",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.036",
+       "b": "0.264",
+       "delta": 0.228,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.337",
+       "b": "0.509",
+       "delta": 0.172,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.871",
+       "b": "0.7",
+       "delta": 0.171,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.476",
+       "b": "0.254",
+       "delta": 0.222,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.117",
+       "b": "0.128",
+       "delta": 0.011,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyRotation",
+       "label": "Copy rotation",
+       "a": "0",
+       "b": "3",
+       "delta": 3,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "imageryCoverage",
+       "label": "Imagery coverage",
+       "a": "0.592",
+       "b": "1",
+       "delta": 0.408,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "bleed",
+       "label": "Full-bleed photograph",
+       "a": "false",
+       "b": "true",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0",
+       "b": "0.033",
+       "delta": 0.033,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "stepped-notch",
+       "b": "accent-band",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "generated",
+       "b": "rect",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "accentFieldWidest",
+       "label": "Widest accent field",
+       "a": "0",
+       "b": "0.898",
+       "delta": 0.898,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "flat-field-grain-type",
+      "band"
+     ]
+    }
+   ]
+  },
+  "flash-sale": {
+   "boards": [
+    "SC26_0055 Labor Day Weekend Flash Sale",
+    "SC26_0047 Winter in July Flash Sale"
+   ],
+   "formats": [
+    {
+     "format": "hero-desktop",
+     "label": "HP Hero desktop",
+     "size": [
+      1440,
+      920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "accentRoles": "CTA",
+      "align": "left",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "accentFieldWidest": "0",
+      "archetype": "collage / full-bleed-subject-opposite — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#FFFFFF",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "cream",
+       "b": "ink",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.036",
+       "b": "0.349",
+       "delta": 0.313,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.16",
+       "b": "0.226",
+       "delta": 0.066,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.675",
+       "b": "0.599",
+       "delta": 0.076,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.658",
+       "b": "0.543",
+       "delta": 0.115,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.184",
+       "b": "0.141",
+       "delta": 0.043,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "offerLines",
+       "label": "Offer lines",
+       "a": "2",
+       "b": "1",
+       "delta": 1,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "4",
+       "b": "2",
+       "delta": 2,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "layered-photos",
+       "b": "paired-marks",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "stack",
+       "b": "mirrored-pair",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceOnThisAsset",
+       "label": "Device on this asset",
+       "a": "true",
+       "b": "false",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "collage",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "hero-mobile",
+     "label": "HP Hero mobile",
+     "size": [
+      375,
+      680
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a HP Hero mobile. SC26_0055 Labor Day Weekend Flash Sale: Answered by a hero-desktop (matched by related), which is a substitution, not this format. SC26_0047 Winter in July Flash Sale: Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-desktop",
+     "label": "Global Text desktop",
+     "size": [
+      1414,
+      164
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "gt",
+       "assetSize": [
+        704,
+        164
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified gt but measures 704x164 — 2.01x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        378,
+        68
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a compact-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Global Text desktop. SC26_0055 Labor Day Weekend Flash Sale: Classified gt but measures 704x164 — 2.01x off the requested shape. SC26_0047 Winter in July Flash Sale: Answered by a compact-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-mobile",
+     "label": "Global Text mobile",
+     "size": [
+      375,
+      144
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        377,
+        176
+       ],
+       "assetsOfThisType": 6,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        378,
+        68
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 378x68 — 2.13x off the requested shape."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "—",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0",
+      "copyY": "0",
+      "copyW": "0",
+      "copyH": "0",
+      "align": "left",
+      "capHeight": "0",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "layered-photos",
+      "deviceRenders": "stack",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0055 Labor Day Weekend Flash Sale gives evidence here. SC26_0047 Winter in July Flash Sale: Classified compact-mobile but measures 378x68 — 2.13x off the requested shape. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "cb-desktop",
+     "label": "Content Banner desktop",
+     "size": [
+      1414,
+      239
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "gt",
+       "assetSize": [
+        704,
+        164
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a gt (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        378,
+        68
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a compact-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Content Banner desktop. SC26_0055 Labor Day Weekend Flash Sale: Answered by a gt (matched by aspect), which is a substitution, not this format. SC26_0047 Winter in July Flash Sale: Answered by a compact-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cb-mobile",
+     "label": "Content Banner mobile",
+     "size": [
+      375,
+      200
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        377,
+        176
+       ],
+       "assetsOfThisType": 6,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        378,
+        68
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 378x68 — 2.96x off the requested shape."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "—",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0",
+      "copyY": "0",
+      "copyW": "0",
+      "copyH": "0",
+      "align": "left",
+      "capHeight": "0",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "layered-photos",
+      "deviceRenders": "stack",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0055 Labor Day Weekend Flash Sale gives evidence here. SC26_0047 Winter in July Flash Sale: Classified compact-mobile but measures 378x68 — 2.96x off the requested shape. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "cplp-desktop",
+     "label": "CPLP tile desktop",
+     "size": [
+      1440,
+      480
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 16,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 26,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "tone": "cream",
+      "align": "centre",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "photoRadiusK": "0",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite / saturated-field — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "groundRole",
+       "label": "Ground role",
+       "a": "photo-bleed",
+       "b": "accent-field",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "groundFill",
+       "label": "Ground fill",
+       "a": "—",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "—",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "—",
+       "b": "field",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.263",
+       "b": "0.391",
+       "delta": 0.128,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.241",
+       "b": "0.387",
+       "delta": 0.146,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.472",
+       "b": "0.218",
+       "delta": 0.254,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.515",
+       "b": "0.226",
+       "delta": 0.289,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.515",
+       "b": "0.226",
+       "delta": 0.289,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "imageryCoverage",
+       "label": "Imagery coverage",
+       "a": "1",
+       "b": "0",
+       "delta": 1,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "2",
+       "b": "0",
+       "delta": 2,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "bleed",
+       "label": "Full-bleed photograph",
+       "a": "true",
+       "b": "false",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "layered-photos",
+       "b": "paired-marks",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "stack",
+       "b": "mirrored-pair",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "saturated-field"
+     ]
+    },
+    {
+     "format": "cplp-mobile",
+     "label": "CPLP tile mobile",
+     "size": [
+      375,
+      160
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        377,
+        176
+       ],
+       "assetsOfThisType": 6,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        378,
+        68
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 378x68 — 2.37x off the requested shape."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "—",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0",
+      "copyY": "0",
+      "copyW": "0",
+      "copyH": "0",
+      "align": "left",
+      "capHeight": "0",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "layered-photos",
+      "deviceRenders": "stack",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0055 Labor Day Weekend Flash Sale gives evidence here. SC26_0047 Winter in July Flash Sale: Classified compact-mobile but measures 378x68 — 2.37x off the requested shape. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "plp-badge",
+     "label": "PLP badge",
+     "size": [
+      364,
+      100
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "measured-216x59",
+       "assetSize": [
+        216,
+        59
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "measured-453x120",
+       "assetSize": [
+        453,
+        120
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PLP badge. SC26_0055 Labor Day Weekend Flash Sale: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment. SC26_0047 Winter in July Flash Sale: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+    },
+    {
+     "format": "pdp-badge",
+     "label": "PDP badge",
+     "size": [
+      632,
+      108
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "copy-spec",
+       "assetSize": [
+        1248,
+        222
+       ],
+       "assetsOfThisType": 26,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "measured-457x82",
+       "assetSize": [
+        457,
+        82
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 632x108, so this fell back to an unclassified fragment."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PDP badge. SC26_0055 Labor Day Weekend Flash Sale: Answered by a copy-spec (matched by aspect), which is a substitution, not this format. SC26_0047 Winter in July Flash Sale: assetTypeForSize has no entry for 632x108, so this fell back to an unclassified fragment."
+    },
+    {
+     "format": "badge-mobile",
+     "label": "Badge mobile",
+     "size": [
+      375,
+      96
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        377,
+        176
+       ],
+       "assetsOfThisType": 6,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 377x176 — 1.82x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        378,
+        68
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 378x68 — 1.42x off the requested shape."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Badge mobile. SC26_0055 Labor Day Weekend Flash Sale: Classified compact-mobile but measures 377x176 — 1.82x off the requested shape. SC26_0047 Winter in July Flash Sale: Classified compact-mobile but measures 378x68 — 1.42x off the requested shape."
+    },
+    {
+     "format": "social-square",
+     "label": "Paid social square",
+     "size": [
+      1080,
+      1080
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "capHeight": "0.125",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "deviceOnThisAsset": "true",
+      "accentFieldWidest": "0",
+      "archetype": "collage / full-bleed-subject-opposite — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#D79503",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "CTA",
+       "b": "decorative marks",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.137",
+       "b": "0.175",
+       "delta": 0.038,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.08",
+       "b": "0.25",
+       "delta": 0.17,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.633",
+       "b": "0.784",
+       "delta": 0.151,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.333",
+       "b": "0.712",
+       "delta": 0.379,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "align",
+       "label": "Alignment",
+       "a": "left",
+       "b": "centre",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "offerLines",
+       "label": "Offer lines",
+       "a": "2",
+       "b": "1",
+       "delta": 1,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "5",
+       "b": "2",
+       "delta": 3,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "layered-photos",
+       "b": "paired-marks",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "stack",
+       "b": "mirrored-pair",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "collage",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "social-portrait",
+     "label": "Paid social 4:5",
+     "size": [
+      1080,
+      1350
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "deviceOnThisAsset": "true",
+      "accentFieldWidest": "0",
+      "archetype": "collage / full-bleed-subject-opposite — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#D79503",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "CTA",
+       "b": "decorative marks",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.113",
+       "b": "0.165",
+       "delta": 0.052,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.056",
+       "b": "0.206",
+       "delta": 0.15,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.681",
+       "b": "0.786",
+       "delta": 0.105,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.287",
+       "b": "0.763",
+       "delta": 0.476,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "align",
+       "label": "Alignment",
+       "a": "left",
+       "b": "centre",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.108",
+       "b": "0.094",
+       "delta": 0.014,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "offerLines",
+       "label": "Offer lines",
+       "a": "2",
+       "b": "1",
+       "delta": 1,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "5",
+       "b": "2",
+       "delta": 3,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "layered-photos",
+       "b": "paired-marks",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "stack",
+       "b": "mirrored-pair",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "collage",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "social-story",
+     "label": "Paid social story 9:16",
+     "size": [
+      1080,
+      1920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 9,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0047 Winter in July Flash Sale",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 4,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "copyX": "0.081",
+      "capHeight": "0.076",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "accentFieldWidest": "0",
+      "archetype": "collage / full-bleed-subject-opposite — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#D79503",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "CTA",
+       "b": "decorative marks",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.089",
+       "b": "0.22",
+       "delta": 0.131,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.688",
+       "b": "0.873",
+       "delta": 0.185,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.669",
+       "b": "0.185",
+       "delta": 0.484,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "align",
+       "label": "Alignment",
+       "a": "left",
+       "b": "centre",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "offerLines",
+       "label": "Offer lines",
+       "a": "2",
+       "b": "1",
+       "delta": 1,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "5",
+       "b": "2",
+       "delta": 3,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "device",
+       "label": "Signature device",
+       "a": "layered-photos",
+       "b": "paired-marks",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceRenders",
+       "label": "Device renders as",
+       "a": "stack",
+       "b": "mirrored-pair",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "deviceOnThisAsset",
+       "label": "Device on this asset",
+       "a": "true",
+       "b": "false",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "collage",
+      "full-bleed-subject-opposite"
+     ]
+    }
+   ]
+  },
+  "named-sale": {
+   "boards": [
+    "SC26_0027 Memorial Day Sale",
+    "SC26_0054 LDS Campaign"
+   ],
+   "formats": [
+    {
+     "format": "hero-desktop",
+     "label": "HP Hero desktop",
+     "size": [
+      1440,
+      920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1418,
+        906
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "copyX": "0.031",
+      "align": "left",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "bleed": "true",
+      "device": "torn-plate",
+      "deviceRenders": "plate",
+      "deviceOnThisAsset": "true",
+      "archetype": "full-bleed-subject-opposite / collage — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#FFFFFF",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "code plate outline",
+       "b": "CTA",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.593",
+       "b": "0.069",
+       "delta": 0.524,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.75",
+       "b": "0.894",
+       "delta": 0.144,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.363",
+       "b": "0.653",
+       "delta": 0.29,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.116",
+       "b": "0.191",
+       "delta": 0.075,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoCount",
+       "label": "Photograph count",
+       "a": "2",
+       "b": "6",
+       "delta": 4,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0.01",
+       "b": "0",
+       "delta": 0.01,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "accentFieldWidest",
+       "label": "Widest accent field",
+       "a": "0.238",
+       "b": "0",
+       "delta": 0.238,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "collage"
+     ]
+    },
+    {
+     "format": "hero-mobile",
+     "label": "HP Hero mobile",
+     "size": [
+      375,
+      680
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1418,
+        906
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1440,
+        920
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a HP Hero mobile. SC26_0027 Memorial Day Sale: Answered by a hero-desktop (matched by related), which is a substitution, not this format. SC26_0054 LDS Campaign: Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-desktop",
+     "label": "Global Text desktop",
+     "size": [
+      1414,
+      164
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Global Text desktop. SC26_0027 Memorial Day Sale: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format. SC26_0054 LDS Campaign: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-mobile",
+     "label": "Global Text mobile",
+     "size": [
+      375,
+      144
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        374,
+        46
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 374x46 — 3.12x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Global Text mobile. SC26_0027 Memorial Day Sale: Classified compact-mobile but measures 374x46 — 3.12x off the requested shape. SC26_0054 LDS Campaign: Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cb-desktop",
+     "label": "Content Banner desktop",
+     "size": [
+      1414,
+      239
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Content Banner desktop. SC26_0027 Memorial Day Sale: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format. SC26_0054 LDS Campaign: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cb-mobile",
+     "label": "Content Banner mobile",
+     "size": [
+      375,
+      200
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        374,
+        46
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 374x46 — 4.34x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Content Banner mobile. SC26_0027 Memorial Day Sale: Classified compact-mobile but measures 374x46 — 4.34x off the requested shape. SC26_0054 LDS Campaign: Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cplp-desktop",
+     "label": "CPLP tile desktop",
+     "size": [
+      1440,
+      480
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 6,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "tone": "cream",
+      "copyY": "0.241",
+      "copyH": "0.519",
+      "align": "centre",
+      "capHeight": "0.519",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "torn-plate",
+      "deviceRenders": "plate",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "flat-field-grain-type / saturated-field — DISAGREE"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "groundRole",
+       "label": "Ground role",
+       "a": "texture",
+       "b": "accent-field",
+       "delta": null,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "groundFill",
+       "label": "Ground fill",
+       "a": "#F5EBDF",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "—",
+       "b": "#F14222",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "—",
+       "b": "field",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.238",
+       "b": "0.264",
+       "delta": 0.026,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.523",
+       "b": "0.472",
+       "delta": 0.051,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": false,
+     "archetypes": [
+      "flat-field-grain-type",
+      "saturated-field"
+     ]
+    },
+    {
+     "format": "cplp-mobile",
+     "label": "CPLP tile mobile",
+     "size": [
+      375,
+      160
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        374,
+        46
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 374x46 — 3.47x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a CPLP tile mobile. SC26_0027 Memorial Day Sale: Classified compact-mobile but measures 374x46 — 3.47x off the requested shape. SC26_0054 LDS Campaign: Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "plp-badge",
+     "label": "PLP badge",
+     "size": [
+      364,
+      100
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "measured-225x62",
+       "assetSize": [
+        225,
+        62
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "copy-spec",
+       "assetSize": [
+        366,
+        100
+       ],
+       "assetsOfThisType": 48,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PLP badge. SC26_0027 Memorial Day Sale: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment. SC26_0054 LDS Campaign: Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "pdp-badge",
+     "label": "PDP badge",
+     "size": [
+      632,
+      108
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "measured-1200x205",
+       "assetSize": [
+        1200,
+        205
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 632x108, so this fell back to an unclassified fragment."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "copy-spec",
+       "assetSize": [
+        596,
+        100
+       ],
+       "assetsOfThisType": 48,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PDP badge. SC26_0027 Memorial Day Sale: assetTypeForSize has no entry for 632x108, so this fell back to an unclassified fragment. SC26_0054 LDS Campaign: Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "badge-mobile",
+     "label": "Badge mobile",
+     "size": [
+      375,
+      96
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        374,
+        46
+       ],
+       "assetsOfThisType": 3,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 374x46 — 2.08x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "cplp-tile",
+       "assetSize": [
+        1440,
+        480
+       ],
+       "assetsOfThisType": 11,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Badge mobile. SC26_0027 Memorial Day Sale: Classified compact-mobile but measures 374x46 — 2.08x off the requested shape. SC26_0054 LDS Campaign: Answered by a cplp-tile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "social-square",
+     "label": "Paid social square",
+     "size": [
+      1080,
+      1080
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 7,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "align": "left",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "2",
+      "bleed": "true",
+      "device": "torn-plate",
+      "deviceRenders": "plate",
+      "deviceOnThisAsset": "true",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#79AC41",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "code plate outline",
+       "b": "sale name",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.053",
+       "b": "0.165",
+       "delta": 0.112,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.652",
+       "b": "0.067",
+       "delta": 0.585,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.904",
+       "b": "0.7",
+       "delta": 0.204,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.311",
+       "b": "0.523",
+       "delta": 0.212,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.089",
+       "b": "0.247",
+       "delta": 0.158,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0.009",
+       "b": "0.027",
+       "delta": 0.018,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "graphics",
+       "variable": "accentFieldWidest",
+       "label": "Widest accent field",
+       "a": "0.436",
+       "b": "0",
+       "delta": 0.436,
+       "drives": true,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "social-portrait",
+     "label": "Paid social 4:5",
+     "size": [
+      1080,
+      1350
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 8,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "align": "left",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "2",
+      "bleed": "true",
+      "device": "torn-plate",
+      "deviceRenders": "plate",
+      "deviceOnThisAsset": "true",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#79AC41",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "code plate outline",
+       "b": "sale name",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.053",
+       "b": "0.088",
+       "delta": 0.035,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.705",
+       "b": "0.095",
+       "delta": 0.61,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.904",
+       "b": "0.845",
+       "delta": 0.059,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.249",
+       "b": "0.505",
+       "delta": 0.256,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.071",
+       "b": "0.238",
+       "delta": 0.167,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0.009",
+       "b": "0.032",
+       "delta": 0.023,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "social-story",
+     "label": "Paid social story 9:16",
+     "size": [
+      1080,
+      1920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0027 Memorial Day Sale",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0054 LDS Campaign",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 8,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "tone": "cream",
+      "align": "left",
+      "offerLines": "2",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "2",
+      "bleed": "true",
+      "device": "torn-plate",
+      "deviceRenders": "plate",
+      "deviceOnThisAsset": "true",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#79AC41",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "code plate outline",
+       "b": "sale name",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.053",
+       "b": "0.093",
+       "delta": 0.04,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.677",
+       "b": "0.123",
+       "delta": 0.554,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.904",
+       "b": "0.835",
+       "delta": 0.069,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.175",
+       "b": "0.351",
+       "delta": 0.176,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.05",
+       "b": "0.166",
+       "delta": 0.116,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "image",
+       "variable": "photoRadiusK",
+       "label": "Photo corner radius",
+       "a": "0.009",
+       "b": "0.032",
+       "delta": 0.023,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    }
+   ]
+  },
+  "spend-save": {
+   "boards": [
+    "SC26_0015 Spend And Save March",
+    "SC26_0025 Spend and Save April"
+   ],
+   "formats": [
+    {
+     "format": "hero-desktop",
+     "label": "HP Hero desktop",
+     "size": [
+      1440,
+      920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1418,
+        906
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1418,
+        906
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "accentHue": "#F14222",
+      "copyH": "0.488",
+      "align": "left",
+      "capHeight": "0.189",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentRoles",
+       "label": "Accent carried by",
+       "a": "offer, cta",
+       "b": "cta",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.339",
+       "b": "0.051",
+       "delta": 0.288,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.412",
+       "b": "0.298",
+       "delta": 0.114,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.639",
+       "b": "0.68",
+       "delta": 0.041,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "hero-mobile",
+     "label": "HP Hero mobile",
+     "size": [
+      375,
+      680
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1418,
+        906
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "hero-desktop",
+       "assetSize": [
+        1418,
+        906
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "related",
+       "evidence": "substituted",
+       "reason": "Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a HP Hero mobile. SC26_0015 Spend And Save March: Answered by a hero-desktop (matched by related), which is a substitution, not this format. SC26_0025 Spend and Save April: Answered by a hero-desktop (matched by related), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-desktop",
+     "label": "Global Text desktop",
+     "size": [
+      1414,
+      164
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        382,
+        50
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a compact-mobile (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Global Text desktop. SC26_0015 Spend And Save March: Answered by a compact-mobile (matched by aspect), which is a substitution, not this format. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "gt-mobile",
+     "label": "Global Text mobile",
+     "size": [
+      375,
+      144
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        382,
+        130
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "#72A022",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0.13",
+      "copyY": "0.75",
+      "copyW": "0.45",
+      "copyH": "0.118",
+      "align": "left",
+      "capHeight": "0.118",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0.029",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0015 Spend And Save March gives evidence here. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "cb-desktop",
+     "label": "Content Banner desktop",
+     "size": [
+      1414,
+      239
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        390,
+        58
+       ],
+       "assetsOfThisType": 4,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Content Banner desktop. SC26_0015 Spend And Save March: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cb-mobile",
+     "label": "Content Banner mobile",
+     "size": [
+      375,
+      200
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        382,
+        130
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "type",
+       "evidence": "wrong-shape",
+       "reason": "Classified compact-mobile but measures 382x130 — 1.57x off the requested shape."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a Content Banner mobile. SC26_0015 Spend And Save March: Classified compact-mobile but measures 382x130 — 1.57x off the requested shape. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cplp-desktop",
+     "label": "CPLP tile desktop",
+     "size": [
+      1440,
+      480
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        382,
+        130
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a compact-mobile (matched by aspect), which is a substitution, not this format."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a CPLP tile desktop. SC26_0015 Spend And Save March: Answered by a compact-mobile (matched by aspect), which is a substitution, not this format. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "cplp-mobile",
+     "label": "CPLP tile mobile",
+     "size": [
+      375,
+      160
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        382,
+        130
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "#72A022",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0.13",
+      "copyY": "0.75",
+      "copyW": "0.45",
+      "copyH": "0.118",
+      "align": "left",
+      "capHeight": "0.118",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0.029",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0015 Spend And Save March gives evidence here. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "plp-badge",
+     "label": "PLP badge",
+     "size": [
+      364,
+      100
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "measured-332x91",
+       "assetSize": [
+        332,
+        91
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "measured-258x71",
+       "assetSize": [
+        258,
+        71
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PLP badge. SC26_0015 Spend And Save March: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment. SC26_0025 Spend and Save April: assetTypeForSize has no entry for 364x100, so this fell back to an unclassified fragment."
+    },
+    {
+     "format": "pdp-badge",
+     "label": "PDP badge",
+     "size": [
+      632,
+      108
+     ],
+     "status": "absent",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "measured-1655x290",
+       "assetSize": [
+        1655,
+        290
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "aspect",
+       "evidence": "unclassified",
+       "reason": "assetTypeForSize has no entry for 632x108, so this fell back to an unclassified fragment."
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "copy-spec",
+       "assetSize": [
+        607,
+        100
+       ],
+       "assetsOfThisType": 16,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {},
+     "candidates": [],
+     "note": "Neither board gives evidence for a PDP badge. SC26_0015 Spend And Save March: assetTypeForSize has no entry for 632x108, so this fell back to an unclassified fragment. SC26_0025 Spend and Save April: Answered by a copy-spec (matched by aspect), which is a substitution, not this format."
+    },
+    {
+     "format": "badge-mobile",
+     "label": "Badge mobile",
+     "size": [
+      375,
+      96
+     ],
+     "status": "one-board-only",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "compact-mobile",
+       "assetSize": [
+        382,
+        130
+       ],
+       "assetsOfThisType": 5,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "text-banner-mobile",
+       "assetSize": [
+        388,
+        72
+       ],
+       "assetsOfThisType": 2,
+       "matchedBy": "aspect",
+       "evidence": "substituted",
+       "reason": "Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format."
+      }
+     ],
+     "fixed": {
+      "groundRole": "none",
+      "groundFill": "—",
+      "accentHue": "#72A022",
+      "accentRoles": "—",
+      "tone": "ink",
+      "copyX": "0.13",
+      "copyY": "0.75",
+      "copyW": "0.45",
+      "copyH": "0.118",
+      "align": "left",
+      "capHeight": "0.118",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "0",
+      "photoCount": "0",
+      "bleed": "false",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0.029",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [],
+     "note": "Only SC26_0015 Spend And Save March gives evidence here. SC26_0025 Spend and Save April: Answered by a text-banner-mobile (matched by aspect), which is a substitution, not this format. With one sample there is nothing to diff, so this format proposes no variation."
+    },
+    {
+     "format": "social-square",
+     "label": "Paid social square",
+     "size": [
+      1080,
+      1080
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "paid-social-1x1",
+       "assetSize": [
+        1080,
+        1080
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "accentRoles": "offer",
+      "copyX": "0.11",
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#FFFFFF",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.601",
+       "b": "0.22",
+       "delta": 0.381,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.866",
+       "b": "0.846",
+       "delta": 0.02,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.342",
+       "b": "0.761",
+       "delta": 0.419,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.164",
+       "b": "0.216",
+       "delta": 0.052,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "social-portrait",
+     "label": "Paid social 4:5",
+     "size": [
+      1080,
+      1350
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "paid-social-4x5",
+       "assetSize": [
+        1080,
+        1350
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "accentRoles": "offer",
+      "copyX": "0.11",
+      "copyW": "0.866",
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#FFFFFF",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.605",
+       "b": "0.234",
+       "delta": 0.371,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.273",
+       "b": "0.74",
+       "delta": 0.467,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.131",
+       "b": "0.179",
+       "delta": 0.048,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    },
+    {
+     "format": "social-story",
+     "label": "Paid social story 9:16",
+     "size": [
+      1080,
+      1920
+     ],
+     "status": "diffable",
+     "boards": [
+      {
+       "campaign": "SC26_0015 Spend And Save March",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      },
+      {
+       "campaign": "SC26_0025 Spend and Save April",
+       "assetType": "paid-social-9x16",
+       "assetSize": [
+        1080,
+        1920
+       ],
+       "assetsOfThisType": 1,
+       "matchedBy": "type",
+       "evidence": "sample"
+      }
+     ],
+     "fixed": {
+      "groundRole": "photo-bleed",
+      "groundFill": "—",
+      "accentRoles": "offer",
+      "align": "left",
+      "offerLines": "1",
+      "register": "display",
+      "copyRotation": "0",
+      "imageryCoverage": "1",
+      "photoCount": "1",
+      "bleed": "true",
+      "photoRadiusK": "0",
+      "device": "none",
+      "deviceRenders": "none",
+      "deviceOnThisAsset": "false",
+      "accentFieldWidest": "0.012",
+      "archetype": "full-bleed-subject-opposite"
+     },
+     "candidates": [
+      {
+       "group": "colour",
+       "variable": "accentHue",
+       "label": "Accent hue",
+       "a": "#F14222",
+       "b": "#FFFFFF",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "colour",
+       "variable": "tone",
+       "label": "Type tone",
+       "a": "ink",
+       "b": "cream",
+       "delta": null,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyX",
+       "label": "Copy block x",
+       "a": "0.037",
+       "b": "0.089",
+       "delta": 0.052,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyY",
+       "label": "Copy block y",
+       "a": "0.516",
+       "b": "0.268",
+       "delta": 0.248,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyW",
+       "label": "Copy block width",
+       "a": "0.928",
+       "b": "0.888",
+       "delta": 0.04,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "copyH",
+       "label": "Copy block height",
+       "a": "0.206",
+       "b": "0.383",
+       "delta": 0.177,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      },
+      {
+       "group": "textPlacement",
+       "variable": "capHeight",
+       "label": "Offer cap height",
+       "a": "0.098",
+       "b": "0.127",
+       "delta": 0.029,
+       "drives": false,
+       "approved": null,
+       "why": ""
+      }
+     ],
+     "sameArchetype": true,
+     "archetypes": [
+      "full-bleed-subject-opposite",
+      "full-bleed-subject-opposite"
+     ]
+    }
+   ]
+  }
+ },
+ "vocabulary": {
+  "bump": {
+   "headings": [
+    {
+     "heading": "colour",
+     "label": "Colour",
+     "crossable": [
+      "Ground fill",
+      "Accent carried by",
+      "Type tone",
+      "Accent hue"
+     ],
+     "driving": [
+      "Ground role"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0060 Wk35-36 Bump"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0058 Wk33 Bump"
+      }
+     ]
+    },
+    {
+     "heading": "textPlacement",
+     "label": "Text placement",
+     "crossable": [
+      "Copy block x",
+      "Copy block y",
+      "Copy block height",
+      "Offer cap height",
+      "Copy block width",
+      "Copy rotation"
+     ],
+     "driving": [],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Global Text desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0060 Wk35-36 Bump"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0058 Wk33 Bump"
+      }
+     ]
+    },
+    {
+     "heading": "image",
+     "label": "Image",
+     "crossable": [
+      "Imagery coverage",
+      "Photo corner radius"
+     ],
+     "driving": [
+      "Photograph count",
+      "Full-bleed photograph"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0060 Wk35-36 Bump"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0058 Wk33 Bump"
+      }
+     ]
+    },
+    {
+     "heading": "graphics",
+     "label": "Graphics",
+     "crossable": [
+      "Device renders as"
+     ],
+     "driving": [
+      "Signature device",
+      "Widest accent field"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Global Text desktop",
+      "Content Banner desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0060 Wk35-36 Bump"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0058 Wk33 Bump"
+      }
+     ]
+    }
+   ],
+   "iterations": [
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0060 Wk35-36 Bump as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "B",
+      "image": "B",
+      "graphics": "B"
+     },
+     "reads": "SC26_0058 Wk33 Bump as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0060 Wk35-36 Bump with SC26_0058 Wk33 Bump’s colour"
+    },
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "B",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0060 Wk35-36 Bump with SC26_0058 Wk33 Bump’s text placement"
+    }
+   ],
+   "split": {
+    "sameArchetype": [
+     "Global Text desktop",
+     "Content Banner desktop"
+    ],
+    "differentArchetype": [
+     "HP Hero desktop",
+     "Paid social square",
+     "Paid social 4:5",
+     "Paid social story 9:16"
+    ]
+   }
+  },
+  "flash-sale": {
+   "headings": [
+    {
+     "heading": "colour",
+     "label": "Colour",
+     "crossable": [
+      "Accent hue",
+      "Type tone",
+      "Ground fill",
+      "Accent carried by"
+     ],
+     "driving": [
+      "Ground role"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "CPLP tile desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0055 Labor Day Weekend Flash Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0047 Winter in July Flash Sale"
+      }
+     ]
+    },
+    {
+     "heading": "textPlacement",
+     "label": "Text placement",
+     "crossable": [
+      "Copy block x",
+      "Copy block y",
+      "Copy block width",
+      "Copy block height",
+      "Offer cap height",
+      "Offer lines",
+      "Alignment"
+     ],
+     "driving": [],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "CPLP tile desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0055 Labor Day Weekend Flash Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0047 Winter in July Flash Sale"
+      }
+     ]
+    },
+    {
+     "heading": "image",
+     "label": "Image",
+     "crossable": [
+      "Imagery coverage"
+     ],
+     "driving": [
+      "Photograph count",
+      "Full-bleed photograph"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "CPLP tile desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0055 Labor Day Weekend Flash Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0047 Winter in July Flash Sale"
+      }
+     ]
+    },
+    {
+     "heading": "graphics",
+     "label": "Graphics",
+     "crossable": [
+      "Device renders as",
+      "Device on this asset"
+     ],
+     "driving": [
+      "Signature device"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "CPLP tile desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0055 Labor Day Weekend Flash Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0047 Winter in July Flash Sale"
+      }
+     ]
+    }
+   ],
+   "iterations": [
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0055 Labor Day Weekend Flash Sale as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "B",
+      "image": "B",
+      "graphics": "B"
+     },
+     "reads": "SC26_0047 Winter in July Flash Sale as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0055 Labor Day Weekend Flash Sale with SC26_0047 Winter in July Flash Sale’s colour"
+    },
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "B",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0055 Labor Day Weekend Flash Sale with SC26_0047 Winter in July Flash Sale’s text placement"
+    }
+   ],
+   "split": {
+    "sameArchetype": [],
+    "differentArchetype": [
+     "HP Hero desktop",
+     "CPLP tile desktop",
+     "Paid social square",
+     "Paid social 4:5",
+     "Paid social story 9:16"
+    ]
+   }
+  },
+  "named-sale": {
+   "headings": [
+    {
+     "heading": "colour",
+     "label": "Colour",
+     "crossable": [
+      "Accent hue",
+      "Accent carried by",
+      "Ground fill"
+     ],
+     "driving": [
+      "Ground role"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "CPLP tile desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0027 Memorial Day Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0054 LDS Campaign"
+      }
+     ]
+    },
+    {
+     "heading": "textPlacement",
+     "label": "Text placement",
+     "crossable": [
+      "Copy block y",
+      "Copy block width",
+      "Copy block height",
+      "Offer cap height",
+      "Copy block x"
+     ],
+     "driving": [],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "CPLP tile desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0027 Memorial Day Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0054 LDS Campaign"
+      }
+     ]
+    },
+    {
+     "heading": "image",
+     "label": "Image",
+     "crossable": [
+      "Photo corner radius"
+     ],
+     "driving": [
+      "Photograph count"
+     ],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0027 Memorial Day Sale"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0054 LDS Campaign"
+      }
+     ]
+    },
+    {
+     "heading": "graphics",
+     "label": "Graphics",
+     "crossable": [],
+     "driving": [
+      "Widest accent field"
+     ],
+     "varies": false,
+     "differsIn": [
+      "HP Hero desktop",
+      "Paid social square"
+     ],
+     "options": []
+    }
+   ],
+   "iterations": [
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0027 Memorial Day Sale as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "B",
+      "image": "B",
+      "graphics": "B"
+     },
+     "reads": "SC26_0054 LDS Campaign as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0027 Memorial Day Sale with SC26_0054 LDS Campaign’s colour"
+    },
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "B",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0027 Memorial Day Sale with SC26_0054 LDS Campaign’s text placement"
+    }
+   ],
+   "split": {
+    "sameArchetype": [
+     "Paid social square",
+     "Paid social 4:5",
+     "Paid social story 9:16"
+    ],
+    "differentArchetype": [
+     "HP Hero desktop",
+     "CPLP tile desktop"
+    ]
+   }
+  },
+  "spend-save": {
+   "headings": [
+    {
+     "heading": "colour",
+     "label": "Colour",
+     "crossable": [
+      "Accent carried by",
+      "Type tone",
+      "Accent hue"
+     ],
+     "driving": [],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0015 Spend And Save March"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0025 Spend and Save April"
+      }
+     ]
+    },
+    {
+     "heading": "textPlacement",
+     "label": "Text placement",
+     "crossable": [
+      "Copy block x",
+      "Copy block y",
+      "Copy block width",
+      "Copy block height",
+      "Offer cap height"
+     ],
+     "driving": [],
+     "varies": true,
+     "differsIn": [
+      "HP Hero desktop",
+      "Paid social square",
+      "Paid social 4:5",
+      "Paid social story 9:16"
+     ],
+     "options": [
+      {
+       "id": "A",
+       "board": "SC26_0015 Spend And Save March"
+      },
+      {
+       "id": "B",
+       "board": "SC26_0025 Spend and Save April"
+      }
+     ]
+    },
+    {
+     "heading": "image",
+     "label": "Image",
+     "crossable": [],
+     "driving": [],
+     "varies": false,
+     "differsIn": [],
+     "options": []
+    },
+    {
+     "heading": "graphics",
+     "label": "Graphics",
+     "crossable": [],
+     "driving": [],
+     "varies": false,
+     "differsIn": [],
+     "options": []
+    }
+   ],
+   "iterations": [
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0015 Spend And Save March as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "B",
+      "image": "B",
+      "graphics": "B"
+     },
+     "reads": "SC26_0025 Spend and Save April as published"
+    },
+    {
+     "parts": {
+      "colour": "B",
+      "textPlacement": "A",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0015 Spend And Save March with SC26_0025 Spend and Save April’s colour"
+    },
+    {
+     "parts": {
+      "colour": "A",
+      "textPlacement": "B",
+      "image": "A",
+      "graphics": "A"
+     },
+     "reads": "SC26_0015 Spend And Save March with SC26_0025 Spend and Save April’s text placement"
+    }
+   ],
+   "split": {
+    "sameArchetype": [
+     "HP Hero desktop",
+     "Paid social square",
+     "Paid social 4:5",
+     "Paid social story 9:16"
+    ],
+    "differentArchetype": []
+   }
+  }
+ }
+}

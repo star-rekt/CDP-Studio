@@ -9,7 +9,8 @@
     "typecheck": "tsc -p src/main/tsconfig.json && tsc -p src/ui/tsconfig.json",
     "test": "vitest run",
     "check": "npm run build && npm run typecheck && npm test",
-    "package": "node scripts/package.mjs"
+    "package": "node scripts/package.mjs",
+    "study": "node scripts/study.mjs"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.134.0",
