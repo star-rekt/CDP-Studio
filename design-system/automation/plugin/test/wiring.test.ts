@@ -139,3 +139,29 @@ it('never reports a working grounded build as zero',()=>{
  // And the count must come from the dissection, not from the live board list.
  expect(read('src/campaign/grounding.ts')).toMatch(/get coverage\(\)/);
 });
+
+it('every path that puts type on the canvas loads the face first',()=>{
+ // "Cannot use unloaded font" is not a missing-font problem. Figma rejects a
+ // write to a text node whose face has not been loaded in THIS plugin run,
+ // however the font is installed on the machine. The generation path is safe
+ // because preflight() loads Quiet Sans before anything is drawn; the
+ // recreation path has no brief to preflight, did not load them itself, and
+ // failed on the first label it wrote.
+ const canvas=read('src/main/canvas.ts');
+ expect(canvas,'label() is the single text factory, so any entry point reaching it must load fonts first')
+  .toMatch(/fontName\s*=\s*\{\s*family:\s*'Quiet Sans'/);
+ const recreate=read('src/main/recreate-render.ts');
+ expect(recreate,'the recreation path must load the faces itself')
+  .toMatch(/loadFontAsync\(\s*\{\s*family:\s*'Quiet Sans'/);
+ // ...and before it puts anything on the canvas, so a missing face costs
+ // nothing rather than leaving a half-built page behind.
+ const load=recreate.indexOf('await loadRecreateFonts()');
+ const draw=recreate.indexOf('figma.createPage()');
+ expect(load).toBeGreaterThan(-1);
+ expect(draw).toBeGreaterThan(-1);
+ expect(load,'fonts must load before the page is created').toBeLessThan(draw);
+ // Both drawing entry points in main.ts reach a loader.
+ const m=read('src/main/main.ts');
+ expect(m,'generate reaches preflight, which loads fonts').toContain('buildCampaign');
+ expect(m,'recreate reaches the recreation loader').toContain('recreateBoardOnPage');
+});

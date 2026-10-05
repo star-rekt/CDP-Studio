@@ -22,6 +22,23 @@ import type { AssetMatch } from '../campaign/dissection';
 
 const GAP = 120;
 
+/** The faces canvas.ts's label() can ask for. Every one is loaded before a
+ *  single text node is created.
+ *
+ *  Having the font installed is not enough: Figma rejects a write to a text
+ *  node whose face has not been loaded in THIS plugin run. The generation path
+ *  never hit this because preflight() loads them before anything is drawn
+ *  (render.ts:25), and the recreation path does not run preflight -- it has no
+ *  brief to check. So it loads them itself, and says which face is missing
+ *  rather than failing mid-board with a Figma API message. */
+export async function loadRecreateFonts(): Promise<string[]> {
+  const missing: string[] = [];
+  for (const style of ['Regular', 'Bold', 'ExtraBold'])
+    try { await figma.loadFontAsync({ family: 'Quiet Sans', style }); }
+    catch { missing.push('Quiet Sans ' + style); }
+  return missing;
+}
+
 /** A placeholder in an image slot. Carries the slot's own dimensions so the
  *  crop can be judged without the photograph. */
 function imageSlot(parent: FrameNode, box: { x: number; y: number; width: number; height: number },
@@ -115,6 +132,13 @@ export async function recreateAsset(
 export async function recreateBoardOnPage(
   board: RecreateBoard, onProgress: (m: string) => void,
 ): Promise<{ pageId: string; built: number; notes: string[] }> {
+  // Before the page exists, so a failure costs nothing on the canvas.
+  const missing = await loadRecreateFonts();
+  if (missing.length)
+    throw Error(`Cannot set type: ${missing.join(', ')} did not load. `
+      + 'Install or enable the face in Figma, then run this again. '
+      + '(Having it installed is not enough on its own — the plugin must load it, '
+      + 'and that is what failed here.)');
   const page = figma.createPage();
   page.name = `RECREATED · ${board.campaign}`;
   await figma.setCurrentPageAsync(page);
