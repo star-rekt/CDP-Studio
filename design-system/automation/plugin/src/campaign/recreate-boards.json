@@ -1,0 +1,46 @@
+{
+ "schemaVersion": 1,
+ "status": "The eight reference boards the recreation run rebuilds. Held as JSON so the UI bundle can list them without importing the 2MB corpus \u2014 the same rule that keeps dissection.ts out of ui.ts.",
+ "RECREATE_BOARDS": [
+  {
+   "campaignType": "bump",
+   "fileKey": "6Bw7kac1iMSRaZLlNnPCeZ",
+   "campaign": "SC26_0060 Wk35-36 Bump"
+  },
+  {
+   "campaignType": "bump",
+   "fileKey": "EB6Jt7yWrWT3mY3NfxpDe0",
+   "campaign": "SC26_0058 Wk33 Bump"
+  },
+  {
+   "campaignType": "flash-sale",
+   "fileKey": "pGBW5tUUjZEXtvBbAeH2qm",
+   "campaign": "SC26_0055 Labor Day Weekend Flash Sale"
+  },
+  {
+   "campaignType": "flash-sale",
+   "fileKey": "VdmoALUj2YfzfYRuBOJO61",
+   "campaign": "SC26_0047 Winter in July Flash Sale"
+  },
+  {
+   "campaignType": "named-sale",
+   "fileKey": "gOhu9frAjOIQhkTU2sKFKW",
+   "campaign": "SC26_0027 Memorial Day Sale"
+  },
+  {
+   "campaignType": "named-sale",
+   "fileKey": "cUrNT2nmxaSzaxT2vj6qKP",
+   "campaign": "SC26_0054 LDS Campaign"
+  },
+  {
+   "campaignType": "spend-save",
+   "fileKey": "Jn8joxu9tIPcP0X4E8Awd9",
+   "campaign": "SC26_0015 Spend And Save March"
+  },
+  {
+   "campaignType": "spend-save",
+   "fileKey": "xvbD9zpsBdJdPdLBNJjTwv",
+   "campaign": "SC26_0025 Spend and Save April"
+  }
+ ]
+}

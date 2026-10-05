@@ -1,10 +1,12 @@
 import {errorMessage} from '../shared/errors';
 import {preflight,buildCampaign} from './render';
-import type {UiToMain,MainToUi} from '../shared/messages';
+import type {UiToMain,MainToUi,RecreatedBoard} from '../shared/messages';
 import {measureLocalBoards,type MeasureNode} from '../campaign/board-measure';
 import {setGrounding} from '../campaign/grounding';
 import {campaignSupport} from '../campaign/support';
 import {resolveSample} from './audit';
+import {recreateBoard} from '../campaign/recreate';
+import {recreateBoardOnPage} from './recreate-render';
 figma.showUI(__html__,{width:480,height:760,themeColors:true,title:'SAC Campaign Builder'});
 const post=(message:MainToUi)=>figma.ui.postMessage(message);
 let busy=false;
@@ -80,6 +82,20 @@ figma.ui.onmessage=async(msg:UiToMain)=>{
     msg.references.map(g=>({fileKey:g.fileKey,name:g.name,boards:g.boards.length}))));
   }
   post({type:'result',report});break;}
+ case 'recreate':{
+  // Rebuild reference boards from their own dissections. No brief, no
+  // grounding, no variation -- the fidelity check that has to pass before any
+  // question about what may vary is worth asking.
+  const boards:RecreatedBoard[]=[];
+  for(const fileKey of msg.fileKeys){
+   const board=recreateBoard(fileKey);
+   if(!board){post({type:'progress',message:'No dissection for '+fileKey+'; skipped.'});continue;}
+   post({type:'progress',message:`Rebuilding ${board.campaign} — ${board.assets.length} deliverables of ${board.totalAssets} assets…`});
+   const out=await recreateBoardOnPage(board,message=>post({type:'progress',message}));
+   boards.push({campaign:board.campaign,pageId:out.pageId,requested:board.assets.length,
+    built:out.built,totalAssets:board.totalAssets,notes:out.notes});
+  }
+  post({type:'recreated',boards});break;}
  case 'focus':{const n=await figma.getNodeByIdAsync(msg.nodeId);if(n&&'visible'in n){let page:BaseNode|null=n;while(page&&page.type!=='PAGE')page=page.parent;if(page&&page.type==='PAGE'&&page.id!==figma.currentPage.id)await figma.setCurrentPageAsync(page as PageNode);figma.currentPage.selection=[n];figma.viewport.scrollAndZoomIntoView([n]);}break;}
  }}catch(e){post({type:'error',message:msg.type+' failed: '+errorMessage(e)});}finally{busy=false;}
 };

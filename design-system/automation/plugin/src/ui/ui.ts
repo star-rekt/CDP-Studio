@@ -14,6 +14,7 @@ type RefIndexRow={fileKey:string;campaign:string;type:string;assets:number;types
 const dissectedAssets=(fileKey:string):{campaign:string;count:number;types:string[];notDissected:string[]}|null=>{
  const r=(referenceIndex as RefIndexRow[]).find(x=>x.fileKey===fileKey);
  return r?{campaign:r.campaign,count:r.assets,types:r.types,notDissected:r.notDissected}:null;};
+import {RECREATE_BOARDS} from '../campaign/recreate-boards.json';
 import type {MainToUi,UiToMain,SampleBox,SampleResult} from '../shared/messages';
 import {hex,lum} from '../shared/measure';
 const root=document.getElementById('app')!;
@@ -103,7 +104,27 @@ function home(){shell('Load a campaign brief');root.append(el('p','Paste a brief
  // The brief textarea stays the first textarea on the page; the reference
  // panel follows it, which also reads better -- load the brief, then ground it.
  root.append(wrike,el('h3','Or paste a brief'),paste,button('Read pasted brief',load,true),refs);
+ root.append(el('h3','Check the plugin against the published work'),
+  el('p','Rebuilds the eight reference boards from their own dissections — no brief, no grounding, no variation. One page per board, to compare against the original side by side.'),
+  button('Recreate the 8 reference boards',recreate));
  if(draft)root.append(button('Return to campaign review',review));}
+
+/** Rebuild reference boards verbatim, for review. */
+function recreate(){shell('Recreate reference boards');
+ root.append(el('p','Each board is rebuilt from the record the plugin already holds: frame size, ground, elements, copy rectangle, cap height, alignment and tone. Photography is drawn as labelled slots, because a dissection records where a photograph sat and how its corners were cut, not which photograph it was.'));
+ const chosen=new Set(RECREATE_BOARDS.map(b=>b.fileKey));
+ for(const b of RECREATE_BOARDS){
+  const row=el('label',b.campaign+'  ('+b.campaignType+')');const box=el('input') as HTMLInputElement;
+  box.type='checkbox';box.checked=true;
+  box.onchange=()=>{if(box.checked)chosen.add(b.fileKey);else chosen.delete(b.fileKey);};
+  row.prepend(box);root.append(row);
+ }
+ root.append(button('Rebuild selected boards',()=>{
+  if(pending)return;
+  const keys=RECREATE_BOARDS.filter(b=>chosen.has(b.fileKey)).map(b=>b.fileKey);
+  if(!keys.length){status('Choose at least one board.');return;}
+  pending=true;status('Rebuilding…');send({type:'recreate',fileKeys:keys});},true),
+  button('Back',home));}
 function settings(){shell('Settings');let edited:string|undefined,editedFigma:string|undefined;let chosen=host;
  root.append(el('h3','Wrike'),
   el('p','Your token stays in Figma’s local plugin storage. It is sent only to the selected Wrike data center. Leave the field blank to keep an existing token.'),
@@ -232,6 +253,14 @@ window.onmessage=(event:MessageEvent)=>{const msg=event.data?.pluginMessage as M
  case 'error':pending=false;for(const b of root.querySelectorAll('button'))b.disabled=false;status(msg.message);break;
  case 'progress':status(msg.message);break;
  case 'preflight':pending=false;for(const b of root.querySelectorAll('button'))b.disabled=false;status('Components and required fonts are available. No artwork created.'+(msg.plan?.issues?.filter(i=>/Brush-photo/.test(i)).length?'\n'+msg.plan.issues.filter(i=>/Brush-photo/.test(i)).join('\n'):''));break;
+ case 'recreated':{pending=false;shell('Reference boards rebuilt');
+  root.append(el('p','Each page is named RECREATED · <campaign>. Open it beside the original board and compare.'));
+  for(const b of msg.boards){
+   root.append(button(`${b.campaign} — ${b.built} of ${b.requested} deliverables rebuilt (${b.totalAssets} assets on the board)`,()=>send({type:'focus',nodeId:b.pageId})));
+   if(b.notes.length){const d=el('details');d.append(el('summary',`${b.notes.length} note(s) — what could not be put back`));
+    for(const n of b.notes)d.append(el('p',n,'notice'));root.append(d);}
+  }
+  root.append(button('Back',home));break;}
  case 'result':{pending=false;shell(msg.report.status==='partial'?'Build interrupted — artwork retained':'Campaign drafts created');root.append(el('p',msg.report.status==='partial'?`${msg.report.created.length} completed frames; ${msg.report.incomplete?.length??0} partial frame(s) retained. Generation did not finish.`:`${msg.report.created.length} frames on the new campaign page. Visual review is still required.`));if(msg.report.sections?.length){root.append(el('h3','Jump to a section'));for(const section of msg.report.sections)root.append(button(section.name,()=>send({type:'focus',nodeId:section.nodeId})));}for(const warning of [...new Set([...msg.report.warnings,...msg.report.unresolved])])root.append(el('p',warning,'notice'));const list=el('details');list.append(el('summary','Find generated frames'));for(const a of [...msg.report.created,...(msg.report.incomplete??[]).map(a=>({...a,name:'INCOMPLETE · '+a.name}))])list.append(button(a.name,()=>send({type:'focus',nodeId:a.nodeId})));root.append(list,button('Back to campaign',review));break;}
  }};
 send({type:'ready'});
