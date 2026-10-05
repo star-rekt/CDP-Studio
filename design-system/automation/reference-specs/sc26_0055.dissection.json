@@ -1,0 +1,492 @@
+{
+ "campaign": "SC26_0055 Labor Day Weekend Flash Sale",
+ "fileKey": "pGBW5tUUjZEXtvBbAeH2qm",
+ "type": "flash-sale",
+ "interpretedAt": "2026-10-01",
+ "coverage": {
+  "itemsInFile": 24,
+  "assetTypesDissected": 6,
+  "notDissected": [
+   "PDP/PLP badging screens",
+   "email bodies",
+   "body frames"
+  ],
+  "note": "GT is 704x164 and CB is 999x239 in this file rather than the standard 1414 widths."
+ },
+ "direction": {
+  "ground": {
+   "everySurface": "three photographs layered as stacked vectors, creating a banded field",
+   "why": "The only campaign that layers three image vectors to build its ground rather than using one photograph."
+  },
+  "offerForm": {
+   "register": "display, offer and sale name at the same scale",
+   "display": {
+    "case": "ALL CAPS",
+    "lines": 2,
+    "text": "UP TO 75 % OFF / FLASH SALE LABOR DAY",
+    "usedOn": [
+     "hero-desktop",
+     "paid-social-1x1",
+     "paid-social-4x5",
+     "paid-social-9x16"
+    ],
+    "capOverFrameHeight": {
+     "hero": 0.184,
+     "paid-1x1": 0.125,
+     "paid-4x5": 0.108,
+     "paid-9x16": 0.076
+    }
+   }
+  },
+  "saleNameDominance": {
+   "saleName": "FLASH SALE LABOR DAY",
+   "offer": "75% OFF",
+   "ratioOfferToName": 0.57,
+   "why": "The numeral leads at 252px with the sale name just behind at 143px. Between a bump and a named sale."
+  },
+  "typeColour": {
+   "launch": "#FFFFFF",
+   "endsToday": "#F14222",
+   "why": "The Ends Today variant sets the entire offer block in orange where Launch sets it white. No other campaign changes type colour by phase."
+  },
+  "accentBySurface": {
+   "allSurfaces": "#F14222",
+   "roles": [
+    "CTA plate on the Ends variant",
+    "offer type on the Ends variant"
+   ],
+   "budget": 2
+  },
+  "signatureDevice": {
+   "describedAs": "three photographs layered as stacked vectors with product cutouts over them",
+   "appearsOn": [
+    "hero-desktop",
+    "paid-social-1x1",
+    "paid-social-4x5",
+    "paid-social-9x16"
+   ],
+   "absentFrom": [
+    "cplp-tile",
+    "gt",
+    "cb"
+   ],
+   "construction": "Vector 747, 748 and 749 each carry a photograph at slightly different heights, with product rectangles layered on top",
+   "cornerRadius": 0,
+   "cornerRadiusNote": "The reference vectors measure zero. Sharp corners are this campaign's choice, not a missing value."
+  },
+  "phaseTreatment": {
+   "launch": "white type, white CTA",
+   "endsToday": "orange type, orange CTA, plus an outlined mark",
+   "why": "Phase is expressed through colour, not through copy alone."
+  },
+  "imageryBySurface": {
+   "hero": "three layered photographs filling the left half, copy over them",
+   "paid-social": "three layered photographs plus two to three product cutouts",
+   "cplp-tile": "a photograph behind reversed type"
+  },
+  "ctaTreatment": {
+   "launch": {
+    "fill": "#FFFFFF",
+    "label": "#333333"
+   },
+   "endsToday": {
+    "fill": "#F14222",
+    "label": "#FFFFFF"
+   }
+  }
+ },
+ "assets": [
+  {
+   "type": "hero-desktop",
+   "nodeId": "8:14708",
+   "size": [
+    1440,
+    920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.014,
+      0,
+      0.533,
+      1
+     ],
+     "radius": 0
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0,
+      0.525,
+      1
+     ],
+     "radius": 0
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0,
+      0.503,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.036,
+     0.16,
+     0.675,
+     0.658
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.184,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#FFFFFF",
+    "roles": [
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "note": "Three photographs stacked in the left half at 0.503 to 0.533 width. Launch phase: white type.",
+   "ignored": [
+    {
+     "what": "the campaign's own CTA plate",
+     "why": "the renderer builds its own"
+    },
+    {
+     "what": "small vectors",
+     "count": 8,
+     "why": "wordmark and brand letterforms"
+    }
+   ],
+   "fingerprint": "70bd01d7"
+  },
+  {
+   "type": "paid-social-1x1",
+   "nodeId": "14:3014",
+   "size": [
+    1080,
+    1080
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0,
+      1,
+      0.695
+     ],
+     "radius": 0
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0.54,
+      0.672,
+      0.46
+     ]
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.333,
+      0.456,
+      0.43,
+      0.431
+     ]
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.71,
+      0.429,
+      0.29,
+      0.571
+     ]
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.137,
+     0.08,
+     0.633,
+     0.333
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.125,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "note": "A layered photographic field with three product cutouts across the lower half.",
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 40,
+     "why": "wordmark and brand letterforms"
+    }
+   ],
+   "fingerprint": "b686489c"
+  },
+  {
+   "type": "paid-social-4x5",
+   "nodeId": "14:3015",
+   "size": [
+    1080,
+    1350
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0,
+      1,
+      0.617
+     ],
+     "radius": 0
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.597,
+      0.37,
+      0.403,
+      0.63
+     ]
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.484,
+      0.371,
+      0.367,
+      0.629
+     ]
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0.475,
+      0.787,
+      0.513
+     ]
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.113,
+     0.056,
+     0.681,
+     0.287
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.108,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 40,
+     "why": "wordmark and brand letterforms"
+    }
+   ],
+   "fingerprint": "7ea605d0"
+  },
+  {
+   "type": "paid-social-9x16",
+   "nodeId": "14:3016",
+   "size": [
+    1080,
+    1920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0,
+      0,
+      1,
+      0.502
+     ],
+     "radius": 0
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.588,
+      0.317,
+      0.412,
+      0.544
+     ]
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.47,
+      0.313,
+      0.403,
+      0.552
+     ]
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.039,
+      0.37,
+      0.409,
+      0.307
+     ]
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.081,
+     0.089,
+     0.688,
+     0.669
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.076,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 40,
+     "why": "wordmark and brand letterforms"
+    }
+   ],
+   "fingerprint": "ca766503"
+  },
+  {
+   "type": "cplp-tile",
+   "nodeId": "8:14770",
+   "size": [
+    1440,
+    480
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.263,
+     0.241,
+     0.472,
+     0.515
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.515,
+    "rotation": 0
+   },
+   "accent": null,
+   "signature": false,
+   "note": "A photograph behind reversed type at 158px, as in SC26_0060 \u2014 not the flat orange field SC26_0047 uses.",
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "gt",
+   "nodeId": "2:1216",
+   "size": [
+    704,
+    164
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.1,
+     0.383,
+     0.8,
+     0.246
+    ],
+    "align": "centre",
+    "tone": "ink",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.246,
+    "rotation": 0
+   },
+   "accent": null,
+   "signature": false,
+   "note": "Drawn at 704x164, half the standard GT width. Treated as the GT treatment regardless.",
+   "fingerprint": "811c9dc5"
+  }
+ ]
+}

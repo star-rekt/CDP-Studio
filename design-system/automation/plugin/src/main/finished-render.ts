@@ -1,12 +1,21 @@
-import {explorationHero} from './exploration-render';
-import {referencePaints} from '../library/reference-paints';
+import {explorationHero,briefSaleName} from './exploration-render';
 import type {Plan,Asset,Module} from '../campaign/planner';
 import {selectedRegions,finishedChoice} from '../campaign/finished-layout';
 import {categorySource,finishedCopy} from '../library/finished-contract';
 import {finishedInstance,roles,oneRole,bindCopy,setReferenceText,type FinishedPack} from '../library/finished';
 import {C,P,frame,stack,label,paint,rect,getHash,instance,setTone} from './canvas';
 import {logo,cta} from './assets';
-import {assetKey,focalCrop} from '../campaign/media';
+import {assetKey,focalCrop,CROP_DEFAULT,type CropRequest} from '../campaign/media';
+import {grounding,elementsFromSpec,elementsFromAsset} from '../campaign/grounding';
+import {leadPlan,applyLead,type LeadPlan} from '../campaign/lead-copy';
+import {groundedRegions,layoutFromVariables,regionsFromReference,replayElements,type ReplayElement} from '../campaign/exploration';
+import {replayOnto,notchAroundCopy} from './replay';
+import {referencePaints} from '../library/reference-paints';
+import {offerScale} from './offer-scale';
+/** Which finished recipe a measured archetype composes as. 0 EditorialCollage,
+ *  1 PhotoDisplay (full-bleed photograph behind the copy), 2 PhotoTicket. */
+const archetypeDirection=(a:string):0|1|2=>
+ /collage/.test(a)?0:/full-bleed|band/.test(a)?1:/saturated|flat-field/.test(a)?2:1;
 import gallery from '../config/gallery.json';
 import {galleryHash} from '../library/gallery-source';
 
@@ -15,11 +24,11 @@ function imagePaints(pack:FinishedPack,key:string):readonly Paint[]{
  for(const n of [m,...m.findAll(()=>true)])if('fills'in n&&Array.isArray(n.fills)&&n.fills.some(p=>p.type==='IMAGE'))return n.fills;
  throw Error('Reference image paint missing: '+key);
 }
-async function photograph(parent:FrameNode,pack:FinishedPack,key:string,plan:Plan,v:number,x:number,y:number,w:number,h:number,override=true){
+async function photograph(parent:FrameNode,pack:FinishedPack,key:string,plan:Plan,v:number,x:number,y:number,w:number,h:number,override=true,crop:CropRequest=CROP_DEFAULT){
  const n=rect(parent,'Reference photography / '+key,x,y,w,h);let fills=imagePaints(pack,key);
  const id=plan.styles[v].imageId,meta=gallery.images.find(i=>i.id===id);
  if(override&&plan.fields.referenceImagery===false&&meta){
-  fills=[{type:'IMAGE',imageHash:await galleryHash(id),scaleMode:'CROP',imageTransform:focalCrop(meta.width,meta.height,w,h,meta.focalPoint)}];
+  fills=[{type:'IMAGE',imageHash:await galleryHash(id),scaleMode:'CROP',imageTransform:focalCrop(meta.width,meta.height,w,h,crop.focus==='centre'?{x:.5,y:.5}:meta.focalPoint,crop.zoom)}];
  }else{
   const adjusted=await referencePaints(fills,w,h,async hash=>{
    if(!pack.imageSizes)pack.imageSizes=new Map();
@@ -28,7 +37,7 @@ async function photograph(parent:FrameNode,pack:FinishedPack,key:string,plan:Pla
     return img.getSizeAsync();
    })().catch(()=>null));
    const size=await pack.imageSizes.get(hash);if(!size)throw Error('Reference image dimensions unavailable');return size;
-  });
+  },crop);
   fills=adjusted.fills;
   if(adjusted.fallbackHashes.length){const warning='Reference photo '+key+': native aspect-preserving fill used because image dimensions were unavailable. Review its crop.';if(!pack.warnings.includes(warning))pack.warnings.push(warning);}
 
@@ -40,24 +49,192 @@ function textureSurface(parent:FrameNode,pack:FinishedPack,key:string,w:number,h
  const clip=frame(parent,'Reference texture / '+key,w,h);clip.clipsContent=true;clip.fills=[];
  const n=finishedInstance(pack,clip,key);n.rescale(Math.max(w/n.width,h/n.height));n.x=(w-n.width)/2;n.y=(h-n.height)/2;return clip;
 }
+
+
+/** Holds the demoted offer within the dominance published named sales show. It
+ *  only ever reduces: these lockups place their lines absolutely, so enlarging
+ *  one would run it into the next. Where the measured ratio wants the offer
+ *  LARGER than the lockup sets it, that is said rather than forced. */
+function capSupport(lockup:FrameNode,lead:LeadPlan,warnings:string[]){
+ const note=(text:string)=>{if(!warnings.includes(text))warnings.push(text);};
+ for(const text of lead.notes)note(text);
+ if(!lead.support)return;
+ const l=roles(lockup,lead.lead)[0],s=roles(lockup,lead.support)[0];
+ if(!l||!s||l.type!=='TEXT'||s.type!=='TEXT'||typeof l.fontSize!=='number'||typeof s.fontSize!=='number')return;
+ const want=l.fontSize*lead.supportRatio;
+ if(s.fontSize>want)s.fontSize=want;
+ else note('Named sale: published work sets the offer at '+Math.round(lead.supportRatio*100)+'% of the sale name, and this lockup fixes its '+lead.support+' role smaller than that. The offer reads as support but quieter than the reference.');
+}
 export async function finishedHero(parent:FrameNode,pack:FinishedPack,plan:Plan,phase:string,v:number,w:number,h:number,signature=false){
  const selection=plan.exploration[v];
- if(selection.level>1)return explorationHero(parent,plan,phase,v,w,h,(target,key,b)=>photograph(target,pack,key,plan,v,b.x,b.y,b.width,b.height),signature);
- const direction=selection.reference;
- const n=frame(parent,'Finished hero / '+plan.alternatives[v],w,h);n.clipsContent=true;
- const copy=finishedCopy(plan.fields.offer,plan.fields.code,phase),choice=finishedChoice(plan.styleSeed,v),boxes=selectedRegions(direction,w,h,plan.styleSeed),mobile=w<600;
- if(direction===0){textureSurface(n,pack,choice.texture,w,h);for(const [i,b]of boxes.photos.entries()){const p=await photograph(n,pack,'Photo/Collage'+((i+choice.photoOffset)%4+1),plan,v,b.x,b.y,b.width,b.height);p.cornerRadius=mobile?5:14;}}
+ if(selection.level>1)return explorationHero(parent,plan,phase,v,w,h,(target,key,b,crop)=>photograph(target,pack,key,plan,v,b.x,b.y,b.width,b.height,true,crop),signature);
+ // A measured reference chooses the recipe and the regions. Without one the
+ // seeded selection runs exactly as before.
+ const g=grounding(),bundle=g.grounded?g.bundles(plan.exploration.length,[w,h])[v]:undefined;
+ const direction=bundle?archetypeDirection(bundle.archetype):selection.reference;
+ const n=frame(parent,bundle?'Reference '+bundle.archetype+' · '+(bundle.referenceName??bundle.reference):'Finished hero / '+plan.alternatives[v],w,h);n.clipsContent=true;
+ if(bundle)n.setSharedPluginData('sacCampaign','groundedIn',JSON.stringify({
+  reference:bundle.reference,name:bundle.referenceName,archetype:bundle.archetype,
+  copySide:bundle.copySide,capHeight:bundle.capHeight,boards:bundle.boards,notes:bundle.notes,
+   // The design variables this variant was built from, and which of them it
+   // moved away from the reference. A designer can read these off the frame and
+   // see WHY two variants differ, instead of guessing.
+   rv:bundle.rv,rvMoved:bundle.rvMoved}));
+ const copy=finishedCopy(plan.fields.offer,plan.fields.code,phase),choice=finishedChoice(plan.styleSeed,v),
+  // Variables first: the reference's own rectangles. The archetype table is the
+  // fallback for a reference too thin to have supplied any.
+  built=bundle&&bundle.vars&&(bundle.vars.typeBlock||bundle.vars.photos.length)
+   ?layoutFromVariables(bundle.vars,bundle.refAspect,w,h)
+   // vars is the LIVE board measurement and is null without a Figma token, which
+   // sent every token-less build to a hardcoded copy box. rv carries the same
+   // information from the bundled dissection, moved for this variant.
+   :bundle&&bundle.rv?regionsFromReference(bundle.rv,w,h):undefined,
+  boxes=built??(bundle?groundedRegions(bundle.archetype,bundle.copySide,w,h):selectedRegions(direction,w,h,plan.styleSeed)),
+  mobile=w<600;
+ if(built)n.setSharedPluginData('sacCampaign','layoutFrom',JSON.stringify({
+  board:bundle!.sourceBoard,tiles:built.photos.length,reflowed:built.reflowed,note:built.note??null}));
+ // With a reference's elements in hand, draw those. Nothing below chooses a
+ // treatment: the board's own outlines, fills and borders are reproduced.
+ // A cached interpretation names each element's role, so a texture is never
+ // drawn as a photograph. It outranks the scraper; the scraper is the
+ // fallback for a reference nobody has interpreted yet.
+ // Asset type first: a dissected asset of the SAME TYPE as this frame.
+ // Then the flat spec, which selects by shape. Then the scraper.
+ const els=bundle&&bundle.match?elementsFromAsset(bundle.match,w,h)
+  :bundle&&bundle.spec?elementsFromSpec(bundle.spec,w,h)
+  :bundle&&bundle.vars&&bundle.vars.elements&&bundle.vars.elements.length
+  ?replayElements(bundle.vars.elements,w,h):null;
+ let copyHost:ReplayElement|undefined;
+ if(els){
+  const played=await replayOnto(n,els,async(box,i)=>
+   photograph(n,pack,'Photo/Collage'+((i+choice.photoOffset)%4+1),plan,v,box.x,box.y,box.width,box.height));
+  copyHost=played.copyHost;
+  n.setSharedPluginData('sacCampaign','replay',JSON.stringify({
+   board:bundle!.sourceBoard,elements:played.drawn,
+   outlined:els.filter(e=>e.strokeColor).length,
+   images:els.filter(e=>e.fill==='image').length,skipped:played.skipped,
+   assetType:bundle!.match?bundle!.match.asset.type:null,
+   matchedBy:bundle!.match?bundle!.match.matchedBy:null,
+   matchNote:bundle!.match?bundle!.match.note??null:null}));
+ }
+ else if(direction===0){textureSurface(n,pack,choice.texture,w,h);for(const [i,b]of boxes.photos.entries()){const p=await photograph(n,pack,'Photo/Collage'+((i+choice.photoOffset)%4+1),plan,v,b.x,b.y,b.width,b.height);p.cornerRadius=grounding().photoRadius(b.width,b.height).value;}}
  else{await photograph(n,pack,direction===1?'Background/Photo':'Background/Ticket',plan,v,0,0,w,h);const shade=rect(n,'Contrast / offer region',0,0,w,h,C.ink);shade.opacity=direction===1?.13:.08;}
- const target=boxes.copy,lockup=finishedInstance(pack,n,['Copy/Collage','Copy/Display','Copy/Ticket'][direction]);
- bindCopy(lockup,{offer:direction===1?copy.offer:direction===2?'EXTRA\n'+copy.offer:copy.fullOffer,coupon:copy.coupon,prefix:copy.prefix,urgency:copy.urgency,cta:'Shop Now'});
- const captionH=(mobile?58:105)+(direction===1?(mobile?52:86):0)+(signature?(mobile?45:100):0);
- fit(lockup,target.x,target.y,target.width,Math.max(50,target.height-captionH));
- const caption=stack(n,'Offer scope and dates',target.width,mobile?4:10);caption.x=target.x;caption.y=lockup.y+lockup.height+(mobile?8:16);
+ // Inset so type does not sit on the outline of the field it is placed in.
+ const ma=bundle&&bundle.match&&bundle.match.asset.copy;
+ const sc=ma?{rect:ma.rect,tone:ma.tone,align:ma.align,capHeight:ma.capHeight}
+  :bundle&&bundle.spec&&bundle.spec.copy;
+ const tb=sc?{x:sc.rect[0],y:sc.rect[1],w:sc.rect[2],h:sc.rect[3]}
+  :bundle&&bundle.vars&&bundle.vars.typeBlock;
+ const inset=copyHost?Math.max(8,copyHost.box.width*.055):0;
+ const target=tb?{x:tb.x*w,y:tb.y*h,width:tb.w*w,height:tb.h*h}
+  :copyHost?{x:copyHost.box.x+inset,y:copyHost.box.y+inset,width:copyHost.box.width-inset*2,height:copyHost.box.height-inset*2}
+  :boxes.copy;
+ const lockupKey=['Copy/Collage','Copy/Display','Copy/Ticket'][direction];
+ const lockup=finishedInstance(pack,n,lockupKey);
+ // On a named sale the brief says the sale name leads. The name takes the
+ // lockup's dominant role and the offer drops to the supporting one the role
+ // map names; with the offer leading, applyLead passes the values through.
+ const lead=leadPlan(grounding().leadsWith,lockupKey,briefSaleName(plan.fields));
+ bindCopy(lockup,applyLead({offer:direction===1?copy.offer:direction===2?'EXTRA\n'+copy.offer:copy.fullOffer,coupon:copy.coupon,prefix:copy.prefix,urgency:copy.urgency,cta:'Shop Now'},lead,copy.fullOffer));
+ if(lead)capSupport(lockup,lead,pack.warnings);
+ // The caption is built BEFORE the lockup is fitted, because its own height is
+ // the only honest reserve. The measured block already contains the caption's
+ // content -- the dissections record copy.stack as the whole stack, urgency,
+ // offer, code, CTA -- and the old ladder's caption terms (105 desktop, +86 for
+ // a display board) deducted it a second time, fitting the lockup into a median
+ // 68% of the authored block and 15% at worst. The caption is set INSIDE the
+ // measured block rather than beneath it, so a reserve is still taken; it is now
+ // what the caption measures instead of an invented figure. The ladder's third
+ // term is a different thing and is kept below: the signature sits outside the
+ // block, so nothing the caption measures covers it.
+ const caption=stack(n,'Offer scope and dates',target.width,mobile?4:10);
  label(caption,'Qualifier',plan.fields.qualifier,target.width,mobile?14:24,'Bold',direction===0?C.ink:C.white,direction===0?'LEFT':'CENTER');
  label(caption,'Dates',plan.fields.dates,target.width,mobile?12:20,'Regular',direction===0?C.ink:C.white,direction===0?'LEFT':'CENTER');
  if(direction===1)await cta(caption,plan.fields.cta,target.width,mobile,'Orange');
+ const gap=mobile?8:16,captionH=caption.height+gap;
+ // The measured margin states how close to the frame edge this campaign sets
+ // type. Without one the frame edge itself is the bound.
+ const edge=(bundle&&bundle.margin?bundle.margin:0)*w;
+ // The signature is NOT caption content: it is placed against the frame bottom
+ // further down, outside the measured copy block, so the caption's own height
+ // does not cover it. Its band is reserved from the SAME figures that place it,
+ // so the two cannot drift -- without the reserve the dates and CTA land on top
+ // of it, and on paid social that is also where Meta's chrome sits.
+ const sigH=h*.07,sigInset=h*.025,sigBand=signature?sigH+sigInset+gap:0;
+ // The copy may leave neither the measured block nor the signature band nor the
+ // measured margin, whichever comes first. One floor for the fit AND for the
+ // cap-height correction below, so the correction cannot undo it.
+ const floor=Math.min(target.y+target.height,h-sigBand,h-edge);
+ fit(lockup,target.x,target.y,target.width,Math.max(50,floor-target.y-captionH));
+ // One alignment rule, applied after the fit AND after the cap-height rescale
+ // below, which used to re-centre and undo it. fit() centres horizontally; a
+ // reference's type block is set flush and the caption below it is already
+ // flush, so centring split the copy in two.
+ const centred=!bundle||!!(ma&&ma.align==='centre');
+ const place=()=>{lockup.x=centred?target.x+(target.width-lockup.width)/2:target.x;};
+ place();
+ // Offer scale is the loudest difference between a generated board and a
+ // published one, and it is the value a reference states most precisely. The
+ // live board measurement is preferred; the dissection's own capHeight is the
+ // fallback, so a pasted reference answered from the bundled dissections -- the
+ // normal case, with no Figma token -- still sets type scale. Bounded by the
+ // same floor and block the fit used, so it reduces an overshoot to the measured
+ // cap and REPORTS a shortfall; it cannot buy room by leaving the block.
+ // rv.capHeight leads: it is the reference's own measured cap height MOVED
+ // along the declared axis for this variant, so three variants differ in offer
+ // scale instead of being three copies of one number. Variant 0 is the
+ // reference unmoved, so the grounded truth is still on the page. The live
+ // board measurement and the dissection's raw value remain the fallbacks.
+ const capRatio=bundle?(bundle.rv?bundle.rv.capHeight:null)||bundle.capHeight||(sc?sc.capHeight:null):null;
+ if(capRatio){
+  const offer=roles(lockup,'offer')[0] as (SceneNode&{absoluteRenderBounds?:Rect|null;absoluteBoundingBox?:Rect|null})|undefined;
+  const render=offer?offer.absoluteRenderBounds??null:null,ink=render??(offer?offer.absoluteBoundingBox??null:null);
+  if(ink&&ink.height>1){
+   const s=offerScale({capRatio,frameH:h,ink:ink.height,fromRenderBounds:!!render,
+    maxW:target.width,maxH:Math.max(0,floor-lockup.y-captionH),lockupW:lockup.width,lockupH:lockup.height});
+   if(s.applied>.05&&Math.abs(s.applied-1)>.02){lockup.rescale(s.applied);place();lockup.y=target.y;}
+   // Said rather than forced, as capSupport does: the lockup places its lines
+   // absolutely, so where its own proportions stop the offer short of the
+   // measured cap that is reported.
+   if(s.clipped){const note='Offer scale: this reference sets the offer cap at '+Math.round(capRatio*1000)/10+'% of frame height and the lockup reaches '+Math.round(s.applied*ink.height/s.want*100)+'% of that before the measured copy block bounds it.';
+    if(!pack.warnings.includes(note))pack.warnings.push(note);}
+  }
+ }
+ caption.x=target.x;caption.y=lockup.y+lockup.height+gap;
  if(direction===2){const urgency=label(n,'Urgency',copy.urgency,w-(mobile?32:96),mobile?18:42,'ExtraBold',C.white,'CENTER');urgency.x=mobile?16:48;urgency.y=mobile?18:40;}
- if(signature){const brand=finishedInstance(pack,n,'Brand/Signature');brand.rescale(Math.min(w*.24/brand.width,h*.07/brand.height));brand.x=(w-brand.width)/2;brand.y=h-brand.height-h*.025;if(direction===0)for(const t of brand.findAll(c=>'fills'in c)){const shape=t as GeometryMixin;if(Array.isArray(shape.fills))shape.fills=shape.fills.map(p=>p.type==='SOLID'?paint(C.ink):p);}}
+ // Cut the photography around the copy that was set. finishedHero builds the
+ // level-1 boards and had no notch at all, so a third of every run kept
+ // imagery sitting over the type.
+ // The device has to be the one the reference actually uses. asset.signature
+ // only says "this board carried SOME signature device", and the corpus holds
+ // ten different ones of which exactly one is a notch -- so keying the
+ // staircase on the boolean cut a stepped crop into 19 of 22 signature-bearing
+ // social assets whose reference is an accent band, paired marks, a colour
+ // panel, a logo strip, an outlined name, large type or layered photographs.
+ const device=bundle&&bundle.rv?bundle.rv.device:'none';
+ if(els&&bundle&&bundle.match&&bundle.match.asset.signature&&device!=='stepped-notch'){
+  // Named, not silently skipped: the reference carries a device the renderer
+  // does not build, and that is a capability gap worth seeing in the report.
+  const note='Signature device: '+bundle!.match!.campaign+' uses a '+device
+   +' device on its '+bundle!.match!.asset.type+', which the renderer does not build yet; '
+   +'the board is composed without it rather than substituting a stepped notch.';
+  if(!pack.warnings.includes(note))pack.warnings.push(note);
+ }
+ if(els&&bundle&&bundle.match&&bundle.match.asset.signature&&device==='stepped-notch'){
+  const fb=n.absoluteBoundingBox;
+  const lines=([lockup,caption] as SceneNode[]).flatMap(root=>
+   ('findAll'in root?(root as FrameNode).findAll(q=>q.type==='TEXT') as TextNode[]:[]))
+   .map(q=>{const k=q.absoluteRenderBounds??q.absoluteBoundingBox;
+    return k&&fb?{x:k.x-fb.x,y:k.y-fb.y,width:k.width,height:k.height}:null;})
+   .filter((l):l is {x:number;y:number;width:number;height:number}=>!!l);
+  const dev=bundle.match.direction.signatureDevice;
+  const cut=notchAroundCopy(n,lines,{side:(ma&&ma.align==='right')?'right':'left',
+   stroke:dev&&dev.path&&dev.path.length?dev.strokeColor:null,
+   strokeW:dev&&dev.path&&dev.path.length?dev.strokeW:null,
+   radius:dev&&dev.cornerRadius!==undefined?dev.cornerRadius:null});
+  if(cut)n.setSharedPluginData('sacCampaign','notched',JSON.stringify({photos:cut,lines:lines.length}));
+ }
+ if(signature){const brand=finishedInstance(pack,n,'Brand/Signature');brand.rescale(Math.min(w*.24/brand.width,sigH/brand.height));brand.x=(w-brand.width)/2;brand.y=h-brand.height-sigInset;if(direction===0)for(const t of brand.findAll(c=>'fills'in c)){const shape=t as GeometryMixin;if(Array.isArray(shape.fills))shape.fills=shape.fills.map(p=>p.type==='SOLID'?paint(C.ink):p);}}
  n.setSharedPluginData('sacCampaign','exploration',JSON.stringify(selection));n.setPluginData('sac-finished-recipe',['EditorialCollage','PhotoDisplay','PhotoTicket'][direction]);return n;
 }
 export function finishedModuleHeader(parent:FrameNode,pack:FinishedPack,text:string,w:number){

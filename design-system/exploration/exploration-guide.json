@@ -48,6 +48,15 @@
   "type.offerTexture": {"focus": "colour", "values": ["plain", "grain"]}
  },
 
+ "parameters": {
+  "note": "Numeric settings the renderer reads for an axis value. The axis says which; this says how much. Edit here, never in the renderer.",
+  "image.crop": {
+   "centred":      {"focus": "centre",   "zoom": 1.0,  "rationale": "Largest aspect-correct window, no pan. The safe default when no subject box is reviewed."},
+   "focal-offset": {"focus": "authored", "zoom": 1.0,  "rationale": "Same window, panned to the image's authored focal point in image-catalogue.json."},
+   "tight":        {"focus": "authored", "zoom": 1.35, "rationale": "Panned and closed in on the focal point. Held at 1.35 because the gallery carries an approximate focal point, not a reviewed subject box (gaps.json G03); a harder zoom risks cutting the subject."}
+  }
+ },
+
  "degrees": {
   "level-1": {
    "name": "Reference-led",

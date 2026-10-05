@@ -1,0 +1,13 @@
+Sale Type: Memorial Day Sale
+Sale Name: Memorial Day Sale
+Offer: 25%
+Code: MEMORIAL25
+Dates: May 20 - May 27
+Categories: Camp Furniture, Coolers, Tents, Sleeping Bags
+Brands: YETI, Big Agnes, REI Co-op
+CPLP Text Links: Camp Furniture, Coolers, Tents
+Site Assets: HP Hero, GT, CB, CPLP Tile, PLP Badging, PDP Badging
+Paid Social: Square, Portrait, Story
+Affiliate: Text link
+Email: Send 1 Launch - Hero, Category Tiles, Brand Tiles
+Email: Send 2 Last Chance - Hero, Bestsellers

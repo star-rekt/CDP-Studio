@@ -8,7 +8,38 @@ const clean=(s:string)=>s.replace(/&(?:#x20|#32|nbsp|#160);/gi,' ').trim().repla
 const slug=(s:string)=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||'item';
 function hash(s:string){let a=2166136261;for(let i=0;i<s.length;i++)a=Math.imul(a^s.charCodeAt(i),16777619);return (a>>>0).toString(16);}
 const sendPattern=/^(?:E|Email)\s*\d+\s*[:\-–—]\s*(.+)$/i;
-const modulePattern=/^Section\s+\d+\s*[:\-–—]\s*(.+)$/i;
+/** The vocabulary an email module is named with. Briefs are written by marketers
+ *  in whatever form suits the campaign, so a module is recognised by the words it
+ *  uses, with or without a numbered "Section" prefix. Deliberately excludes bare
+ *  "banner", "header" and "category", which name site placements, not modules. */
+const MODULE_WORDS=/\b(hero|cutouts?|cat(?:egory)? tiles?|brand tiles?|brand logos?|product recs?|recommendations?|bluecore|skus?|best ?sellers?|top picks?|top brands?)\b/i;
+/** Site placements keep their own meaning. "HP Hero" is the one ambiguous case:
+ *  outside a send it is the homepage hero, inside one it is the email hero. */
+const SITE_PLACEMENTS=/^(?:HP Hero|GT|CB|PLP\/PDP Badging|Site Assets|Site Asset Notes|CPLP Tile|Email|Emails)$/i;
+/** An explicitly numbered section, e.g. "Section 2 - Brand Tiles". This form is
+ *  unambiguous, so it counts as a module even with no send open -- which is how
+ *  an orphan section gets reported rather than silently dropped. */
+function numberedSection(h:string):string|undefined{
+ const text=clean(h);
+ if(!text||text.length>90)return undefined;
+ const m=text.match(/^(?:section|module|sec)\s*\d+\s*[:\-–—.)]?\s*(.*)$/i);
+ return m?(m[1].trim()||'Hero'):undefined;
+}
+/** The name of an email module, however the heading is written, or undefined. */
+function moduleHeading(h:string,inSend=false):string|undefined{
+ const text=clean(h);
+ if(!text||text.length>90)return undefined;
+ const site=heading(h);
+ if(SITE_PLACEMENTS.test(site)&&!(inSend&&/^HP Hero$/i.test(site)))return undefined;
+ if(inSend&&/^HP Hero$/i.test(site))return 'Hero';
+ const numbered=text.match(/^(?:section|module|sec)\s*\d+\s*[:\-–—.)]?\s*(.*)$/i);
+ if(numbered)return numbered[1].trim()||'Hero';
+ // Without a "Section" prefix, only a short unpunctuated noun phrase counts.
+ // A line like "Extra 20% Off Your Top Picks" is a module's own headline copy,
+ // not the module's name, and treating it as a heading split real modules apart.
+ if(/%|\bextra\b|[.!?]/i.test(text)||text.split(/\s+/).length>5)return undefined;
+ return MODULE_WORDS.test(text)?text:undefined;
+}
 function heading(raw:string){
  const h=clean(raw).replace(/\s*(?:\([x×]\s*\d+\)|[x×]\s*\d+)$/i,'');
  if(/^(?:HP )?Hero$/i.test(h))return 'HP Hero';
@@ -26,13 +57,17 @@ const placement=(s:string)=>/^(HP )?Hero$/i.test(s)?'HP Hero':s;
 export function segmentBrief(source:string):BriefBlock[]{
   const lines=source.match(/.*(?:\r\n|\n|$)/g)?.filter(Boolean)??[];
   const starts:{start:number;line:number;heading:string}[]=[{start:0,line:1,heading:'Preamble'}];let offset=0;
+  // Once a send heading has appeared, later lines may name email modules. Before
+  // that they are site copy, so keyword headings are not admitted there.
+  let afterFirstSend=false;
   for(let i=0;i<lines.length;i++){
     const raw=lines[i].replace(/[\r\n]+$/,'');const h=heading(raw);
     const explicit=/^\s*#{1,6}\s+/.test(raw)||/^\s*\*\*[^*]+\*\*\s*:?(?:\s*)$/.test(raw);
     // Plain list items under Site Assets are not headings; plain placements with following phases are.
     const next=clean(lines.slice(i+1).find(l=>l.trim())??'');
     const output=outputHeadings.test(h)&&(!/^(HP Hero|Hero|GT|CB|PLP\/PDP Badging|CPLP Tile|Paid Social|Email|Affiliate Text Link|Coupon Code or Cart Logic)$/i.test(h)||sendPattern.test(next)||/^(Launch|Ends Today|\d+\s+(set|text)|$)/i.test(next)||(/^(HP Hero|GT|CB|PLP\/PDP Badging|CPLP Tile)$/i.test(h)&&(contextHeadings.test(heading(next))||heading(next)==='Site Asset Notes')));
-    if(h&&((explicit&&h.length<180)||contextHeadings.test(h)||output||(/^(?:PLP|PDP).*Badging$/i.test(h)&&(/:\s*$/.test(raw)||/^Badging required/i.test(next)))||/^Site Asset Notes$/i.test(h)||sendPattern.test(h)||modulePattern.test(h))){if(offset===0)starts[0]={start:0,line:i+1,heading:h};else starts.push({start:offset,line:i+1,heading:h});}
+    if(h&&((explicit&&h.length<180)||contextHeadings.test(h)||output||(/^(?:PLP|PDP).*Badging$/i.test(h)&&(/:\s*$/.test(raw)||/^Badging required/i.test(next)))||/^Site Asset Notes$/i.test(h)||sendPattern.test(h)||!!numberedSection(h)||(afterFirstSend&&!!moduleHeading(h,true)))){if(offset===0)starts[0]={start:0,line:i+1,heading:h};else starts.push({start:offset,line:i+1,heading:h});}
+    if(h&&sendPattern.test(h))afterFirstSend=true;
     offset+=lines[i].length;
   }
   const occurrences=new Map<string,number>();
@@ -55,7 +90,11 @@ export function extractBrief(source:string):BriefMap {
   function sub(b:BriefBlock,parent:Requirement,label:string,kind:Requirement['kind'],quote:string,expectedText?:string){return add(b,`${parent.id}-${label}`,{channel:parent.channel,placement:label,phase:parent.phase,kind,parentId:parent.id,...(expectedText===undefined?{}:{expectedText})},quote);}
   for(const b of blocks){
     const h=b.heading,t=body(b),lines=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-    const sendMatch=h.match(sendPattern),moduleMatch=h.match(modulePattern);
+    const sendMatch=h.match(sendPattern);
+    // A numbered section is unambiguous anywhere. A keyword-only heading is only
+    // a module once a send is open, because the same words appear in site copy.
+    const moduleName=sendMatch?undefined:(numberedSection(h)??(send?moduleHeading(h,true):undefined));
+    const moduleMatch=moduleName?[h,moduleName] as RegExpMatchArray:null;
     if(sendMatch){send=add(b,'email-'+sendMatch[1],{channel:'Email',placement:'Full email',phase:sendMatch[1],kind:'visual',details:t});module=undefined;const label='E'+h.match(/^(?:E|Email)\s*(\d+)/i)![1];send.details=`Source label ${label}. ${t}`;}
     else if(moduleMatch){if(!send){issues.push({blockId:b.id,message:'Email module has no identified send; retain for interpretation.'});continue;}module=add(b,`${send.id}-${moduleMatch[1]}`,{channel:'Email',placement:moduleMatch[1],phase:send.phase,kind:'visual',parentId:send.id,details:t});
       if(/hero/i.test(module.placement)){const label=send.details?.match(/^Source label (E\d+)\./)?.[1];if(label)firstHeroes.set(label,[...(firstHeroes.get(label)??[]),module]);}

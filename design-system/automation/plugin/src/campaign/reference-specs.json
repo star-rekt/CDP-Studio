@@ -1,0 +1,295 @@
+{
+ "schemaVersion": 1,
+ "specs": [
+  {
+   "fileKey": "6Bw7kac1iMSRaZLlNnPCeZ",
+   "nodeId": "83:5675",
+   "board": "SC26_0060 Hero Launch",
+   "size": [
+    1440,
+    920
+   ],
+   "archetype": "collage",
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.038,
+      0.473,
+      0.299,
+      0.485
+     ],
+     "radius": 13
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.359,
+      0.311,
+      0.288,
+      0.647
+     ],
+     "radius": 13
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.668,
+      0.311,
+      0.297,
+      0.332
+     ],
+     "radius": 13
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.668,
+      0.676,
+      0.297,
+      0.282
+     ],
+     "radius": 13
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.038,
+     0.064,
+     0.49,
+     0.344
+    ],
+    "align": "left",
+    "tone": "ink",
+    "offerLines": 1,
+    "capHeight": 0.072
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "urgency",
+     "code"
+    ]
+   },
+   "ignored": [
+    {
+     "what": "Frame 2203, 0.224x0.104 solid #333333 holding 'Shop Now'",
+     "why": "CTA plate; the renderer builds its own"
+    },
+    {
+     "what": "full-frame image 'Copy zone — 1440'",
+     "why": "paper texture, not photography — classified as ground"
+    }
+   ],
+   "signature": {
+    "describedAs": "stepped notch cut into the leading edge, outlined in the accent",
+    "path": [
+     {
+      "windingRule": "NONE",
+      "data": "M 0 0 L 0 54.81990432739258 L 73.09677124023438 54.81990432739258 L 123.24658203125 188.5 L 257.5737609863281 188.5 L 283 344.28948974609375 L 349.5 344.28948974609375 L 349.5 474.5 L 107.27188873291016 474.5 L 107.27188873291016 623 L 618 623 L 618 0 L 0 0 Z"
+     }
+    ],
+    "nativeSize": [
+     618,
+     623
+    ],
+    "strokeColor": "#79AC41",
+    "strokeW": 0.0113,
+    "applyTo": "largest-photo",
+    "observedOn": [
+     "SC26_0060 SAC_Paid_1x1",
+     "SC26_0060 Email Hero"
+    ],
+    "why": "The device is the campaign's signature. The designer applies it to the dominant image on social and email; the hero board uses plain tiles. Carrying it to one image per board keeps the campaign recognisable without repeating it four times."
+   },
+   "fingerprint": "42cb5ac0",
+   "interpretedAt": "2026-09-30"
+  },
+  {
+   "fileKey": "6Bw7kac1iMSRaZLlNnPCeZ",
+   "nodeId": "22:2509",
+   "board": "SC26_0060 SAC_Paid_1x1",
+   "size": [
+    1080,
+    1080
+   ],
+   "archetype": "full-bleed-subject-opposite",
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0.028,
+      0.025,
+      0.947,
+      0.951
+     ],
+     "radius": 27.74,
+     "strokeColor": "#79AC41",
+     "strokeW": 0.006,
+     "note": "the photograph, shaped by a stepped outline; the copy reads in the cut-out negative space"
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.04,
+     0.246,
+     0.62,
+     0.498
+    ],
+    "align": "left",
+    "tone": "ink",
+    "offerLines": 1,
+    "capHeight": 0.207
+   },
+   "accent": {
+    "hue": "#79AC41",
+    "roles": [
+     "urgency",
+     "code",
+     "outline"
+    ]
+   },
+   "ignored": [
+    {
+     "what": "Vector 1 at 0.426,0.233 with no fill",
+     "why": "outline duplicate of the shape below it"
+    },
+    {
+     "what": "Vector 2 at 0.426,0.233 image-filled",
+     "why": "mask duplicate nested inside the photograph"
+    },
+    {
+     "what": "small white vectors",
+     "count": 32,
+     "why": "steep&cheap wordmark letterforms"
+    },
+    {
+     "what": "Frame 2204 solid #333333 holding 'Shop Now'",
+     "why": "CTA plate; the renderer builds its own"
+    }
+   ],
+   "signature": {
+    "describedAs": "stepped notch cut into the leading edge, outlined in the accent",
+    "path": [
+     {
+      "windingRule": "NONE",
+      "data": "M 0 0 L 0 54.81990432739258 L 73.09677124023438 54.81990432739258 L 123.24658203125 188.5 L 257.5737609863281 188.5 L 283 344.28948974609375 L 349.5 344.28948974609375 L 349.5 474.5 L 107.27188873291016 474.5 L 107.27188873291016 623 L 618 623 L 618 0 L 0 0 Z"
+     }
+    ],
+    "nativeSize": [
+     618,
+     623
+    ],
+    "strokeColor": "#79AC41",
+    "strokeW": 0.0113,
+    "applyTo": "largest-photo",
+    "observedOn": [
+     "SC26_0060 SAC_Paid_1x1",
+     "SC26_0060 Email Hero"
+    ],
+    "why": "The device is the campaign's signature. The designer applies it to the dominant image on social and email; the hero board uses plain tiles. Carrying it to one image per board keeps the campaign recognisable without repeating it four times."
+   },
+   "fingerprint": "1bc42c26",
+   "interpretedAt": "2026-09-30"
+  },
+  {
+   "fileKey": "6Bw7kac1iMSRaZLlNnPCeZ",
+   "nodeId": "14:2204",
+   "board": "SC26_0060 Email Hero",
+   "size": [
+    1200,
+    1395
+   ],
+   "archetype": "band",
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.423,
+      0.048,
+      0.521,
+      0.452
+     ],
+     "radius": 30,
+     "strokeColor": "#79AC41",
+     "strokeW": 0.011
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.066,
+     0.061,
+     0.5,
+     0.45
+    ],
+    "align": "left",
+    "tone": "ink",
+    "offerLines": 1,
+    "capHeight": 0.174
+   },
+   "accent": {
+    "hue": "#79AC41",
+    "roles": [
+     "urgency",
+     "code",
+     "outline"
+    ]
+   },
+   "ignored": [
+    {
+     "what": "Vector 1 / Vector 2 at 0.426,0.05",
+     "why": "outline and mask duplicates of the photo above"
+    },
+    {
+     "what": "Brand Logo and Patagonia wordmark vectors",
+     "count": 2,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "small vectors",
+     "count": 36,
+     "why": "wordmark and brand-tile letterforms"
+    },
+    {
+     "what": "two solid #333333 frames holding 'Shop Now'",
+     "why": "CTA plates; the renderer builds its own"
+    }
+   ],
+   "signature": {
+    "describedAs": "stepped notch cut into the leading edge, outlined in the accent",
+    "path": [
+     {
+      "windingRule": "NONE",
+      "data": "M 0 0 L 0 54.81990432739258 L 73.09677124023438 54.81990432739258 L 123.24658203125 188.5 L 257.5737609863281 188.5 L 283 344.28948974609375 L 349.5 344.28948974609375 L 349.5 474.5 L 107.27188873291016 474.5 L 107.27188873291016 623 L 618 623 L 618 0 L 0 0 Z"
+     }
+    ],
+    "nativeSize": [
+     618,
+     623
+    ],
+    "strokeColor": "#79AC41",
+    "strokeW": 0.0113,
+    "applyTo": "largest-photo",
+    "observedOn": [
+     "SC26_0060 SAC_Paid_1x1",
+     "SC26_0060 Email Hero"
+    ],
+    "why": "The device is the campaign's signature. The designer applies it to the dominant image on social and email; the hero board uses plain tiles. Carrying it to one image per board keeps the campaign recognisable without repeating it four times."
+   },
+   "fingerprint": "3f4219c3",
+   "interpretedAt": "2026-09-30"
+  }
+ ]
+}

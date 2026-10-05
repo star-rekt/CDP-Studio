@@ -1,4 +1,5 @@
 import {part,type Part} from '../library/parts';
+import {contrastRatio} from '../shared/measure';
 import {apply,resolveMaster} from '../library/render';
 import type {StyleSpec} from '../campaign/variation';
 export const imageHashes=new Map<string,string>();
@@ -17,9 +18,8 @@ export function setTone(node:SceneNode,name:'Ink'|'Cream'|'Orange'|'Green'){
  return node;
 }
 /** Relative luminance / WCAG ratio over the SAC palette. */
-const lin=(c:number)=>{const v=c/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};
-const lum=(hex:string)=>{const n=parseInt(hex.slice(1),16);return .2126*lin(n>>16&255)+.7152*lin(n>>8&255)+.0722*lin(n&255);};
-export const contrast=(a:string,b:string)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+// One copy of the WCAG formula, in shared/measure.ts.
+export const contrast=contrastRatio;
 export type ToneName='Ink'|'Cream'|'Orange'|'Green';
 export const TONE_HEX:Record<ToneName,string>={Ink:C.ink,Cream:C.cream,Orange:C.orange,Green:C.green};
 /** Tones that stay visible on `surface`. A mark painted its own backdrop is not a mark. */

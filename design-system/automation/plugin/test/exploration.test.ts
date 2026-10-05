@@ -1,9 +1,10 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {explorationSet,explorationRegions,categoryRows} from '../src/campaign/exploration';
-import {guide} from '../src/campaign/guide';
+import {explorationSet,explorationRegions,categoryRows,treatmentIsDistinct} from '../src/campaign/exploration';
+import {guide,parameters} from '../src/campaign/guide';
 import {readDraft,planCampaign} from '../src/campaign/planner';
 import {nextFinishedSeed} from '../src/campaign/finished-layout';
+import {focalCrop} from '../src/campaign/media';
 import {part,catalog} from '../src/library/parts';
 /** Minimal valid props for a family, read from the catalogue, so these assertions
  *  survive families migrating off colour variants onto Tone modes. */
@@ -91,5 +92,46 @@ describe('graphics carry no colour variant',()=>{
   // Colour now travels as a Tone mode; a Color prop would throw at part() validation.
   const graphics=Object.keys(catalog).filter(k=>k.startsWith('SC/v1/Graphic/'));
   for(const family of graphics)expect(()=>part(family,{Color:'Ink'} as never),family).toThrow();
+ });
+});
+
+describe('guide-driven crop and honest collapse reporting',()=>{
+ it('declares crop parameters for every value the guide can sample',()=>{
+  const sampled=new Set<string>();
+  for(const cfg of Object.values(guide.degrees))for(const v of Object.keys(cfg.weights['image.crop']??{}))sampled.add(v);
+  expect(sampled.size).toBeGreaterThan(1);
+  for(const v of sampled)expect(parameters('image.crop',v),`image.crop/${v}`).toHaveProperty('zoom');
+ });
+
+ it('zooms the crop window in and never samples past the image edge',()=>{
+  const wide=focalCrop(2400,1600,1000,400,{x:.38,y:.57}),tight=focalCrop(2400,1600,1000,400,{x:.38,y:.57},1.35);
+  // A tighter crop takes a smaller slice of the source on both axes.
+  expect(tight[0][0]).toBeLessThan(wide[0][0]);
+  expect(tight[1][1]).toBeLessThan(wide[1][1]);
+  for(const focus of [{x:0,y:0},{x:1,y:1},{x:.38,y:.57}])for(const zoom of [1,1.35,4]){
+   const t=focalCrop(2400,1600,1000,400,focus,zoom);
+   expect(t[0][2]).toBeGreaterThanOrEqual(0);
+   expect(t[1][2]).toBeGreaterThanOrEqual(0);
+   expect(t[0][2]+t[0][0]).toBeLessThanOrEqual(1.0001);
+   expect(t[1][2]+t[1][1]).toBeLessThanOrEqual(1.0001);
+  }
+ });
+
+ it('treats a zoom below 1 as no zoom rather than widening past the frame',()=>{
+  expect(focalCrop(2400,1600,1000,400,{x:.5,y:.5},.2)).toEqual(focalCrop(2400,1600,1000,400,{x:.5,y:.5}));
+ });
+
+ it('reports a treatment whose regions duplicate another treatment at this size',()=>{
+  // Several treatments share region geometry at narrow sizes. The generator must say so
+  // rather than appear to have honoured a request it collapsed.
+  const set=explorationSet('109343324');
+  const narrow=set.map(s=>treatmentIsDistinct(s,1080,1350));
+  const collapsedSomewhere=explorationSet('42').concat(set).some(s=>!treatmentIsDistinct(s,1080,1350));
+  expect(narrow.length).toBe(3);
+  expect(collapsedSomewhere,'at least one treatment collapses at 1080x1350').toBe(true);
+ });
+
+ it('keeps level 1 out of the collapse report, where a pinned layout is the intent',()=>{
+  for(const seed of ['1','2','3','109343324'])expect(treatmentIsDistinct(explorationSet(seed)[0],1080,1350)).toBe(true);
  });
 });

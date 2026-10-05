@@ -1,0 +1,296 @@
+{
+ "campaign": "SC26_0021 Flash Sale Apr 4",
+ "fileKey": "QKGwnY2Wywxvv5viQZcN7n",
+ "type": "flash-sale",
+ "interpretedAt": "2026-09-30",
+ "coverage": {
+  "itemsInFile": 20,
+  "assetTypesDissected": 4,
+  "notDissected": [
+   "email bodies",
+   "body-copy frames",
+   "logo strips",
+   "cover"
+  ],
+  "noSiteFurniture": "This campaign ships no GT, CB, CPLP tile or text link at the standard sizes, and no 375px artwork. Those asset types fall back and the match is reported as such.",
+  "heroSize": "The hero is 1418x906 rather than 1440x920 \u2014 the artboard was drawn slightly under size."
+ },
+ "direction": {
+  "ground": {
+   "everySurface": "a full-bleed photograph set as the frame's own fill",
+   "why": "Neither cream texture (SC26_0060) nor a photograph in a child element (SC26_0058) \u2014 here the frame itself carries the image, so there is no ground element to read."
+  },
+  "offerForm": {
+   "register": "display only",
+   "display": {
+    "case": "ALL CAPS",
+    "lines": 1,
+    "text": "70 % OFF / 75 % OFF",
+    "usedOn": [
+     "hero-desktop",
+     "paid-social-1x1",
+     "paid-social-4x5",
+     "paid-social-9x16"
+    ],
+    "capOverFrameHeight": {
+     "hero": 0.141,
+     "paid-1x1": 0.118,
+     "paid-4x5": 0.094,
+     "paid-9x16": 0.069
+    },
+    "qualifier": "'UP TO' is set as its own two-line block in cream #F5EBDF at 0.4 of the offer size, sitting left of the numeral"
+   },
+   "note": "No sentence-case register: this campaign has no GT, CB or text link."
+  },
+  "saleNameDominance": {
+   "saleName": "FLASH SALE",
+   "ratioToOffer": 0.564,
+   "why": "The offer leads and the sale name is subordinate at 0.564 \u2014 the reverse of a named sale, where the name leads. This matches the measured flash-sale dominance of 1.77x."
+  },
+  "typeColour": {
+   "allSurfaces": "#FFFFFF, with the 'UP TO' qualifier in cream #F5EBDF",
+   "why": "Every surface is photography, so the copy reverses out throughout. There is no ink register anywhere in this campaign."
+  },
+  "accentBySurface": {
+   "cta": "#F14222",
+   "decorative": "#D79503 gold",
+   "roles": [
+    "CTA plate",
+    "small decorative marks"
+   ],
+   "budget": 2,
+   "why": "Gold appears only as small paired marks roughly 0.02 x 0.04 of the frame flanking the offer \u2014 never as a field or a band. The CTA stays orange. Gold is this campaign's signature colour and it is spent sparingly."
+  },
+  "signatureDevice": {
+   "describedAs": "paired gold marks flanking the offer, and a full-width brand-logo strip along the foot of every social board",
+   "appearsOn": [
+    "paid-social-1x1",
+    "paid-social-4x5",
+    "paid-social-9x16"
+   ],
+   "absentFrom": [
+    "hero-desktop"
+   ],
+   "construction": "two small gold vectors either side of the offer block, plus an image-filled strip at y 0.895-0.916 carrying reversed brand wordmarks",
+   "reproduction": "The gold marks are small enough to fall under the structural threshold and are not replayed; the logo strip needs brand artwork the generator does not have.",
+   "cornerRadius": 0,
+   "cornerRadiusNote": "The reference vectors measure zero. Sharp corners are this campaign's choice, not a missing value."
+  },
+  "imageryBySurface": {
+   "hero": "one full-bleed photograph, copy on the right half from 0.349",
+   "paid-social": "one full-bleed photograph, copy centred, brand strip at the foot",
+   "note": "No tiles, no bands, no cut-outs anywhere in this campaign."
+  },
+  "ctaTreatment": {
+   "fill": "#F14222",
+   "label": "#FFFFFF",
+   "why": "Orange plate, as in SC26_0058. Only SC26_0060 uses a dark CTA."
+  }
+ },
+ "assets": [
+  {
+   "type": "hero-desktop",
+   "nodeId": "43:394",
+   "size": [
+    1418,
+    906
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.349,
+     0.227,
+     0.599,
+     0.65
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.141,
+    "rotation": 0,
+    "side": "right"
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "CTA"
+    ]
+   },
+   "signature": false,
+   "note": "Copy occupies the right 60% of the frame, so the photograph's subject must read on the left.",
+   "ignored": [
+    {
+     "what": "Frame 2202 orange 0.294x0.115",
+     "why": "CTA plate; the renderer builds its own"
+    },
+    {
+     "what": "Group 3173/3245/3246 at 0.455",
+     "why": "nested groups around the offer block, no fill of their own"
+    },
+    {
+     "what": "a full-frame photo-bleed element duplicating the ground",
+     "why": "the ground already states the full-bleed photograph"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-1x1",
+   "nodeId": "63:481",
+   "size": [
+    1080,
+    1080
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.184,
+     0.394,
+     0.792,
+     0.568
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.118,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#D79503",
+    "roles": [
+     "decorative marks"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "Rectangle 357, a full-width image strip at y 0.895",
+     "why": "brand-logo band; needs brand artwork the generator does not have"
+    },
+    {
+     "what": "La Sportiva, Outdoor Research and other brand vectors",
+     "count": 3,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "small vectors",
+     "count": 82,
+     "why": "wordmark and brand letterforms, plus the paired gold marks which fall under the structural threshold"
+    },
+    {
+     "what": "a full-frame photo-bleed element duplicating the ground",
+     "why": "the ground already states the full-bleed photograph"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-4x5",
+   "nodeId": "63:542",
+   "size": [
+    1080,
+    1350
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.165,
+     0.341,
+     0.811,
+     0.628
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.094,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#D79503",
+    "roles": [
+     "decorative marks"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "brand-logo strip at y 0.916",
+     "why": "needs brand artwork"
+    },
+    {
+     "what": "small vectors",
+     "count": 82,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "a full-frame photo-bleed element duplicating the ground",
+     "why": "the ground already states the full-bleed photograph"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-9x16",
+   "nodeId": "63:603",
+   "size": [
+    1080,
+    1920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.078,
+     0.189,
+     0.87,
+     0.236
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.069,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#D79503",
+    "roles": [
+     "decorative marks"
+    ]
+   },
+   "signature": true,
+   "note": "The copy sits in the upper quarter at y 0.189, well clear of platform chrome at both ends.",
+   "ignored": [
+    {
+     "what": "brand vectors",
+     "count": 1,
+     "why": "brand marks"
+    },
+    {
+     "what": "small vectors",
+     "count": 84,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "a full-frame photo-bleed element duplicating the ground",
+     "why": "the ground already states the full-bleed photograph"
+    }
+   ]
+  }
+ ]
+}

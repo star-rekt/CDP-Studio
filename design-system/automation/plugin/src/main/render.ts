@@ -8,12 +8,14 @@ import {planCampaign,assertBuildable,type Draft,type Plan,type Asset,type Module
 import {diagnosticChunks} from '../campaign/diagnostics';
 import type {Report} from '../shared/messages';
 import {findings,unmetRequests} from '../campaign/principles';
+import {auditAsset} from './audit';
 import {C,P,paint,colorVariables,imageHashes,frame,stack,label,getHash,tone} from './canvas';
 import {uploaded,brandRow,cta} from './assets';
 import {urgency} from './copy';
 import {badgeFrame} from './placements';
 import {prepareShells,installShells,openShell,slot,referenceProduct,productCard,productDetails,productText,productPrice,replaceCardImage,topBanner,phoneChrome,type ShellLibrary} from './shells';
 import {prepareFinishedPack,installFinishedPack,type FinishedPack} from '../library/finished';
+import {grounding} from '../campaign/grounding';
 import {finishedHero,finishedCategory,explorationCategory,finishedBrands,finishedModuleHeader,finishedCompact,finishedHome,finishedSupport} from './finished-render';
 function collectRecipes(plan:Plan):Part[]{return [P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Ink'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Orange'}),P('Promo/CTA',{Label:plan.fields.cta,Treatment:'Cream'}),P('Promo/Message',{Align:'Left',Tone:'Ink'}),P('Promo/Message',{Align:'Left',Tone:'Cream'}),P('Offer/Lockup',{Layout:'Stacked',Tone:'Ink','Show emphasis':true}),P('Offer/Lockup',{Layout:'Stacked',Tone:'Cream','Show emphasis':true}),P('Promo/Urgency',{Label:'x',Treatment:'PlainInk'}),P('Promo/Urgency',{Label:'x',Treatment:'PlainCream'}),P('Promo/Coupon',{Prefix:'CODE','Show prefix':true,Code:'x',Layout:'Inline',Tone:'Ink'}),P('Offer/Copy',{Text:'x',Role:'Qualifier',Tone:'Ink'}),P('Offer/Copy',{Text:'x',Role:'Date',Tone:'Ink'}),P('Offer/Amount',{Size:'XL',Tone:'Ink'}),P('Offer/Amount',{Size:'XL',Tone:'Cream'}),P('Brand/Logo',{Tone:'Ink',Size:'Small'}),P('Image/Window',{Shape:'Stepped',Treatment:'Plain'}),...plan.exploration.flatMap(s=>[P(s.paper),P('Graphic/Paper/torn-paper-wide'),P(s.line),P(s.circle)])];}
 export async function preflight(draft:Draft){const plan=planCampaign(draft),errors=new Set<string>();
@@ -88,9 +90,17 @@ async function phonePreview(parent:FrameNode,plan:Plan,a:Asset,v:number,library:
  label(parent,'Context note','375px screen · scrollable preview. Merchandise, prices and controls are FPO; replace/approve before use.',411,12);
  return phone;
 }
-export async function buildCampaign(draft:Draft,onProgress:(message:string)=>void=()=>{
- findings.length=0;unmetRequests.length=0;}):Promise<Report>{
- onProgress('Checking components, image slots and fonts…');imageHashes.clear();const plan=await preflight(draft);onProgress('Preparing reusable SAC shells…');const preparedShells=await prepareShells(),preparedFinished=await prepareFinishedPack();const library=await installShells(preparedShells),pack=await installFinishedPack(preparedFinished),page=figma.createPage();page.name='SAC Campaign / '+plan.fields.name+' / seed '+plan.styleSeed;await figma.setCurrentPageAsync(page);
+export async function buildCampaign(draft:Draft,onProgress:(message:string)=>void=()=>{}):Promise<Report>{
+ // Clear unconditionally. This used to sit in onProgress's default value, so
+ // it stopped running the moment a caller supplied a progress callback -- and
+ // a second build in one session reported the first build's violations too.
+ findings.length=0;unmetRequests.length=0;
+ onProgress('Checking components, image slots and fonts…');imageHashes.clear();const plan=await preflight(draft);onProgress('Preparing reusable SAC shells…');const preparedShells=await prepareShells(),preparedFinished=await prepareFinishedPack();const library=await installShells(preparedShells),pack=await installFinishedPack(preparedFinished),page=figma.createPage();// The page name states the mode, so a build that quietly fell back to the
+ // seeded recipe is visible on the canvas without opening anything.
+ {const g=grounding();page.name='SAC Campaign / '+plan.fields.name+(
+  g.groundMode==='references'?' / grounded in '+g.groups.map(x=>x.name??x.fileKey).join(' + ')
+  :g.groundMode==='corpus-nearest'?' / corpus nearest / '+g.nearest!.campaign
+  :' / NOT grounded / seed '+plan.styleSeed);}await figma.setCurrentPageAsync(page);
  const report:Report={pageId:page.id,created:[],warnings:[...plan.issues],unresolved:[...new Set([...plan.assets.flatMap(a=>a.unresolved),...plan.handoff.filter(h=>h.unresolved).map(h=>h.label),...plan.inputs])],status:'built-needs-review'};
  let activeWrapper:FrameNode|null=null;
  try{const chunks=diagnosticChunks(plan);page.setSharedPluginData('sacCampaign','source_index',JSON.stringify({version:VERSION,fingerprint:plan.sourceFingerprint,chunks:chunks.length}));for(let i=0;i<chunks.length;i++)page.setSharedPluginData('sacCampaign','source_'+i,chunks[i]);
@@ -108,6 +118,15 @@ export async function buildCampaign(draft:Draft,onProgress:(message:string)=>voi
   wrapper.setSharedPluginData('sacCampaign','exploration',JSON.stringify(plan.exploration[v]));
   wrapper.setPluginData('sac-style',JSON.stringify({seed:plan.styleSeed,...plan.styles[v]}));wrapper.setPluginData('sac-requirements',JSON.stringify(a.requirementIds));wrapper.setPluginData('sac-unresolved',JSON.stringify(a.unresolved));
   for(const t of a.preview?[]:wrapper.findAllWithCriteria({types:['TEXT']})){let p:BaseNode|null=t,visible=true;while(p&&p!==wrapper){if('visible'in p&&!p.visible){visible=false;break;}p=p.parent;}if(!visible)continue;const b=t.absoluteBoundingBox,r=wrapper.absoluteBoundingBox;if(b&&r&&(b.x<r.x-1||b.y<r.y-1||b.x+b.width>r.x+r.width+1||b.y+b.height>r.y+r.height+1))report.warnings.push('Text outside asset: '+wrapper.name+' / '+t.name);}
+  // Audit the finished frame. This reads the output, so it covers whichever
+  // renderer drew it -- the finished boards went unchecked for a long time
+  // because the checker was wired into the exploration renderer alone.
+  if(!a.preview){
+   const audit=await auditAsset(wrapper,a.width,a.height);
+   if(audit.violations.length)findings.push({asset:wrapper.name,violations:audit.violations});
+   if(audit.note)report.warnings.push('Audit \u00b7 '+wrapper.name+' \u00b7 '+audit.note);
+   for(const n of audit.notes??[])report.warnings.push('Replay \u00b7 '+wrapper.name+' \u00b7 '+n);
+  }
   report.created.push({nodeId:wrapper.id,name:wrapper.name});activeWrapper=null;return wrapper;
  });
  for(const u of unmetRequests)for(const r of u.requests)report.warnings.push(`Guide request unmet \u00b7 ${u.asset} \u00b7 ${r}`);

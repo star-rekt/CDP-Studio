@@ -1,0 +1,597 @@
+{
+ "campaign": "SC26_0058 Wk33 Bump",
+ "fileKey": "EB6Jt7yWrWT3mY3NfxpDe0",
+ "type": "bump",
+ "interpretedAt": "2026-09-30",
+ "coverage": {
+  "itemsInFile": 21,
+  "assetTypesDissected": 8,
+  "notDissected": [
+   "PDP/PLP badging screens",
+   "full email bodies",
+   "alt-text",
+   "post copy"
+  ],
+  "noMobileBoards": "This campaign ships no 375px artwork, so mobile derives from the desktop treatment and the match is reported as related."
+ },
+ "direction": {
+  "ground": {
+   "everySurface": "photography, not cream. The hero is a full-bleed photograph and every social and email surface is a photograph behind an accent band.",
+   "why": "The opposite of SC26_0060, which grounds everything on cream paper texture. Grounding is a campaign-level decision, not a house style."
+  },
+  "offerForm": {
+   "register": "two registers",
+   "display": {
+    "case": "ALL CAPS",
+    "lines": 1,
+    "text": "EXTRA 20% OFF",
+    "usedOn": [
+     "hero",
+     "paid-social",
+     "email-hero"
+    ],
+    "capOverFrameHeight": {
+     "hero": 0.163,
+     "paid-1x1": 0.23,
+     "paid-4x5": 0.179,
+     "paid-9x16": 0.128,
+     "email-hero": 0.285
+    },
+    "note": "More than twice SC26_0060's hero cap of 0.072. The offer is the loudest element on every surface."
+   },
+   "sentence": {
+    "case": "Sentence case",
+    "lines": 1,
+    "text": "Extra 20% Off Select Fall Gear",
+    "usedOn": [
+     "gt",
+     "cb",
+     "text-link"
+    ],
+    "capOverFrameHeight": {
+     "gt": 0.246,
+     "cb": 0.491,
+     "text-link": 0.847
+    }
+   }
+  },
+  "typeColour": {
+   "onPhotography": "#FFFFFF throughout \u2014 hero, social and email all reverse the copy out of imagery",
+   "gt": "#121212",
+   "cb": "#FFFFFF",
+   "text-link": "#000000",
+   "why": "SC26_0060 sets ink on cream; this campaign sets cream on photography. The two cannot share a tone rule."
+  },
+  "accentBySurface": {
+   "allSurfaces": "#F14222",
+   "roles": [
+    "CTA plate",
+    "code plate",
+    "social band",
+    "CB field"
+   ],
+   "budget": 2,
+   "why": "Orange carries every channel here. There is no green-on-social rotation, which SC26_0060 uses."
+  },
+  "signatureDevice": {
+   "describedAs": "an accent band spanning the frame with the photograph subtracted into it, the copy reversed out on top and rotated a few degrees",
+   "appearsOn": [
+    "paid-social-1x1",
+    "paid-social-4x5",
+    "paid-social-9x16",
+    "email-hero"
+   ],
+   "absentFrom": [
+    "hero-desktop",
+    "gt",
+    "cb",
+    "text-link"
+   ],
+   "construction": "an orange rectangle at radius ~14, a boolean subtraction carrying the photograph over it, brand logos below",
+   "reproduction": "The boolean geometry cannot be recovered from the API, so this is built as an accent band with the photograph inset over it. The subtracted edge is approximated, not reproduced.",
+   "copyRotation": 3,
+   "cornerRadius": 14,
+   "cornerRadiusNote": "The accent band measures 14.2-14.5 and the photograph inside it 12."
+  },
+  "copyRotation": {
+   "degrees": 3,
+   "appliesTo": [
+    "paid-social-1x1",
+    "paid-social-4x5",
+    "paid-social-9x16",
+    "email-hero"
+   ],
+   "absentFrom": [
+    "hero-desktop",
+    "gt",
+    "cb",
+    "text-link"
+   ],
+   "why": "The offer, code and CTA are rotated together by 3 to 4 degrees on every social and email surface. It is the campaign's most distinctive typographic move and appears nowhere on site placements."
+  },
+  "imageryBySurface": {
+   "hero": "one full-bleed photograph, copy reversed out on the right half",
+   "paid-social": "one photograph inside an accent band across the middle of the frame",
+   "email-hero": "one photograph inside an accent band, copy over it",
+   "gt": "none",
+   "cb": "none",
+   "text-link": "none"
+  },
+  "ctaTreatment": {
+   "fill": "#F14222",
+   "label": "#FFFFFF",
+   "radius": "0.0153 of its own width",
+   "why": "The CTA takes the accent here, where SC26_0060 uses a dark plate. Another campaign-level choice."
+  }
+ },
+ "assets": [
+  {
+   "type": "hero-desktop",
+   "nodeId": "1:11777",
+   "size": [
+    1440,
+    920
+   ],
+   "phases": [
+    "Launch",
+    "Ends Today"
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "plate",
+     "rect": [
+      0.627,
+      0.235,
+      0.316,
+      0.1
+     ],
+     "radius": 7.13,
+     "strokeColor": "#F14222",
+     "note": "code plate, torn-paper image fill"
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.445,
+     0.261,
+     0.509,
+     0.621
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.163,
+    "rotation": 0,
+    "side": "right",
+    "stack": [
+     "urgency cream",
+     "offer cream",
+     "code on an orange-outlined plate",
+     "CTA on an orange plate"
+    ]
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "CTA",
+     "code plate"
+    ]
+   },
+   "signature": false,
+   "note": "Copy occupies the right half at centre 0.699, so the photograph's subject must read on the left. The inverse of SC26_0060, which sets its hero copy top-left.",
+   "ignored": [
+    {
+     "what": "Frame 2203 orange 0.25x0.098",
+     "why": "CTA plate; the renderer builds its own"
+    },
+    {
+     "what": "a full-frame photo-bleed element duplicating the ground",
+     "why": "the ground already states the full-bleed photograph"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-1x1",
+   "nodeId": "30:2574",
+   "size": [
+    1080,
+    1080
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "accent-field",
+     "rect": [
+      0.057,
+      0.472,
+      0.885,
+      0.371
+     ],
+     "radius": 14.225,
+     "fill": "#F14222"
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.075,
+      0.486,
+      0.85,
+      0.343
+     ],
+     "radius": 12,
+     "signatureShape": true
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.267,
+     0.514,
+     0.697,
+     0.452
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.23,
+    "rotation": 3,
+    "side": "right"
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "band",
+     "code",
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "duplicate Subtract and Rectangle at the same rect",
+     "why": "the boolean's own source shapes"
+    },
+    {
+     "what": "small white vectors",
+     "count": 70,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "Brand Logo and Patagonia vectors",
+     "count": 2,
+     "why": "brand marks, supplied separately"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-4x5",
+   "nodeId": "30:2625",
+   "size": [
+    1080,
+    1350
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "accent-field",
+     "rect": [
+      0.052,
+      0.516,
+      0.896,
+      0.289
+     ],
+     "radius": 14.473,
+     "fill": "#F14222"
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.07,
+      0.527,
+      0.86,
+      0.267
+     ],
+     "radius": 12,
+     "signatureShape": true
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.264,
+     0.548,
+     0.699,
+     0.428
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.179,
+    "rotation": 3,
+    "side": "right"
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "band",
+     "code",
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "duplicate boolean source shapes",
+     "why": "the boolean's own inputs"
+    },
+    {
+     "what": "small white vectors",
+     "count": 70,
+     "why": "wordmark and brand letterforms"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-9x16",
+   "nodeId": "30:2676",
+   "size": [
+    1080,
+    1920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "accent-field",
+     "rect": [
+      0.051,
+      0.486,
+      0.898,
+      0.207
+     ],
+     "radius": 14.473,
+     "fill": "#F14222"
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.068,
+      0.494,
+      0.862,
+      0.191
+     ],
+     "radius": 12,
+     "signatureShape": true
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.264,
+     0.509,
+     0.7,
+     0.254
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.128,
+    "rotation": 3,
+    "side": "right"
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "band",
+     "code",
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "note": "The band sits at the vertical centre and brand logos sit at 0.722, keeping the lower third clear of platform chrome.",
+   "ignored": [
+    {
+     "what": "duplicate boolean source shapes",
+     "why": "the boolean's own inputs"
+    },
+    {
+     "what": "small white vectors",
+     "count": 70,
+     "why": "wordmark and brand letterforms"
+    }
+   ]
+  },
+  {
+   "type": "email-hero",
+   "nodeId": "81:2880",
+   "size": [
+    1200,
+    826
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "accent-field",
+     "rect": [
+      0.31,
+      0.275,
+      0.646,
+      0.451
+     ],
+     "radius": 14.271,
+     "fill": "#F14222"
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.325,
+      0.288,
+      0.616,
+      0.425
+     ],
+     "radius": 12,
+     "signatureShape": true
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.344,
+     0.327,
+     0.573,
+     0.634
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.285,
+    "rotation": 3,
+    "side": "right"
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "band",
+     "code",
+     "CTA"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "duplicate boolean source shapes",
+     "why": "the boolean's own inputs"
+    },
+    {
+     "what": "small white vectors",
+     "count": 38,
+     "why": "wordmark and brand letterforms"
+    }
+   ]
+  },
+  {
+   "type": "gt",
+   "nodeId": "1:9591",
+   "size": [
+    1414,
+    164
+   ],
+   "phases": [
+    "Launch",
+    "Ends Today"
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.099,
+     0.383,
+     0.805,
+     0.246
+    ],
+    "align": "centre",
+    "tone": "ink",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.246,
+    "rotation": 0
+   },
+   "accent": null,
+   "signature": false,
+   "ignored": [
+    {
+     "what": "Chevron Left and Chevron Right",
+     "count": 2,
+     "why": "carousel interface, not campaign artwork"
+    }
+   ]
+  },
+  {
+   "type": "cb",
+   "nodeId": "1:9610",
+   "size": [
+    1414,
+    239
+   ],
+   "phases": [
+    "Launch",
+    "Ends Today"
+   ],
+   "ground": {
+    "role": "accent-field",
+    "fill": "#F14222"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.259,
+     0.169,
+     0.484,
+     0.491
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.491,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "field"
+    ]
+   },
+   "signature": false
+  },
+  {
+   "type": "text-link",
+   "nodeId": "1:11769",
+   "size": [
+    1516,
+    172
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.001,
+     0.109,
+     0.907,
+     0.847
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.847,
+    "rotation": 0
+   },
+   "accent": null,
+   "signature": false,
+   "note": "Leads with the code: 'Code AUTUMN20: Extra 20% off...'. SC26_0060's text link leads with the offer."
+  }
+ ]
+}

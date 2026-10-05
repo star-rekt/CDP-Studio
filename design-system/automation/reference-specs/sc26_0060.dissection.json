@@ -1,0 +1,659 @@
+{
+ "campaign": "SC26_0060 Wk35-36 Bump",
+ "fileKey": "6Bw7kac1iMSRaZLlNnPCeZ",
+ "type": "bump",
+ "interpretedAt": "2026-09-30",
+ "coverage": {
+  "itemsInFile": 59,
+  "assetTypesDissected": 8,
+  "notDissected": [
+   "PDP/PLP badging screens",
+   "full email bodies",
+   "site mockups",
+   "alt-text blocks",
+   "post copy"
+  ]
+ },
+ "direction": {
+  "ground": {
+   "everySurface": "cream #F5EBDF carrying a subtle paper texture",
+   "why": "The texture is a full-frame image on every board. It is a surface, not photography, and is the single most confused element when read geometrically."
+  },
+  "offerForm": {
+   "register": "two registers, not one",
+   "display": {
+    "case": "ALL CAPS",
+    "lines": 1,
+    "text": "EXTRA 20% OFF",
+    "usedOn": [
+     "hero",
+     "paid-social",
+     "email-hero",
+     "cplp-tile"
+    ],
+    "capOverFrameHeight": {
+     "hero": 0.072,
+     "paid-1x1": 0.207,
+     "paid-4x5": 0.166,
+     "paid-9x16": 0.117,
+     "email-hero": 0.174,
+     "cplp-tile": 0.519
+    }
+   },
+   "sentence": {
+    "case": "Sentence case",
+    "lines": 1,
+    "text": "Extra 20% Off Select Fall Gear",
+    "usedOn": [
+     "gt",
+     "cb",
+     "text-link"
+    ],
+    "capOverFrameHeight": {
+     "gt": 0.246,
+     "cb": 0.491,
+     "text-link": 0.953
+    }
+   },
+   "why": "The offer is never a stacked numeral lockup in this campaign. Compact placements switch to sentence case rather than shrinking the display form."
+  },
+  "accentBySurface": {
+   "site-hero": "#F14222",
+   "gt": "none, ink #121212",
+   "cb": "#FFFFFF type on a filled field",
+   "cplp-tile": "none, #FFFFFF type over photography",
+   "paid-social": "#79AC41",
+   "email": "#79AC41",
+   "roles": [
+    "urgency",
+    "code",
+    "signature outline"
+   ],
+   "budget": 2,
+   "why": "Orange carries the site hero; green carries paid social and email. The accent rotates by channel, not by campaign."
+  },
+  "signatureDevice": {
+   "describedAs": "a stepped notch cut into the leading edge of a photograph, outlined in the accent",
+   "appearsOn": [
+    "paid-1x1",
+    "paid-4x5",
+    "paid-9x16",
+    "email-hero"
+   ],
+   "absentFrom": [
+    "hero",
+    "cplp-tile",
+    "gt",
+    "cb",
+    "text-link"
+   ],
+   "construction": "two nested stepped shapes: an outer photograph at stroke 0.006-0.007 of its width, and an inner panel at 0.011",
+   "innerPanelWidth": 0.529,
+   "innerPanelConsistency": "0.529 of frame width on all three social ratios and on email, at the heavier 0.011 stroke",
+   "uncertain": "Whether the inner panel is a second photograph or a legacy duplicate. Its width and stroke are identical across four boards, which reads as intent rather than accident, so both are recorded. Drop it here if it is not wanted.",
+   "path": [
+    {
+     "windingRule": "NONE",
+     "data": "M 0 0 L 0 54.81990432739258 L 73.09677124023438 54.81990432739258 L 123.24658203125 188.5 L 257.5737609863281 188.5 L 283 344.28948974609375 L 349.5 344.28948974609375 L 349.5 474.5 L 107.27188873291016 474.5 L 107.27188873291016 623 L 618 623 L 618 0 L 0 0 Z"
+    }
+   ],
+   "nativeSize": [
+    618,
+    623
+   ],
+   "cornerRadius": 28,
+   "cornerRadiusNote": "Vector 2 measures 27.74 on paid social and 30 on email."
+  },
+  "imageryBySurface": {
+   "hero": "four photographs in an asymmetric grid at three row heights, radius 13, occupying the frame below and right of a top-left type banner",
+   "paid-social": "one photograph filling the frame behind a stepped cut, the copy reading in the cream negative space",
+   "cplp-tile": "a single photograph filling the tile, category name reversed out in white at enormous scale",
+   "email-hero": "one stepped photograph occupying the right half",
+   "gt": "none",
+   "cb": "none",
+   "text-link": "none"
+  },
+  "ctaTreatment": {
+   "fill": "#333333",
+   "label": "#FFFFFF",
+   "radius": "0.0257 of its own width",
+   "why": "The CTA is a dark plate on every surface that has one, never the accent colour."
+  }
+ },
+ "assets": [
+  {
+   "type": "hero-desktop",
+   "nodeId": "83:5675",
+   "size": [
+    1440,
+    920
+   ],
+   "phases": [
+    "Launch",
+    "Ends Today"
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.038,
+      0.473,
+      0.299,
+      0.485
+     ],
+     "radius": 13
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.359,
+      0.311,
+      0.288,
+      0.647
+     ],
+     "radius": 13
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.668,
+      0.311,
+      0.297,
+      0.332
+     ],
+     "radius": 13
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.668,
+      0.676,
+      0.297,
+      0.282
+     ],
+     "radius": 13
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.038,
+     0.064,
+     0.49,
+     0.344
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.072,
+    "stack": [
+     "urgency #F14222",
+     "offer ink",
+     "code with grain",
+     "CTA on dark plate"
+    ]
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "urgency"
+    ]
+   },
+   "signature": false,
+   "ignored": [
+    {
+     "what": "Frame 2203 solid #333333 holding 'Shop Now'",
+     "why": "CTA plate; the renderer builds its own"
+    },
+    {
+     "what": "full-frame image 'Copy zone \u2014 1440'",
+     "why": "paper texture, classified as ground"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-1x1",
+   "nodeId": "22:2509",
+   "size": [
+    1080,
+    1080
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0.031,
+      0.028,
+      0.941,
+      0.945
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.0064,
+     "signatureShape": true
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.426,
+      0.233,
+      0.529,
+      0.533
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.0113,
+     "signatureShape": true,
+     "note": "inner panel"
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.04,
+     0.246,
+     0.62,
+     0.498
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.207
+   },
+   "accent": {
+    "hue": "#79AC41",
+    "roles": [
+     "urgency",
+     "code",
+     "outline"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small white vectors",
+     "count": 32,
+     "why": "steep&cheap wordmark letterforms"
+    },
+    {
+     "what": "Frame 2204 solid #333333",
+     "why": "CTA plate; the renderer builds its own"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-4x5",
+   "nodeId": "22:2557",
+   "size": [
+    1080,
+    1350
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0.041,
+      0.023,
+      0.916,
+      0.954
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.007,
+     "signatureShape": true
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.426,
+      0.32,
+      0.529,
+      0.427
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.0113,
+     "signatureShape": true,
+     "note": "inner panel"
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.047,
+     0.34,
+     0.62,
+     0.399
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.166
+   },
+   "accent": {
+    "hue": "#79AC41",
+    "roles": [
+     "urgency",
+     "code",
+     "outline"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small white vectors",
+     "count": 32,
+     "why": "wordmark letterforms"
+    },
+    {
+     "what": "Frame 2204 solid #333333",
+     "why": "CTA plate"
+    }
+   ]
+  },
+  {
+   "type": "paid-social-9x16",
+   "nodeId": "22:2604",
+   "size": [
+    1080,
+    1920
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0.03,
+      0.113,
+      0.916,
+      0.642
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.007,
+     "signatureShape": true
+    },
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.414,
+      0.322,
+      0.529,
+      0.3
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.0113,
+     "signatureShape": true,
+     "note": "inner panel"
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.036,
+     0.337,
+     0.871,
+     0.476
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.117
+   },
+   "accent": {
+    "hue": "#79AC41",
+    "roles": [
+     "urgency",
+     "code",
+     "outline"
+    ]
+   },
+   "signature": true,
+   "note": "The photograph does not bleed here: it stops at 0.755 and the lower third carries brand logos and the CTA on cream. Story format keeps the foot clear of platform chrome.",
+   "ignored": [
+    {
+     "what": "small white vectors",
+     "count": 68,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "Brand Logo and Patagonia vectors",
+     "count": 2,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "Frame 2204 solid #333333",
+     "why": "CTA plate"
+    }
+   ]
+  },
+  {
+   "type": "email-hero",
+   "nodeId": "14:2204",
+   "size": [
+    1200,
+    1395
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [
+    {
+     "role": "photo-tile",
+     "rect": [
+      0.426,
+      0.05,
+      0.515,
+      0.447
+     ],
+     "strokeColor": "#79AC41",
+     "strokeW": 0.0113,
+     "signatureShape": true
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.066,
+     0.061,
+     0.5,
+     0.45
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.174
+   },
+   "accent": {
+    "hue": "#79AC41",
+    "roles": [
+     "urgency",
+     "code",
+     "outline"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "Brand Logo and Patagonia wordmark",
+     "count": 2,
+     "why": "brand marks"
+    },
+    {
+     "what": "small vectors",
+     "count": 36,
+     "why": "wordmark and brand-tile letterforms"
+    },
+    {
+     "what": "two solid #333333 frames",
+     "why": "CTA plates"
+    }
+   ]
+  },
+  {
+   "type": "cplp-tile",
+   "nodeId": "1:11907",
+   "size": [
+    1440,
+    480
+   ],
+   "instances": 9,
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.238,
+     0.241,
+     0.523,
+     0.519
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.519
+   },
+   "accent": null,
+   "signature": false,
+   "note": "Category name reversed out in white at 158px over a full-bleed photograph. No accent, no device, no urgency. The photograph IS the ground here \u2014 the only asset type where that is true.",
+   "ignored": [
+    {
+     "what": "a second full-frame image below the frame",
+     "why": "the Ends Today variant stacked underneath"
+    }
+   ]
+  },
+  {
+   "type": "gt",
+   "nodeId": "1:11864",
+   "size": [
+    1414,
+    164
+   ],
+   "phases": [
+    "Launch",
+    "Ends Today"
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.115,
+     0.383,
+     0.774,
+     0.246
+    ],
+    "align": "centre",
+    "tone": "ink",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.246
+   },
+   "accent": null,
+   "signature": false,
+   "note": "Type only, centred, ink #121212. Chevrons at either end are interface furniture, not campaign graphics.",
+   "ignored": [
+    {
+     "what": "Chevron Left and Chevron Right",
+     "count": 2,
+     "why": "carousel interface, not campaign artwork"
+    }
+   ]
+  },
+  {
+   "type": "cb",
+   "nodeId": "1:11883",
+   "size": [
+    1414,
+    239
+   ],
+   "phases": [
+    "Launch",
+    "Ends Today"
+   ],
+   "ground": {
+    "role": "accent-field",
+    "fill": "#F14222"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.259,
+     0.169,
+     0.484,
+     0.491
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.491
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "field"
+    ]
+   },
+   "signature": false,
+   "note": "The accent is the surface, and the type reverses out of it. The one asset type where orange is a field rather than a mark."
+  },
+  {
+   "type": "text-link",
+   "nodeId": "1:14133",
+   "size": [
+    1516,
+    152
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.012,
+     0.123,
+     0.977,
+     0.953
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "sentence",
+    "offerLines": 1,
+    "capHeight": 0.953
+   },
+   "accent": null,
+   "signature": false,
+   "note": "Affiliate text link: one line of black type filling the frame. No ground treatment visible at this size."
+  }
+ ]
+}

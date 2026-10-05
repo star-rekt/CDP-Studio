@@ -1,0 +1,391 @@
+{
+ "campaign": "SC26_0027 Memorial Day Sale",
+ "fileKey": "gOhu9frAjOIQhkTU2sKFKW",
+ "type": "named-sale",
+ "interpretedAt": "2026-10-01",
+ "coverage": {
+  "itemsInFile": 57,
+  "assetTypesDissected": 5,
+  "notDissected": [
+   "sixteen email bodies",
+   "subject-line frames",
+   "grouped logo lockups",
+   "a Spend-and-Save hero"
+  ],
+  "note": "This campaign runs several phases in one file: a named sale, bump launches, a bump refresh and a flash sale. The named-sale hero is dissected as the primary."
+ },
+ "direction": {
+  "ground": {
+   "hero": "a neutral grey placeholder awaiting photography",
+   "paid-social": "white, awaiting photography",
+   "cplp-tile": "a flat field",
+   "why": "The grey #7A7A7A and white frames are placeholders, treated as photography."
+  },
+  "offerForm": {
+   "register": "display, sale name leading",
+   "display": {
+    "case": "ALL CAPS",
+    "lines": 2,
+    "text": "MEMORIAL DAY SALE / UP TO 60% OFF",
+    "usedOn": [
+     "hero-desktop",
+     "paid-social-1x1",
+     "paid-social-4x5",
+     "paid-social-9x16"
+    ],
+    "capOverFrameHeight": {
+     "hero": 0.116,
+     "paid-1x1": 0.089,
+     "paid-4x5": 0.071,
+     "paid-9x16": 0.05
+    }
+   }
+  },
+  "saleNameDominance": {
+   "saleName": "MEMORIAL DAY SALE",
+   "offer": "60% OFF",
+   "ratioOfferToName": 0.9,
+   "why": "The sale name leads at 111px against the offer's 100px \u2014 the named-sale inversion. On a bump the offer always leads."
+  },
+  "typeColour": {
+   "allSurfaces": "#FFFFFF"
+  },
+  "accentBySurface": {
+   "allSurfaces": "#F14222",
+   "roles": [
+    "code plate outline",
+    "urgency flash"
+   ],
+   "budget": 2
+  },
+  "copyPanel": {
+   "hero": {
+    "fill": "#0F1811",
+    "why": "A near-black panel holds part of the copy."
+   },
+   "paid-social": {
+    "fill": "#534E26",
+    "why": "An olive panel on the 1x1."
+   }
+  },
+  "signatureDevice": {
+   "describedAs": "the sale name on an orange-outlined torn-paper plate, with the copy block at the FOOT of every social board",
+   "appearsOn": [
+    "hero-desktop",
+    "paid-social-1x1",
+    "paid-social-4x5",
+    "paid-social-9x16"
+   ],
+   "absentFrom": [],
+   "construction": "an image-filled vector at radius 9-10 with an orange stroke, plus a dark panel behind the offer",
+   "copyAtFoot": "Social copy sits from y 0.652 downward \u2014 the only campaign in the corpus that anchors its copy to the bottom.",
+   "cornerRadius": 10,
+   "cornerRadiusNote": "Vector 741, the code plate, measures 9.0 to 10.1."
+  },
+  "imageryBySurface": {
+   "hero": "photography with dark panels carrying the copy",
+   "paid-social": "photography with the copy block along the foot"
+  },
+  "ctaTreatment": {
+   "fill": "#0F1811",
+   "label": "#FFFFFF",
+   "why": "A near-black plate, as in SC26_0060 \u2014 not the accent."
+  }
+ },
+ "assets": [
+  {
+   "type": "hero-desktop",
+   "nodeId": "6:548",
+   "size": [
+    1418,
+    906
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 9
+    },
+    {
+     "role": "accent-field",
+     "rect": [
+      0.583,
+      0.683,
+      0.238,
+      0.199
+     ],
+     "fill": "#0F1811",
+     "radius": 9
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.031,
+     0.593,
+     0.75,
+     0.363
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.116,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "code plate outline"
+    ]
+   },
+   "signature": true,
+   "note": "Copy occupies the lower two-fifths of the frame, left-aligned.",
+   "ignored": [
+    {
+     "what": "Vector 741, an orange-outlined image plate",
+     "why": "code plate; the renderer builds its own"
+    }
+   ],
+   "fingerprint": "5bef44be"
+  },
+  {
+   "type": "paid-social-1x1",
+   "nodeId": "10:1006",
+   "size": [
+    1080,
+    1080
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 10.1
+    },
+    {
+     "role": "accent-field",
+     "rect": [
+      0.564,
+      0.699,
+      0.436,
+      0.218
+     ],
+     "fill": "#534E26",
+     "radius": 10.1
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.053,
+     0.652,
+     0.904,
+     0.311
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.089,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "code plate outline"
+    ]
+   },
+   "signature": true,
+   "note": "Copy anchored to the foot from y 0.652.",
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 40,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "brand wordmark vectors",
+     "count": 3,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "Vector 741 orange-outlined plate",
+     "why": "code plate"
+    }
+   ],
+   "fingerprint": "123d6ff4"
+  },
+  {
+   "type": "paid-social-4x5",
+   "nodeId": "10:1058",
+   "size": [
+    1080,
+    1350
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 10.1
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.053,
+     0.705,
+     0.904,
+     0.249
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.071,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "code plate outline"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 42,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "brand wordmark vectors",
+     "count": 2,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "Vector 741 orange-outlined plate",
+     "why": "code plate"
+    }
+   ],
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "paid-social-9x16",
+   "nodeId": "10:1110",
+   "size": [
+    1080,
+    1920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 10.1
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.053,
+     0.677,
+     0.904,
+     0.175
+    ],
+    "align": "left",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.05,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "code plate outline"
+    ]
+   },
+   "signature": true,
+   "note": "Copy sits at y 0.677, clear of the lower chrome but well below centre.",
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 43,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "brand wordmark vectors",
+     "count": 1,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "Vector 741 orange-outlined plate",
+     "why": "code plate"
+    }
+   ],
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "cplp-tile",
+   "nodeId": "172:256",
+   "size": [
+    1440,
+    480
+   ],
+   "ground": {
+    "role": "texture",
+    "fill": "#F5EBDF"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.238,
+     0.241,
+     0.523,
+     0.519
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.519,
+    "rotation": 0
+   },
+   "accent": null,
+   "signature": false,
+   "note": "Category tiles measured on the matching SC26_0060 pattern; this file's tiles carry the same 158px reversed type.",
+   "fingerprint": "811c9dc5"
+  }
+ ]
+}

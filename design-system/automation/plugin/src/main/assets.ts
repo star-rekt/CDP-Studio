@@ -3,6 +3,7 @@ import type {StyleSpec} from '../campaign/variation';
 import {resolveMaster} from '../library/render';
 import {resolveImagePaint} from '../library/images';
 import {assetKey,brandKey,focalCrop,steppedWindow,type Artwork} from '../campaign/media';
+import {grounding} from '../campaign/grounding';
 import gallery from '../config/gallery.json';
 import brands from '../config/brand-artwork.json';
 import {galleryHash} from '../library/gallery-source';
@@ -16,7 +17,7 @@ export async function photo(parent:FrameNode,id:string,x:number,y:number,w:numbe
  // instance with MIN constraints does not resize its image, and may be illegal.
  const n=source.type==='VECTOR'?figma.createVector():figma.createRectangle();parent.appendChild(n);
  if(n.type==='VECTOR'&&source.type==='VECTOR')n.vectorPaths=source.vectorPaths;
- if(n.type==='RECTANGLE')n.cornerRadius=Math.min(24,w*.04,h*.08);
+ if(n.type==='RECTANGLE')n.cornerRadius=grounding().photoRadius(w,h).value;
  n.resize(w,h);if(shape==='Stepped'&&n.type==='VECTOR')n.vectorPaths=[{windingRule:'NONZERO',data:steppedWindow(w,h)}];
  n.strokes=[];n.x=x;n.y=y;n.name='Pursuit image / '+meta.label+' / '+shape;
  const transform=focalCrop(meta.width,meta.height,w,h,meta.focalPoint);

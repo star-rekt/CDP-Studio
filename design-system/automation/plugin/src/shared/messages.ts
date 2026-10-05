@@ -1,4 +1,9 @@
 import type {Draft,Plan} from '../campaign/planner';
+import type {ReferenceBoards} from '../campaign/board-measure';
 export type Report={pageId:string;created:{nodeId:string;name:string}[];sections?:{nodeId:string;name:string}[];incomplete?:{nodeId:string;name:string}[];warnings:string[];unresolved:string[];status:'built-needs-review'|'partial';};
-export type UiToMain={type:'ready'}|{type:'generate';draft:Draft}|{type:'preflight';draft:Draft}|{type:'settings';token?:string;host:string}|{type:'focus';nodeId:string};
-export type MainToUi={type:'init';hasToken:boolean;host:string}|{type:'token';token:string}|{type:'saved';hasToken:boolean}|{type:'error';message:string}|{type:'progress';message:string}|{type:'preflight';plan:Plan}|{type:'result';report:Report};
+/** A luminance sample the UI measured for the main thread. Sampling lives in
+ *  the UI because only that thread has a canvas to decode a PNG with. */
+export type SampleBox={id:string;x:number;y:number;w:number;h:number};
+export type SampleResult={id:string;luminance:number;sigma:number};
+export type UiToMain={type:'ready'}|{type:'generate';draft:Draft;references?:ReferenceBoards[]}|{type:'preflight';draft:Draft}|{type:'settings';token?:string;figmaToken?:string;host:string}|{type:'focus';nodeId:string}|{type:'measureLocal'}|{type:'sampled';id:string;results:SampleResult[]};
+export type MainToUi={type:'init';hasToken:boolean;hasFigmaToken:boolean;host:string}|{type:'token';token:string;figmaToken:string}|{type:'saved';hasToken:boolean;hasFigmaToken:boolean}|{type:'references';groups:ReferenceBoards[]}|{type:'error';message:string}|{type:'progress';message:string}|{type:'preflight';plan:Plan}|{type:'result';report:Report}|{type:'sample';id:string;png:Uint8Array;boxes:SampleBox[]};

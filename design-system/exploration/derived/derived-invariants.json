@@ -1,0 +1,416 @@
+{
+  "schemaVersion": 1,
+  "status": "measured, not authored. Separate from composition-grammar.json on purpose: authored and measured must stay distinguishable, and corrections to the grammar are Debayan's call.",
+  "measuredAt": "2026-09-30",
+  "method": "design-system/automation/extractor/board-grammar.js run over each published campaign file. Outermost frames at a known output size only; near-duplicates deduped on (size, capHeight, blockWidth, archetype, lockup signature).",
+  "corpus": {
+    "files": 13,
+    "yieldedBoards": 12,
+    "uniqueBoards": 85,
+    "byType": {
+      "bump": [
+        "SC26_0060 Wk35-36",
+        "SC26_0058 Wk33",
+        "SC26_0051 August",
+        "SC26_0049 SUNNY20",
+        "SC26_0038 Wk20",
+        "SC26_0034 Wk17-18",
+        "SC26_0026 Wk13-14"
+      ],
+      "flash-sale": [
+        "SC26_0021 Apr4",
+        "SC26_0047 Winter in July",
+        "SC26_0055 Labor Day Weekend"
+      ],
+      "named-sale": [
+        "SC26_0054 LDS",
+        "SC26_0027 Memorial Day"
+      ]
+    },
+    "notMeasured": {
+      "SC26_0046 Buy 2 Bike Items": "Scanned 0 frames \u2014 nothing in the file matches a known output size. Either it uses bespoke sizes or the boards nest below a matched ancestor. Needs a look before it can join the corpus."
+    }
+  },
+  "invariants": [
+    {
+      "id": "code-plate-width-ratio",
+      "value": 1.19,
+      "observed": {
+        "min": 1.156,
+        "max": 1.304,
+        "median": 1.188
+      },
+      "n": 11,
+      "heldAcross": [
+        "bump",
+        "flash-sale",
+        "named-sale"
+      ],
+      "authored": 1.19,
+      "verdict": "CONFIRMED. Survives the off-type control group, so it is a system rule rather than a bump habit.",
+      "evidence": "1.188 x3 (SC26_0051), 1.184 (SC26_0058), 1.171 (SC26_0038), 1.207 (SC26_0034), 1.194/1.215/1.281 (SC26_0026), 1.171 (SC26_0021), 1.156 (SC26_0047), 1.304 (SC26_0027)"
+    },
+    {
+      "id": "one-accent-hue-per-board",
+      "value": "exactly one of orange #f14222, green #79ac41, gold #d79503 appears per board",
+      "n": 85,
+      "heldAcross": [
+        "bump",
+        "flash-sale",
+        "named-sale"
+      ],
+      "verdict": "CONFIRMED. No board carries two accent hues."
+    },
+    {
+      "id": "cap-height-over-font-size",
+      "value": 0.735,
+      "observed": {
+        "min": 0.728,
+        "max": 0.743
+      },
+      "n": 6,
+      "verdict": "CONFIRMED for Quiet Sans all-caps. This is the conversion constant between the two ratio systems below, and between a target cap height and the fontSize to set.",
+      "evidence": "numeral 0.730/0.728, unit 0.743/0.742, suffix 0.741/0.736 across SC26_0049 and SC26_0038"
+    }
+  ],
+  "demotedFromInvariant": [
+    {
+      "id": "code-plate-height-ratio",
+      "authored": 2.05,
+      "wasRecordedAs": "an invariant in composition-grammar.json confirmedDevices.code-plate",
+      "verdict": "TYPE-CONDITIONED. The authored 2.05 is the bump value only.",
+      "byType": {
+        "bump": {
+          "min": 2.0,
+          "max": 2.236,
+          "median": 2.029,
+          "n": 8
+        },
+        "flash-sale": {
+          "min": 1.668,
+          "max": 1.668,
+          "median": 1.668,
+          "n": 3
+        },
+        "named-sale": {
+          "min": 1.704,
+          "max": 1.777,
+          "median": 1.777,
+          "n": 3
+        }
+      },
+      "why": "Only measurable because the non-bump boards were included. Within bumps alone it looked like a constant."
+    },
+    {
+      "id": "offer-grain-texture",
+      "authored": "OBSERVED on every offer word",
+      "verdict": "TYPE-CONDITIONED, and family-conditioned within bump.",
+      "byType": {
+        "bump": "present on the split-numeral and whole-offer-line families (SC26_0049, 0038, 0034, 0051, 0058); absent on SC26_0026 and SC26_0060",
+        "flash-sale": "never observed (n=6)",
+        "named-sale": "present on SC26_0054 paid social only"
+      }
+    },
+    {
+      "id": "accent-hue-by-surface",
+      "authored": "Green appears on paid social where orange is used on the hero",
+      "verdict": "CONFIRMED in direction, refined in detail. Gold is a flash-sale accent, not a one-off.",
+      "byType": {
+        "bump": "hero orange; paid social green. SC26_0051 and SC26_0026 rotate within paid social itself \u2014 one ratio orange, the other two green.",
+        "flash-sale": "gold #d79503 on SC26_0021 (all three ratios) and on SC26_0047 4x5; orange elsewhere",
+        "named-sale": "orange on the saturated hero field, green on paid social"
+      }
+    }
+  ],
+  "lockupFamilies": {
+    "why": "The single most important correction. Cap height and part ratios are keyed on the lockup family, not on the output format. The authored grammar keys them on format, which is why its numbers matched some boards and not others.",
+    "families": [
+      {
+        "id": "F1-split-numeral",
+        "anatomy": "Numeral, unit and suffix are separate text nodes. Prefix (EXTRA) is rotated 90 degrees, reading bottom-to-top, immediately left of the numeral. Code below.",
+        "ratios": {
+          "basis": "fontSize",
+          "numeral": 1.0,
+          "unit": 0.595,
+          "prefix": 0.33,
+          "suffix": 0.293,
+          "code": [
+            0.163,
+            0.192
+          ]
+        },
+        "n": 15,
+        "observedIn": [
+          "SC26_0049",
+          "SC26_0038",
+          "SC26_0034"
+        ],
+        "note": "Ratios identical to three decimals across SC26_0049 and SC26_0038 at every ratio. Re-measured with rotation handling.",
+        "capHeightByFormat": {
+          "1080x1080": [
+            0.216,
+            0.249
+          ],
+          "1080x1350": [
+            0.198,
+            0.253
+          ],
+          "1080x1920": [
+            0.151,
+            0.181
+          ]
+        },
+        "inkRatios": {
+          "basis": "rendered ink extent \u2014 NOT for authoring",
+          "numeral": 1.0,
+          "unit": 0.606,
+          "prefix": 0.97,
+          "suffix": 0.296,
+          "code": [
+            0.157,
+            0.178
+          ]
+        },
+        "prefixRotation": 90,
+        "grain": "numeral, unit, suffix and prefix all carry grain; the code line stays flat solid. Confirmed on all 6 boards."
+      },
+      {
+        "id": "F1b-split-numeral-with-prefix",
+        "ratios": {
+          "numeral": 1.0,
+          "unit": 0.649,
+          "prefix": 0.574,
+          "suffix": 0.287,
+          "code": [
+            0.183,
+            0.196
+          ]
+        },
+        "n": 3,
+        "observedIn": [
+          "SC26_0026"
+        ],
+        "note": "This is the board the authored B-stacked-prefix came from \u2014 authored unit 0.648 and suffix 0.287 match exactly."
+      },
+      {
+        "id": "F2-whole-offer-line",
+        "anatomy": "The whole offer is one text node. Prefix set at the same size beside it.",
+        "ratios": {
+          "offerLine": 1.0,
+          "prefix": 1.0,
+          "urgency": 0.379,
+          "code": 0.367,
+          "cta": 0.266
+        },
+        "n": 5,
+        "observedIn": [
+          "SC26_0058",
+          "SC26_0051"
+        ],
+        "note": "Exact to three decimals across two unrelated campaigns. Absent from the authored grammar entirely.",
+        "capHeightByFormat": {
+          "1440x920": [
+            0.163,
+            0.163
+          ],
+          "1080x1080": [
+            0.143,
+            0.207
+          ],
+          "1080x1350": [
+            0.134,
+            0.166
+          ],
+          "1080x1920": [
+            0.098,
+            0.117
+          ]
+        }
+      },
+      {
+        "id": "F3-flash",
+        "ratios": {
+          "offerLine": 1.0,
+          "saleName": 0.564,
+          "urgency": 0.352,
+          "qualifier": [
+            0.202,
+            0.225
+          ]
+        },
+        "n": 6,
+        "observedIn": [
+          "SC26_0021",
+          "SC26_0047"
+        ],
+        "note": "Exact across two campaigns. Offer dominates the sale name by 1.77x.",
+        "capHeightByFormat": {
+          "1080x1080": [
+            0.118,
+            0.118
+          ],
+          "1080x1350": [
+            0.094,
+            0.094
+          ],
+          "1080x1920": [
+            0.069,
+            0.069
+          ]
+        }
+      },
+      {
+        "id": "F4-named-sale",
+        "anatomy": "The sale name is the largest element and the offer is subordinate \u2014 the reverse of every bump family.",
+        "ratios": {
+          "saleName": 1.0,
+          "offer": [
+            0.592,
+            0.751
+          ],
+          "qualifier": [
+            0.265,
+            0.336
+          ]
+        },
+        "n": 8,
+        "observedIn": [
+          "SC26_0054",
+          "SC26_0027",
+          "SC26_0055"
+        ]
+      }
+    ]
+  },
+  "offerDominanceByCampaignType": {
+    "verdict": "The authored rule is confirmed. One number wants adjusting.",
+    "flash-sale": {
+      "authored": 1.75,
+      "derived": 1.77,
+      "n": 6,
+      "agrees": true
+    },
+    "named-sale": {
+      "authored": 1.8,
+      "derived": [
+        1.33,
+        1.69
+      ],
+      "n": 8,
+      "agrees": false,
+      "note": "Sale name over offer. Direction right, magnitude authored slightly high."
+    },
+    "bump": {
+      "authored": "offer dominant",
+      "derived": "offer dominant in all four families",
+      "n": 17,
+      "agrees": true
+    }
+  },
+  "corrections": [
+    {
+      "target": "measures.offerCapHeightOverFrameHeight",
+      "problem": "Keyed on output format alone. Cap height varies more between lockup families at one format than it does between formats within one family.",
+      "evidence": "At 1080x1080: F1 gives 0.216-0.249, F2 gives 0.143-0.207, F3 gives 0.118. The authored 0.102 for paid-social-1x1 matches none of them.",
+      "fix": "Key on (lockupFamily, format). The authored social ranges 0.216-0.249 and 0.198-0.253 are correct \u2014 they are the F1 values and should be labelled as such."
+    },
+    {
+      "target": "confirmedDevices.code-plate",
+      "problem": "Plate height 2.05x recorded as observed on every Bump board measured, which was true, but generalised to the system.",
+      "fix": "Split into an invariant width ratio (1.19x) and a type-conditioned height ratio."
+    },
+    {
+      "target": "offerLockup.variants.A-rotated-prefix.ratios",
+      "problem": "The authored ratios are RENDERED INK ratios, not fontSize ratios. Both describe the same boards correctly, but only fontSize can be authored from, and the two diverge catastrophically for rotated text.",
+      "evidence": "Authored prefix 0.97 reproduces exactly as ink: EXTRA's rotated ink extent is 261px against a 269px numeral (0.970). Its actual fontSize ratio is 0.330. Authored unit 0.605 and suffix 0.296 likewise reproduce as ink (0.606, 0.297) against fontSize 0.595 and 0.293.",
+      "impact": "A renderer setting the prefix at 0.97 x the numeral fontSize would set EXTRA roughly three times too large. This is the one measured disagreement that would have produced visibly broken output.",
+      "fix": "Author from the fontSize ratios. Keep the ink ratios as an audit expectation only, and convert between them with capHeightOverFontSize 0.735 \u2014 noting that a 90-degree rotated part's ink extent is its LENGTH, not its cap height."
+    }
+  ],
+  "cplpTileCapHeight": {
+    "verdict": "Bimodal, not a range. Do not sample between these.",
+    "values": [
+      0.226,
+      0.517
+    ],
+    "meaning": "0.226 is a single-line category name, ~0.517 a two-line one",
+    "n": 25
+  },
+  "openQuestions": [
+    "The code line's ratio is not fixed within F1: 0.192 on SC26_0049 (CODE SUNNY20) against 0.163-0.167 on SC26_0038 (CODE CAMPFIRE20). The longer string is set smaller, which suggests the code is fitted to a target width rather than scaled from the numeral. Worth confirming before the renderer treats it as a ratio at all."
+  ],
+  "cornerRadius": {
+    "finding": "Radius is not a frame-level constant and does not scale with the board. It is a proportion of THE OBJECT'S OWN HEIGHT, and the proportion is set by the object's role. Correlating it against frame size is what made it look arbitrary.",
+    "correlate": "own height for type-bearing plates and buttons; own min(width,height) for photography",
+    "roles": [
+      {
+        "id": "cta-pill",
+        "rule": "radius = 0.245 x own height",
+        "observed": {
+          "min": 0.2438,
+          "max": 0.25,
+          "mean": 0.2461,
+          "median": 0.245,
+          "n": 7
+        },
+        "verdict": "STRONG. Holds across bump, flash and named sale, and across hero and all three social ratios. Safe to author from.",
+        "evidence": "27.63/113, 26.57/109, 22.75/93 (SC26_0051); 22.05/90 x2 (SC26_0054, SC26_0060); 30/120 (SC26_0054); 27.74/111 (SC26_0060)",
+        "outlier": "SC26_0060 collage hero sets 13 on a 96-tall CTA (0.135). That board uses a flat 13px on every rounded object, so it is a board-level token override rather than a different CTA rule.",
+        "designCall": "Not a pill. At a quarter of its height the button reads soft but still rectangular; going to 0.5 would make it a lozenge and leave the system."
+      },
+      {
+        "id": "code-plate",
+        "rule": "radius = k x own height, k chosen per campaign",
+        "observed": {
+          "crisp": {
+            "k": 0.0775,
+            "range": [
+              0.0774,
+              0.0777
+            ],
+            "n": 3,
+            "campaign": "SC26_0051"
+          },
+          "soft": {
+            "k": 0.273,
+            "range": [
+              0.2727,
+              0.2738
+            ],
+            "n": 3,
+            "campaign": "SC26_0054"
+          },
+          "square": {
+            "k": 0.0,
+            "range": [
+              0.0,
+              0.0
+            ],
+            "n": 6,
+            "campaign": "SC26_0021, SC26_0047"
+          },
+          "trimodal": true
+        },
+        "pooledMean": 0.1753,
+        "verdict": "Proportional to plate height within a campaign to four decimals. Three observed settings: square (flash), crisp, soft.",
+        "doNotUse": "The pooled mean 0.175 falls in the empty gap between the two clusters and matches no observed board. This is the number to avoid, not the number to use.",
+        "designCall": "Pick a cluster, never interpolate. Square 0.0 is the flash convention; crisp 0.0775 reads as torn paper or a stamp; soft 0.273 as a rounded sticker.",
+        "explains": "The 7.36 / 8.59 / 8.93 progression that looked unexplainable is exactly 0.0775 x plate height, and the plate height scales with the format."
+      },
+      {
+        "id": "photo-tile",
+        "rule": "radius = 0.027 x min(width, height)",
+        "observed": {
+          "min": 0.0127,
+          "max": 0.0486,
+          "mean": 0.0269,
+          "median": 0.0267,
+          "n": 12
+        },
+        "verdict": "WEAK \u2014 a 4x spread. In practice each board sets one flat pixel value for every photo on it (5.85, 6, 13, 21.23, 24.78, 25.51, 27.74), so this is a board-level token rather than a computed proportion.",
+        "designCall": "Use 0.027 x min(w,h) to pick ONE value per board, then apply that same pixel value to every photo on the board. Never compute it per tile \u2014 tiles of different sizes carrying different radii is the thing the published work never does.",
+        "note": "The authored grammar's 'photo tiles carry a 12px corner radius' sits inside this range and matches SC26_0060's 13px, but is not general."
+      }
+    ]
+  }
+}

@@ -1,0 +1,379 @@
+{
+ "campaign": "SC26_0047 Winter in July Flash Sale",
+ "fileKey": "VdmoALUj2YfzfYRuBOJO61",
+ "type": "flash-sale",
+ "interpretedAt": "2026-10-01",
+ "coverage": {
+  "itemsInFile": 63,
+  "assetTypesDissected": 5,
+  "notDissected": [
+   "bargain-bin boards",
+   "PDP/PLP badge mockups",
+   "email bodies",
+   "body-copy frames",
+   "CTA and link components"
+  ],
+  "note": "This file also contains an SC26_0021 hero, so the two flash sales share a template."
+ },
+ "direction": {
+  "ground": {
+   "hero": "full-bleed photography",
+   "paid-social": "full-bleed photography",
+   "cplp-tile": "a solid orange field #F14222",
+   "why": "The CPLP tiles are the only surface in this campaign that is not photographic."
+  },
+  "offerForm": {
+   "register": "display only",
+   "display": {
+    "case": "ALL CAPS",
+    "lines": 1,
+    "text": "75 % OFF",
+    "usedOn": [
+     "hero-desktop",
+     "paid-social-1x1",
+     "paid-social-4x5",
+     "paid-social-9x16"
+    ],
+    "capOverFrameHeight": {
+     "hero": 0.141,
+     "paid-1x1": 0.118,
+     "paid-4x5": 0.094,
+     "paid-9x16": 0.069
+    },
+    "qualifier": "'UP TO' is a two-line block in cream #F5EBDF at roughly 0.4 of the offer, set left of the numeral"
+   },
+   "cplp": {
+    "case": "Title Case",
+    "lines": 2,
+    "capHeight": 0.226,
+    "note": "Category names at 158px reversed out of the orange field."
+   }
+  },
+  "typeColour": {
+   "hero": "#333333 on photography",
+   "paid-social": "#FFFFFF",
+   "cplp-tile": "#FFFFFF",
+   "why": "The hero sets its offer in near-black over a light photograph; social reverses to white. The only campaign that changes type colour between hero and social."
+  },
+  "accentBySurface": {
+   "hero": "#F14222",
+   "paid-social": "#D79503 gold",
+   "cplp-tile": "#F14222 as the field",
+   "roles": [
+    "CTA plate",
+    "small decorative marks",
+    "CPLP field"
+   ],
+   "budget": 2
+  },
+  "saleNameDominance": {
+   "saleName": "FLASH SALE",
+   "ratioToOffer": 0.566,
+   "why": "The offer leads; the sale name is subordinate. Consistent with the flash-sale pattern."
+  },
+  "signatureDevice": {
+   "describedAs": "a full-width brand-logo strip along the foot of each social board, and paired gold marks flanking the offer",
+   "appearsOn": [
+    "paid-social-1x1",
+    "paid-social-4x5"
+   ],
+   "absentFrom": [
+    "hero-desktop",
+    "paid-social-9x16",
+    "cplp-tile"
+   ],
+   "construction": "an image-filled strip at y 0.895-0.916 carrying reversed brand wordmarks",
+   "reproduction": "Needs brand artwork the generator does not have; recorded, not replayed.",
+   "cornerRadius": 0,
+   "cornerRadiusNote": "The reference vectors measure zero. Sharp corners are this campaign's choice, not a missing value."
+  },
+  "imageryBySurface": {
+   "hero": "one full-bleed photograph, copy right from 0.349",
+   "paid-social": "one full-bleed photograph, copy centred, brand strip at the foot",
+   "cplp-tile": "none \u2014 a flat orange field"
+  },
+  "ctaTreatment": {
+   "fill": "#F14222",
+   "label": "#FFFFFF"
+  }
+ },
+ "assets": [
+  {
+   "type": "hero-desktop",
+   "nodeId": "1:596",
+   "size": [
+    1440,
+    920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.349,
+     0.226,
+     0.599,
+     0.543
+    ],
+    "align": "left",
+    "tone": "ink",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.141,
+    "rotation": 0,
+    "side": "right"
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "CTA"
+    ]
+   },
+   "signature": false,
+   "note": "The offer is #333333 over photography, not reversed. Requires a light subject on the right.",
+   "ignored": [
+    {
+     "what": "the campaign's own CTA plate",
+     "why": "the renderer builds its own"
+    },
+    {
+     "what": "a traced image-filled vector above the offer",
+     "why": "code plate"
+    }
+   ],
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "paid-social-1x1",
+   "nodeId": "50:2960",
+   "size": [
+    1080,
+    1080
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.175,
+     0.25,
+     0.784,
+     0.712
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.118,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#D79503",
+    "roles": [
+     "decorative marks"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 68,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "brand wordmark vectors",
+     "count": 3,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "a full-width image strip at y 0.895",
+     "why": "brand-logo band; needs brand artwork"
+    }
+   ],
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "paid-social-4x5",
+   "nodeId": "1:719",
+   "size": [
+    1080,
+    1350
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.165,
+     0.206,
+     0.786,
+     0.763
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.094,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#D79503",
+    "roles": [
+     "decorative marks"
+    ]
+   },
+   "signature": true,
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 74,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "brand wordmark vectors",
+     "count": 3,
+     "why": "brand marks, supplied separately"
+    },
+    {
+     "what": "a full-width image strip at y 0.916",
+     "why": "brand-logo band"
+    }
+   ],
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "paid-social-9x16",
+   "nodeId": "1:787",
+   "size": [
+    1080,
+    1920
+   ],
+   "ground": {
+    "role": "photo-bleed",
+    "fill": null
+   },
+   "elements": [
+    {
+     "role": "photo-bleed",
+     "rect": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "radius": 0
+    }
+   ],
+   "copy": {
+    "rect": [
+     0.077,
+     0.22,
+     0.873,
+     0.185
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 1,
+    "capHeight": 0.069,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#D79503",
+    "roles": [
+     "decorative marks"
+    ]
+   },
+   "signature": false,
+   "note": "Copy in the upper fifth; no brand strip on this ratio.",
+   "ignored": [
+    {
+     "what": "small vectors",
+     "count": 76,
+     "why": "wordmark and brand letterforms"
+    },
+    {
+     "what": "brand wordmark vectors",
+     "count": 1,
+     "why": "brand marks, supplied separately"
+    }
+   ],
+   "fingerprint": "1645eb64"
+  },
+  {
+   "type": "cplp-tile",
+   "nodeId": "5:1184",
+   "size": [
+    1440,
+    480
+   ],
+   "ground": {
+    "role": "accent-field",
+    "fill": "#F14222"
+   },
+   "elements": [],
+   "copy": {
+    "rect": [
+     0.391,
+     0.387,
+     0.218,
+     0.226
+    ],
+    "align": "centre",
+    "tone": "cream",
+    "register": "display",
+    "offerLines": 2,
+    "capHeight": 0.226,
+    "rotation": 0
+   },
+   "accent": {
+    "hue": "#F14222",
+    "roles": [
+     "field"
+    ]
+   },
+   "signature": false,
+   "note": "Category name reversed out of a flat orange field at 158px. No imagery at all \u2014 unlike SC26_0060, whose CPLP tile is a photograph.",
+   "fingerprint": "811c9dc5"
+  }
+ ]
+}

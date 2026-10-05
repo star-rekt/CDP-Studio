@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "status": "authored. Which asset types may stand in for one another when a reference carries no board at the requested format.",
+  "why": "A reference is matched by file and by format. Where the format is absent the match used to fall back to whichever asset had the nearest aspect ratio, across the whole campaign. That let a 1418x906 hero ground a 1414x164 GT strip: an 8.6:1 letterbox composed from a 1.56:1 board, which reads as nothing at all and is indistinguishable to the author from the reference having been ignored. Substitution is only honest inside a class whose members are composed the same way.",
+  "classes": {
+    "hero": {
+      "members": [
+        "hero-desktop",
+        "hero-mobile",
+        "email-hero"
+      ],
+      "why": "One large editorial field with a type block over photography. The same composition survives a change of proportion."
+    },
+    "social": {
+      "members": [
+        "paid-social-1x1",
+        "paid-social-4x5",
+        "paid-social-9x16"
+      ],
+      "why": "Square-ish to tall, all centred, all carrying a brand signature at the foot and all subject to platform safe zones."
+    },
+    "banner": {
+      "members": [
+        "gt",
+        "cb",
+        "cplp-tile",
+        "text-link",
+        "compact-mobile",
+        "text-banner",
+        "text-banner-mobile"
+      ],
+      "why": "Wide letterbox strips whose copy sets on one line or two. Nothing composed for a tall frame transfers into them. text-banner (1418x80) and text-banner-mobile (399x74) are measured sizes from SC26_0004 and SC26_0021; they compose like a GT or CB rather than like a hero."
+    },
+    "tile": {
+      "members": [
+        "category-steal"
+      ],
+      "why": "category-steal is 1080x1440, measured as six CategorySteal_* frames in SC26_0020. It is a tall portrait tile and substitutes for nothing else in the corpus."
+    }
+  },
+  "unclassifiedMayNotSubstitute": true,
+  "unclassifiedWhy": "An asset type absent from every class is not substituted for, and the build reports it as ungrounded rather than borrowing a shape that happens to be close."
+}

@@ -14,12 +14,22 @@ type Guide={
  axes:Record<string,{focus:string;values:string[]}>;
  degrees:Record<string,{name:string;intent:string;enforcement:string;fixed?:string[];
   weights:Record<string,Record<string,number>>}>;
+ parameters:Record<string,Record<string,{focus?:string;zoom?:number;rationale?:string}>>;
  pendingCapabilities:{id:string;need:string;status:string}[];
 };
 export const guide=guideData as unknown as Guide;
 export const DEGREES:Degree[]=['level-1','level-2','level-3'];
 export const degreeName=(d:Degree)=>guide.degrees[d].name;
 export const enforcementOf=(d:Degree):Enforcement=>guide.degrees[d].enforcement==='hard'?'hard':'advisory';
+
+/**
+ * Numeric settings the guide attaches to an axis value. The axis says which option was chosen;
+ * this says how much. Returns an empty object when the guide declares nothing, so a renderer
+ * falls back to its neutral default rather than inventing a number.
+ */
+export function parameters(axis:string,value:string):{focus?:string;zoom?:number}{
+ return guide.parameters?.[axis]?.[value]??{};
+}
 
 /** Independent stream per axis, so axes never move in lockstep with the seed. */
 function stream(seed:string,axis:string){

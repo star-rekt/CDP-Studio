@@ -1,6 +1,7 @@
 import semantics from '../library/semantics.json';
 import geometryData from '../library/graphic-geometry.json';
 import type {Box} from './variation';
+import {overlapArea,area as boxArea} from '../shared/measure';
 
 /** Verified per-asset geometry, derived from the source SVGs. */
 type Geom={viewBox:[number,number];kind:string;sourceAspect:number;aspectTolerance:number;
@@ -30,10 +31,9 @@ const AMBIENT=new Set(['subject','image','category','offer']);
 const TEXT=new Set(['offer','qualifier','coupon','urgency','cta']);
 const EMPHASIS=new Set(['enclosure','underline','pointer','contour','container']);
 
-const area=(b:Box)=>Math.max(0,b.width)*Math.max(0,b.height);
+const area=boxArea;
 const centre=(b:Box)=>({x:b.x+b.width/2,y:b.y+b.height/2});
-const overlap=(a:Box,b:Box)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))
-                            *Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+const overlap=overlapArea;
 const contains=(outer:Box,inner:Box)=>outer.x<=inner.x+.5&&outer.y<=inner.y+.5
  &&outer.x+outer.width>=inner.x+inner.width-.5&&outer.y+outer.height>=inner.y+inner.height-.5;
 

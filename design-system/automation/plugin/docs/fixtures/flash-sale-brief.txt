@@ -1,0 +1,13 @@
+Sale Type: Flash Sale
+Sale Name: Winter Flash Sale
+Offer: 30%
+Code: FLASH30
+Dates: Jan 2 - Jan 4
+Categories: Down Jackets, Snow Pants, Goggles
+Brands: The North Face, Oakley
+CPLP Text Links: Down Jackets, Snow Pants
+Site Assets: HP Hero, GT, CB, CPLP Tile, PLP Badging
+Paid Social: Square, Portrait, Story
+Affiliate: Text link
+Email: Send 1 Launch - Hero, Category Tiles, Product Recs
+Email: Send 2 Ends Today - Hero, Top Picks
