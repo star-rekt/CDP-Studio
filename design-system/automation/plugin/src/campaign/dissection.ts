@@ -107,7 +107,9 @@ const CLASS_OF: Record<string, string> = (() => {
   return out;
 })();
 
-const RELATED: Record<string, string[]> = {
+/** Exported so a borrow follows the SAME declared relation the matcher uses.
+ *  Two tables saying which format may stand in for which is how they drift. */
+export const RELATED: Record<string, string[]> = {
   "hero-mobile": ["hero-desktop"],
   "paid-social-1x1": ["paid-social-4x5", "paid-social-9x16"],
   "paid-social-4x5": ["paid-social-1x1", "paid-social-9x16"],

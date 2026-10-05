@@ -153,3 +153,26 @@ for (let v = 0; v < 3; v++) {
   console.log(`  variant ${v + 1}: box=${r ? `${Math.round(r.copy.x)},${Math.round(r.copy.y)} ${Math.round(r.copy.width)}x${Math.round(r.copy.height)}` : 'none'}`
     + `  photos=${r ? r.photos.length : '-'}  align=${b?.rv?.align}  tone=${b?.rv?.tone}  cap=${b?.rv?.capHeight}`);
 }
+
+// --- with the three-tier resolver --------------------------------------------
+import { resolveFormat } from '../src/design/resolve';
+import { assetTypeForSize } from '../src/campaign/dissection';
+console.log('\n\nSame thirteen formats, through the three-tier resolver:\n');
+const tally: Record<string, number> = {};
+const seen2 = new Set<string>();
+for (const a of exports_) {
+  const w = a.width, h = a.height || Math.round(a.width * 0.64);
+  const key = `${w}x${h}`;
+  if (seen2.has(key)) continue;
+  seen2.add(key);
+  const fmt = assetTypeForSize(w, h);
+  if (!fmt) { tally['no asset type'] = (tally['no asset type'] ?? 0) + 1;
+    console.log(`  ${key.padEnd(10)} ${(a.placement + ' ' + (a.viewport ?? '')).padEnd(26)} assetTypeForSize returns null`);
+    continue; }
+  const r = resolveFormat(FILE_KEY, support.campaignType ?? 'bump', fmt, w, h);
+  tally[r.tier] = (tally[r.tier] ?? 0) + 1;
+  console.log(`  ${key.padEnd(10)} ${(a.placement + ' ' + (a.viewport ?? '')).padEnd(26)} ${r.tier.padEnd(17)} ${r.explains}`);
+  if (r.layout) console.log(`${''.padEnd(39)}cap=${r.layout.capHeight} align=${r.layout.align} photos=${r.layout.photos.length} ground=${r.layout.groundRole}`);
+  console.log(`${''.padEnd(39)}look: type=${r.look.typeColour} accent=${r.look.accentHue} budget=${r.look.accentBudget}`);
+}
+console.log('\n  ' + Object.entries(tally).map(([k, n]) => `${k}: ${n}`).join(' · '));
