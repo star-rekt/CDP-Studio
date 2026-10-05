@@ -10,7 +10,8 @@
     "test": "vitest run",
     "check": "npm run build && npm run typecheck && npm test",
     "package": "node scripts/package.mjs",
-    "study": "node scripts/study.mjs"
+    "study": "node scripts/study.mjs",
+    "compositions": "node scripts/compositions.mjs"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.134.0",

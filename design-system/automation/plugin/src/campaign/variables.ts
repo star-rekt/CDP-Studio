@@ -123,6 +123,24 @@ export function variablesFor(fileKey: string, w: number, h: number): ReferenceVa
 function measure(fileKey: string, w: number, h: number): ReferenceVariables | null {
   const m = findAsset(fileKey, w, h);
   if (!m) return null;
+  return variablesOfAsset(m, w, h);
+}
+
+/** The same measurement, for an asset a caller already holds.
+ *
+ *  findAsset answers with ONE asset per format -- the one the renderer will
+ *  use -- which is right for a build and wrong for anything that needs to see
+ *  what a campaign published across all of them. The composition generator
+ *  needs every asset of a format, so the measurement is exposed here rather
+ *  than reimplemented beside it. A second measurement that could drift from
+ *  this one is the mistake this codebase has made most often. */
+export function variablesOfAsset(m: AssetMatch, w: number, h: number): ReferenceVariables {
+  const v = measureFrom(m, w, h);
+  v.archetype = resolveArchetype(v);
+  return v;
+}
+
+function measureFrom(m: AssetMatch, w: number, h: number): ReferenceVariables {
   const a = m.asset as unknown as {
     type: string; size: [number, number]; phases?: unknown[];
     ground?: { role: string; fill?: string | null } | null;
