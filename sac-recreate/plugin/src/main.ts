@@ -160,7 +160,10 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       // written into it; text is the step after that.
       const withText = msg.text2 === true;
       const withIterations = msg.variations === true;
-      const pursuit = msg.pursuit ?? '';
+      // The panel wins; failing that, what the brief itself asked for. Leaving
+      // it on 'Any' drew from all 31 photographs, which is how a beach kept
+      // arriving on a campaign about mountain trails and fall foliage.
+      const pursuit = (msg.pursuit || brief.pursuit || '');
 
       const stored = await store.index();
       if (!stored.length && !store.LINKED.length) {
@@ -207,7 +210,17 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           continue;
         }
 
-        post({ type: 'progress', message: `Placing ${format}…` });
+        // How many of this format the brief asks for. A CPLP run is one tile
+        // per category link, not one tile: SC26_0065 lists nine and the brief
+        // before it listed nine more. Everything else is one.
+        const copies = (format === 'cplp-tile' && brief.categories.length)
+          ? brief.categories.map(c => ({ suffix: ` · ${c}`, extra: { Category: c } as Record<string, string> }))
+          : [{ suffix: '', extra: {} as Record<string, string> }];
+        if (copies.length > 1)
+          post({ type: 'progress', message: `Placing ${copies.length} ${format}s…` });
+
+        for (const copy of copies) {
+        post({ type: 'progress', message: `Placing ${format}${copy.suffix}…` });
         try {
           // The board arrives as an instance of the published component and is
           // left that way.
@@ -226,6 +239,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           const notes = [`placed from ${link.board.campaign}`
             + (link.board.campaign === match.board.campaign ? ''
                : ` (the matched board publishes no ${format})`)];
+          if (withIterations && pursuit) notes.push(
+            `photography drawn from ${pursuit}`
+            + (msg.pursuit ? ' (chosen in the panel)' : ' (read from the brief)'));
 
           let appliedSet: Record<string, string> = {};
           const defs = inst.componentProperties;
@@ -251,11 +267,12 @@ figma.ui.onmessage = async (msg: UiMsg) => {
               const changed: string[] = [];
               for (const [key, def] of slots) {
                 const slot = key.replace(/#.*$/, '').replace(/ \d+$/, '');
-                if (!(slot in values)) continue;
-                if (values[slot] === String(def.value)) continue;
-                set[key] = values[slot];
+                const want = copy.extra[slot] ?? values[slot];
+                if (want === undefined) continue;
+                if (want === String(def.value)) continue;
+                set[key] = want;
                 changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} → `
-                  + `${JSON.stringify(values[slot].slice(0, 20))}`);
+                  + `${JSON.stringify(want.slice(0, 20))}`);
               }
               appliedSet = set;
               if (Object.keys(set).length) {
@@ -268,7 +285,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
             }
           }
 
-          inst.name = `${brief.name || brief.type} · ${format} · ${link.board.campaign}`;
+          inst.name = `${brief.name || brief.type} · ${format}${copy.suffix} · ${link.board.campaign}`;
           inst.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
             board: link.board.campaign, format, type: brief.type,
             offer: brief.offer, code: brief.code, textApplied: withText }));
@@ -277,7 +294,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           // The iterations, beneath the board rather than beside it, so the
           // formats stay in a row. Each is an override on its own instance of
           // the same published component -- nothing is detached or rebuilt.
-          if (withIterations) {
+          if (withIterations && copies.length === 1) {
             const kinds: [string, (n: SceneNode) => Promise<string[]> | string[]][] = [
               ['Accent recoloured', (n) => iterate.recolour(n, format + inst.id)],
               [choose(format, ['Hard-edged', 'Fully rounded']),
@@ -305,7 +322,8 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           x += inst.width + 120;
         } catch (e) {
           importFailures++;
-          skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
+          skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
+        }
         }
       }
 

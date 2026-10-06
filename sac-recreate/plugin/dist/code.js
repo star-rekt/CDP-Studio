@@ -1330,8 +1330,9 @@
     ["text-banner", /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
     // The two-letter names are only taken where the brief is naming an asset,
     // not wherever those letters happen to fall.
-    ["gt", /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)/i],
-    ["cb", /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)/i],
+    // Site-asset lists write these on a line of their own, with nothing after.
+    ["gt", /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)|^\s*GT\s*$/im],
+    ["cb", /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)|^\s*CB\s*$/im],
     // Briefs number their sends 'E1:', 'E2:' as often as 'Email 1'.
     ["email-hero", /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b|^\s*E\d\s*[:\-]/im],
     ["email-body", /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
@@ -1371,7 +1372,8 @@
     if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
     else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
-    const overlay = t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i) || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);
+    const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i);
+    const overlay = stated || t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i) || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);
     const nameM = overlay || t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
     const DEFAULTS = {
       "flash-sale": "FLASH SALE",
@@ -1418,6 +1420,9 @@
     const avoidsWinter = /\bavoid\s+(snow|winter)|no\s+(snow|winter)\b|warm[- ]weather\b/i.test(t);
     const pursuit = (_b = asked[0]) != null ? _b : "";
     if (pursuit) placeholders.push(`imagery reads as ${asked.join(", ")}` + (avoidsWinter ? " and the brief says to avoid winter" : "") + ` \u2014 photographs drawn from ${pursuit} unless the panel says otherwise`);
+    const catBlock = t.match(/\bcplp\s+text\s+links?\s*[:\-]?\s*\n([\s\S]{0,400}?)(?:\n\s*\n|$)/i) || t.match(/^\s*categories\s*[:\-]\s*([^\n]{4,200})/im);
+    const categories = catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)) : [];
+    if (categories.length) placeholders.push(`${categories.length} categories named \u2014 a CPLP tile for each: ${categories.slice(0, 4).join(", ")}${categories.length > 4 ? "\u2026" : ""}`);
     return {
       type,
       percent,
@@ -1427,6 +1432,7 @@
       code,
       noCode,
       pursuit,
+      categories,
       duration,
       phases,
       formats,
@@ -2204,7 +2210,7 @@
         const match = matchBoard(brief);
         const withText = msg.text2 === true;
         const withIterations = msg.variations === true;
-        const pursuit = (_f = msg.pursuit) != null ? _f : "";
+        const pursuit = msg.pursuit || brief.pursuit || "";
         const stored = await index();
         if (!stored.length && !LINKED.length) {
           post({ type: "error", message: "No reference boards are available. Either link them \u2014 publish each board\u2019s deliverable frames as components and record their keys in links.json \u2014 or open a board and use Store this board for briefs." });
@@ -2236,103 +2242,112 @@
             skipped.push(elsewhere.length ? `${format}: carried by ${elsewhere.join(", ")} \u2014 none of them a ${brief.type} board` : `${format}: no linked board carries it. Add it to the library to use it.`);
             continue;
           }
-          post({ type: "progress", message: `Placing ${format}\u2026` });
-          try {
-            const comp = await figma.importComponentByKeyAsync(link.asset.key);
-            const inst = comp.createInstance();
-            (await pageFor()).appendChild(inst);
-            inst.x = x;
-            inst.y = 0;
-            const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : ` (the matched board publishes no ${format})`)];
-            let appliedSet = {};
-            const defs = inst.componentProperties;
-            const slots = Object.entries(defs).filter(([, d]) => d.type === "TEXT");
-            if (!slots.length) notes.push("this board declares no text slots yet, so it is placed as it is");
-            if (withText && slots.length) {
-              const fonts = /* @__PURE__ */ new Map();
-              for (const t of inst.findAllWithCriteria({ types: ["TEXT"] }))
-                for (const sg of t.getStyledTextSegments(["fontName"]))
-                  fonts.set(sg.fontName.family + "\0" + sg.fontName.style, sg.fontName);
-              const unloadable = [];
-              for (const f of fonts.values()) {
-                try {
-                  await figma.loadFontAsync(f);
-                } catch (e) {
-                  unloadable.push(`${f.family} ${f.style}`);
-                }
-              }
-              if (unloadable.length) {
-                notes.push(`left as it is: ${unloadable.join(", ")} would not load, and Figma refuses a text change on a face it has not loaded`);
-              } else {
-                const set = {};
-                const changed = [];
-                for (const [key, def] of slots) {
-                  const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
-                  if (!(slot in values)) continue;
-                  if (values[slot] === String(def.value)) continue;
-                  set[key] = values[slot];
-                  changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} \u2192 ${JSON.stringify(values[slot].slice(0, 20))}`);
-                }
-                appliedSet = set;
-                if (Object.keys(set).length) {
+          const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : [{ suffix: "", extra: {} }];
+          if (copies.length > 1)
+            post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
+          for (const copy of copies) {
+            post({ type: "progress", message: `Placing ${format}${copy.suffix}\u2026` });
+            try {
+              const comp = await figma.importComponentByKeyAsync(link.asset.key);
+              const inst = comp.createInstance();
+              (await pageFor()).appendChild(inst);
+              inst.x = x;
+              inst.y = 0;
+              const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : ` (the matched board publishes no ${format})`)];
+              if (withIterations && pursuit) notes.push(
+                `photography drawn from ${pursuit}` + (msg.pursuit ? " (chosen in the panel)" : " (read from the brief)")
+              );
+              let appliedSet = {};
+              const defs = inst.componentProperties;
+              const slots = Object.entries(defs).filter(([, d]) => d.type === "TEXT");
+              if (!slots.length) notes.push("this board declares no text slots yet, so it is placed as it is");
+              if (withText && slots.length) {
+                const fonts = /* @__PURE__ */ new Map();
+                for (const t of inst.findAllWithCriteria({ types: ["TEXT"] }))
+                  for (const sg of t.getStyledTextSegments(["fontName"]))
+                    fonts.set(sg.fontName.family + "\0" + sg.fontName.style, sg.fontName);
+                const unloadable = [];
+                for (const f of fonts.values()) {
                   try {
-                    inst.setProperties(set);
-                    notes.push(...changed);
+                    await figma.loadFontAsync(f);
                   } catch (e) {
-                    notes.push(`text unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`);
-                  }
-                } else notes.push("the brief changes nothing this board declares");
-                const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl.replace(/ \d+$/, "") in values));
-                if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
-              }
-            }
-            inst.name = `${brief.name || brief.type} \xB7 ${format} \xB7 ${link.board.campaign}`;
-            inst.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
-              board: link.board.campaign,
-              format,
-              type: brief.type,
-              offer: brief.offer,
-              code: brief.code,
-              textApplied: withText
-            }));
-            built.push({ name: inst.name, nodeId: inst.id, format, notes });
-            if (withIterations) {
-              const kinds = [
-                ["Accent recoloured", (n) => recolour(n, format + inst.id)],
-                [
-                  choose(format, ["Hard-edged", "Fully rounded"]),
-                  (n) => corners(n, choose(format, ["sharp", "round"]))
-                ],
-                ["Photography changed", (n) => photos(n, pursuit, format + inst.id)]
-              ];
-              let vy = inst.height + 120;
-              for (const [vname, run] of kinds) {
-                post({ type: "progress", message: `${format} \u2014 ${vname}\u2026` });
-                const vi = comp.createInstance();
-                (await pageFor()).appendChild(vi);
-                vi.x = x;
-                vi.y = vy;
-                if (withText && Object.keys(vi.componentProperties).length) {
-                  try {
-                    vi.setProperties(appliedSet);
-                  } catch (e) {
+                    unloadable.push(`${f.family} ${f.style}`);
                   }
                 }
-                let vnotes = [];
-                try {
-                  vnotes = await run(vi);
-                } catch (e) {
-                  vnotes = [`could not apply: ${e instanceof Error ? e.message : String(e)}`];
+                if (unloadable.length) {
+                  notes.push(`left as it is: ${unloadable.join(", ")} would not load, and Figma refuses a text change on a face it has not loaded`);
+                } else {
+                  const set = {};
+                  const changed = [];
+                  for (const [key, def] of slots) {
+                    const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
+                    const want = (_f = copy.extra[slot]) != null ? _f : values[slot];
+                    if (want === void 0) continue;
+                    if (want === String(def.value)) continue;
+                    set[key] = want;
+                    changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} \u2192 ${JSON.stringify(want.slice(0, 20))}`);
+                  }
+                  appliedSet = set;
+                  if (Object.keys(set).length) {
+                    try {
+                      inst.setProperties(set);
+                      notes.push(...changed);
+                    } catch (e) {
+                      notes.push(`text unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`);
+                    }
+                  } else notes.push("the brief changes nothing this board declares");
+                  const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl.replace(/ \d+$/, "") in values));
+                  if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
                 }
-                vi.name = `${inst.name} \u2014 ${vname}`;
-                built.push({ name: vi.name, nodeId: vi.id, format: `${format} \xB7 ${vname}`, notes: vnotes });
-                vy += inst.height + 120;
               }
+              inst.name = `${brief.name || brief.type} \xB7 ${format}${copy.suffix} \xB7 ${link.board.campaign}`;
+              inst.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
+                board: link.board.campaign,
+                format,
+                type: brief.type,
+                offer: brief.offer,
+                code: brief.code,
+                textApplied: withText
+              }));
+              built.push({ name: inst.name, nodeId: inst.id, format, notes });
+              if (withIterations && copies.length === 1) {
+                const kinds = [
+                  ["Accent recoloured", (n) => recolour(n, format + inst.id)],
+                  [
+                    choose(format, ["Hard-edged", "Fully rounded"]),
+                    (n) => corners(n, choose(format, ["sharp", "round"]))
+                  ],
+                  ["Photography changed", (n) => photos(n, pursuit, format + inst.id)]
+                ];
+                let vy = inst.height + 120;
+                for (const [vname, run] of kinds) {
+                  post({ type: "progress", message: `${format} \u2014 ${vname}\u2026` });
+                  const vi = comp.createInstance();
+                  (await pageFor()).appendChild(vi);
+                  vi.x = x;
+                  vi.y = vy;
+                  if (withText && Object.keys(vi.componentProperties).length) {
+                    try {
+                      vi.setProperties(appliedSet);
+                    } catch (e) {
+                    }
+                  }
+                  let vnotes = [];
+                  try {
+                    vnotes = await run(vi);
+                  } catch (e) {
+                    vnotes = [`could not apply: ${e instanceof Error ? e.message : String(e)}`];
+                  }
+                  vi.name = `${inst.name} \u2014 ${vname}`;
+                  built.push({ name: vi.name, nodeId: vi.id, format: `${format} \xB7 ${vname}`, notes: vnotes });
+                  vy += inst.height + 120;
+                }
+              }
+              x += inst.width + 120;
+            } catch (e) {
+              importFailures++;
+              skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
             }
-            x += inst.width + 120;
-          } catch (e) {
-            importFailures++;
-            skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
           }
         }
         if (!built.length) {

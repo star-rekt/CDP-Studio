@@ -33,6 +33,9 @@ export type Brief = {
   noCode: boolean;
   /** A pursuit the brief's imagery direction calls for, where it names one. */
   pursuit: string;
+  /** The categories a CPLP run covers. A brief listing nine text links wants
+   *  nine tiles, not one. */
+  categories: string[];
   /** How long it runs, e.g. '3 DAYS ONLY'. */
   duration: string;
   /** Phases the brief asks for, e.g. Launch, Ends Today. */
@@ -83,8 +86,9 @@ const FORMAT_WORDS: [string, RegExp][] = [
   ['text-banner', /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
   // The two-letter names are only taken where the brief is naming an asset,
   // not wherever those letters happen to fall.
-  ['gt', /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)/i],
-  ['cb', /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)/i],
+  // Site-asset lists write these on a line of their own, with nothing after.
+  ['gt', /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)|^\s*GT\s*$/im],
+  ['cb', /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)|^\s*CB\s*$/im],
   // Briefs number their sends 'E1:', 'E2:' as often as 'Email 1'.
   ['email-hero', /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b|^\s*E\d\s*[:\-]/im],
   ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
@@ -144,7 +148,12 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   // The headline the brief asks for, where it quotes one. SC26_0065 names its
   // overlay outright -- 'End-of-Season Blowout' -- and a rule that only looks
   // for a phrase ending in 'sale' finds nothing on a brief like that.
-  const overlay = t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i)
+  // Many briefs simply state it: 'Sale Name: CHILLY20 Bump'. That beats both
+  // the quoted overlay and the phrase-ending-in-sale rule, because it is the
+  // author saying what the campaign is called rather than being inferred.
+  const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i);
+  const overlay = stated
+               || t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i)
                || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);
   const nameM = overlay || t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
   const DEFAULTS: Record<string, string> = {
@@ -225,7 +234,19 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
     + (avoidsWinter ? ' and the brief says to avoid winter' : '')
     + ` — photographs drawn from ${pursuit} unless the panel says otherwise`);
 
-  return { type, percent, amounts, name, offer, code, noCode, pursuit,
+  // 'CPLP Text Links:' followed by a list is the clearest statement of how
+  // many category tiles a campaign needs. Falling back to a 'Categories:' line.
+  const catBlock = t.match(/\bcplp\s+text\s+links?\s*[:\-]?\s*\n([\s\S]{0,400}?)(?:\n\s*\n|$)/i)
+                || t.match(/^\s*categories\s*[:\-]\s*([^\n]{4,200})/im);
+  const categories = catBlock
+    ? catBlock[1].split(/\n|\s*[|,]\s*/)
+        .map(c => c.replace(/^[\s·\-*•]+/, '').trim())
+        .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c))
+    : [];
+  if (categories.length) placeholders.push(`${categories.length} categories named — `
+    + `a CPLP tile for each: ${categories.slice(0, 4).join(', ')}${categories.length > 4 ? '…' : ''}`);
+
+  return { type, percent, amounts, name, offer, code, noCode, pursuit, categories,
            duration, phases, formats, placeholders };
 }
 
