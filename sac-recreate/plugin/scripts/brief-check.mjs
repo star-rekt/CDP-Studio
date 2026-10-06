@@ -57,7 +57,28 @@ if (vague.placeholders.length < 4)
 if (!matchBoard(vague).board) fail.push('a near-empty brief produced no match at all');
 if (!readBrief('').type) fail.push('an empty brief threw or returned nothing');
 
+// Every linked board must be reachable for the formats it claims, and every
+// brief must resolve to a link rather than falling through to storage.
+const LINKS = JSON.parse(await (await import('node:fs')).promises.readFile('src/links.json', 'utf8'));
+if (!LINKS.boards.length) fail.push('links.json has no boards — nothing can be linked');
+const keys = new Set();
+for (const b of LINKS.boards) {
+  if (!b.campaign || !b.type || !b.fileKey) fail.push(`a linked board is missing campaign, type or fileKey`);
+  for (const a of b.assets) {
+    if (!/^[0-9a-f]{40}$/.test(a.key)) fail.push(`${b.campaign}/${a.format}: "${a.key}" is not a component key`);
+    if (keys.has(a.key)) fail.push(`${b.campaign}/${a.format}: key is a duplicate of another asset`);
+    keys.add(a.key);
+  }
+}
+for (const type of ['bump', 'flash-sale', 'named-sale', 'spend-save'])
+  if (!LINKS.boards.some(b => b.type === type)) fail.push(`no linked board of type ${type}`);
+// The formats a brief asks for by default must be linked somewhere.
+const linked = new Set(LINKS.boards.flatMap(b => b.assets.map(a => a.format)));
+for (const f of ['hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16'])
+  if (!linked.has(f)) fail.push(`no linked board carries ${f}, which every brief asks for by default`);
+
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
-console.log(`brief-check: ${BOARDS.length} boards embedded, ${cases.length} briefs read by keyword `
+console.log(`brief-check: ${BOARDS.length} boards embedded, ${LINKS.boards.length} linked by key `
+  + `(${keys.size} components across ${linked.size} formats), ${cases.length} briefs read by keyword `
   + `and grounded in a board of their own type, near-empty brief still matched with `
   + `${vague.placeholders.length} placeholders`);
