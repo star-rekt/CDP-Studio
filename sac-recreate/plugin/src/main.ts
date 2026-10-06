@@ -4,9 +4,7 @@ import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard, type CampaignType } from './brief';
-import { refill } from './fill';
 import * as store from './store';
-import { prepareFonts } from './fonts';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -69,7 +67,7 @@ async function copyZoneSizes(say: (m: string) => void) {
 
 type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
                pursuit?: string; text?: string; campaign?: string;
-               campaignType?: string };
+               campaignType?: string; text2?: boolean };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
     if (msg.type === 'scan') {
@@ -157,7 +155,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
       const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '');
       const match = matchBoard(brief);
-      const withVariations = msg.variations !== false;
+      // Off by default. The board must look like the board before anything is
+      // written into it; text is the step after that.
+      const withText = msg.text2 === true;
 
       const stored = await store.index();
       if (!stored.length && !store.LINKED.length) {
@@ -167,8 +167,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         return;
       }
 
-      // The page is made on the first thing that actually builds. Creating it
-      // up front left an empty FROM BRIEF page behind on every failed run.
+      // The page is made on the first thing that actually builds.
       let page: PageNode | null = null;
       const pageFor = async () => {
         if (!page) {
@@ -183,139 +182,98 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       const skipped: string[] = [];
       let importFailures = 0;
       let x = 0;
+
+      // What the brief decides, by slot. Anything the brief does not decide is
+      // left at the board's own value rather than blanked.
+      const values: Record<string, string> = {};
+      if (brief.offer) values.Offer = brief.offer;
+      if (brief.duration) values.Urgency = brief.duration;
+      if (brief.name) values.SaleName = brief.name;
+      if (brief.code) values.Code = `CODE ${brief.code}`;
+      else if (brief.noCode) values.Code = '';
+
       for (const format of brief.formats) {
-        // A linked board, taken from the design-system library and reproduced
-        // the way a scan is reproduced.
-        //
-        //   The import arrives as the published frame. It is then captured and
-        //   rebuilt -- the same capture() and rebuildFrame() that the Scan this
-        //   page path uses, measured at 1,062 nodes with 31 of 43 frames exact.
-        //   Editing the imported instance in place was a third way of drawing
-        //   things, and the one thing this plugin has that demonstrably works
-        //   is scan and rebuild. So a brief is now exactly that, with the words
-        //   and the photographs changed between the two halves.
         const link = store.linkFor(match.board.campaign, brief.type, format);
-        if (link) {
-          post({ type: 'progress', message: `Importing ${format}…` });
-          let source: SceneNode | null = null;
-          try {
-            const comp = await figma.importComponentByKeyAsync(link.asset.key);
-            const inst = comp.createInstance();
-            (await pageFor()).appendChild(inst);
-            source = inst.detachInstance();
-          } catch (e) {
-            importFailures++;
-            skipped.push(`${format}: the linked component could not be imported — `
-              + (e instanceof Error ? e.message : String(e)));
-            continue;
-          }
+        if (!link) { skipped.push(`${format}: no linked board of this campaign type carries it`); continue; }
 
-          try {
-            // Fonts first, on the live import: a face that will not load is
-            // substituted here, so the capture carries one that can be written.
-            const fp = await prepareFonts(source);
-            if (fp.failed.length) {
-              source.remove();
-              skipped.push(`${format}: no substitute could be found for ${fp.failed.join(', ')}`);
-              continue;
+        post({ type: 'progress', message: `Placing ${format}…` });
+        try {
+          // The board arrives as an instance of the published component and is
+          // left that way.
+          //
+          //   Capturing it and rebuilding it was the whole trouble: every stage
+          //   -- the capture, the rewrite, the image swap, the rebuild -- is a
+          //   chance to skew a photograph, flatten a lockup or paint over a
+          //   logo, and all of them did. An instance is the published artwork
+          //   itself. Nothing is reconstructed, so nothing can be damaged, and
+          //   the board stays linked to the library.
+          const comp = await figma.importComponentByKeyAsync(link.asset.key);
+          const inst = comp.createInstance();
+          (await pageFor()).appendChild(inst);
+          inst.x = x; inst.y = 0;
+
+          const notes = [`placed from ${link.board.campaign}`
+            + (link.board.campaign === match.board.campaign ? ''
+               : ` (the matched board publishes no ${format})`)];
+
+          const defs = inst.componentProperties;
+          const slots = Object.entries(defs).filter(([, d]) => d.type === 'TEXT');
+          if (!slots.length) notes.push('this board declares no text slots yet, so it is placed as it is');
+
+          if (withText && slots.length) {
+            // Every face the instance uses has to be loaded before a property
+            // write, whatever is installed.
+            const fonts = new Map<string, FontName>();
+            for (const t of inst.findAllWithCriteria({ types: ['TEXT'] }))
+              for (const sg of t.getStyledTextSegments(['fontName']))
+                fonts.set(sg.fontName.family + '\u0000' + sg.fontName.style, sg.fontName as FontName);
+            const unloadable: string[] = [];
+            for (const f of fonts.values()) {
+              try { await figma.loadFontAsync(f); } catch { unloadable.push(`${f.family} ${f.style}`); }
             }
-
-            const spec = capture(source, null);
-            const r = refill(spec, brief, msg.pursuit ?? '', brief.name || brief.type);
-            spec.name = `${brief.name || brief.type} · ${format} · ${link.board.campaign}`;
-
-            const notes = [...r.changes, ...await resolveSwaps(spec)];
-            const { node, issues } = await rebuildFrame(spec, page!, { x, y: 0 });
-            source.remove();
-
-            // The rebuild is read back and diffed against what was captured,
-            // exactly as a scan is, so a frame that did not reproduce says so.
-            const after = capture(node, null);
-            const diffs = compare(spec, after);
-
-            node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
-              board: link.board.campaign, format, linked: true, type: brief.type,
-              offer: brief.offer, code: brief.code, diffs: diffs.length }));
-            built.push({ name: node.name, nodeId: node.id, format, notes: [
-              `reproduced from ${link.board.campaign}`
-                + (link.board.campaign === match.board.campaign ? ''
-                   : ` (the matched board publishes no ${format})`),
-              `${countNodes(spec)} nodes, ${diffs.length} difference(s) against the capture`,
-              `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
-              ...fp.substituted, ...notes,
-              ...issues.map((i: Issue) => `${i.path}: ${i.what}`)] });
-            // The same two or three variations the rebuild path offers, under
-            // each format rather than beside it, so the formats stay in a row.
-            if (withVariations) {
-              const sizes = await copyZoneSizes(m => post({ type: 'progress', message: m }));
-              const pal = palette(spec);
-              let vy = spec.h + 120;
-              for (const v of propose(spec, pal, (id: string) => sizes.get(id) ?? null,
-                                      msg.pursuit ?? '')) {
-                post({ type: 'progress', message: `${format} — ${v.name}…` });
-                const { spec: varied, changes, warnings } = apply(spec, v);
-                for (const n of await resolveSwaps(varied)) warnings.push(n);
-                const vb = await rebuildFrame(varied, page!, { x, y: vy });
-                vb.node.setSharedPluginData('sacRecreate', 'variation', JSON.stringify({
-                  of: format, variation: v.id, changes, warnings }));
-                built.push({ name: vb.node.name, nodeId: vb.node.id, format: `${format} · ${v.name}`,
-                             notes: [v.explains, ...changes, ...warnings] });
-                vy += spec.h + 120;
+            if (unloadable.length) {
+              notes.push(`left as it is: ${unloadable.join(', ')} would not load, and Figma refuses `
+                + 'a text change on a face it has not loaded');
+            } else {
+              const set: Record<string, string> = {};
+              const changed: string[] = [];
+              for (const [key, def] of slots) {
+                const slot = key.replace(/#.*$/, '').replace(/ \d+$/, '');
+                if (!(slot in values)) continue;
+                if (values[slot] === String(def.value)) continue;
+                set[key] = values[slot];
+                changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} → `
+                  + `${JSON.stringify(values[slot].slice(0, 20))}`);
               }
+              if (Object.keys(set).length) {
+                try { inst.setProperties(set); notes.push(...changed); }
+                catch (e) { notes.push(`text unchanged — ${e instanceof Error ? e.message : String(e)}`); }
+              } else notes.push('the brief changes nothing this board declares');
+              const untouched = slots.map(([k]) => k.replace(/#.*$/, ''))
+                .filter(sl => !(sl.replace(/ \d+$/, '') in values));
+              if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(', ')}`);
             }
-
-            x += spec.w + 120;
-            continue;
-          } catch (e) {
-            if (source) source.remove();
-            skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
-            continue;
           }
+
+          inst.name = `${brief.name || brief.type} · ${format} · ${link.board.campaign}`;
+          inst.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
+            board: link.board.campaign, format, type: brief.type,
+            offer: brief.offer, code: brief.code, textApplied: withText }));
+          built.push({ name: inst.name, nodeId: inst.id, format, notes });
+          x += inst.width + 120;
+        } catch (e) {
+          importFailures++;
+          skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
         }
-
-        const own = stored.find(r => r.campaign === match.board.campaign && r.format === format);
-        const any = own ?? stored.find(r => r.format === format);
-        if (!any) { skipped.push(`${format}: no linked or stored board has this format`); continue; }
-
-        post({ type: 'progress', message: `Reproducing ${format}…` });
-        const spec = await store.get(any.campaign, any.format);
-        await pageFor();
-        if (!spec) { skipped.push(`${format}: stored entry could not be read back`); continue; }
-
-        const fonts = new Map<string, FontName>();
-        for (const f of fontsIn(spec)) fonts.set(f.family + '\u0000' + f.style, f);
-        const missing: string[] = [];
-        for (const f of fonts.values()) {
-          try { await figma.loadFontAsync(f); } catch { missing.push(`${f.family} ${f.style}`); }
-        }
-        if (missing.length) {
-          skipped.push(`${format}: these faces would not load — ${missing.join(', ')}`);
-          continue;
-        }
-
-        const r = refill(spec, brief, msg.pursuit ?? '', brief.name || brief.type);
-        const notes = [
-          `reproduced from ${any.campaign}${own ? '' : ' (the matched board has no ' + format + ')'}`,
-          `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
-          ...r.changes, ...await resolveSwaps(spec),
-        ];
-        const { node, issues } = await rebuildFrame(spec, page!, { x, y: 0 });
-        node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
-          board: any.campaign, format, type: brief.type, offer: brief.offer, code: brief.code }));
-        built.push({ name: node.name, nodeId: node.id, format,
-                     notes: [...notes, ...issues.map((i: Issue) => `${i.path}: ${i.what}`)] });
-        x += spec.w + 120;
       }
+
       if (!built.length) {
         if (page) (page as PageNode).remove();
         const allImports = importFailures > 0 && importFailures === skipped.length;
         post({ type: 'error', message: allImports
-          ? `None of the ${importFailures} linked board(s) could be imported. The components exist `
-            + 'in the design-system file but the library has not been published since they were '
-            + 'made, and a component can only be imported by key once it is published. Publish the '
-            + 'library, then run this again.'
-          : 'Nothing could be built: ' + (skipped.join('; ')
-            || 'no linked or stored board carries the formats asked for.') });
+          ? `None of the ${importFailures} linked board(s) could be imported. Publish the library, `
+            + 'then run this again.'
+          : 'Nothing could be built: ' + (skipped.join('; ') || 'no linked board carries these formats.') });
         return;
       }
       post({ type: 'builtFromBrief', brief, font: 'the board\u2019s own',

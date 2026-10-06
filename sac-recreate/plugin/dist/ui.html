@@ -43,7 +43,7 @@
     );
     $.append(
       el("h2", "\u2026or build from a brief"),
-      el("p", "Paste the campaign brief. The plugin reads what it can by keyword, fills anything missing with a labelled placeholder rather than stopping, and says which of the 16 reference boards it would ground in.")
+      el("p", "Paste the campaign brief. The plugin picks the nearest reference board and places its published frames \u2014 the artwork itself, instanced from the library, not a copy of it. Tick the box below to also write the brief\u2019s offer, dates and code into the slots each board declares.")
     );
     const ta = document.createElement("textarea");
     ta.rows = 6;
@@ -79,8 +79,8 @@
     const bvl = el("label");
     const bvc = document.createElement("input");
     bvc.type = "checkbox";
-    bvc.checked = true;
-    bvl.append(bvc, el("span", " Also build the variations of each format", "row"));
+    bvc.checked = false;
+    bvl.append(bvc, el("span", " Also change the text to match the brief", "row"));
     $.append(
       tl,
       pl,
@@ -91,7 +91,7 @@
         text: ta.value,
         pursuit: sel.value,
         campaignType: tsel.value,
-        variations: bvc.checked
+        text2: bvc.checked
       }), true),
       btn("Just read it, don\u2019t build", () => send({
         type: "brief",

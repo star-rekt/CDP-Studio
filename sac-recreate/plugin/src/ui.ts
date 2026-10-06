@@ -29,7 +29,7 @@ function home(){
 
   // The other way in: a brief rather than whatever page happens to be open.
   $.append(el('h2','…or build from a brief'),
-    el('p','Paste the campaign brief. The plugin reads what it can by keyword, fills anything missing with a labelled placeholder rather than stopping, and says which of the 16 reference boards it would ground in.'));
+    el('p','Paste the campaign brief. The plugin picks the nearest reference board and places its published frames — the artwork itself, instanced from the library, not a copy of it. Tick the box below to also write the brief’s offer, dates and code into the slots each board declares.'));
   const ta=document.createElement('textarea');
   (ta as HTMLTextAreaElement).rows=6;
   (ta as HTMLTextAreaElement).placeholder='Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story…';
@@ -52,14 +52,15 @@ function home(){
     o.textContent=p.label+' ('+p.count+')';sel.append(o);}
   pl.append(el('span','Photographs: ','row'),sel);
 
+  // Off by default: place the board first, change its words second.
   const bvl=el('label');
   const bvc=document.createElement('input'); (bvc as HTMLInputElement).type='checkbox';
-  (bvc as HTMLInputElement).checked=true;
-  bvl.append(bvc,el('span',' Also build the variations of each format','row'));
+  (bvc as HTMLInputElement).checked=false;
+  bvl.append(bvc,el('span',' Also change the text to match the brief','row'));
 
   $.append(tl,pl,bvl,ta,
     btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value,
-      pursuit:sel.value,campaignType:tsel.value,variations:(bvc as HTMLInputElement).checked}),true),
+      pursuit:sel.value,campaignType:tsel.value,text2:(bvc as HTMLInputElement).checked}),true),
     btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value,
       campaignType:tsel.value})));
 
