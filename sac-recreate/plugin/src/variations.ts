@@ -40,14 +40,33 @@ export type Applied = { spec: NodeSpec; changes: string[]; warnings: string[] };
 
 type Use = { hex: Hex; paints: number; area: number; onText: number };
 
-/** Every solid colour the spec uses, with how much of the board it covers.
- *  Area decides which colour is the accent: a hue used on four small marks is
- *  not the one carrying the design. */
+/** Every solid colour the spec uses that is actually VISIBLE, with how much of
+ *  the board it covers.
+ *
+ *  A paint stack is painted bottom-up, so a solid with an opaque image above it
+ *  in the same stack is never seen. Photo rectangles on these boards carry
+ *  exactly that -- `SOLID + IMAGE + IMAGE + IMAGE + IMAGE`, a placeholder
+ *  colour under the photograph -- and counting it made a pale sand look like
+ *  the dominant colour of a hero at 51% of the frame. Recolouring it produced a
+ *  variation identical to the reproduction, which is worse than no variation:
+ *  it reports a change nobody can see.
+ *
+ *  Area then decides which of the visible colours is the accent, because a hue
+ *  on four small marks is not the one carrying the design. */
+/** Whether paint `i` in a stack is hidden by something opaque above it. */
+function hidden(paints: PaintSpec[], i: number): boolean {
+  return paints.slice(i + 1).some(x =>
+    x.visible && (x.type === 'IMAGE' || x.type === 'SOLID') && (x.opacity ?? 1) >= 0.99);
+}
+
 export function palette(spec: NodeSpec, out = new Map<string, Use>()): Use[] {
   const area = (spec.w || 0) * (spec.h || 0);
-  const add = (p: PaintSpec[] | undefined, onText: boolean) => {
-    for (const f of p ?? []) {
+  const add = (list: PaintSpec[] | undefined, onText: boolean) => {
+    const paints = list ?? [];
+    for (let i = 0; i < paints.length; i++) {
+      const f = paints[i];
       if (f.type !== 'SOLID' || !f.visible) continue;
+      if (hidden(paints, i)) continue;
       const hex = (f as { color: Hex }).color;
       const u = out.get(hex) ?? { hex, paints: 0, area: 0, onText: 0 };
       u.paints++; u.area += area; if (onText) u.onText++;
@@ -99,9 +118,13 @@ function typeOn(spec: NodeSpec, ground: Hex, found = new Set<Hex>()): Set<Hex> {
  *  Returns at most two, because the brief is a reproduction plus two
  *  alternatives and a third knob turned at the same time stops being a
  *  variation and starts being a different board. */
-export function propose(spec: NodeSpec): Variation[] {
+export function propose(spec: NodeSpec, board: Use[] = []): Variation[] {
   const pal = palette(spec);
   const accents = pal.filter(u => isAccent(u.hex));
+  // Targets may come from anywhere on the board, not only from this frame. A
+  // hero whose only accent is one orange has nothing to swap to within itself,
+  // and a colour used on a sibling frame is still the campaign's own.
+  const targets = (board.length ? board : pal).filter(u => isAccent(u.hex));
   const out: Variation[] = [];
 
   // 1 — recolour the dominant accent to another colour the campaign itself
@@ -119,7 +142,7 @@ export function propose(spec: NodeSpec): Variation[] {
   if (from) {
     const ink = [...typeOn(spec, from.hex)];
     const before = ink.length ? Math.min(...ink.map(i => contrast(i, from.hex))) : Infinity;
-    const ranked = accents
+    const ranked = targets
       .filter(u => u.hex !== from.hex)
       .map(u => ({ u, after: ink.length ? Math.min(...ink.map(i => contrast(i, u.hex))) : Infinity }))
       .sort((a, b) => (b.after - a.after) || (b.u.area - a.u.area));
@@ -169,7 +192,7 @@ export function apply(original: NodeSpec, v: Variation): Applied {
   const spec = clone(original);
   const changes: string[] = [];
   const warnings: string[] = [];
-  let paints = 0, corners = 0;
+  let paints = 0, corners = 0, area = 0;
 
   if (v.recolour) for (const [from, to] of Object.entries(v.recolour)) {
     const over = typeOn(original, from);
@@ -183,19 +206,30 @@ export function apply(original: NodeSpec, v: Variation): Applied {
 
   (function walk(n: NodeSpec) {
     if (v.recolour) {
+      // Only paints that can be SEEN are swapped, and only those are counted.
+      // Recolouring a placeholder under a photograph changes nothing and
+      // reports that it did, which is how the first version produced a
+      // "variation" pixel-identical to the reproduction.
       const swap = (list: PaintSpec[] | undefined) => {
-        for (const f of list ?? []) {
-          if (f.type !== 'SOLID') continue;
+        const stack = list ?? [];
+        for (let i = 0; i < stack.length; i++) {
+          const f = stack[i];
+          if (f.type !== 'SOLID' || !f.visible || hidden(stack, i)) continue;
           const c = f as { color: Hex };
           const to = v.recolour![c.color];
-          if (to) { c.color = to; paints++; }
+          if (to) { c.color = to; paints++; area += (n.w || 0) * (n.h || 0); }
         }
       };
       swap(n.fills);
       swap(n.strokes);
-      // Type keeps its own colour: recolouring the accent is a change to the
-      // field, not to what is written on it.
-      if (n.type !== 'TEXT') for (const s of n.segments ?? []) swap(s.fills);
+      // Type too. The accent is the accent wherever it appears, and on these
+      // boards it is often IN the type -- CODE CHILLY20 is set in #F14222 and
+      // nothing else on the hero is. An earlier rule exempted text on the
+      // grounds that recolouring a field should not change what is written on
+      // it; that protects white-on-orange, which this already protects, since
+      // white is not the colour being swapped. Exempting text meant the hero's
+      // only accent went untouched.
+      for (const s of n.segments ?? []) swap(s.fills);
     }
     if (v.corners === 'sharp') {
       if ((n.cornerRadius ?? 0) >= 4) { n.cornerRadius = 0; corners++; }
@@ -204,7 +238,15 @@ export function apply(original: NodeSpec, v: Variation): Applied {
     for (const c of n.children ?? []) walk(c);
   })(spec);
 
-  if (v.recolour) changes.push(`${paints} paint${paints === 1 ? '' : 's'} recoloured`);
+  if (v.recolour) {
+    // The share of the frame that visibly changed, so a change nobody can see
+    // is obvious in the report rather than discovered on the canvas.
+    const frame = (original.w || 1) * (original.h || 1);
+    const pct = Math.round(Math.min(area / frame, 1) * 100);
+    changes.push(`${paints} visible paint${paints === 1 ? '' : 's'} recoloured, about ${pct}% of the frame`);
+    if (paints && pct < 1) warnings.push(
+      'The recoloured paints cover under 1% of the frame — this variation will be hard to see.');
+  }
   if (v.corners) changes.push(`${corners} corner${corners === 1 ? '' : 's'} squared`);
   if (!paints && !corners) warnings.push('This variation found nothing to change on this frame.');
   spec.name = original.name + ' — ' + v.name;

@@ -183,6 +183,25 @@ Three rules keep it from becoming chaos:
    so a frame that looks unchanged can be told from one where the knob found
    nothing to turn.
 
+### Only colours you can actually see
+
+A paint stack is painted bottom-up, so a solid with an opaque image above it in
+the same stack is never seen. Photo rectangles on these boards carry exactly
+that — `SOLID + IMAGE + IMAGE + IMAGE + IMAGE`, a placeholder under the
+photograph. Counting it made a pale sand look like the dominant colour of a
+hero at **51% of the frame**, and recolouring it produced a variation
+pixel-identical to the reproduction. That is worse than no variation: it
+reports a change nobody can see.
+
+Hidden paints are now skipped when reading the palette *and* when recolouring,
+so the count is honest, and each variation reports roughly what share of the
+frame it changed.
+
+The accent is also swapped **in type**, not only in fields. On these boards the
+accent is often in the type — `CODE CHILLY20` is set in `#F14222` and nothing
+else on that hero is. White on an orange plate is unaffected either way,
+because white is not the colour being swapped.
+
 ### Contrast ranks the candidates, it does not just complain
 
 The first version picked the gold of the paired marks and dropped white type

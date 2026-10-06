@@ -469,13 +469,22 @@
   }
 
   // src/variations.ts
+  function hidden(paints2, i) {
+    return paints2.slice(i + 1).some((x) => {
+      var _a;
+      return x.visible && (x.type === "IMAGE" || x.type === "SOLID") && ((_a = x.opacity) != null ? _a : 1) >= 0.99;
+    });
+  }
   function palette(spec, out = /* @__PURE__ */ new Map()) {
     var _a, _b;
     const area = (spec.w || 0) * (spec.h || 0);
-    const add = (p, onText) => {
+    const add = (list, onText) => {
       var _a2;
-      for (const f of p != null ? p : []) {
+      const paints2 = list != null ? list : [];
+      for (let i = 0; i < paints2.length; i++) {
+        const f = paints2[i];
         if (f.type !== "SOLID" || !f.visible) continue;
+        if (hidden(paints2, i)) continue;
         const hex2 = f.color;
         const u = (_a2 = out.get(hex2)) != null ? _a2 : { hex: hex2, paints: 0, area: 0, onText: 0 };
         u.paints++;
@@ -517,15 +526,16 @@
     for (const c of (_b = spec.children) != null ? _b : []) typeOn(c, ground, found);
     return found;
   }
-  function propose(spec) {
+  function propose(spec, board = []) {
     const pal = palette(spec);
     const accents = pal.filter((u) => isAccent(u.hex));
+    const targets = (board.length ? board : pal).filter((u) => isAccent(u.hex));
     const out = [];
     const from = accents[0];
     if (from) {
       const ink = [...typeOn(spec, from.hex)];
       const before = ink.length ? Math.min(...ink.map((i) => contrast(i, from.hex))) : Infinity;
-      const ranked = accents.filter((u) => u.hex !== from.hex).map((u) => ({ u, after: ink.length ? Math.min(...ink.map((i) => contrast(i, u.hex))) : Infinity })).sort((a, b) => b.after - a.after || b.u.area - a.u.area);
+      const ranked = targets.filter((u) => u.hex !== from.hex).map((u) => ({ u, after: ink.length ? Math.min(...ink.map((i) => contrast(i, u.hex))) : Infinity })).sort((a, b) => b.after - a.after || b.u.area - a.u.area);
       const pick = ranked[0];
       if (pick) {
         const cost = isFinite(before) && pick.after < before ? ` Type on it goes from ${before.toFixed(1)}:1 to ${pick.after.toFixed(1)}:1.` : "";
@@ -558,7 +568,7 @@
     const spec = clone(original);
     const changes = [];
     const warnings = [];
-    let paints2 = 0, corners = 0;
+    let paints2 = 0, corners = 0, area = 0;
     if (v.recolour) for (const [from, to] of Object.entries(v.recolour)) {
       const over = typeOn(original, from);
       for (const ink of over) {
@@ -572,19 +582,22 @@
       var _a, _b, _c;
       if (v.recolour) {
         const swap = (list) => {
-          for (const f of list != null ? list : []) {
-            if (f.type !== "SOLID") continue;
+          const stack = list != null ? list : [];
+          for (let i = 0; i < stack.length; i++) {
+            const f = stack[i];
+            if (f.type !== "SOLID" || !f.visible || hidden(stack, i)) continue;
             const c = f;
             const to = v.recolour[c.color];
             if (to) {
               c.color = to;
               paints2++;
+              area += (n.w || 0) * (n.h || 0);
             }
           }
         };
         swap(n.fills);
         swap(n.strokes);
-        if (n.type !== "TEXT") for (const s of (_a = n.segments) != null ? _a : []) swap(s.fills);
+        for (const s of (_a = n.segments) != null ? _a : []) swap(s.fills);
       }
       if (v.corners === "sharp") {
         if (((_b = n.cornerRadius) != null ? _b : 0) >= 4) {
@@ -598,7 +611,14 @@
       }
       for (const c of (_c = n.children) != null ? _c : []) walk(c);
     })(spec);
-    if (v.recolour) changes.push(`${paints2} paint${paints2 === 1 ? "" : "s"} recoloured`);
+    if (v.recolour) {
+      const frame = (original.w || 1) * (original.h || 1);
+      const pct = Math.round(Math.min(area / frame, 1) * 100);
+      changes.push(`${paints2} visible paint${paints2 === 1 ? "" : "s"} recoloured, about ${pct}% of the frame`);
+      if (paints2 && pct < 1) warnings.push(
+        "The recoloured paints cover under 1% of the frame \u2014 this variation will be hard to see."
+      );
+    }
     if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} squared`);
     if (!paints2 && !corners) warnings.push("This variation found nothing to change on this frame.");
     spec.name = original.name + " \u2014 " + v.name;
@@ -661,6 +681,9 @@
         const page = figma.createPage();
         page.name = "REBUILT \xB7 " + ((_c = (_b = specs[0]) == null ? void 0 : _b.name) != null ? _c : "board");
         await figma.setCurrentPageAsync(page);
+        const board = /* @__PURE__ */ new Map();
+        for (const s of specs) palette(s, board);
+        const boardPalette = [...board.values()].sort((a, b) => b.area - a.area);
         const results = [];
         let y = 0;
         for (const spec of specs) {
@@ -669,7 +692,7 @@
           const variants = [];
           if (withVariations) {
             let x = spec.w + 160;
-            for (const v of propose(spec)) {
+            for (const v of propose(spec, boardPalette)) {
               post({ type: "progress", message: `${spec.name} \u2014 ${v.name}\u2026` });
               const { spec: varied, changes, warnings } = apply(spec, v);
               const built = await rebuildFrame(varied, page, { x, y });

@@ -77,6 +77,13 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
       page.name = 'REBUILT · ' + (specs[0]?.name ?? 'board');
       await figma.setCurrentPageAsync(page);
 
+      // One palette for the whole selection, so a frame whose only accent is a
+      // single colour can still be recoloured to one the campaign uses on a
+      // sibling frame.
+      const board = new Map<string, { hex: string; paints: number; area: number; onText: number }>();
+      for (const s of specs) palette(s, board as never);
+      const boardPalette = [...board.values()].sort((a, b) => b.area - a.area);
+
       const results = [];
       let y = 0;
       for (const spec of specs) {
@@ -91,7 +98,7 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
           changes: string[]; warnings: string[] }[] = [];
         if (withVariations) {
           let x = spec.w + 160;
-          for (const v of propose(spec)) {
+          for (const v of propose(spec, boardPalette)) {
             post({ type: 'progress', message: `${spec.name} — ${v.name}…` });
             const { spec: varied, changes, warnings } = apply(spec, v);
             const built = await rebuildFrame(varied, page, { x, y });
