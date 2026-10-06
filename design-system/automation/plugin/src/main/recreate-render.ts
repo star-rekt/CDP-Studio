@@ -4,6 +4,9 @@ import { elementsFromAsset } from '../campaign/grounding';
 import { offerScale } from './offer-scale';
 import type { RecreateAsset, RecreateBoard } from '../campaign/recreate';
 import type { AssetMatch } from '../campaign/dissection';
+import { galleryHash } from '../library/gallery-source';
+import { focalCrop } from '../campaign/media';
+import gallery from '../config/gallery.json';
 
 /** Rebuilds a dissected asset from its own record, and nothing else.
  *
@@ -39,16 +42,46 @@ export async function loadRecreateFonts(): Promise<string[]> {
   return missing;
 }
 
-/** A placeholder in an image slot. Carries the slot's own dimensions so the
- *  crop can be judged without the photograph. */
-function imageSlot(parent: FrameNode, box: { x: number; y: number; width: number; height: number },
-                   index: number): RectangleNode {
+type GalleryImage = { id: string; label: string; width: number; height: number;
+  focalPoint: { x: number; y: number } };
+const PHOTOS = (gallery as unknown as { images: GalleryImage[] }).images;
+
+/** Which gallery photograph stands in for an image slot.
+ *
+ *  The record says where a photograph sat and how its corners were cut, never
+ *  which photograph it was, so every photograph here is a stand-in and the page
+ *  says so. The choice is a deterministic cycle rather than a pursuit match,
+ *  because a recreation has no brief to state a pursuit, and gallery.json's own
+ *  selection rule is to report an empty result rather than substitute an
+ *  unrelated pursuit -- so no pursuit is claimed at all.
+ *
+ *  Cycling by slot index keeps a four-tile collage from showing one photograph
+ *  four times, and keeps the same board identical on every run. */
+const photoFor = (index: number): GalleryImage => PHOTOS[index % PHOTOS.length];
+
+/** A gallery photograph in an image slot, or a flat placeholder when the
+ *  library cannot be reached. Returns a carrier: replayOnto lifts the paint off
+ *  it and applies it to the element it drew. */
+async function imageSlot(parent: FrameNode, box: { x: number; y: number; width: number; height: number },
+                         index: number, notes: string[]): Promise<RectangleNode> {
   const r = figma.createRectangle();
   parent.appendChild(r);
-  r.name = `Image slot ${index + 1} · ${Math.round(box.width)}x${Math.round(box.height)}`;
   r.resize(Math.max(1, box.width), Math.max(1, box.height));
   r.x = box.x; r.y = box.y;
-  r.fills = [paint('#C9BBA8')];
+  const photo = photoFor(index);
+  try {
+    const hash = await galleryHash(photo.id);
+    // FILL rather than CROP: replayOnto re-pans a CROP paint to a spread of
+    // positions, which would move the window off the photograph's reviewed
+    // focal point. FILL covers the element and is passed through untouched.
+    r.fills = [{ type: 'IMAGE', scaleMode: 'FILL', imageHash: hash }];
+    r.name = `Image slot ${index + 1} · ${photo.id} · ${Math.round(box.width)}x${Math.round(box.height)}`;
+  } catch (e) {
+    r.fills = [paint('#C9BBA8')];
+    r.name = `Image slot ${index + 1} · NO PHOTOGRAPH · ${Math.round(box.width)}x${Math.round(box.height)}`;
+    notes.push(`gallery photography unreachable (${e instanceof Error ? e.message : String(e)})`
+      + ' — slots are flat placeholders. Subscribe this file to the SAC library.');
+  }
   return r;
 }
 
@@ -65,8 +98,20 @@ export async function recreateAsset(
   // record says a photograph filled the frame but not which one.
   const groundRole = a.ground ? a.ground.role : 'none';
   if (groundRole === 'photo-bleed') {
-    n.fills = [paint('#C9BBA8')];
-    notes.push('ground is full-bleed photography; the record does not say which photograph');
+    // Painted here rather than through replayOnto, so the full-frame photograph
+    // keeps the focal point gallery.json records for it. A 3:2 photograph in a
+    // 9:16 story crops hard, and the focal point is what keeps the subject in
+    // the frame rather than centring on whatever happens to be in the middle.
+    const photo = photoFor(0);
+    try {
+      const hash = await galleryHash(photo.id);
+      n.fills = [{ type: 'IMAGE', scaleMode: 'CROP', imageHash: hash,
+        imageTransform: focalCrop(photo.width, photo.height, w, h, photo.focalPoint) }];
+    } catch {
+      n.fills = [paint('#C9BBA8')];
+    }
+    notes.push(`ground is full-bleed photography; the record does not say which photograph, `
+      + `so ${photo.id} stands in`);
   } else if (a.ground && a.ground.fill) {
     n.fills = [paint(onPalette(a.ground.fill) ?? a.ground.fill)];
   } else {
@@ -81,7 +126,7 @@ export async function recreateAsset(
   let drawn = 0;
   try {
     const els = elementsFromAsset(match, w, h);
-    const played = await replayOnto(n, els, async (box, i) => imageSlot(n, box, i));
+    const played = await replayOnto(n, els, (box, i) => imageSlot(n, box, i, notes));
     drawn = played.drawn;
     for (const s of played.skipped) notes.push('element skipped: ' + s);
   } catch (e) {
@@ -153,8 +198,10 @@ export async function recreateBoardOnPage(
     + `No brief, no grounding, no variation. ${board.assets.length} of ${board.totalAssets} assets are `
     + `requested deliverables and are rebuilt here.`, 1536, 18);
   label(head, 'Photography', 'A dissection records where a photograph sat and how its corners were cut, '
-    + 'not which photograph it was. Image slots are drawn as flat placeholders at their exact rectangles, '
-    + 'so the composition is judged on geometry rather than on artwork the record never held.', 1536, 18);
+    + 'not which photograph it was, so every photograph below is a STAND-IN from the published SAC image '
+    + 'library, cycled by slot so a collage does not repeat one picture. No pursuit is claimed: a '
+    + 'recreation has no brief to state one, and the gallery\u2019s own rule is to report an empty result '
+    + 'rather than substitute an unrelated pursuit. Judge the geometry and the type, not the subject.', 1536, 18);
   if (board.skipped.length)
     label(head, 'Not rebuilt', 'Not rebuilt: '
       + board.skipped.map(s => `${s.count} ${s.type} (${s.why})`).join('; '), 1536, 16, 'Regular', '#6B6256');

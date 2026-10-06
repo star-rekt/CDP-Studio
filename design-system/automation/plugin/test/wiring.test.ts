@@ -165,3 +165,19 @@ it('every path that puts type on the canvas loads the face first',()=>{
  expect(m,'generate reaches preflight, which loads fonts').toContain('buildCampaign');
  expect(m,'recreate reaches the recreation loader').toContain('recreateBoardOnPage');
 });
+
+it('the recreation fills image slots from the published library, not with grey boxes',()=>{
+ // The design system publishes eight photographs with reviewed focal points.
+ // Drawing flat placeholders instead made every recreated board unjudgeable as
+ // a composition -- which is the only thing the recreation exists to show.
+ const r=read('src/main/recreate-render.ts');
+ expect(r,'photography must come from the published gallery').toContain('galleryHash');
+ expect(r,'a flat fill is the fallback when the library is unreachable, not the default')
+  .toMatch(/catch[\s\S]{0,200}NO PHOTOGRAPH/);
+ // The full-bleed ground keeps the photograph's own focal point. A 3:2 image in
+ // a 9:16 story crops hard, and centring instead of using the focal point is
+ // what cuts the subject in half.
+ expect(r,'the bleed ground must crop on the reviewed focal point').toMatch(/focalCrop\([\s\S]{0,120}focalPoint/);
+ // One photo per slot, cycled, so a four-tile collage is not one picture four times.
+ expect(r).toMatch(/PHOTOS\[index % PHOTOS\.length\]/);
+});
