@@ -2,6 +2,9 @@
 
 One job: **rebuild a published SAC board, verbatim, with a plugin.**
 
+> **New here? Read [HOW-IT-WORKS.md](HOW-IT-WORKS.md)** — what the plugin does in
+> plain terms, and what it would take to rebuild all eight reference boards.
+
 Nothing here generates, varies, grounds or infers. If the rebuilt board is not
 indistinguishable from the original, the method is wrong and everything built on
 top of it would be wrong too.

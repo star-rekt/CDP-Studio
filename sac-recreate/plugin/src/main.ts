@@ -1,12 +1,19 @@
 import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from './spec';
 import { rebuildFrame, type Issue } from './rebuild';
 
-/** Rebuild a published board, verbatim, and say exactly how it differs.
+/** SAC Recreate -- the plugin entry point.
  *
- *  Capture and rebuild both run here, in the board's own file, for two reasons
- *  that are not conveniences: an image paint references a hash that resolves
- *  only where the bitmap lives, and the SAC faces are installed locally. The
- *  one place a verbatim rebuild is possible is the file the board is in.
+ *  Reads a board, rebuilds it from what it read, then reads the rebuild the
+ *  same way and reports every disagreement. See ../HOW-IT-WORKS.md for the
+ *  shape of the whole thing; this file is the foreman.
+ *
+ *  Three messages from the panel: `scan` lists what is on the page, `rebuild`
+ *  does the work, `focus` jumps to a node.
+ *
+ *  Both halves run in the board's own file, and not for convenience: an image
+ *  paint references a hash that resolves only where the bitmap lives, and the
+ *  SAC faces are installed locally. The one place a verbatim rebuild is
+ *  possible is the file the board is already in.
  */
 
 figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: 'SAC Recreate' });
