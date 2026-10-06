@@ -58,9 +58,15 @@ function home(){
   (bvc as HTMLInputElement).checked=false;
   bvl.append(bvc,el('span',' Also change the text to match the brief','row'));
 
-  $.append(tl,pl,bvl,ta,
+  const ivl=el('label');
+  const ivc=document.createElement('input'); (ivc as HTMLInputElement).type='checkbox';
+  (ivc as HTMLInputElement).checked=false;
+  ivl.append(ivc,el('span',' Also build 3 iterations of each board','row'));
+
+  $.append(tl,pl,bvl,ivl,ta,
     btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value,
-      pursuit:sel.value,campaignType:tsel.value,text2:(bvc as HTMLInputElement).checked}),true),
+      pursuit:sel.value,campaignType:tsel.value,text2:(bvc as HTMLInputElement).checked,
+      variations:(ivc as HTMLInputElement).checked}),true),
     btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value,
       campaignType:tsel.value})));
 

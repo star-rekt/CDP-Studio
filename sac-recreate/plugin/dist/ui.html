@@ -81,17 +81,24 @@
     bvc.type = "checkbox";
     bvc.checked = false;
     bvl.append(bvc, el("span", " Also change the text to match the brief", "row"));
+    const ivl = el("label");
+    const ivc = document.createElement("input");
+    ivc.type = "checkbox";
+    ivc.checked = false;
+    ivl.append(ivc, el("span", " Also build 3 iterations of each board", "row"));
     $.append(
       tl,
       pl,
       bvl,
+      ivl,
       ta,
       btn("Build from this brief", () => send({
         type: "build",
         text: ta.value,
         pursuit: sel.value,
         campaignType: tsel.value,
-        text2: bvc.checked
+        text2: bvc.checked,
+        variations: ivc.checked
       }), true),
       btn("Just read it, don\u2019t build", () => send({
         type: "brief",

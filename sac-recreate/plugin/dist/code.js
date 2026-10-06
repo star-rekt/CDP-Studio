@@ -764,10 +764,10 @@
     }
     return notes;
   }
-  var rgb = (hex2) => ({
-    r: parseInt(hex2.slice(1, 3), 16) / 255,
-    g: parseInt(hex2.slice(3, 5), 16) / 255,
-    b: parseInt(hex2.slice(5, 7), 16) / 255
+  var rgb = (hex3) => ({
+    r: parseInt(hex3.slice(1, 3), 16) / 255,
+    g: parseInt(hex3.slice(3, 5), 16) / 255,
+    b: parseInt(hex3.slice(5, 7), 16) / 255
   });
   function toPaint(p) {
     var _a;
@@ -1041,12 +1041,12 @@
         const f = paints2[i];
         if (f.type !== "SOLID" || !f.visible) continue;
         if (hidden(paints2, i)) continue;
-        const hex2 = f.color;
-        const u = (_a2 = out.get(hex2)) != null ? _a2 : { hex: hex2, paints: 0, area: 0, onText: 0 };
+        const hex3 = f.color;
+        const u = (_a2 = out.get(hex3)) != null ? _a2 : { hex: hex3, paints: 0, area: 0, onText: 0 };
         u.paints++;
         u.area += area;
         if (onText) u.onText++;
-        out.set(hex2, u);
+        out.set(hex3, u);
       }
     };
     if (spec.type !== "TEXT") add(spec.fills, false);
@@ -1219,7 +1219,7 @@
     const spec = clone(original);
     const changes = [];
     const warnings = [];
-    let paints2 = 0, corners = 0, area = 0;
+    let paints2 = 0, corners2 = 0, area = 0;
     if (v.recolour) for (const [from, to] of Object.entries(v.recolour)) {
       const over = typeOn(original, from);
       for (const ink of over) {
@@ -1277,11 +1277,11 @@
         const r = v.corners === "sharp" ? 0 : Math.min((_c = (_b2 = n.iw) != null ? _b2 : n.w) != null ? _c : 0, (_e = (_d = n.ih) != null ? _d : n.h) != null ? _e : 0) / 2;
         if (((_f = n.cornerRadius) != null ? _f : 0) >= 4) {
           n.cornerRadius = r;
-          corners++;
+          corners2++;
         }
         if (n.corners && n.corners.some((x) => x >= 4)) {
           n.corners = [r, r, r, r];
-          corners++;
+          corners2++;
         }
       }
       for (const c of (_g = n.children) != null ? _g : []) walk(c);
@@ -1294,8 +1294,8 @@
         "The recoloured paints cover under 1% of the frame \u2014 this variation will be hard to see."
       );
     }
-    if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} ` + (v.corners === "sharp" ? "squared" : "rounded to a pill"));
-    if (!paints2 && !corners && !v.relocate)
+    if (v.corners) changes.push(`${corners2} corner${corners2 === 1 ? "" : "s"} ` + (v.corners === "sharp" ? "squared" : "rounded to a pill"));
+    if (!paints2 && !corners2 && !v.relocate)
       warnings.push("This variation found nothing to change on this frame.");
     spec.name = original.name + " \u2014 " + v.name;
     return { spec, changes, warnings };
@@ -1320,17 +1320,21 @@
   var FORMAT_WORDS = [
     ["hero-desktop", /\bhero\b(?![\s\S]{0,12}mobile)|\bhomepage\b|\bhp\s*hero\b/i],
     ["hero-mobile", /\bhero\b[\s\S]{0,12}\bmobile\b|\bmobile\b[\s\S]{0,12}\bhero\b/i],
-    ["paid-social-1x1", /\b1x1\b|\bsquare\b/i],
-    ["paid-social-4x5", /\b4x5\b|\b4:5\b/i],
-    ["paid-social-9x16", /\b9x16\b|\b9:16\b|\bstory\b|\bstories\b|\breels?\b/i],
+    // A brief that asks for paid social without naming ratios wants the set.
+    // SC26_0065 says 'Paid Social / 2 sets + copy' and nothing about 1x1, so the
+    // three formats every board carries were never requested.
+    ["paid-social-1x1", /\b1x1\b|\bsquare\b|\bpaid\s*social\b|\bmeta\b/i],
+    ["paid-social-4x5", /\b4x5\b|\b4:5\b|\bpaid\s*social\b/i],
+    ["paid-social-9x16", /\b9x16\b|\b9:16\b|\bstor(y|ies)\b|\breels?\b|\bpaid\s*social\b/i],
     ["cplp-tile", /\bcplp\b|\bcategory\s*(drop\s*down\s*)?(tile|banner|page)\b/i],
     ["text-banner", /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
     // The two-letter names are only taken where the brief is naming an asset,
     // not wherever those letters happen to fall.
     ["gt", /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)/i],
     ["cb", /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)/i],
-    ["email-hero", /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b/i],
-    ["email-body", /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b/i],
+    // Briefs number their sends 'E1:', 'E2:' as often as 'Email 1'.
+    ["email-hero", /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b|^\s*E\d\s*[:\-]/im],
+    ["email-body", /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
     ["plp-badging-mock", /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
     ["pdp-badging-mock", /\bpdp\b[\s\S]{0,12}badg/i],
     ["logo-strip", /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
@@ -1839,6 +1843,7 @@
 
   // src/store.ts
   var LINKED = links_default.boards;
+  var carriedBy = (format) => LINKED.filter((b) => b.assets.some((a) => a.format === format)).map((b) => `${b.campaign.split(" ")[0]} (${b.type})`);
   var linkFor = (campaign, type, format) => {
     const own = LINKED.find((b) => b.campaign === campaign);
     const here = own == null ? void 0 : own.assets.find((a) => a.format === format);
@@ -1906,6 +1911,148 @@
     await figma.clientStorage.setAsync(INDEX, []);
   }
 
+  // src/iterate.ts
+  var hex2 = (c) => "#" + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+  var rgb3 = (h) => ({
+    r: parseInt(h.slice(1, 3), 16) / 255,
+    g: parseInt(h.slice(3, 5), 16) / 255,
+    b: parseInt(h.slice(5, 7), 16) / 255
+  });
+  function isAccent2(h) {
+    const { r, g, b } = rgb3(h);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    return max - min > 0.12 && max > 0.12 && min < 0.96;
+  }
+  function descendants(root) {
+    const out = [];
+    (function w(n) {
+      out.push(n);
+      if ("children" in n) n.children.forEach(w);
+    })(root);
+    return out;
+  }
+  function paletteOf(root) {
+    var _a;
+    const seen = /* @__PURE__ */ new Map();
+    for (const n of descendants(root)) {
+      const area = (n.width || 0) * (n.height || 0);
+      const fills = "fills" in n && Array.isArray(n.fills) ? n.fills : [];
+      for (const f of fills) {
+        if (f.type !== "SOLID" || f.visible === false) continue;
+        const h = hex2(f.color);
+        const u = (_a = seen.get(h)) != null ? _a : { hex: h, area: 0, onText: false };
+        u.area += area;
+        if (n.type === "TEXT") u.onText = true;
+        seen.set(h, u);
+      }
+    }
+    return [...seen.values()].sort((a, b) => b.area - a.area);
+  }
+  function recolour(root, seed) {
+    const pal = paletteOf(root);
+    const accents = pal.filter((u) => isAccent2(u.hex) && !u.onText);
+    const from = accents[0];
+    if (!from) return ["nothing on this board reads as an accent, so there is nothing to recolour"];
+    const ink = pal.filter((u) => u.onText).map((u) => u.hex);
+    const floor = 3;
+    const safe = pal.filter((u) => u.hex !== from.hex && isAccent2(u.hex) && (!ink.length || Math.min(...ink.map((i) => contrast(i, u.hex))) >= floor));
+    if (!safe.length) return [`${from.hex} has no alternative on this board that keeps type readable`];
+    const to = choose(seed, safe);
+    let n = 0;
+    for (const node of descendants(root)) {
+      if (!("fills" in node) || !Array.isArray(node.fills)) continue;
+      const fills = [...node.fills];
+      let hit = false;
+      for (let i = 0; i < fills.length; i++) {
+        const f = fills[i];
+        if (f.type !== "SOLID" || f.visible === false || hex2(f.color) !== from.hex) continue;
+        fills[i] = __spreadProps(__spreadValues({}, f), { color: rgb3(to.hex) });
+        hit = true;
+      }
+      if (hit) {
+        node.fills = fills;
+        n++;
+      }
+    }
+    return [`${from.hex} recoloured to ${to.hex} on ${n} node(s) \u2014 both already on this board`];
+  }
+  function corners(root, mode) {
+    let n = 0;
+    for (const node of descendants(root)) {
+      if (!("cornerRadius" in node)) continue;
+      const r = node.cornerRadius;
+      if (typeof r !== "number" || r < 4) continue;
+      try {
+        node.cornerRadius = mode === "sharp" ? 0 : Math.min(node.width, node.height) / 2;
+        n++;
+      } catch (e) {
+      }
+    }
+    return [`${n} rounded corner${n === 1 ? "" : "s"} taken ${mode === "sharp" ? "to zero" : "to a pill"}`];
+  }
+  async function photos(root, pursuit, seed) {
+    var _a;
+    const pool = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
+    const use = pool.length ? pool : ZONE_LIST;
+    const notes = [];
+    if (pursuit && !pool.length) notes.push(`no ${pursuit} photographs; the whole pool was used`);
+    const KEEP = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star/i;
+    const cache = /* @__PURE__ */ new Map();
+    let n = 0, skipped = 0;
+    for (const node of descendants(root)) {
+      if (!("fills" in node) || !Array.isArray(node.fills)) continue;
+      const fills = [...node.fills];
+      if (!fills.some((f) => f.type === "IMAGE" && f.visible !== false)) continue;
+      let path = node.name, p = node.parent;
+      for (let i = 0; i < 4 && p; i++) {
+        path += " / " + p.name;
+        p = p.parent;
+      }
+      if (KEEP.test(path)) {
+        skipped++;
+        continue;
+      }
+      const zone = choose(seed + node.id + n, use);
+      if (!cache.has(zone.key)) {
+        let h = null;
+        try {
+          const comp = await figma.importComponentByKeyAsync(zone.key);
+          (function w(x) {
+            if (h) return;
+            if ("fills" in x && Array.isArray(x.fills)) {
+              for (const f of x.fills)
+                if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
+                  h = f.imageHash;
+                  return;
+                }
+            }
+            if ("children" in x) x.children.forEach(w);
+          })(comp);
+        } catch (e) {
+          h = null;
+        }
+        cache.set(zone.key, h);
+      }
+      const hash = cache.get(zone.key);
+      if (!hash) continue;
+      for (let i = 0; i < fills.length; i++) {
+        const f = fills[i];
+        if (f.type !== "IMAGE" || f.visible === false) continue;
+        fills[i] = {
+          type: "IMAGE",
+          scaleMode: "FILL",
+          imageHash: hash,
+          visible: true,
+          opacity: (_a = f.opacity) != null ? _a : 1
+        };
+      }
+      node.fills = fills;
+      n++;
+    }
+    notes.push(`${n} photograph(s) changed${skipped ? `, ${skipped} left alone as chrome or product` : ""}`);
+    return notes;
+  }
+
   // src/main.ts
   figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: "SAC Recreate" });
   var post = (m) => figma.ui.postMessage(m);
@@ -1940,7 +2087,7 @@
     return sizes;
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -2056,6 +2203,8 @@
         const brief = readBrief(text, (_e = msg.campaignType) != null ? _e : "");
         const match = matchBoard(brief);
         const withText = msg.text2 === true;
+        const withIterations = msg.variations === true;
+        const pursuit = (_f = msg.pursuit) != null ? _f : "";
         const stored = await index();
         if (!stored.length && !LINKED.length) {
           post({ type: "error", message: "No reference boards are available. Either link them \u2014 publish each board\u2019s deliverable frames as components and record their keys in links.json \u2014 or open a board and use Store this board for briefs." });
@@ -2083,7 +2232,8 @@
         for (const format of brief.formats) {
           const link = linkFor(match.board.campaign, brief.type, format);
           if (!link) {
-            skipped.push(`${format}: no linked board of this campaign type carries it`);
+            const elsewhere = carriedBy(format);
+            skipped.push(elsewhere.length ? `${format}: carried by ${elsewhere.join(", ")} \u2014 none of them a ${brief.type} board` : `${format}: no linked board carries it. Add it to the library to use it.`);
             continue;
           }
           post({ type: "progress", message: `Placing ${format}\u2026` });
@@ -2094,6 +2244,7 @@
             inst.x = x;
             inst.y = 0;
             const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : ` (the matched board publishes no ${format})`)];
+            let appliedSet = {};
             const defs = inst.componentProperties;
             const slots = Object.entries(defs).filter(([, d]) => d.type === "TEXT");
             if (!slots.length) notes.push("this board declares no text slots yet, so it is placed as it is");
@@ -2122,6 +2273,7 @@
                   set[key] = values[slot];
                   changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} \u2192 ${JSON.stringify(values[slot].slice(0, 20))}`);
                 }
+                appliedSet = set;
                 if (Object.keys(set).length) {
                   try {
                     inst.setProperties(set);
@@ -2144,6 +2296,39 @@
               textApplied: withText
             }));
             built.push({ name: inst.name, nodeId: inst.id, format, notes });
+            if (withIterations) {
+              const kinds = [
+                ["Accent recoloured", (n) => recolour(n, format + inst.id)],
+                [
+                  choose(format, ["Hard-edged", "Fully rounded"]),
+                  (n) => corners(n, choose(format, ["sharp", "round"]))
+                ],
+                ["Photography changed", (n) => photos(n, pursuit, format + inst.id)]
+              ];
+              let vy = inst.height + 120;
+              for (const [vname, run] of kinds) {
+                post({ type: "progress", message: `${format} \u2014 ${vname}\u2026` });
+                const vi = comp.createInstance();
+                (await pageFor()).appendChild(vi);
+                vi.x = x;
+                vi.y = vy;
+                if (withText && Object.keys(vi.componentProperties).length) {
+                  try {
+                    vi.setProperties(appliedSet);
+                  } catch (e) {
+                  }
+                }
+                let vnotes = [];
+                try {
+                  vnotes = await run(vi);
+                } catch (e) {
+                  vnotes = [`could not apply: ${e instanceof Error ? e.message : String(e)}`];
+                }
+                vi.name = `${inst.name} \u2014 ${vname}`;
+                built.push({ name: vi.name, nodeId: vi.id, format: `${format} \xB7 ${vname}`, notes: vnotes });
+                vy += inst.height + 120;
+              }
+            }
             x += inst.width + 120;
           } catch (e) {
             importFailures++;
@@ -2163,14 +2348,14 @@
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,
-          pageId: (_f = page == null ? void 0 : page.id) != null ? _f : null
+          pageId: (_g = page == null ? void 0 : page.id) != null ? _g : null
         });
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_g = msg.ids) != null ? _g : [];
+        const ids = (_h = msg.ids) != null ? _h : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_h = msg.pursuit) != null ? _h : "";
+        const pursuit = (_i = msg.pursuit) != null ? _i : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -2196,7 +2381,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_j = (_i = specs[0]) == null ? void 0 : _i.name) != null ? _j : "board");
+        page.name = "REBUILT \xB7 " + ((_k = (_j = specs[0]) == null ? void 0 : _j.name) != null ? _k : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -2265,7 +2450,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_k = msg.nodeId) != null ? _k : "");
+        const n = await figma.getNodeByIdAsync((_l = msg.nodeId) != null ? _l : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

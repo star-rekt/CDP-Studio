@@ -1,10 +1,11 @@
 import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from './spec';
 import { rebuildFrame, resolveSwaps, type Issue } from './rebuild';
-import { ZONE_LIST } from './relocate';
+import { ZONE_LIST, choose } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard, type CampaignType } from './brief';
 import * as store from './store';
+import * as iterate from './iterate';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -158,6 +159,8 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       // Off by default. The board must look like the board before anything is
       // written into it; text is the step after that.
       const withText = msg.text2 === true;
+      const withIterations = msg.variations === true;
+      const pursuit = msg.pursuit ?? '';
 
       const stored = await store.index();
       if (!stored.length && !store.LINKED.length) {
@@ -194,7 +197,15 @@ figma.ui.onmessage = async (msg: UiMsg) => {
 
       for (const format of brief.formats) {
         const link = store.linkFor(match.board.campaign, brief.type, format);
-        if (!link) { skipped.push(`${format}: no linked board of this campaign type carries it`); continue; }
+        if (!link) {
+          // Say which of the two it is: nothing in the library has this format,
+          // or something does but not for this kind of campaign.
+          const elsewhere = store.carriedBy(format);
+          skipped.push(elsewhere.length
+            ? `${format}: carried by ${elsewhere.join(', ')} — none of them a ${brief.type} board`
+            : `${format}: no linked board carries it. Add it to the library to use it.`);
+          continue;
+        }
 
         post({ type: 'progress', message: `Placing ${format}…` });
         try {
@@ -216,6 +227,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
             + (link.board.campaign === match.board.campaign ? ''
                : ` (the matched board publishes no ${format})`)];
 
+          let appliedSet: Record<string, string> = {};
           const defs = inst.componentProperties;
           const slots = Object.entries(defs).filter(([, d]) => d.type === 'TEXT');
           if (!slots.length) notes.push('this board declares no text slots yet, so it is placed as it is');
@@ -245,6 +257,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
                 changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} → `
                   + `${JSON.stringify(values[slot].slice(0, 20))}`);
               }
+              appliedSet = set;
               if (Object.keys(set).length) {
                 try { inst.setProperties(set); notes.push(...changed); }
                 catch (e) { notes.push(`text unchanged — ${e instanceof Error ? e.message : String(e)}`); }
@@ -260,6 +273,35 @@ figma.ui.onmessage = async (msg: UiMsg) => {
             board: link.board.campaign, format, type: brief.type,
             offer: brief.offer, code: brief.code, textApplied: withText }));
           built.push({ name: inst.name, nodeId: inst.id, format, notes });
+
+          // The iterations, beneath the board rather than beside it, so the
+          // formats stay in a row. Each is an override on its own instance of
+          // the same published component -- nothing is detached or rebuilt.
+          if (withIterations) {
+            const kinds: [string, (n: SceneNode) => Promise<string[]> | string[]][] = [
+              ['Accent recoloured', (n) => iterate.recolour(n, format + inst.id)],
+              [choose(format, ['Hard-edged', 'Fully rounded']),
+               (n) => iterate.corners(n, choose(format, ['sharp', 'round'] as const))],
+              ['Photography changed', (n) => iterate.photos(n, pursuit, format + inst.id)],
+            ];
+            let vy = inst.height + 120;
+            for (const [vname, run] of kinds) {
+              post({ type: 'progress', message: `${format} — ${vname}…` });
+              const vi = comp.createInstance();
+              (await pageFor()).appendChild(vi);
+              vi.x = x; vi.y = vy;
+              if (withText && Object.keys(vi.componentProperties).length) {
+                try { vi.setProperties(appliedSet); } catch { /* reported on the base */ }
+              }
+              let vnotes: string[] = [];
+              try { vnotes = await run(vi); }
+              catch (e) { vnotes = [`could not apply: ${e instanceof Error ? e.message : String(e)}`]; }
+              vi.name = `${inst.name} — ${vname}`;
+              built.push({ name: vi.name, nodeId: vi.id, format: `${format} · ${vname}`, notes: vnotes });
+              vy += inst.height + 120;
+            }
+          }
+
           x += inst.width + 120;
         } catch (e) {
           importFailures++;

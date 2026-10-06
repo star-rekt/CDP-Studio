@@ -35,6 +35,11 @@ export const LINKED: Link[] = (LINKS as { boards: Link[] }).boards;
  *  CHILLY20 code: a bump and a spend-save are different designs, not the same
  *  design with different words, so a missing format is better absent than
  *  borrowed from the wrong campaign. */
+/** Whether any linked board carries a format at all, regardless of type. */
+export const carriedBy = (format: string) =>
+  LINKED.filter(b => b.assets.some(a => a.format === format))
+    .map(b => `${b.campaign.split(' ')[0]} (${b.type})`);
+
 export const linkFor = (campaign: string, type: string, format: string) => {
   const own = LINKED.find(b => b.campaign === campaign);
   const here = own?.assets.find(a => a.format === format);

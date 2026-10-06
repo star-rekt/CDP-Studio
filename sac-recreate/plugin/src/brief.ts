@@ -73,17 +73,21 @@ const TYPE_WORDS: [CampaignType, RegExp][] = [
 const FORMAT_WORDS: [string, RegExp][] = [
   ['hero-desktop', /\bhero\b(?![\s\S]{0,12}mobile)|\bhomepage\b|\bhp\s*hero\b/i],
   ['hero-mobile', /\bhero\b[\s\S]{0,12}\bmobile\b|\bmobile\b[\s\S]{0,12}\bhero\b/i],
-  ['paid-social-1x1', /\b1x1\b|\bsquare\b/i],
-  ['paid-social-4x5', /\b4x5\b|\b4:5\b/i],
-  ['paid-social-9x16', /\b9x16\b|\b9:16\b|\bstory\b|\bstories\b|\breels?\b/i],
+  // A brief that asks for paid social without naming ratios wants the set.
+  // SC26_0065 says 'Paid Social / 2 sets + copy' and nothing about 1x1, so the
+  // three formats every board carries were never requested.
+  ['paid-social-1x1', /\b1x1\b|\bsquare\b|\bpaid\s*social\b|\bmeta\b/i],
+  ['paid-social-4x5', /\b4x5\b|\b4:5\b|\bpaid\s*social\b/i],
+  ['paid-social-9x16', /\b9x16\b|\b9:16\b|\bstor(y|ies)\b|\breels?\b|\bpaid\s*social\b/i],
   ['cplp-tile', /\bcplp\b|\bcategory\s*(drop\s*down\s*)?(tile|banner|page)\b/i],
   ['text-banner', /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
   // The two-letter names are only taken where the brief is naming an asset,
   // not wherever those letters happen to fall.
   ['gt', /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)/i],
   ['cb', /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)/i],
-  ['email-hero', /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b/i],
-  ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b/i],
+  // Briefs number their sends 'E1:', 'E2:' as often as 'Email 1'.
+  ['email-hero', /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b|^\s*E\d\s*[:\-]/im],
+  ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
   ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
   ['pdp-badging-mock', /\bpdp\b[\s\S]{0,12}badg/i],
   ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
