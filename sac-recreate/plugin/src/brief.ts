@@ -17,6 +17,10 @@ export type CampaignType = 'flash-sale' | 'bump' | 'spend-save' | 'named-sale';
 
 export type Brief = {
   type: CampaignType;
+  /** The offer as numbers, for rewriting a board whatever shape it is set in:
+   *  a percentage, or a saving and the spend that earns it. */
+  percent: string;
+  amounts: { threshold: string; saving: string } | null;
   /** What the sale is called, e.g. 'SPRING FLASH SALE'. Empty when the brief
    *  names none and the type does not imply one. */
   name: string;
@@ -49,7 +53,12 @@ export const BOARDS = (REFS as unknown as { boards: Board[] }).boards;
  *  'sale' on most briefs, and a bump is often written as a flash sale with a
  *  code, so the more specific phrasings are tested first. */
 const TYPE_WORDS: [CampaignType, RegExp][] = [
-  ['spend-save', /\bspend\b[\s\S]{0,40}\bsave\b|\bspend\s*&\s*save\b/i],
+  // A spend-save brief says 'extra' and a percentage too, and a bump always
+  // does, so the money shape has to be recognised before the bump words are
+  // tried. The window was 40 characters, which a brief like 'Spend $300 and
+  // save $75 on full-price gear' overruns -- and that brief came back a bump,
+  // which then linked bump boards and shipped their own CHILLY20 code.
+  ['spend-save', /\bspend\b[\s\S]{0,120}?\bsave\b|\bspend\s*&\s*save\b|\bspend\s*\$?\d/i],
   ['bump', /\bbump\b|\bextra\s+\d+%|\bcode\s*[:\-]?\s*[A-Z0-9]{4,}\b[\s\S]{0,60}\bextra\b/i],
   ['flash-sale', /\bflash\s*sale\b|\bflash\b/i],
   ['named-sale', /\b(memorial|labor|labour|presidents?|black\s*friday|cyber|christmas|holiday|anniversary)\b[\s\S]{0,20}\b(day|weekend|sale)?\b/i],
@@ -63,15 +72,33 @@ const FORMAT_WORDS: [string, RegExp][] = [
   ['paid-social-4x5', /\b4x5\b|\b4:5\b/i],
   ['paid-social-9x16', /\b9x16\b|\b9:16\b|\bstory\b|\bstories\b|\breels?\b/i],
   ['cplp-tile', /\bcplp\b|\bcategory\s*(drop\s*down\s*)?(tile|banner|page)\b/i],
-  ['text-banner', /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b|\btb\b/i],
-  ['gt', /\bgt\b|\bguarantee\s*tile\b/i],
-  ['cb', /\bcb\b|\bcategory\s*block\b/i],
-  ['email-hero', /\bemail\b[\s\S]{0,20}\bhero\b|\bemail\s*\d*\b/i],
+  ['text-banner', /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
+  // The two-letter names are only taken where the brief is naming an asset,
+  // not wherever those letters happen to fall.
+  ['gt', /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)/i],
+  ['cb', /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)/i],
+  ['email-hero', /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b/i],
   ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b/i],
   ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
   ['pdp-badging-mock', /\bpdp\b[\s\S]{0,12}badg/i],
   ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
   ['compact-mobile', /\bcompact\b/i],
+];
+
+/** What gets built first.
+ *
+ *  A brief describes a whole campaign, so it mentions emails and category
+ *  banners alongside the hero. Those are real requests, but they are not what
+ *  anyone opens the page to look at -- and when the hero was skipped for a
+ *  missing font, what was left on the page was a category tile and an email,
+ *  which reads as the plugin having built something random. The deliverables
+ *  people judge the campaign by come first. */
+const FORMAT_ORDER = [
+  'hero-desktop', 'hero-mobile',
+  'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
+  'cplp-tile', 'gt', 'cb', 'text-banner', 'text-banner-mobile',
+  'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
+  'email-hero', 'email-body', 'logo-strip',
 ];
 
 const PHASE_WORDS: [string, RegExp][] = [
@@ -104,15 +131,32 @@ export function readBrief(text: string): Brief {
   if (type === 'bump' && nameM) name = '';          // the bump's headline is the offer
   if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) — used "${DEFAULTS[type]}"`);
 
+  // Spend-save boards are set in money -- 'EXTRA' over '$75 OFF' -- and the
+  // first version only knew percentages, so a spend-save brief rewrote nothing
+  // at all and the board's own numbers shipped.
+  const spend = t.match(/\bspend\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bsave\s*\$?\s*(\d{2,4})/i)
+             || t.match(/\bsave\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bwhen you spend\s*\$?\s*(\d{2,4})/i);
+  const money = t.match(/\bextra\s*\$\s*(\d{2,4})\s*off/i) || t.match(/\b\$\s*(\d{2,4})\s*off\b/i);
   const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i)
            || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
-  const offer = pct
-    ? (/extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF`)
-    : (placeholders.push('offer (no percentage found) — placeholder shown'), 'UP TO XX% OFF');
+
+  /** The amounts the offer is made of, for rewriting a board set in money. */
+  const amounts = spend ? { threshold: spend[1], saving: spend[2] }
+                : money ? { threshold: '', saving: money[1] }
+                : null;
+  const percent = pct ? pct[1] : '';
+
+  const offer = spend ? `SPEND $${spend[1]} SAVE $${spend[2]}`
+    : money ? `EXTRA $${money[1]} OFF`
+    : pct ? (/extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF`)
+    : (placeholders.push('offer (no percentage or amount found) — placeholder shown'), 'UP TO XX% OFF');
 
   const codeM = t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
+  // A board carries its own code in its artwork. If the brief names none, the
+  // line cannot simply be left alone -- that ships CHILLY20 on someone else's
+  // campaign -- so it becomes a visible blank for the author to fill.
   const code = codeM ? codeM[1].toUpperCase()
-    : (placeholders.push('promo code (none named) — omitted'), '');
+    : (placeholders.push('promo code (none named) — any code on the board is blanked to XXXXXX'), '');
 
   const dur = t.match(/\b(\d+)\s*[- ]?\s*days?\s*only\b/i) || t.match(/\b(\d+)\s*[- ]?\s*day\s+(sale|event)\b/i);
   const duration = dur ? `${dur[1]} DAYS ONLY`
@@ -121,13 +165,14 @@ export function readBrief(text: string): Brief {
   const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
   if (!phases.length) { phases.push('Launch'); placeholders.push('phases (none named) — assumed Launch'); }
 
-  const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f);
+  const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f)
+    .sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
   if (!formats.length) {
     formats.push('hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16');
     placeholders.push('formats (none named) — assumed hero and the three paid socials');
   }
 
-  return { type, name, offer, code, duration, phases, formats, placeholders };
+  return { type, percent, amounts, name, offer, code, duration, phases, formats, placeholders };
 }
 
 export type Match = {

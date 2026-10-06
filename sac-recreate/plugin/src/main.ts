@@ -4,8 +4,9 @@ import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard } from './brief';
-import { refill, refillLive } from './fill';
+import { refill } from './fill';
 import * as store from './store';
+import { prepareFonts } from './fonts';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -153,52 +154,71 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       let importFailures = 0;
       let x = 0;
       for (const format of brief.formats) {
-        // The matched board first; failing that, any stored board that has this
-        // format. A board missing one format should not cost the whole run.
-        // A linked board first: it is imported live, so it is the published
-        // frame itself rather than a reproduction of a capture of it.
-        const link = store.linkFor(match.board.campaign, format);
+        // A linked board, taken from the design-system library and reproduced
+        // the way a scan is reproduced.
+        //
+        //   The import arrives as the published frame. It is then captured and
+        //   rebuilt -- the same capture() and rebuildFrame() that the Scan this
+        //   page path uses, measured at 1,062 nodes with 31 of 43 frames exact.
+        //   Editing the imported instance in place was a third way of drawing
+        //   things, and the one thing this plugin has that demonstrably works
+        //   is scan and rebuild. So a brief is now exactly that, with the words
+        //   and the photographs changed between the two halves.
+        const link = store.linkFor(match.board.campaign, brief.type, format);
         if (link) {
           post({ type: 'progress', message: `Importing ${format}…` });
+          let source: SceneNode | null = null;
           try {
             const comp = await figma.importComponentByKeyAsync(link.asset.key);
             const inst = comp.createInstance();
             (await pageFor()).appendChild(inst);
-            const node = inst.detachInstance();
-            node.x = x; node.y = 0;
-
-            const fonts = new Map<string, FontName>();
-            (function f(n: BaseNode) {
-              if (n.type === 'TEXT') for (const sg of (n as TextNode).getStyledTextSegments(['fontName']))
-                fonts.set(sg.fontName.family + '\u0000' + sg.fontName.style, sg.fontName as FontName);
-              if ('children' in n) (n as ChildrenMixin).children.forEach(f);
-            })(node);
-            const missing: string[] = [];
-            for (const fo of fonts.values()) {
-              try { await figma.loadFontAsync(fo); } catch { missing.push(`${fo.family} ${fo.style}`); }
-            }
-            if (missing.length) {
-              node.remove();
-              skipped.push(`${format}: these faces would not load — ${missing.join(', ')}`);
-              continue;
-            }
-
-            const r = await refillLive(node, brief, msg.pursuit ?? '', brief.name || brief.type);
-            node.name = `${brief.name || brief.type} · ${format} · ${link.board.campaign}`;
-            node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
-              board: link.board.campaign, format, linked: true,
-              type: brief.type, offer: brief.offer, code: brief.code }));
-            built.push({ name: node.name, nodeId: node.id, format, notes: [
-              `linked from ${link.board.campaign}${link.board.campaign === match.board.campaign ? ''
-                : ' (the matched board publishes no ' + format + ')'}`,
-              `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
-              ...r.changes] });
-            x += node.width + 120;
-            continue;
+            source = inst.detachInstance();
           } catch (e) {
             importFailures++;
             skipped.push(`${format}: the linked component could not be imported — `
               + (e instanceof Error ? e.message : String(e)));
+            continue;
+          }
+
+          try {
+            // Fonts first, on the live import: a face that will not load is
+            // substituted here, so the capture carries one that can be written.
+            const fp = await prepareFonts(source);
+            if (fp.failed.length) {
+              source.remove();
+              skipped.push(`${format}: no substitute could be found for ${fp.failed.join(', ')}`);
+              continue;
+            }
+
+            const spec = capture(source, null);
+            const r = refill(spec, brief, msg.pursuit ?? '', brief.name || brief.type);
+            spec.name = `${brief.name || brief.type} · ${format} · ${link.board.campaign}`;
+
+            const notes = [...r.changes, ...await resolveSwaps(spec)];
+            const { node, issues } = await rebuildFrame(spec, page!, { x, y: 0 });
+            source.remove();
+
+            // The rebuild is read back and diffed against what was captured,
+            // exactly as a scan is, so a frame that did not reproduce says so.
+            const after = capture(node, null);
+            const diffs = compare(spec, after);
+
+            node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
+              board: link.board.campaign, format, linked: true, type: brief.type,
+              offer: brief.offer, code: brief.code, diffs: diffs.length }));
+            built.push({ name: node.name, nodeId: node.id, format, notes: [
+              `reproduced from ${link.board.campaign}`
+                + (link.board.campaign === match.board.campaign ? ''
+                   : ` (the matched board publishes no ${format})`),
+              `${countNodes(spec)} nodes, ${diffs.length} difference(s) against the capture`,
+              `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
+              ...fp.substituted, ...notes,
+              ...issues.map((i: Issue) => `${i.path}: ${i.what}`)] });
+            x += spec.w + 120;
+            continue;
+          } catch (e) {
+            if (source) source.remove();
+            skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
             continue;
           }
         }

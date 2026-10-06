@@ -103,16 +103,34 @@ function rewrite(s: string, brief: Brief): string {
 
   // The offer percentage. The board's own wording and case are kept -- 'UP TO',
   // '% OFF', the spacing around it -- and only the number changes.
-  const pct = brief.offer.match(/(\d{1,2})\s*%/);
-  if (pct) out = out.replace(/\d{1,2}(\s*)%/g, `${pct[1]}$1%`);
+  if (brief.percent) out = out.replace(/\d{1,2}(\s*)%/g, `${brief.percent}$1%`);
+
+  // The offer as money. Spend-save boards are set in dollars: 'EXTRA' over
+  // '$75 OFF', with 'valid on orders of $300+' beneath. Knowing only
+  // percentages, the first version rewrote nothing on them and shipped the
+  // board's own numbers. Which amount is which is read from what precedes it --
+  // a spend or a minimum is the threshold, anything else is the saving.
+  if (brief.amounts) {
+    const { threshold, saving } = brief.amounts;
+    out = out.replace(/(\b(?:orders?\s+of|spend|minimum|min\.?)\b[^$\d]{0,12})?\$\s*(\d{2,4})/gi,
+      (_m: string, lead: string | undefined) => {
+        const n = lead && threshold ? threshold : saving;
+        return `${lead ?? ''}$${n}`;
+      });
+  }
 
   // 'N DAYS ONLY'.
   const days = brief.duration.match(/(\d+)/);
   if (days) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${days[1]}$1`);
 
-  // The code, wherever the board writes one after the word CODE.
-  if (brief.code) out = out.replace(/\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
-    (_m, lead: string) => lead + brief.code);
+  // The code, wherever the board writes one after the word CODE -- and blanked
+  // where the brief names none, because leaving it alone ships the board's own
+  // code on somebody else's campaign. XXXXXX is visibly a blank to fill.
+  const code = brief.code || 'XXXXXX';
+  out = out.replace(/\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
+    (_m, lead: string) => lead + code);
+  // A code standing on its own, as these boards often set it.
+  if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
 
   // The sale's name, only where the run IS the name rather than mentioning it.
   if (brief.name && /^[\s\W]*[\w'&\s]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {

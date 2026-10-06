@@ -6,7 +6,7 @@
   var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __defNormalProp = (obj, key2, value) => key2 in obj ? __defProp(obj, key2, { enumerable: true, configurable: true, writable: true, value }) : obj[key2] = value;
   var __spreadValues = (a, b) => {
     for (var prop in b || (b = {}))
       if (__hasOwnProp.call(b, prop))
@@ -739,10 +739,10 @@
         }
       for (const c of (_b = n.children) != null ? _b : []) find(c);
     })(spec);
-    for (const key of keys) {
-      if (swapped.has(key)) continue;
+    for (const key2 of keys) {
+      if (swapped.has(key2)) continue;
       try {
-        const comp = await figma.importComponentByKeyAsync(key);
+        const comp = await figma.importComponentByKeyAsync(key2);
         let hash = null;
         (function w(x) {
           if (hash) return;
@@ -755,11 +755,11 @@
           }
           if ("children" in x) x.children.forEach(w);
         })(comp);
-        swapped.set(key, hash);
-        if (!hash) notes.push("published image " + key.slice(0, 8) + " carries no image fill");
+        swapped.set(key2, hash);
+        if (!hash) notes.push("published image " + key2.slice(0, 8) + " carries no image fill");
       } catch (e) {
-        swapped.set(key, null);
-        notes.push("could not reach published image " + key.slice(0, 8) + ": " + (e instanceof Error ? e.message : String(e)));
+        swapped.set(key2, null);
+        notes.push("could not reach published image " + key2.slice(0, 8) + ": " + (e instanceof Error ? e.message : String(e)));
       }
     }
     return notes;
@@ -1307,7 +1307,12 @@
   // src/brief.ts
   var BOARDS = references_default.boards;
   var TYPE_WORDS = [
-    ["spend-save", /\bspend\b[\s\S]{0,40}\bsave\b|\bspend\s*&\s*save\b/i],
+    // A spend-save brief says 'extra' and a percentage too, and a bump always
+    // does, so the money shape has to be recognised before the bump words are
+    // tried. The window was 40 characters, which a brief like 'Spend $300 and
+    // save $75 on full-price gear' overruns -- and that brief came back a bump,
+    // which then linked bump boards and shipped their own CHILLY20 code.
+    ["spend-save", /\bspend\b[\s\S]{0,120}?\bsave\b|\bspend\s*&\s*save\b|\bspend\s*\$?\d/i],
     ["bump", /\bbump\b|\bextra\s+\d+%|\bcode\s*[:\-]?\s*[A-Z0-9]{4,}\b[\s\S]{0,60}\bextra\b/i],
     ["flash-sale", /\bflash\s*sale\b|\bflash\b/i],
     ["named-sale", /\b(memorial|labor|labour|presidents?|black\s*friday|cyber|christmas|holiday|anniversary)\b[\s\S]{0,20}\b(day|weekend|sale)?\b/i]
@@ -1319,15 +1324,35 @@
     ["paid-social-4x5", /\b4x5\b|\b4:5\b/i],
     ["paid-social-9x16", /\b9x16\b|\b9:16\b|\bstory\b|\bstories\b|\breels?\b/i],
     ["cplp-tile", /\bcplp\b|\bcategory\s*(drop\s*down\s*)?(tile|banner|page)\b/i],
-    ["text-banner", /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b|\btb\b/i],
-    ["gt", /\bgt\b|\bguarantee\s*tile\b/i],
-    ["cb", /\bcb\b|\bcategory\s*block\b/i],
-    ["email-hero", /\bemail\b[\s\S]{0,20}\bhero\b|\bemail\s*\d*\b/i],
+    ["text-banner", /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
+    // The two-letter names are only taken where the brief is naming an asset,
+    // not wherever those letters happen to fall.
+    ["gt", /\bglobal\s*text\b|\bgt\b\s*(?=[:\-]|\d|banner)/i],
+    ["cb", /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)/i],
+    ["email-hero", /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b/i],
     ["email-body", /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b/i],
     ["plp-badging-mock", /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
     ["pdp-badging-mock", /\bpdp\b[\s\S]{0,12}badg/i],
     ["logo-strip", /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
     ["compact-mobile", /\bcompact\b/i]
+  ];
+  var FORMAT_ORDER = [
+    "hero-desktop",
+    "hero-mobile",
+    "paid-social-1x1",
+    "paid-social-4x5",
+    "paid-social-9x16",
+    "cplp-tile",
+    "gt",
+    "cb",
+    "text-banner",
+    "text-banner-mobile",
+    "plp-badging-mock",
+    "pdp-badging-mock",
+    "compact-mobile",
+    "email-hero",
+    "email-body",
+    "logo-strip"
   ];
   var PHASE_WORDS = [
     ["Launch", /\blaunch\b|\bday\s*1\b|\bstarts?\b/i],
@@ -1353,10 +1378,14 @@
     let name = nameM ? nameM[1].trim().toUpperCase() : DEFAULTS[type];
     if (type === "bump" && nameM) name = "";
     if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) \u2014 used "${DEFAULTS[type]}"`);
+    const spend = t.match(/\bspend\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bsave\s*\$?\s*(\d{2,4})/i) || t.match(/\bsave\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bwhen you spend\s*\$?\s*(\d{2,4})/i);
+    const money = t.match(/\bextra\s*\$\s*(\d{2,4})\s*off/i) || t.match(/\b\$\s*(\d{2,4})\s*off\b/i);
     const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i) || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
-    const offer = pct ? /extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF` : (placeholders.push("offer (no percentage found) \u2014 placeholder shown"), "UP TO XX% OFF");
+    const amounts = spend ? { threshold: spend[1], saving: spend[2] } : money ? { threshold: "", saving: money[1] } : null;
+    const percent = pct ? pct[1] : "";
+    const offer = spend ? `SPEND $${spend[1]} SAVE $${spend[2]}` : money ? `EXTRA $${money[1]} OFF` : pct ? /extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF` : (placeholders.push("offer (no percentage or amount found) \u2014 placeholder shown"), "UP TO XX% OFF");
     const codeM = t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
-    const code = codeM ? codeM[1].toUpperCase() : (placeholders.push("promo code (none named) \u2014 omitted"), "");
+    const code = codeM ? codeM[1].toUpperCase() : (placeholders.push("promo code (none named) \u2014 any code on the board is blanked to XXXXXX"), "");
     const dur = t.match(/\b(\d+)\s*[- ]?\s*days?\s*only\b/i) || t.match(/\b(\d+)\s*[- ]?\s*day\s+(sale|event)\b/i);
     const duration = dur ? `${dur[1]} DAYS ONLY` : (placeholders.push('duration (no "N days only" found) \u2014 omitted'), "");
     const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
@@ -1364,12 +1393,12 @@
       phases.push("Launch");
       placeholders.push("phases (none named) \u2014 assumed Launch");
     }
-    const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f);
+    const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f).sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
     if (!formats.length) {
       formats.push("hero-desktop", "paid-social-1x1", "paid-social-4x5", "paid-social-9x16");
       placeholders.push("formats (none named) \u2014 assumed hero and the three paid socials");
     }
-    return { type, name, offer, code, duration, phases, formats, placeholders };
+    return { type, percent, amounts, name, offer, code, duration, phases, formats, placeholders };
   }
   function matchBoard(brief, boards = BOARDS) {
     const scored = boards.map((board) => {
@@ -1397,88 +1426,27 @@
   }
 
   // src/fill.ts
-  async function refillLive(root, brief, pursuit = "", seed = "") {
-    const changes = [];
-    let texts = 0, photos = 0;
-    const pool = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
-    const photoPool = pool.length ? pool : ZONE_LIST;
-    if (pursuit && !pool.length) changes.push(`no ${pursuit} photographs; the whole pool was used`);
-    const stack = [{ n: root, depth: 0 }];
-    while (stack.length) {
-      const { n, depth } = stack.pop();
-      if (n.type === "TEXT") {
-        const t = n;
-        const segs = t.getStyledTextSegments(["fontName"]);
-        const next = segs.map((sg) => rewrite(sg.characters, brief));
-        if (next.some((c, i) => c !== segs[i].characters)) {
-          const was = t.characters;
-          for (let i = segs.length - 1; i >= 0; i--) {
-            if (next[i] === segs[i].characters) continue;
-            try {
-              t.deleteCharacters(segs[i].start, segs[i].end);
-              t.insertCharacters(segs[i].start, next[i]);
-            } catch (e) {
-              changes.push(`could not rewrite "${segs[i].characters.slice(0, 20)}": ` + (e instanceof Error ? e.message : String(e)));
-            }
-          }
-          texts++;
-          if (changes.length < 12) changes.push(`"${was.slice(0, 28)}" \u2192 "${t.characters.slice(0, 28)}"`);
-        }
-      }
-      const kids = "children" in n ? n.children : [];
-      const inner = kids.some((c) => "fills" in c && Array.isArray(c.fills) && c.fills.some((f) => f.type === "IMAGE"));
-      if (!(depth === 0 && inner) && "fills" in n && Array.isArray(n.fills)) {
-        const fills = [...n.fills];
-        let touched = false;
-        for (let i = 0; i < fills.length; i++) {
-          const f = fills[i];
-          if (f.type !== "IMAGE" || f.visible === false) continue;
-          const zone = choose(seed + n.id + photos, photoPool);
-          const hash = await hashFor(zone.key);
-          if (!hash) continue;
-          fills[i] = __spreadProps(__spreadValues({}, f), { imageHash: hash });
-          touched = true;
-          photos++;
-        }
-        if (touched) n.fills = fills;
-      }
-      for (const c of kids) stack.push({ n: c, depth: depth + 1 });
-    }
-    return { changes, texts, photos };
-  }
-  var photoHashes = /* @__PURE__ */ new Map();
-  async function hashFor(key) {
-    if (photoHashes.has(key)) return photoHashes.get(key);
-    let hash = null;
-    try {
-      const comp = await figma.importComponentByKeyAsync(key);
-      (function w(x) {
-        if (hash) return;
-        if ("fills" in x && Array.isArray(x.fills)) {
-          for (const f of x.fills)
-            if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
-              hash = f.imageHash;
-              return;
-            }
-        }
-        if ("children" in x) x.children.forEach(w);
-      })(comp);
-    } catch (e) {
-      hash = null;
-    }
-    photoHashes.set(key, hash);
-    return hash;
-  }
   function rewrite(s, brief) {
     let out = s;
-    const pct = brief.offer.match(/(\d{1,2})\s*%/);
-    if (pct) out = out.replace(/\d{1,2}(\s*)%/g, `${pct[1]}$1%`);
+    if (brief.percent) out = out.replace(/\d{1,2}(\s*)%/g, `${brief.percent}$1%`);
+    if (brief.amounts) {
+      const { threshold, saving } = brief.amounts;
+      out = out.replace(
+        /(\b(?:orders?\s+of|spend|minimum|min\.?)\b[^$\d]{0,12})?\$\s*(\d{2,4})/gi,
+        (_m, lead) => {
+          const n = lead && threshold ? threshold : saving;
+          return `${lead != null ? lead : ""}$${n}`;
+        }
+      );
+    }
     const days = brief.duration.match(/(\d+)/);
     if (days) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${days[1]}$1`);
-    if (brief.code) out = out.replace(
+    const code = brief.code || "XXXXXX";
+    out = out.replace(
       /\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
-      (_m, lead) => lead + brief.code
+      (_m, lead) => lead + code
     );
+    if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
     if (brief.name && /^[\s\W]*[\w'&\s]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
       const name = s === s.toUpperCase() ? brief.name : titleCase(brief.name);
       out = s.replace(/[\w'&\s]*\bsale\b/i, name);
@@ -1918,13 +1886,14 @@
 
   // src/store.ts
   var LINKED = links_default.boards;
-  var linkFor = (campaign, format) => {
+  var linkFor = (campaign, type, format) => {
     const own = LINKED.find((b) => b.campaign === campaign);
     const here = own == null ? void 0 : own.assets.find((a) => a.format === format);
-    if (here) return { board: own, asset: here };
+    if (here) return { board: own, asset: here, sameType: true };
     for (const b of LINKED) {
+      if (b.type !== type) continue;
       const a = b.assets.find((x) => x.format === format);
-      if (a) return { board: b, asset: a };
+      if (a) return { board: b, asset: a, sameType: true };
     }
     return null;
   };
@@ -1986,6 +1955,80 @@
   async function clear() {
     for (const r of await index()) await figma.clientStorage.deleteAsync(keyFor(r.campaign, r.format));
     await figma.clientStorage.setAsync(INDEX, []);
+  }
+
+  // src/fonts.ts
+  var key = (f) => `${f.family}\0${f.style}`;
+  var available = null;
+  async function faces() {
+    if (!available) available = (await figma.listAvailableFontsAsync()).map((f) => f.fontName);
+    return available;
+  }
+  async function nearest(want) {
+    var _a, _b;
+    const all = await faces();
+    const sameFamily = all.filter((f) => f.family === want.family);
+    if (sameFamily.length) {
+      const exact = sameFamily.find((f) => f.style === want.style);
+      if (exact) return exact;
+      return (_a = sameFamily.find((f) => /regular|book/i.test(f.style))) != null ? _a : sameFamily[0];
+    }
+    const heavy = /black|heavy|extra ?bold|ultra/i.test(want.style);
+    const bold = heavy || /bold|semi ?bold|medium/i.test(want.style);
+    const italic = /italic|oblique/i.test(want.style);
+    for (const family of ["Quiet Sans", "Inter", "Roboto", "Arial", "Helvetica"]) {
+      const fam = all.filter((f) => f.family === family);
+      if (!fam.length) continue;
+      const want2 = (re) => fam.find((f) => re.test(f.style) && italic === /italic/i.test(f.style));
+      const pick = heavy && want2(/extra ?bold|black|heavy/i) || bold && want2(/^bold|semi ?bold/i) || want2(/regular|book/i) || fam[0];
+      if (pick) return pick;
+    }
+    return (_b = all[0]) != null ? _b : null;
+  }
+  async function prepareFonts(root) {
+    const texts = [];
+    (function walk(n) {
+      if (n.type === "TEXT") texts.push(n);
+      if ("children" in n) n.children.forEach(walk);
+    })(root);
+    const wanted = /* @__PURE__ */ new Map();
+    for (const t of texts)
+      for (const sg of t.getStyledTextSegments(["fontName"]))
+        wanted.set(key(sg.fontName), sg.fontName);
+    const swap = /* @__PURE__ */ new Map();
+    const substituted = [], failed = [];
+    let loaded = 0;
+    for (const f of wanted.values()) {
+      try {
+        await figma.loadFontAsync(f);
+        loaded++;
+        continue;
+      } catch (e) {
+      }
+      const alt = await nearest(f);
+      if (!alt) {
+        failed.push(`${f.family} ${f.style}`);
+        continue;
+      }
+      try {
+        await figma.loadFontAsync(alt);
+      } catch (e) {
+        failed.push(`${f.family} ${f.style}`);
+        continue;
+      }
+      swap.set(key(f), alt);
+      substituted.push(`${f.family} ${f.style} is not installed \u2014 set in ${alt.family} ${alt.style}`);
+    }
+    if (swap.size) for (const t of texts) {
+      for (const sg of t.getStyledTextSegments(["fontName"])) {
+        const alt = swap.get(key(sg.fontName));
+        if (alt) try {
+          t.setRangeFontName(sg.start, sg.end, alt);
+        } catch (e) {
+        }
+      }
+    }
+    return { loaded, substituted, failed };
   }
 
   // src/main.ts
@@ -2129,55 +2172,57 @@
         let importFailures = 0;
         let x = 0;
         for (const format of brief.formats) {
-          const link = linkFor(match.board.campaign, format);
+          const link = linkFor(match.board.campaign, brief.type, format);
           if (link) {
             post({ type: "progress", message: `Importing ${format}\u2026` });
+            let source = null;
             try {
               const comp = await figma.importComponentByKeyAsync(link.asset.key);
               const inst = comp.createInstance();
               (await pageFor()).appendChild(inst);
-              const node2 = inst.detachInstance();
-              node2.x = x;
-              node2.y = 0;
-              const fonts2 = /* @__PURE__ */ new Map();
-              (function f(n) {
-                if (n.type === "TEXT") for (const sg of n.getStyledTextSegments(["fontName"]))
-                  fonts2.set(sg.fontName.family + "\0" + sg.fontName.style, sg.fontName);
-                if ("children" in n) n.children.forEach(f);
-              })(node2);
-              const missing2 = [];
-              for (const fo of fonts2.values()) {
-                try {
-                  await figma.loadFontAsync(fo);
-                } catch (e) {
-                  missing2.push(`${fo.family} ${fo.style}`);
-                }
-              }
-              if (missing2.length) {
-                node2.remove();
-                skipped.push(`${format}: these faces would not load \u2014 ${missing2.join(", ")}`);
+              source = inst.detachInstance();
+            } catch (e) {
+              importFailures++;
+              skipped.push(`${format}: the linked component could not be imported \u2014 ` + (e instanceof Error ? e.message : String(e)));
+              continue;
+            }
+            try {
+              const fp = await prepareFonts(source);
+              if (fp.failed.length) {
+                source.remove();
+                skipped.push(`${format}: no substitute could be found for ${fp.failed.join(", ")}`);
                 continue;
               }
-              const r2 = await refillLive(node2, brief, (_d = msg.pursuit) != null ? _d : "", brief.name || brief.type);
-              node2.name = `${brief.name || brief.type} \xB7 ${format} \xB7 ${link.board.campaign}`;
+              const spec2 = capture(source, null);
+              const r2 = refill(spec2, brief, (_d = msg.pursuit) != null ? _d : "", brief.name || brief.type);
+              spec2.name = `${brief.name || brief.type} \xB7 ${format} \xB7 ${link.board.campaign}`;
+              const notes2 = [...r2.changes, ...await resolveSwaps(spec2)];
+              const { node: node2, issues: issues2 } = await rebuildFrame(spec2, page, { x, y: 0 });
+              source.remove();
+              const after = capture(node2, null);
+              const diffs = compare(spec2, after);
               node2.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
                 board: link.board.campaign,
                 format,
                 linked: true,
                 type: brief.type,
                 offer: brief.offer,
-                code: brief.code
+                code: brief.code,
+                diffs: diffs.length
               }));
               built.push({ name: node2.name, nodeId: node2.id, format, notes: [
-                `linked from ${link.board.campaign}${link.board.campaign === match.board.campaign ? "" : " (the matched board publishes no " + format + ")"}`,
+                `reproduced from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : ` (the matched board publishes no ${format})`),
+                `${countNodes(spec2)} nodes, ${diffs.length} difference(s) against the capture`,
                 `${r2.texts} text run(s) rewritten, ${r2.photos} photograph(s) replaced`,
-                ...r2.changes
+                ...fp.substituted,
+                ...notes2,
+                ...issues2.map((i) => `${i.path}: ${i.what}`)
               ] });
-              x += node2.width + 120;
+              x += spec2.w + 120;
               continue;
             } catch (e) {
-              importFailures++;
-              skipped.push(`${format}: the linked component could not be imported \u2014 ` + (e instanceof Error ? e.message : String(e)));
+              if (source) source.remove();
+              skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
               continue;
             }
           }

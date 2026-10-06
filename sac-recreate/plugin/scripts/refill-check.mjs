@@ -41,6 +41,9 @@ const board = () => ({
     text('d', ['CODE CHILLY20']),
     text('e', ['Shop Now']),
     text('f', ['Shop The Sale']),
+    text('g', ['EXTRA ', '$75 OFF']),
+    text('h', ['Sitewide, valid on orders of $300+']),
+    text('i', ['CHILLY20']),
   ],
 });
 
@@ -61,6 +64,9 @@ const want = {
   d: 'CODE SUNNY30',
   e: 'Shop Now',                // untouched
   f: 'Shop The Sale',           // mentions a sale, is not the name
+  g: 'EXTRA $75 OFF',           // no amounts in this brief, so untouched
+  h: 'Sitewide, valid on orders of $300+',
+  i: 'SUNNY30',                 // a bare code is the brief's, not the board's
 };
 for (const [k, v] of Object.entries(want))
   if (got[k] !== v) fail.push(`run ${k}: got "${got[k]}", wanted "${v}"`);
@@ -92,11 +98,31 @@ const photo = spec.children.find(c => c.id === 'p1');
 if (!photo.fills[0].imageHash.startsWith('SWAP:')) fail.push('the photograph was not replaced');
 if (spec.fills[0].imageHash !== 'texture-hash') fail.push('the frame texture was replaced as if it were a photograph');
 if (r.photos !== 1) fail.push(`${r.photos} photographs replaced, expected 1`);
-if (r.texts !== 4) fail.push(`${r.texts} text runs rewritten, expected 4`);
+if (r.texts !== 5) fail.push(`${r.texts} text runs rewritten, expected 5`);
+
+// A spend-save brief rewrites the money, and knows which amount is which: the
+// one after 'orders of' is the threshold, the headline one is the saving.
+// Getting this wrong is what shipped a bump board's own numbers.
+const ss = readBrief('Spend $500 Save $120 on full-price gear. Hero.');
+if (ss.type !== 'spend-save') fail.push(`spend-save brief read as ${ss.type}`);
+const sspec = board();
+refill(sspec, ss, '', 's');
+const sgot = Object.fromEntries(sspec.children.filter(c => c.type === 'TEXT').map(c => [c.id, c.characters]));
+if (sgot.g !== 'EXTRA $120 OFF') fail.push(`money headline became "${sgot.g}", wanted "EXTRA $120 OFF"`);
+if (sgot.h !== 'Sitewide, valid on orders of $500+')
+  fail.push(`money threshold became "${sgot.h}", wanted the $500 spend`);
+
+// A brief that names no code must not leave the board's own on the artwork.
+const nocode = board();
+refill(nocode, readBrief('Flash sale. Up to 40% off. Hero.'), '', 's');
+const ngot = Object.fromEntries(nocode.children.filter(c => c.type === 'TEXT').map(c => [c.id, c.characters]));
+if (/CHILLY20/.test(ngot.d) || /CHILLY20/.test(ngot.i))
+  fail.push(`a brief with no code left the board's own: "${ngot.d}" / "${ngot.i}"`);
+if (!/XXXXXX/.test(ngot.d)) fail.push(`an unsupplied code should be a visible blank, got "${ngot.d}"`);
 
 // A brief that says nothing about the numbers must not invent new ones.
 const quiet = refill(board(), readBrief('Flash sale. Hero.'), '', 's');
-if (quiet.texts > 1) fail.push(`a brief with no offer, code or duration still rewrote ${quiet.texts} runs`);
+if (quiet.texts > 2) fail.push(`a brief with no offer or duration rewrote ${quiet.texts} runs`);
 
 // Frames are identified by size, since these boards do not name them usefully.
 if (formatOf(1440, 920) !== 'hero-desktop') fail.push(`1440x920 read as ${formatOf(1440, 920)}`);
@@ -104,5 +130,5 @@ if (formatOf(1080, 1080) !== 'paid-social-1x1') fail.push(`1080x1080 read as ${f
 if (formatOf(333, 777) !== null) fail.push('an unknown size was given a format anyway');
 
 if (fail.length) { for (const f of fail) console.error('refill-check: ' + f); process.exit(1); }
-console.log(`refill-check: ${r.texts} runs rewritten and 2 left alone, styled segments intact, `
+console.log(`refill-check: ${r.texts} runs rewritten and 3 left alone, styled segments intact, `
   + `photograph swapped and the paper texture kept, sizes resolve to formats`);

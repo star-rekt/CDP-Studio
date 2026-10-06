@@ -27,13 +27,22 @@ export type Link = { campaign: string; type: string; fileKey: string;
  *  not work; a key is 40 characters. */
 export const LINKED: Link[] = (LINKS as { boards: Link[] }).boards;
 
-export const linkFor = (campaign: string, format: string) => {
+/** The linked board to take a format from.
+ *
+ *  The matched board first; failing that, another board OF THE SAME CAMPAIGN
+ *  TYPE. Never another type. Falling back across types is what turned a
+ *  spend-save brief into six frames of SC26_0060 Bump carrying its own
+ *  CHILLY20 code: a bump and a spend-save are different designs, not the same
+ *  design with different words, so a missing format is better absent than
+ *  borrowed from the wrong campaign. */
+export const linkFor = (campaign: string, type: string, format: string) => {
   const own = LINKED.find(b => b.campaign === campaign);
   const here = own?.assets.find(a => a.format === format);
-  if (here) return { board: own!, asset: here };
+  if (here) return { board: own!, asset: here, sameType: true };
   for (const b of LINKED) {
+    if (b.type !== type) continue;
     const a = b.assets.find(x => x.format === format);
-    if (a) return { board: b, asset: a };
+    if (a) return { board: b, asset: a, sameType: true };
   }
   return null;
 };
