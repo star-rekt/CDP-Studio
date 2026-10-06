@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "status": "REVIEWED BY EYE. Every image below was rendered at hero crop (1440x920, the aspect closest to the source) and judged. No sampling, no thresholds -- the earlier attempt to measure busyness automatically marked a forest canopy as clear space, because dense foliage has low luminance variance and linear luminance crushes exactly the darks where that detail lives.",
+  "question": "Can copy sit ON this photograph, or does it need a panel beside it?",
+  "why": "Most of this pool is editorial photography that was never shot to carry type. Marking a safe rectangle on an image that has none is how type ends up on a log. The useful answer is which images can take copy at all, and roughly where.",
+  "band": "Where the copy can go, as a band of the SOURCE image. A crop that includes the band has it; a crop that cuts it out does not -- a 9:16 story takes 37% of the width and often loses a side band entirely.",
+  "reviewed": 62,
+  "total": 76,
+  "notReviewed": {
+    "count": 14,
+    "why": "Figma's asset service throttled the imports (CouldNotGetPresignedUrlError) and these did not render even after four retries.",
+    "images": ["product-gear-11","camp-10","water-swim-10","general-06","general-09","general-07",
+               "general-08","general-11","camp-12","general-12","water-swim-09","water-swim-08",
+               "climb-02","hike-10"]
+  },
+
+  "carriesCopy": [
+    { "id": "gallery-113-2",   "band": "left 60% and top",  "surface": "snow",        "note": "the strongest in the pool -- a large even pale field" },
+    { "id": "gallery-288-9",   "band": "top-left",          "surface": "blue sky" },
+    { "id": "climb-01",        "band": "right",             "surface": "hazy valley", "note": "modest" },
+    { "id": "camp-01",         "band": "top",               "surface": "sky and lake" },
+    { "id": "camp-03",         "band": "top",               "surface": "cloudy sky" },
+    { "id": "hike-07",         "band": "top",               "surface": "pale sky" },
+    { "id": "water-swim-01",   "band": "top",               "surface": "sky and water" },
+    { "id": "landscape-01",    "band": "top third",         "surface": "cloudy sky" },
+    { "id": "camp-02",         "band": "top",               "surface": "sunset sky",  "note": "bright sun in frame -- check by eye" },
+    { "id": "hike-01",         "band": "left and top",      "surface": "pale sky" },
+    { "id": "hike-02",         "band": "top half",          "surface": "blue sky with cloud" },
+    { "id": "hike-06",         "band": "top third",         "surface": "pale sky" },
+    { "id": "product-gear-06", "band": "right",             "surface": "soft blurred sky", "note": "modest" },
+    { "id": "water-swim-02",   "band": "right two thirds",  "surface": "flat teal wall", "note": "man-made flat colour -- better than any sky here" },
+    { "id": "camp-09",         "band": "top third",         "surface": "desert sky" },
+    { "id": "product-gear-07", "band": "top two thirds",    "surface": "blue sky with cloud" },
+    { "id": "water-swim-04",   "band": "top",               "surface": "sky" },
+    { "id": "product-gear-03", "band": "right",             "surface": "soft sky and sea" },
+    { "id": "product-gear-08", "band": "left or right",     "surface": "flat teal and yellow wall", "note": "man-made flat colour" },
+    { "id": "hike-04",         "band": "top half",          "surface": "blue sky with cloud" },
+    { "id": "climb-03",        "band": "most of the frame", "surface": "sandstone face", "note": "vast even tan surface, figure is small" },
+    { "id": "water-swim-05",   "band": "top and water",     "surface": "flat water and sky" },
+    { "id": "product-gear-05", "band": "right",             "surface": "clean blue sky" },
+    { "id": "product-gear-12", "band": "top half",          "surface": "cloudy sky" },
+    { "id": "general-04",      "band": "top",               "surface": "cloudy sky" },
+    { "id": "water-swim-07",   "band": "top",               "surface": "flat ocean and sky" },
+    { "id": "brand-05",        "band": "top-left",          "surface": "pale sky", "note": "modest" },
+    { "id": "brand-04",        "band": "left and top",      "surface": "pale banded rock", "note": "modest" },
+    { "id": "hike-11",         "band": "top",               "surface": "grey sky", "note": "modest" },
+    { "id": "general-10",      "band": "top",               "surface": "gradient sunset sky", "note": "silhouette composition -- very even sky" },
+    { "id": "general-05",      "band": "top",               "surface": "pale sky" }
+  ],
+
+  "needsPanel": [
+    "gallery-3-3", "gallery-35-7", "gallery-113-3", "gallery-62-3", "gallery-288-3", "gallery-389-22",
+    "hike-03", "product-gear-09", "climb-04",
+    "camp-07", "camp-08", "brand-01", "brand-03", "brand-02", "camp-04", "camp-05",
+    "product-gear-10", "hike-05", "product-gear-04", "product-gear-01", "product-gear-02",
+    "water-swim-06", "camp-11", "hike-09",
+    "hike-08", "camp-06", "general-02", "general-03", "general-01",
+    "water-swim-03", "hike-12"
+  ],
+
+  "whatMakesOne": {
+    "carriesCopy": "One large, even area -- nearly always sky, snow, open water, or a flat man-made wall. The two flat walls in this pool are better copy surfaces than any of the skies.",
+    "needsPanel": "Dense foliage, close-up product, a face filling the frame, or detailed rock. Foliage is the trap: it reads as dark and even in a measurement and is chaotic to the eye."
+  }
+}

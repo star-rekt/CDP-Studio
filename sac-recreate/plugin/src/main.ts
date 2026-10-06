@@ -1,8 +1,6 @@
 import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from './spec';
 import { rebuildFrame, type Issue } from './rebuild';
 import { propose, apply, palette } from './variations';
-import { measurePool } from './measure-render';
-import { cells, GRID, THRESHOLD, type Sample } from './safe-space';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -23,9 +21,6 @@ figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: 'SAC
 
 type Found = { id: string; name: string; type: string; w: number; h: number; nodes: number };
 const post = (m: unknown) => figma.ui.postMessage(m);
-/** Sampling requests waiting on the UI. A reply must be routed before anything
- *  else can run, which is why it is answered at the top of the handler. */
-const pending = new Map<string, (s: Sample[]) => void>();
 
 /** Everything on the page, because "as is" means the board as it is.
  *
@@ -38,8 +33,7 @@ function topLevel(page: PageNode): SceneNode[] {
   return page.children.slice();
 }
 
-type UiMsg = { type: string; ids?: string[]; id?: string; samples?: Sample[];
-               variations?: boolean; nodeId?: string };
+type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
     if (msg.type === 'scan') {
@@ -138,42 +132,6 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       }
       figma.viewport.scrollAndZoomIntoView(page.children);
       post({ type: 'done', pageId: page.id, results });
-      return;
-    }
-
-    if (msg.type === 'measure') {
-      // Where every gallery photograph can carry type, per format. The sampling
-      // runs in the UI because decoding a PNG needs a canvas; this side cuts
-      // the crop, exports it, asks, and draws the answer.
-      const inks = ['#FFFFFF', '#101010'];
-      const page = figma.createPage();
-      page.name = 'IMAGE SAFE SPACE';
-      await figma.setCurrentPageAsync(page);
-
-      let ticket = 0;
-      const ask = (png: Uint8Array): Promise<Sample[]> => new Promise((resolve, reject) => {
-        const id = 'sample-' + (++ticket);
-        pending.set(id, resolve);
-        post({ type: 'sample', id, png, grid: GRID, cells: cells() });
-        setTimeout(() => { if (pending.delete(id)) reject(Error('sampling timed out')); }, 15000);
-      });
-
-      const { measured, notes } = await measurePool(page, inks, ask,
-        message => post({ type: 'progress', message }));
-      figma.viewport.scrollAndZoomIntoView(page.children);
-      post({ type: 'measured', pageId: page.id, threshold: THRESHOLD, inks,
-        count: measured.length, notes,
-        rows: measured.map(m => ({ image: m.image, format: m.format,
-          crop: m.crop,
-          clear: Object.fromEntries(inks.map(k => [k, (m.verdicts[k] ?? []).filter(v => v.verdict === 'clear').length])),
-          best: Object.fromEntries(inks.map(k => [k, (m.regions[k] ?? [])[0] ?? null])) })),
-        json: JSON.stringify(measured) });
-      return;
-    }
-
-    if (msg.type === 'sampled') {
-      const fn = msg.id ? pending.get(msg.id) : undefined;
-      if (fn && msg.id) { pending.delete(msg.id); fn(msg.samples ?? []); }
       return;
     }
 

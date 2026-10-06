@@ -143,7 +143,41 @@ generated copy.**
 
 ---
 
-# Measuring safe space (built)
+# Which photographs can carry copy
+
+**Reviewed by eye, not measured.** 62 of 76 images rendered at hero crop and
+judged. `data/image-copy-classification.json`.
+
+| | |
+|---|---|
+| **31 carry copy** | one large even area — nearly always sky, snow, open water, or a flat man-made wall |
+| **31 need a panel** | dense foliage, close-up product, a face filling the frame, detailed rock |
+| 14 not reviewed | Figma's asset service throttled the imports and they would not render |
+
+Where the copy goes, across the 31: **top 19, right 5, left 4, top-left 2, most
+of the frame 1.** It is overwhelmingly the sky band.
+
+The band is recorded against the **source image**, not per crop. A crop that
+includes the band has it; one that cuts it out does not — a 9:16 story takes 37%
+of the width and often loses a side band entirely.
+
+### Why this is not measured
+
+An automated version was built and thrown away. It marked a forest canopy as
+clear space and outlined the lower three-quarters of a hero — trees, a Jeep and
+a person — as the largest region that could carry type.
+
+Two reasons, and the second is the one that matters. Sampling a 240px thumbnail
+loses variance the full-size asset has: measured on one hero, σ fell from 0.282
+to 0.241 and three cells flipped from busy to clear. But even at full 1440px the
+forest cells read σ 0.04–0.12, well inside any sane threshold, because **dense
+foliage is dark and statistically uniform** — and WCAG relative luminance
+linearises sRGB, which crushes exactly the darks where that detail lives. The
+measure cannot see what the eye sees.
+
+Looking at 76 photographs takes an afternoon and is correct. A threshold that is
+wrong on foliage is wrong on half this pool.
+
 
 Run **Measure image safe space** in the plugin. It cuts every gallery
 photograph to each asset format, samples the pixels, and marks what cannot
@@ -154,38 +188,4 @@ copy can go, so each photograph is measured **once per format**, not once. The
 same 2400x1598 image gives six different windows:
 
 | format | window of the source | aspect |
-|---|---|---|
-| HP Hero 1440x920 | full width, 96% of height | 1.565 |
-| Social 1:1 | 67% of width, full height | 1.000 |
-| Social 4:5 | 53% of width, full height | 0.800 |
-| Social 9:16 | **37% of width**, full height | 0.563 |
-| CPLP tile | full width, 50% of height | 3.000 |
-
-A story sees barely a third of the picture. A region that is quiet in the hero
-is often the subject in the story, which is why one `copySafeAreas` per image
-would have been measuring something nobody sees.
-
-**What is measured.** Each crop is divided into an 8x8 grid. For every cell the
-UI decodes the exported PNG on a canvas and returns mean luminance and
-luminance standard deviation. Each cell is then judged against each ink colour:
-
-| verdict | meaning |
-|---|---|
-| `clear` | even enough and far enough from the ink — carries type |
-| `review` | legible but close |
-| `busy` | too varied, whatever the contrast — detail defeats contrast |
-| `low` | even, but too near the ink to read |
-
-The largest rectangles of `clear` cells are reported as regions — rectangles
-rather than a blob, because a lockup is a rectangle and a comfortable L-shape is
-no use to one.
-
-**The thresholds decide outcomes, so they are visible.** Sigma above 0.18 is
-busy; contrast below 2.5:1 unreadable, below 3.5:1 wants review. They were
-inherited from an earlier pass on this project and **are not verified here**.
-Every cell carries its own sigma and contrast on the canvas, so the verdict can
-be checked against the picture rather than taken on trust.
-
-**The output is drawn, not just listed.** Each crop renders as a thumbnail with
-unusable cells tinted and the largest clear region outlined, so the measurement
-is reviewable by eye — the standard everything else in this project is held to.
+|
