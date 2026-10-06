@@ -626,14 +626,210 @@
     return { spec, changes, warnings };
   }
 
+  // src/safe-space.ts
+  var FORMATS = [
+    { id: "hero-desktop", label: "HP Hero", w: 1440, h: 920 },
+    { id: "social-1x1", label: "Paid social 1:1", w: 1080, h: 1080 },
+    { id: "social-4x5", label: "Paid social 4:5", w: 1080, h: 1350 },
+    { id: "social-9x16", label: "Paid social 9:16", w: 1080, h: 1920 },
+    { id: "cplp-tile", label: "CPLP tile", w: 1440, h: 480 },
+    { id: "email-hero", label: "Email hero", w: 1200, h: 800 }
+  ];
+  var THRESHOLD = {
+    /** Luminance standard deviation above which a region is too busy for type,
+     *  however light or dark it is. A detailed background defeats contrast. */
+    sigma: 0.18,
+    /** WCAG contrast below which type is not readable at all. */
+    minContrast: 2.5,
+    /** Below this it is readable but wants a designer's eye. */
+    reviewContrast: 3.5
+  };
+  function cropFor(imgW, imgH, f, focus = { x: 0.5, y: 0.5 }) {
+    const want = f.w / f.h, have = imgW / imgH;
+    const w = want > have ? 1 : want / have;
+    const h = want > have ? have / want : 1;
+    const clamp = (v, max) => Math.max(0, Math.min(max, v));
+    return { x: clamp(focus.x - w / 2, 1 - w), y: clamp(focus.y - h / 2, 1 - h), w, h };
+  }
+  var GRID = { cols: 8, rows: 8 };
+  function cells(grid = GRID) {
+    const out = [];
+    for (let row = 0; row < grid.rows; row++) for (let col = 0; col < grid.cols; col++)
+      out.push({
+        col,
+        row,
+        x: col / grid.cols,
+        y: row / grid.rows,
+        w: 1 / grid.cols,
+        h: 1 / grid.rows
+      });
+    return out;
+  }
+  var lum2 = (hex2) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex2.slice(i, i + 2), 16) / 255).map((c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  var ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  function judge(samples, ink, t = THRESHOLD) {
+    const inkLum = lum2(ink);
+    return samples.map((s) => {
+      const contrast2 = ratio(inkLum, s.luminance);
+      const verdict = s.sigma > t.sigma ? "busy" : contrast2 < t.minContrast ? "low" : contrast2 < t.reviewContrast ? "review" : "clear";
+      return { col: s.col, row: s.row, luminance: s.luminance, sigma: s.sigma, contrast: contrast2, verdict };
+    });
+  }
+  function regions(verdicts, grid = GRID, allow = ["clear"]) {
+    const ok = new Set(verdicts.filter((v) => allow.includes(v.verdict)).map((v) => `${v.col},${v.row}`));
+    const found = [];
+    for (let r0 = 0; r0 < grid.rows; r0++) for (let c0 = 0; c0 < grid.cols; c0++) {
+      if (!ok.has(`${c0},${r0}`)) continue;
+      for (let r1 = r0; r1 < grid.rows; r1++) for (let c1 = c0; c1 < grid.cols; c1++) {
+        let full = true;
+        for (let r = r0; r <= r1 && full; r++) for (let c = c0; c <= c1; c++)
+          if (!ok.has(`${c},${r}`)) {
+            full = false;
+            break;
+          }
+        if (!full) continue;
+        found.push({
+          x: c0 / grid.cols,
+          y: r0 / grid.rows,
+          w: (c1 - c0 + 1) / grid.cols,
+          h: (r1 - r0 + 1) / grid.rows,
+          cells: (c1 - c0 + 1) * (r1 - r0 + 1)
+        });
+      }
+    }
+    const inside = (a, b) => a.x >= b.x - 1e-9 && a.y >= b.y - 1e-9 && a.x + a.w <= b.x + b.w + 1e-9 && a.y + a.h <= b.y + b.h + 1e-9;
+    return found.filter((a, i) => !found.some((b, j) => i !== j && inside(a, b) && b.cells > a.cells)).sort((a, b) => b.cells - a.cells).slice(0, 6);
+  }
+
+  // src/measure-render.ts
+  var POOL = [
+    { id: "gallery-3-3", key: "dc7a38fbf00669376a7c7f70732638ed8e71de48", focus: { x: 0.38, y: 0.57 } },
+    { id: "gallery-35-7", key: "3a7c03c1c55d17b442f5df5aa21b478664918c27", focus: { x: 0.5, y: 0.62 } },
+    { id: "gallery-113-2", key: "eb31f4f8a62e3491671e27b0bd6b5dabd74b0c16", focus: { x: 0.68, y: 0.6 } },
+    { id: "gallery-113-3", key: "b372d99aef8c8b3b9d4aa0df08a24240eeb579e9", focus: { x: 0.33, y: 0.55 } },
+    { id: "gallery-62-3", key: "f05ad6c969b4b941a6bb90a4be6e6e43b2371a7b", focus: { x: 0.5, y: 0.52 } },
+    { id: "gallery-288-3", key: "cc9a695166648276b5b359e7b27af1aaf895a06f", focus: { x: 0.55, y: 0.55 } },
+    { id: "gallery-288-9", key: "d0c0eebded4779cdf0881ce032f37a93b704b1d7", focus: { x: 0.5, y: 0.5 } },
+    { id: "gallery-389-22", key: "32482b4f2300b8104954c9cabe449a3bc963fd91", focus: { x: 0.55, y: 0.6 } }
+  ];
+  var rgb3 = (h) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
+  var paint = (h, opacity = 1) => ({ type: "SOLID", color: rgb3(h), opacity });
+  function hashOf(n) {
+    let found = null;
+    (function w(x) {
+      if (found) return;
+      if ("fills" in x && Array.isArray(x.fills)) {
+        for (const f of x.fills)
+          if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
+            found = f.imageHash;
+            return;
+          }
+      }
+      if ("children" in x) x.children.forEach(w);
+    })(n);
+    return found;
+  }
+  async function measurePool(page, inks, ask, onProgress) {
+    const notes = [];
+    const measured = [];
+    const ROW = 220, SCALE = 260;
+    let y = 0;
+    for (const img of POOL) {
+      onProgress(`${img.id}\u2026`);
+      let hash = null, size = null;
+      try {
+        const comp = await figma.importComponentByKeyAsync(img.key);
+        hash = hashOf(comp);
+        if (hash) size = await figma.getImageByHash(hash).getSizeAsync();
+      } catch (e) {
+        notes.push(`${img.id}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      if (!hash || !size) {
+        notes.push(`${img.id}: no image reachable; skipped.`);
+        continue;
+      }
+      let x = 0;
+      for (const f of FORMATS) {
+        const crop = cropFor(size.width, size.height, f, img.focus);
+        const transform = [[crop.w, 0, crop.x], [0, crop.h, crop.y]];
+        const thumbH = Math.round(SCALE * f.h / f.w);
+        const tile = figma.createFrame();
+        page.appendChild(tile);
+        tile.name = `${img.id} \xB7 ${f.label}`;
+        tile.resize(SCALE, thumbH);
+        tile.x = x;
+        tile.y = y;
+        tile.clipsContent = true;
+        tile.fills = [{ type: "IMAGE", scaleMode: "CROP", imageHash: hash, imageTransform: transform }];
+        let png = null;
+        try {
+          png = await tile.exportAsync({ format: "PNG", constraint: { type: "WIDTH", value: 240 } });
+        } catch (e) {
+          notes.push(`${img.id} ${f.id}: export failed \u2014 ${e instanceof Error ? e.message : String(e)}`);
+        }
+        if (png) {
+          const samples = await ask(png, f);
+          const entry = {
+            image: img.id,
+            format: f.id,
+            crop,
+            verdicts: {},
+            regions: {}
+          };
+          for (const ink of inks) {
+            const v = judge(samples, ink);
+            entry.verdicts[ink] = v;
+            entry.regions[ink] = regions(v);
+          }
+          measured.push(entry);
+          drawOverlay(tile, entry, inks[0]);
+        }
+        x += SCALE + 24;
+      }
+      y += Math.round(SCALE * 1920 / 1080) + ROW;
+    }
+    return { measured, notes };
+  }
+  function drawOverlay(tile, m, ink) {
+    var _a, _b;
+    const v = (_a = m.verdicts[ink]) != null ? _a : [];
+    for (const cell of v) {
+      if (cell.verdict === "clear") continue;
+      const r = figma.createRectangle();
+      tile.appendChild(r);
+      r.name = `${cell.verdict} \u03C3${cell.sigma.toFixed(2)} ${cell.contrast.toFixed(1)}:1`;
+      r.resize(tile.width / GRID.cols, tile.height / GRID.rows);
+      r.x = cell.col * tile.width / GRID.cols;
+      r.y = cell.row * tile.height / GRID.rows;
+      r.fills = [paint(cell.verdict === "busy" ? "#C0392B" : cell.verdict === "low" ? "#8E44AD" : "#E67E22", 0.42)];
+      r.strokes = [];
+    }
+    const best = ((_b = m.regions[ink]) != null ? _b : [])[0];
+    if (best) {
+      const o = figma.createRectangle();
+      tile.appendChild(o);
+      o.name = `largest clear region ${Math.round(best.w * 100)}x${Math.round(best.h * 100)}%`;
+      o.resize(Math.max(1, best.w * tile.width), Math.max(1, best.h * tile.height));
+      o.x = best.x * tile.width;
+      o.y = best.y * tile.height;
+      o.fills = [];
+      o.strokes = [paint("#2ECC71")];
+      o.strokeWeight = 3;
+    }
+  }
+
   // src/main.ts
   figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: "SAC Recreate" });
   var post = (m) => figma.ui.postMessage(m);
+  var pending = /* @__PURE__ */ new Map();
   function topLevel(page) {
     return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -741,8 +937,61 @@
         post({ type: "done", pageId: page.id, results });
         return;
       }
+      if (msg.type === "measure") {
+        const inks = ["#FFFFFF", "#101010"];
+        const page = figma.createPage();
+        page.name = "IMAGE SAFE SPACE";
+        await figma.setCurrentPageAsync(page);
+        let ticket = 0;
+        const ask = (png) => new Promise((resolve, reject) => {
+          const id = "sample-" + ++ticket;
+          pending.set(id, resolve);
+          post({ type: "sample", id, png, grid: GRID, cells: cells() });
+          setTimeout(() => {
+            if (pending.delete(id)) reject(Error("sampling timed out"));
+          }, 15e3);
+        });
+        const { measured, notes } = await measurePool(
+          page,
+          inks,
+          ask,
+          (message) => post({ type: "progress", message })
+        );
+        figma.viewport.scrollAndZoomIntoView(page.children);
+        post({
+          type: "measured",
+          pageId: page.id,
+          threshold: THRESHOLD,
+          inks,
+          count: measured.length,
+          notes,
+          rows: measured.map((m) => ({
+            image: m.image,
+            format: m.format,
+            crop: m.crop,
+            clear: Object.fromEntries(inks.map((k) => {
+              var _a2;
+              return [k, ((_a2 = m.verdicts[k]) != null ? _a2 : []).filter((v) => v.verdict === "clear").length];
+            })),
+            best: Object.fromEntries(inks.map((k) => {
+              var _a2, _b2;
+              return [k, (_b2 = ((_a2 = m.regions[k]) != null ? _a2 : [])[0]) != null ? _b2 : null];
+            }))
+          })),
+          json: JSON.stringify(measured)
+        });
+        return;
+      }
+      if (msg.type === "sampled") {
+        const fn = msg.id ? pending.get(msg.id) : void 0;
+        if (fn && msg.id) {
+          pending.delete(msg.id);
+          fn((_d = msg.samples) != null ? _d : []);
+        }
+        return;
+      }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_d = msg.nodeId) != null ? _d : "");
+        const n = await figma.getNodeByIdAsync((_e = msg.nodeId) != null ? _e : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

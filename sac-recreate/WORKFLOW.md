@@ -140,3 +140,52 @@ being filled in, by measurement or by review, is what closes this.
 
 **Until it is closed, generated imagery is the risk in the pipeline, not
 generated copy.**
+
+---
+
+# Measuring safe space (built)
+
+Run **Measure image safe space** in the plugin. It cuts every gallery
+photograph to each asset format, samples the pixels, and marks what cannot
+carry type.
+
+**Cropping backwards.** The format decides the crop and the crop decides where
+copy can go, so each photograph is measured **once per format**, not once. The
+same 2400x1598 image gives six different windows:
+
+| format | window of the source | aspect |
+|---|---|---|
+| HP Hero 1440x920 | full width, 96% of height | 1.565 |
+| Social 1:1 | 67% of width, full height | 1.000 |
+| Social 4:5 | 53% of width, full height | 0.800 |
+| Social 9:16 | **37% of width**, full height | 0.563 |
+| CPLP tile | full width, 50% of height | 3.000 |
+
+A story sees barely a third of the picture. A region that is quiet in the hero
+is often the subject in the story, which is why one `copySafeAreas` per image
+would have been measuring something nobody sees.
+
+**What is measured.** Each crop is divided into an 8x8 grid. For every cell the
+UI decodes the exported PNG on a canvas and returns mean luminance and
+luminance standard deviation. Each cell is then judged against each ink colour:
+
+| verdict | meaning |
+|---|---|
+| `clear` | even enough and far enough from the ink — carries type |
+| `review` | legible but close |
+| `busy` | too varied, whatever the contrast — detail defeats contrast |
+| `low` | even, but too near the ink to read |
+
+The largest rectangles of `clear` cells are reported as regions — rectangles
+rather than a blob, because a lockup is a rectangle and a comfortable L-shape is
+no use to one.
+
+**The thresholds decide outcomes, so they are visible.** Sigma above 0.18 is
+busy; contrast below 2.5:1 unreadable, below 3.5:1 wants review. They were
+inherited from an earlier pass on this project and **are not verified here**.
+Every cell carries its own sigma and contrast on the canvas, so the verdict can
+be checked against the picture rather than taken on trust.
+
+**The output is drawn, not just listed.** Each crop renders as a thumbnail with
+unusable cells tinted and the largest clear region outlined, so the measurement
+is reviewable by eye — the standard everything else in this project is held to.

@@ -22,7 +22,10 @@ function el(t,txt,cls){const n=document.createElement(t);if(txt!=null)n.textCont
 function btn(txt,fn,primary){const b=el('button',txt);if(primary)b.className='primary';b.onclick=fn;return b}
 function home(){
   $.innerHTML='';
-  $.append(el('h2','Rebuild this page’s artwork'),
+  $.append(el('h2','Measure where photographs can carry type'),
+    el('p','Cuts every gallery photograph to each asset format, samples the pixels, and marks the regions that are too busy or too close to the ink. The format decides the crop and the crop decides where copy can go, so each image is measured once per format rather than once.'),
+    btn('Measure image safe space',()=>{if(pending)return;pending=true;send({type:'measure'})}),
+    el('h2','Rebuild this page’s artwork'),
     el('p','Reads each deliverable frame on the current page, rebuilds it from what it read, then compares the rebuild against the original and lists every difference.'),
     btn('Scan this page',()=>send({type:'scan'}),true));
 }
@@ -68,7 +71,69 @@ function done(m){
   }
   $.append(btn('Back',home));
 }
+/* Luminance mean and standard deviation per grid cell.
+   Decoding a PNG needs a canvas, and this is the only thread that has one. */
+async function sample(png,cellList,grid){
+  const blob=new Blob([png],{type:'image/png'});
+  const bmp=await createImageBitmap(blob);
+  const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(bmp,0,0);
+  const out=[];
+  for(const cell of cellList){
+    const x=Math.floor(cell.x*bmp.width), y=Math.floor(cell.y*bmp.height);
+    const w=Math.max(1,Math.floor(cell.w*bmp.width)), h=Math.max(1,Math.floor(cell.h*bmp.height));
+    const d=g.getImageData(x,y,w,h).data;
+    let sum=0,sq=0,n=0;
+    /* Every fourth pixel: the statistic is stable long before the pixel count is,
+       and a 9x16 story at full size is a megapixel per cell otherwise. */
+    for(let i=0;i<d.length;i+=16){
+      const lin=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};
+      const L=0.2126*lin(d[i])+0.7152*lin(d[i+1])+0.0722*lin(d[i+2]);
+      sum+=L;sq+=L*L;n++;
+    }
+    const mean=n?sum/n:0;
+    const variance=n?Math.max(0,sq/n-mean*mean):0;
+    out.push({col:cell.col,row:cell.row,luminance:mean,sigma:Math.sqrt(variance)});
+  }
+  bmp.close&&bmp.close();
+  return out;
+}
+
+function measured(m){
+  $.innerHTML='';
+  $.append(el('h2','Image safe space measured'),
+    el('p',`${m.count} measurements — every photograph at every format. Green outlines the largest region that can carry type; red is too busy, purple too close to the ink, orange legible but close.`),
+    el('p',`Thresholds used — sigma above ${m.threshold.sigma} is too busy, contrast below ${m.threshold.minContrast}:1 is unreadable, below ${m.threshold.reviewContrast}:1 wants review. These were inherited from an earlier pass and are NOT verified; every cell carries its own numbers so they can be checked.`,'notice'),
+    btn('Show the measurements',()=>send({type:'focus',nodeId:m.pageId}),true));
+  const t=document.createElement('table');
+  const head=document.createElement('tr');
+  for(const h of ['image','format','clear cells (white ink)','largest clear region'])
+    {const td=document.createElement('td');td.append(el('code',h));head.append(td)}
+  t.append(head);
+  for(const r of m.rows){
+    const tr=document.createElement('tr');
+    const b=r.best['#FFFFFF'];
+    for(const v of [r.image,r.format,String(r.clear['#FFFFFF']||0)+'/64',
+        b?`${Math.round(b.w*100)}% x ${Math.round(b.h*100)}% at ${Math.round(b.x*100)},${Math.round(b.y*100)}`:'none'])
+      {const td=document.createElement('td');td.append(el('code',String(v)));tr.append(td)}
+    t.append(tr);
+  }
+  $.append(t);
+  for(const n of m.notes||[])$.append(el('p',n,'notice'));
+  const d=el('details');d.append(el('summary','Raw measurements (JSON)'));
+  const pre=document.createElement('textarea');pre.value=m.json;pre.rows=8;pre.style.width='100%';
+  d.append(pre);$.append(d,btn('Back',home));
+}
+
 onmessage=e=>{const m=e.data.pluginMessage;if(!m)return;
+  if(m.type==='sample'){
+    sample(m.png,m.cells,m.grid)
+      .then(samples=>send({type:'sampled',id:m.id,samples}))
+      .catch(err=>send({type:'sampled',id:m.id,samples:[]}));
+    return;
+  }
+  if(m.type==='measured'){pending=false;measured(m);return;}
   if(m.type==='scanned')scanned(m);
   else if(m.type==='done')done(m);
   else if(m.type==='progress'){$.innerHTML='';$.append(el('h2','Working…'),el('p',m.message))}
