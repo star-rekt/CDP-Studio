@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8">
+<style>
+ body{font:12px/1.5 Inter,system-ui,sans-serif;margin:0;padding:14px;color:var(--figma-color-text);background:var(--figma-color-bg)}
+ h2{font-size:13px;margin:0 0 4px}
+ p{margin:0 0 10px;color:var(--figma-color-text-secondary)}
+ button{font:inherit;padding:7px 12px;margin:0 6px 6px 0;border:1px solid var(--figma-color-border);background:var(--figma-color-bg);color:inherit;border-radius:6px;cursor:pointer}
+ button.primary{background:var(--figma-color-bg-brand);color:var(--figma-color-text-onbrand);border-color:transparent}
+ label{display:block;padding:3px 0}
+ .row{font-variant-numeric:tabular-nums}
+ .ok{color:#2d9c5a}.bad{color:#c0392b}
+ table{border-collapse:collapse;width:100%;font-size:11px}
+ td{border-top:1px solid var(--figma-color-border);padding:3px 4px;vertical-align:top}
+ code{font:11px/1.4 ui-monospace,monospace;word-break:break-all}
+ details{margin:6px 0}
+</style>
+<div id="app"></div>
+<script>
+const $=document.getElementById('app');
+const send=m=>parent.postMessage({pluginMessage:m},'*');
+let found=[];
+function el(t,txt,cls){const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
+function btn(txt,fn,primary){const b=el('button',txt);if(primary)b.className='primary';b.onclick=fn;return b}
+function home(){
+  $.innerHTML='';
+  $.append(el('h2','Rebuild this page’s artwork'),
+    el('p','Reads each deliverable frame on the current page, rebuilds it from what it read, then compares the rebuild against the original and lists every difference.'),
+    btn('Scan this page',()=>send({type:'scan'}),true));
+}
+function scanned(m){
+  $.innerHTML='';
+  found=m.found;
+  $.append(el('h2',m.page),el('p',`${found.length} deliverable frame(s). Everything else on the page is working material — notes, dividers, headings — and is not artwork.`));
+  const chosen=new Set(found.map(f=>f.id));
+  for(const f of found){
+    const l=el('label');const c=document.createElement('input');c.type='checkbox';c.checked=true;
+    c.onchange=()=>c.checked?chosen.add(f.id):chosen.delete(f.id);
+    l.append(c,el('span',` ${f.name} — ${f.w}×${f.h}, ${f.nodes} nodes`,'row'));$.append(l);
+  }
+  $.append(btn('Rebuild selected',()=>send({type:'rebuild',ids:[...chosen]}),true),btn('Back',home));
+}
+function done(m){
+  $.innerHTML='';
+  const total=m.results.reduce((n,r)=>n+r.diffCount,0);
+  $.append(el('h2',total===0?'Rebuilt — identical':'Rebuilt — '+total+' difference(s)'),
+    el('p','Each frame was captured, rebuilt, then captured again and diffed. A difference is a property the rebuild did not reproduce.'));
+  for(const r of m.results){
+    $.append(el('h2',r.name));
+    $.append(el('p',`${r.nodes} nodes in the original, ${r.rebuiltNodes} in the rebuild · `+(r.diffCount===0?'no differences':r.diffCount+' difference(s)'),r.diffCount===0?'ok':'bad'));
+    $.append(btn('Show the rebuild',()=>send({type:'focus',nodeId:r.nodeId})),btn('Show the original',()=>send({type:'focus',nodeId:r.sourceId})));
+    if(r.issues.length){const d=el('details');d.append(el('summary',r.issues.length+' build note(s)'));for(const i of r.issues)d.append(el('p',i));$.append(d)}
+    if(r.diffCount){const d=el('details');d.append(el('summary','Differences'));
+      const t=document.createElement('table');
+      for(const x of r.diffs){const tr=document.createElement('tr');
+        const a=document.createElement('td');a.append(el('code',x.path+' · '+x.field));
+        const b=document.createElement('td');b.append(el('code','was '+x.original),document.createElement('br'),el('code','got '+x.rebuilt));
+        tr.append(a,b);t.append(tr)}
+      d.append(t);if(r.diffCount>r.diffs.length)d.append(el('p',`…and ${r.diffCount-r.diffs.length} more.`));$.append(d)}
+  }
+  $.append(btn('Back',home));
+}
+onmessage=e=>{const m=e.data.pluginMessage;if(!m)return;
+  if(m.type==='scanned')scanned(m);
+  else if(m.type==='done')done(m);
+  else if(m.type==='progress'){$.innerHTML='';$.append(el('h2','Working…'),el('p',m.message))}
+  else if(m.type==='error'){$.innerHTML='';$.append(el('h2','Stopped'),el('p',m.message,'bad'),btn('Back',home))}};
+home();
+</script>

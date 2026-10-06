@@ -1,0 +1,68 @@
+# sac-recreate
+
+One job: **rebuild a published SAC board, verbatim, with a plugin.**
+
+Nothing here generates, varies, grounds or infers. If the rebuilt board is not
+indistinguishable from the original, the method is wrong and everything built on
+top of it would be wrong too.
+
+## Why this is a fresh start
+
+The previous approach rebuilt boards from `dissections.json` — an interpretation
+that reduces a frame to a copy rectangle, a cap height, an alignment and a list
+of element roles. Measured against the real board, that throws away almost
+everything that makes it the design:
+
+| SC26_0021 hero, as it really is | What the dissection kept |
+|---|---|
+| `70 % OFF` Quiet Sans ExtraBold 186.2px, line-height 180.7px, letter-spacing −3% (−14% on the space) | a copy rect and `capHeight: 0.253` |
+| Paired gold `#D79503` marks flanking FLASH SALE, one rotated 180°, boolean unions | `device: "paired-marks"` |
+| `3 DAYS ONLY` on a traced vector with **two** fills — `#F14222` plus a texture image — rotated −0.1° | one element, role `plate` |
+| CTA in Sofia Pro Bold 54.4px on a 25.5-radius plate | `cta` |
+| Two deliberately hidden variants (`UP TO` in cream, `Ends 2/2`) | nothing |
+
+It also counted 130 "assets" on a board whose real deliverable artwork is about
+eight frames; the rest are notes, dividers and section headings. Rebuilding all
+130 is what produced a page of repeated backpacks and unreadable type.
+
+## Method
+
+1. **Capture** the real node tree of each deliverable frame into `spec/`.
+   Geometry, fills, strokes, radii, rotation, vector paths, and text with
+   per-segment font, size, line-height, letter-spacing, case and colour.
+2. **Rebuild** from that spec with a plugin, in the source file, so image
+   hashes resolve and the local fonts are present.
+3. **Compare** the rebuild against the original, frame by frame.
+
+Rebuilding in the source file is deliberate. An image paint references a hash
+that only resolves where the bitmap lives, and the SAC faces are installed
+locally — so the one place a verbatim rebuild is possible is the file the board
+is already in.
+
+`node.clone()` would be a copy, not a rebuild, and would prove nothing about
+whether a plugin can construct the board. The spec is the contract: if it is
+missing something, the rebuild shows it.
+
+## Adopting from the old codebase
+
+Only where it cannot change the outcome. The old renderer's layout decisions,
+grounding, variation, archetypes and seeded tables are all excluded by
+definition — they exist to produce something *other* than the original.
+
+## Verification so far
+
+Run against the real SC26_0021 hero (`43:394`) through the Plugin API, using the
+hero's own values:
+
+| Primitive | Result |
+|---|---|
+| Image `CROP` paint | hash matches, `imageTransform` preserved exactly |
+| Vector path + 180° rotation, AABB corrected | wanted 701.187/336.073, got 701.186/336.073 |
+| `figma.union` of two vectors, then filled | wanted 31.228×69, got 31.228×68.999 at 691/307.001 |
+| Two fills on one vector (solid + image at 22% SCREEN) | both preserved, path intact |
+
+**Text is not verified here.** The MCP runner has 1,949 font families and not
+Quiet Sans, so the probe stopped at the font gate — which is the correct
+behaviour and is now proven: nothing was drawn. The board is set in Quiet Sans
+ExtraBold / Regular and Sofia Pro Bold / Medium, so the text path can only be
+exercised where those are installed.

@@ -1,0 +1,114 @@
+import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from './spec';
+import { rebuildFrame, type Issue } from './rebuild';
+
+/** Rebuild a published board, verbatim, and say exactly how it differs.
+ *
+ *  Capture and rebuild both run here, in the board's own file, for two reasons
+ *  that are not conveniences: an image paint references a hash that resolves
+ *  only where the bitmap lives, and the SAC faces are installed locally. The
+ *  one place a verbatim rebuild is possible is the file the board is in.
+ */
+
+figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: 'SAC Recreate' });
+
+type Found = { id: string; name: string; w: number; h: number; nodes: number };
+const post = (m: unknown) => figma.ui.postMessage(m);
+
+/** Deliverable artwork, as opposed to the board's working material.
+ *
+ *  A board is a working document: notes, dividers, section headings, pasted
+ *  brief text. Counting all of it is how a previous attempt decided this board
+ *  held 130 assets and rebuilt a page of repeated backpacks. A deliverable is a
+ *  top-level FRAME at an output size — nothing smaller, and never a TEXT or a
+ *  VECTOR sitting loose on the canvas. */
+function deliverables(page: PageNode): FrameNode[] {
+  return page.children.filter((n): n is FrameNode =>
+    n.type === 'FRAME' && n.width >= 300 && n.height >= 60 && n.visible);
+}
+
+figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
+  try {
+    if (msg.type === 'scan') {
+      const page = figma.currentPage;
+      const found: Found[] = [];
+      for (const f of deliverables(page)) {
+        const spec = capture(f, null);
+        found.push({ id: f.id, name: f.name, w: Math.round(f.width), h: Math.round(f.height), nodes: countNodes(spec) });
+      }
+      post({ type: 'scanned', page: page.name, found });
+      return;
+    }
+
+    if (msg.type === 'rebuild') {
+      const ids = msg.ids ?? [];
+      if (!ids.length) { post({ type: 'error', message: 'Nothing selected.' }); return; }
+
+      // Capture everything first. A font that will not load must stop the run
+      // before anything is on the canvas, not halfway through a board.
+      post({ type: 'progress', message: 'Reading the originals…' });
+      const specs: NodeSpec[] = [];
+      for (const id of ids) {
+        const n = await figma.getNodeByIdAsync(id);
+        if (n && n.type === 'FRAME') specs.push(capture(n, null));
+      }
+      const fonts = new Map<string, FontName>();
+      for (const s of specs) for (const f of fontsIn(s)) fonts.set(f.family + '\u0000' + f.style, f);
+      post({ type: 'progress', message: `Loading ${fonts.size} font(s)…` });
+      const missing: string[] = [];
+      for (const f of fonts.values()) {
+        try { await figma.loadFontAsync(f); }
+        catch { missing.push(`${f.family} ${f.style}`); }
+      }
+      if (missing.length) throw Error(
+        `These faces are used by the board and did not load: ${missing.join(', ')}. `
+        + 'Having a font installed is not enough — the plugin has to load it, and that is what failed. '
+        + 'Nothing has been drawn.');
+
+      const page = figma.createPage();
+      page.name = 'REBUILT · ' + (specs[0]?.name ?? 'board');
+      await figma.setCurrentPageAsync(page);
+
+      const results = [];
+      let y = 0;
+      for (const spec of specs) {
+        post({ type: 'progress', message: `Rebuilding ${spec.name}…` });
+        const { node, issues } = await rebuildFrame(spec, page, { x: 0, y });
+        y += spec.h + 160;
+        // The test: capture the rebuild the same way the original was captured
+        // and diff them. Reading the output rather than trusting the input is
+        // the only thing that catches a property the spec never carried.
+        const after = capture(node, null);
+        const diffs = compare(spec, after);
+        node.setSharedPluginData('sacRecreate', 'source', JSON.stringify({
+          id: spec.id, name: spec.name, nodes: countNodes(spec), diffs: diffs.length }));
+        results.push({
+          name: spec.name, nodeId: node.id, sourceId: spec.id,
+          nodes: countNodes(spec), rebuiltNodes: countNodes(after),
+          issues: issues.map((i: Issue) => `${i.path}: ${i.what}`),
+          diffs: diffs.slice(0, 60).map((d: Diff) => ({
+            path: d.path, field: d.field,
+            original: JSON.stringify(d.original ?? null).slice(0, 120),
+            rebuilt: JSON.stringify(d.rebuilt ?? null).slice(0, 120) })),
+          diffCount: diffs.length,
+        });
+      }
+      figma.viewport.scrollAndZoomIntoView(page.children);
+      post({ type: 'done', pageId: page.id, results });
+      return;
+    }
+
+    if (msg.type === 'focus') {
+      const n = await figma.getNodeByIdAsync((msg as { nodeId?: string }).nodeId ?? '');
+      if (n && 'visible' in n) {
+        let p: BaseNode | null = n;
+        while (p && p.type !== 'PAGE') p = p.parent;
+        if (p && p.type === 'PAGE' && p.id !== figma.currentPage.id) await figma.setCurrentPageAsync(p as PageNode);
+        figma.currentPage.selection = [n as SceneNode];
+        figma.viewport.scrollAndZoomIntoView([n as SceneNode]);
+      }
+      return;
+    }
+  } catch (e) {
+    post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+  }
+};
