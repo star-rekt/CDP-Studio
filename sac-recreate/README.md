@@ -98,6 +98,38 @@ differences fall on a drawn mark**. The rest are:
 
 The paid-social tile renders indistinguishably from its original.
 
+### What "it can recreate what it sees" does and does not mean
+
+Measured on SC26_0021 (1,043 nodes): **77 differences, 31 of 43 frames at zero.**
+
+The claim is true in a precise sense and false in three specific ones, and the
+difference matters.
+
+**True:** it reproduces the *appearance* of a static node tree, in the file the
+original lives in, and reports where it failed. Geometry, transform, fills,
+strokes, radii, effects, opacity, vector networks and per-segment text styling
+all round-trip.
+
+**False, and worth knowing:**
+
+| Not captured | Nodes carrying it | Consequence |
+|---|---|---|
+| `constraints` | **584 of 1,043** | the rebuild will not reflow when resized |
+| auto-layout | 35 | rebuilt as absolutely-positioned children; looks identical, behaves differently |
+| component instances | 30 | rebuilt as frames, detached from their components |
+| `exportSettings` | 21 | export presets lost |
+| fill styles, hyperlinks | 8 | the colour is right; the binding is gone |
+
+So the output is a **picture of the board, not a working copy of it.** It is the
+right thing for answering "can the plugin put back what it measured". It is not
+a file anyone should edit and ship.
+
+**And the limit that matters most:** the comparison can only see what the spec
+captures. A property the spec ignores is invisible to the rebuild *and* to the
+check, so "0 differences" means "identical in the properties I thought to
+record" — never "identical". That is why the spec, not the renderer, is the
+thing to grow when something looks wrong and the diff says it is fine.
+
 ### Open
 
 One text node, `EXTRA 20% OFF`, carries a PERCENT line height that comes back
