@@ -1,35 +1,54 @@
-/** Runs capture -> rebuild -> compare once, for verification outside the plugin
- *  UI. Same modules the plugin ships; only the trigger differs. */
-import { capture, compare, fontsIn, countNodes } from './spec';
+/** Verification harness. Same spec/rebuild modules the plugin ships; only the
+ *  trigger and the font handling differ.
+ *
+ *  Where a face is not installed on the host, the spec is rewritten to a face
+ *  that is, and the substitution is reported. Text metrics then differ by
+ *  construction and are excluded from the verdict -- what this proves is
+ *  GEOMETRY: that every node lands where it was captured. */
+import { capture, compare, fontsIn, countNodes, type NodeSpec } from './spec';
 import { rebuildFrame } from './rebuild';
 
+function substitute(spec: NodeSpec, to: { family: string; style: string }) {
+  for (const s of spec.segments ?? []) s.fontName = to;
+  for (const c of spec.children ?? []) substitute(c, to);
+}
+
 (globalThis as unknown as { __probe: (id: string) => Promise<unknown> }).__probe = async (id: string) => {
-  const page = figma.root.children.find(p => p.id === '0:1')!;
-  await figma.setCurrentPageAsync(page);
   const src = await figma.getNodeByIdAsync(id);
-  if (!src || src.type !== 'FRAME') return { error: 'not a frame: ' + id };
-  const spec = capture(src, null);
-  const missing: string[] = [];
+  if (!src || !('absoluteBoundingBox' in src)) return { error: 'not a scene node: ' + id };
+  const page = figma.currentPage;
+  const spec = capture(src as SceneNode, null);
+
+  const substituted: string[] = [];
   for (const f of fontsIn(spec)) {
-    try { await figma.loadFontAsync(f); } catch { missing.push(f.family + ' ' + f.style); }
+    try { await figma.loadFontAsync(f); }
+    catch { substituted.push(f.family + ' ' + f.style); }
   }
-  if (missing.length) return { error: 'fonts did not load: ' + missing.join(', ') };
-  // Built onto the SAME page, off to the side. Figma resets page context each
-  // call and allows only one switch per call, so creating a page and switching
-  // to it would be a second switch.
-  const far = Math.max(...page.children.map(c => c.x + c.width)) + 4000;
+  if (substituted.length) {
+    await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
+    substitute(spec, { family: 'Inter', style: 'Regular' });
+  }
+
+  const far = Math.max(...page.children.map(c => c.x + c.width)) + 5000;
   const { node, issues } = await rebuildFrame(spec, page, { x: far, y: 0 });
-  const after = capture(node, null);
-  const diffs = compare(spec, after);
+  node.name = 'DELETE ME · probe ' + spec.name;
+  const after = capture(node as SceneNode, null);
+  const all = compare(spec, after);
+  // Geometry only. Font substitution moves every text metric, so including
+  // them would drown the thing being tested.
+  const geom = all.filter(d => ['x', 'y', 'w', 'h'].includes(d.field));
+  const worst = geom.map(d => ({ path: d.path.slice(-54), field: d.field,
+    a: d.original as number, b: d.rebuilt as number,
+    off: Math.round(Math.abs((d.original as number) - (d.rebuilt as number)) * 100) / 100 }))
+    .sort((x, y) => y.off - x.off);
   const byField: Record<string, number> = {};
-  for (const d of diffs) byField[d.field] = (byField[d.field] ?? 0) + 1;
-  const out = {
-    name: spec.name, originalNodes: countNodes(spec), rebuiltNodes: countNodes(after),
-    diffCount: diffs.length, byField,
-    issues: issues.slice(0, 12).map(i => i.path + ': ' + i.what),
-    sample: diffs.slice(0, 18).map(d => ({ p: d.path.slice(-60), f: d.field,
-      a: JSON.stringify(d.original ?? null).slice(0, 70), b: JSON.stringify(d.rebuilt ?? null).slice(0, 70) })),
-    rebuiltId: node.id, builtAt: [node.x, node.y],
+  for (const d of all) byField[d.field] = (byField[d.field] ?? 0) + 1;
+  return {
+    name: spec.name, substitutedFonts: substituted.slice(0, 6),
+    originalNodes: countNodes(spec), rebuiltNodes: countNodes(after),
+    totalDiffs: all.length, geometryDiffs: geom.length, byField,
+    worstOffsets: worst.slice(0, 10),
+    issues: issues.slice(0, 6).map(i => i.path.slice(-40) + ': ' + i.what),
+    rebuiltId: node.id,
   };
-  return out;
 };

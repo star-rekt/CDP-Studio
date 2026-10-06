@@ -50,20 +50,29 @@ const paintsOf = (list: PaintSpec[] | undefined): Paint[] =>
  *  its own height. Measuring and correcting avoids having to reimplement
  *  Figma's transform maths. */
 function place(n: SceneNode, spec: NodeSpec, origin: { x: number; y: number }) {
-  n.x = origin.x + spec.x;
-  n.y = origin.y + spec.y;
+  // spec.x/y are relative to the node's parent IN THE SPEC. origin carries the
+  // offset from the real Figma parent to that spec parent, which is non-zero
+  // whenever a group sits between them: a group's children are captured
+  // relative to the group, but are built straight onto the frame.
+  const wantX = origin.x + spec.x, wantY = origin.y + spec.y;
+  n.x = wantX;
+  n.y = wantY;
   if (spec.rotation && 'rotation' in n) (n as FrameNode).rotation = spec.rotation;
   const b = n.absoluteBoundingBox;
-  if (!b) return;
-  const want = { x: origin.x + spec.x, y: origin.y + spec.y };
-  // absoluteBoundingBox is in absolute canvas space; x/y are parent space. The
-  // correction is the delta between the two, applied once.
   const parent = n.parent && 'absoluteBoundingBox' in n.parent
     ? (n.parent as FrameNode).absoluteBoundingBox : null;
-  if (!parent) return;
-  const gotX = b.x - parent.x, gotY = b.y - parent.y;
-  n.x += (spec.x - gotX);
-  n.y += (spec.y - gotY);
+  if (!b || !parent) return;
+  // Rotation turns about the node's own origin, so a rotated node's bounding
+  // box lands somewhere other than where x/y were set -- the 180-degree vector
+  // in a pair of marks moves by its own height. Correcting by the measured
+  // delta avoids reimplementing Figma's transform maths.
+  //
+  // The target is wantX, NOT spec.x. Correcting to spec.x discards origin and
+  // puts every group child at its offset within the group instead of within
+  // the frame: a vector captured at 226.62 on the frame was rebuilt at 10.68,
+  // its offset inside two nested groups.
+  n.x += wantX - (b.x - parent.x);
+  n.y += wantY - (b.y - parent.y);
 }
 
 function common(n: SceneNode, spec: NodeSpec) {
@@ -188,7 +197,7 @@ export async function rebuild(
     case 'FRAME': case 'COMPONENT': case 'INSTANCE': {
       const f = figma.createFrame();
       parent.appendChild(f);
-      f.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+      f.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
       f.clipsContent = spec.clipsContent ?? true;
       f.fills = spec.fills ? paintsOf(spec.fills) : [];
       common(f, spec);
@@ -213,7 +222,9 @@ export async function rebuild(
         try { v.vectorPaths = spec.vectorPaths as VectorPaths; }
         catch (e) { issues.push({ path: here, what: 'vector path rejected: ' + (e instanceof Error ? e.message : String(e)) }); }
       }
-      try { v.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h)); } catch { /* degenerate */ }
+      // Intrinsic size, not the bounding box: see NodeSpec.iw.
+      try { v.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h)); }
+      catch { /* degenerate */ }
       common(v, spec);
       n = v;
       break;
@@ -221,7 +232,7 @@ export async function rebuild(
     case 'ELLIPSE': {
       const e = figma.createEllipse();
       parent.appendChild(e);
-      e.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+      e.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
       common(e, spec);
       n = e;
       break;
@@ -229,7 +240,7 @@ export async function rebuild(
     default: {
       const r = figma.createRectangle();
       parent.appendChild(r);
-      r.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+      r.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
       common(r, spec);
       if (spec.type !== 'RECTANGLE')
         issues.push({ path: here, what: `no rebuild for ${spec.type}; drawn as a rectangle` });
@@ -257,7 +268,7 @@ export async function rebuildFrame(spec: NodeSpec, page: PageNode, at: { x: numb
   const f = figma.createFrame();
   page.appendChild(f);
   f.name = spec.name;
-  f.resize(Math.max(1, spec.w), Math.max(1, spec.h));
+  f.resize(Math.max(1, spec.iw || spec.w), Math.max(1, spec.ih || spec.h));
   f.x = at.x; f.y = at.y;
   f.clipsContent = spec.clipsContent ?? true;
   f.fills = spec.fills ? paintsOf(spec.fills) : [];

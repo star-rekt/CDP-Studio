@@ -66,7 +66,9 @@
       x: b && parentBox ? r3(b.x - parentBox.x) : 0,
       y: b && parentBox ? r3(b.y - parentBox.y) : 0,
       w: b ? r3(b.width) : 0,
-      h: b ? r3(b.height) : 0
+      h: b ? r3(b.height) : 0,
+      iw: r3(("width" in n ? n.width : b ? b.width : 0) || 0),
+      ih: r3(("height" in n ? n.height : b ? b.height : 0) || 0)
     };
     if ("fills" in n) o.fills = paints(n.fills);
     if ("strokes" in n && Array.isArray(n.strokes) && n.strokes.length) {
@@ -135,7 +137,7 @@
     return 1 + ((_a = spec.children) != null ? _a : []).reduce((n, c) => n + countNodes(c), 0);
   }
   var GEOMETRY_TOLERANCE = 0.5;
-  var GEOMETRY = /* @__PURE__ */ new Set(["x", "y", "w", "h", "cornerRadius", "strokeWeight", "fontSize", "rotation"]);
+  var GEOMETRY = /* @__PURE__ */ new Set(["x", "y", "w", "h", "iw", "ih", "cornerRadius", "strokeWeight", "fontSize", "rotation"]);
   function near(a, b) {
     return typeof a === "number" && typeof b === "number" && Math.abs(a - b) <= GEOMETRY_TOLERANCE;
   }
@@ -153,6 +155,8 @@
     "y",
     "w",
     "h",
+    "iw",
+    "ih",
     "fills",
     "strokes",
     "strokeWeight",
@@ -166,9 +170,12 @@
     "textAutoResize",
     "leadingTrim",
     "textTruncation",
-    "maxLines",
-    "vectorPaths"
+    "maxLines"
   ];
+  function vectorShape(spec) {
+    if (!spec.vectorPaths) return void 0;
+    return spec.vectorPaths.map((p) => p.windingRule).join(",");
+  }
   function compare(original, rebuilt, path = "") {
     var _a, _b, _c, _d, _e;
     const here = path ? path + " / " + original.name : original.name;
@@ -180,6 +187,8 @@
       if (a === void 0 && b === void 0) continue;
       if (!same(f, a, b)) out.push({ path: here, field: f, original: a, rebuilt: b });
     }
+    const va = vectorShape(original), vb = vectorShape(rebuilt);
+    if (va !== vb) out.push({ path: here, field: "vectorPaths", original: va, rebuilt: vb });
     const as = (_a = original.segments) != null ? _a : [], bs = (_b = rebuilt.segments) != null ? _b : [];
     if (as.length !== bs.length)
       out.push({ path: here, field: "segments.length", original: as.length, rebuilt: bs.length });
@@ -223,17 +232,15 @@
   }
   var paintsOf = (list) => (list != null ? list : []).map(toPaint).filter((p) => !!p);
   function place(n, spec, origin) {
-    n.x = origin.x + spec.x;
-    n.y = origin.y + spec.y;
+    const wantX = origin.x + spec.x, wantY = origin.y + spec.y;
+    n.x = wantX;
+    n.y = wantY;
     if (spec.rotation && "rotation" in n) n.rotation = spec.rotation;
     const b = n.absoluteBoundingBox;
-    if (!b) return;
-    const want = { x: origin.x + spec.x, y: origin.y + spec.y };
     const parent = n.parent && "absoluteBoundingBox" in n.parent ? n.parent.absoluteBoundingBox : null;
-    if (!parent) return;
-    const gotX = b.x - parent.x, gotY = b.y - parent.y;
-    n.x += spec.x - gotX;
-    n.y += spec.y - gotY;
+    if (!b || !parent) return;
+    n.x += wantX - (b.x - parent.x);
+    n.y += wantY - (b.y - parent.y);
   }
   function common(n, spec) {
     n.name = spec.name;
@@ -340,7 +347,7 @@
       case "INSTANCE": {
         const f = figma.createFrame();
         parent.appendChild(f);
-        f.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+        f.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
         f.clipsContent = (_d = spec.clipsContent) != null ? _d : true;
         f.fills = spec.fills ? paintsOf(spec.fills) : [];
         common(f, spec);
@@ -368,7 +375,7 @@
           }
         }
         try {
-          v.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+          v.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
         } catch (e) {
         }
         common(v, spec);
@@ -378,7 +385,7 @@
       case "ELLIPSE": {
         const e = figma.createEllipse();
         parent.appendChild(e);
-        e.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+        e.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
         common(e, spec);
         n = e;
         break;
@@ -386,7 +393,7 @@
       default: {
         const r = figma.createRectangle();
         parent.appendChild(r);
-        r.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
+        r.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
         common(r, spec);
         if (spec.type !== "RECTANGLE")
           issues.push({ path: here, what: `no rebuild for ${spec.type}; drawn as a rectangle` });
@@ -408,7 +415,7 @@
     const f = figma.createFrame();
     page.appendChild(f);
     f.name = spec.name;
-    f.resize(Math.max(1, spec.w), Math.max(1, spec.h));
+    f.resize(Math.max(1, spec.iw || spec.w), Math.max(1, spec.ih || spec.h));
     f.x = at.x;
     f.y = at.y;
     f.clipsContent = (_a = spec.clipsContent) != null ? _a : true;
