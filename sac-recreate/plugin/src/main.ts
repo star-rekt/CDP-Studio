@@ -122,9 +122,10 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         // rounded corner simply offers fewer.
         const variants: { name: string; nodeId: string; explains: string;
           changes: string[]; warnings: string[] }[] = [];
+        const notes: string[] = [];
         if (withVariations) {
           let x = spec.w + 160;
-          for (const v of propose(spec, boardPalette, imageSize, pursuit)) {
+          for (const v of propose(spec, boardPalette, imageSize, pursuit, notes)) {
             post({ type: 'progress', message: `${spec.name} — ${v.name}…` });
             const { spec: varied, changes, warnings } = apply(spec, v);
             // A relocate names its photograph by component key; resolve it
@@ -148,7 +149,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         results.push({
           name: spec.name, nodeId: node.id, sourceId: spec.id,
           nodes: countNodes(spec), rebuiltNodes: countNodes(after),
-          issues: issues.map((i: Issue) => `${i.path}: ${i.what}`),
+          issues: [...issues.map((i: Issue) => `${i.path}: ${i.what}`), ...notes],
           diffs: diffs.slice(0, 60).map((d: Diff) => ({
             path: d.path, field: d.field,
             original: JSON.stringify(d.original ?? null).slice(0, 120),

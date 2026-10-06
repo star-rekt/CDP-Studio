@@ -1,5 +1,5 @@
 import type { NodeSpec, PaintSpec, Hex, Matrix } from './spec';
-import { relocate, bleedPaint, choose, SWAP, ZONE_LIST, type Relocation } from './relocate';
+import { relocate, bleedPaint, choose, MIN_MOVE, SWAP, ZONE_LIST, type Relocation } from './relocate';
 
 /** Variations, as edits to a captured spec.
  *
@@ -154,7 +154,11 @@ function typeOn(spec: NodeSpec, ground: Hex, found = new Set<Hex>()): Set<Hex> {
 export function propose(spec: NodeSpec, board: Use[] = [],
                         imageSize: (id: string) => { width: number; height: number } | null = () => null,
                         /** Draw swapped photographs only from this pursuit. */
-                        pursuit = ''): Variation[] {
+                        pursuit = '',
+                        /** Appended to when a variation is considered and not
+                         *  offered, so a missing option says why on the panel
+                         *  instead of just not being there. */
+                        notes: string[] = []): Variation[] {
   const pal = palette(spec);
   const accents = pal.filter(u => isAccent(u.hex));
   // Targets may come from anywhere on the board, not only from this frame. A
@@ -238,12 +242,25 @@ export function propose(spec: NodeSpec, board: Use[] = [],
   //     behind one tile of a collage changes a tile, not the composition.
   const bleed = bleedPaint(spec);
   const idx = copyCluster(spec);
+  if (!bleed && idx.length) notes.push('copy not moved: no photograph fills this frame.');
+  if (bleed && !idx.length) notes.push('copy not moved: nothing on this frame carries type.');
   if (bleed && idx.length && spec.w > 0 && spec.h > 0) {
     const kids = spec.children ?? [];
     const box = bbox(idx.map(i => kids[i]));
     const copy = { x: box.x / spec.w, y: box.y / spec.h, w: box.w / spec.w, h: box.h / spec.h };
     const { best, considered, rejected } =
       relocate(spec.w, spec.h, copy, imageSize, spec.name, [], pursuit);
+    if (!best) {
+      const why = rejected.otherPursuit && considered === 0
+        ? `no ${pursuit} photograph has a copy zone that fits a block this size`
+        : considered === 0
+          ? `none of the ${ZONE_LIST.length - rejected.otherPursuit} photographs has a copy zone `
+            + `big enough for a block ${Math.round(copy.w * 100)}% x ${Math.round(copy.h * 100)}% `
+            + 'of the frame'
+          : `${considered} photograph(s) could hold this copy, but the copy would move less than `
+            + `${Math.round(MIN_MOVE * 100)}% of the frame — not enough to be worth showing`;
+      notes.push(`copy not moved: ${why}.`);
+    }
     if (best && best.distance > 0.08) out.push({
       id: 'relocate', name: 'Copy moved, photograph changed',
       explains: `The photograph becomes ${best.zone.id} — reviewed as able to carry type on its `
@@ -271,17 +288,61 @@ export function propose(spec: NodeSpec, board: Use[] = [],
  *  It is a blunt definition -- on one hero it resolves to a group 1314px wide
  *  inside a 1440px frame -- which is why the copy is only ever moved as a whole
  *  block into a zone big enough for all of it, never rearranged. */
+/** How far apart two pieces of type can sit and still be one lockup, as a
+ *  fraction of the frame. Big enough to keep a hero's CTA with its headline
+ *  (0.11 away on SC26_0021), small enough to drop a brand bar pinned to the
+ *  bottom edge (0.21 away on the same board's 1x1). */
+const LOCKUP_GAP = 0.15;
+
+/** The copy that moves: the lockup, not every scrap of type on the frame.
+ *
+ *  Taking every top-level child with words in it measured the 1x1's copy as
+ *  0.96 x 0.61 of the frame, because the `& MORE` brand bar is pinned across
+ *  the bottom edge and counted. At that size the block was refused as too large
+ *  to be a lockup and the frame got no placement variation at all -- which is
+ *  what "text placement design is missing" was.
+ *
+ *  So the pieces are grouped by proximity and the largest group wins. On the
+ *  9x16 the same brand bar sits 0.03 away and is kept, correctly: there it IS
+ *  part of the block. Nothing is reordered and nothing outside the chosen group
+ *  is touched, so the bar stays where the design pinned it. */
 function copyCluster(spec: NodeSpec): number[] {
-  const out: number[] = [];
-  (spec.children ?? []).forEach((c, i) => {
+  const kids = spec.children ?? [];
+  const withText: number[] = [];
+  kids.forEach((c, i) => {
     let words = false;
     (function w(n: NodeSpec) {
       if (n.type === 'TEXT' && n.visible !== false && (n.characters ?? '').trim()) words = true;
       for (const k of n.children ?? []) w(k);
     })(c);
-    if (words && c.visible !== false) out.push(i);
+    if (words && c.visible !== false) withText.push(i);
   });
-  return out;
+  if (withText.length < 2) return withText;
+
+  const gx = LOCKUP_GAP * (spec.w || 1), gy = LOCKUP_GAP * (spec.h || 1);
+  const near = (a: NodeSpec, b: NodeSpec) =>
+    a.x - gx < b.x + (b.w ?? 0) && a.x + (a.w ?? 0) + gx > b.x
+    && a.y - gy < b.y + (b.h ?? 0) && a.y + (a.h ?? 0) + gy > b.y;
+
+  // Single-linkage: a piece joins a group if it is near anything already in it.
+  const groups: number[][] = [];
+  for (const i of withText) {
+    const hit = groups.filter(g => g.some(j => near(kids[i], kids[j])));
+    if (!hit.length) { groups.push([i]); continue; }
+    hit[0].push(i);
+    for (const other of hit.slice(1)) {        // this piece bridges two groups
+      hit[0].push(...other);
+      groups.splice(groups.indexOf(other), 1);
+    }
+  }
+
+  // The lockup is the group covering the most of the frame. A pinned bar is
+  // wide but shallow and loses to the offer stack on every format measured.
+  const cover = (g: number[]) => {
+    const b = bbox(g.map(i => kids[i]));
+    return b.w * b.h;
+  };
+  return groups.sort((a, b) => cover(b) - cover(a) || b.length - a.length)[0];
 }
 
 const bbox = (specs: NodeSpec[]) => {

@@ -81,7 +81,49 @@ for (const pursuit of ['hike', 'camp', 'water-swim', 'landscape']) {
   if (stray.length) fail.push(`pursuit '${pursuit}' returned ${stray.join(', ')}`);
 }
 
+// 6. The copy that moves is the lockup, not every scrap of type. Measured off
+//    SC26_0021's own 1x1: three copy pieces stacked at y 0.38-0.70 and the
+//    '& MORE' brand bar pinned across the bottom at y 0.91. Counting the bar
+//    makes the block 0.96 x 0.61, which is refused as too large to be a lockup,
+//    and the frame silently loses the variation. On the 9x16 the same bar sits
+//    0.03 away and must be KEPT -- there it is part of the block.
+const piece = (n, x, y, w, h, fw, fh) => ({
+  name: n, type: 'GROUP', x: x * fw, y: y * fh, w: w * fw, h: h * fh,
+  children: [{ name: n + ' t', type: 'TEXT', x: 0, y: 0, w: 1, h: 1,
+               characters: n, segments: [{ fills: [] }] }],
+});
+const photo = { type: 'IMAGE', visible: true, imageHash: 'a', scaleMode: 'CROP',
+                imageTransform: [[1, 0, 0], [0, 1, 0]] };
+const withBar = (name, fw, fh, rows) => ({
+  name, type: 'FRAME', w: fw, h: fh, x: 0, y: 0, fills: [photo],
+  children: rows.map(r => piece(r[0], r[1], r[2], r[3], r[4], fw, fh)),
+});
+const oneByOne = withBar('sq', 1080, 1080, [
+  ['offer', 0.204, 0.587, 0.769, 0.114], ['flash', 0.366, 0.488, 0.607, 0.064],
+  ['days', 0.568, 0.380, 0.405, 0.073], ['& MORE bar', 0.021, 0.909, 0.957, 0.079]]);
+if (!propose(oneByOne, board, size).some(v => v.relocate))
+  fail.push('the 1x1 with a brand bar pinned to its bottom edge got no placement variation — '
+    + 'the bar is being counted as part of the lockup');
+
+const story = withBar('story', 1080, 1920, [
+  ['offer', 0.098, 0.302, 0.805, 0.067], ['flash', 0.183, 0.244, 0.635, 0.038],
+  ['days', 0.289, 0.180, 0.423, 0.043], ['& MORE bar', 0.050, 0.396, 0.900, 0.042]]);
+const storyNotes = [];
+const storyMove = propose(story, board, size, '', storyNotes).find(v => v.relocate);
+if (!storyMove) fail.push('the 9x16 got no placement variation: ' + (storyNotes[0] || 'no reason given'));
+
+// 7. A frame that cannot take the variation says why, rather than going quiet.
+const tall = withBar('hero', 1418, 906, [
+  ['offer', 0.364, 0.457, 0.585, 0.136], ['sub', 0.524, 0.635, 0.425, 0.042],
+  ['cta', 0.655, 0.786, 0.294, 0.115], ['flash', 0.487, 0.339, 0.462, 0.076],
+  ['days', 0.641, 0.210, 0.308, 0.087]]);
+const tallNotes = [];
+propose(tall, board, size, '', tallNotes);
+if (!tallNotes.some(n => n.startsWith('copy not moved:')))
+  fail.push('a frame that got no placement variation gave no reason for it');
+
 if (fail.length) { for (const f of fail) console.error('variations-check: ' + f); process.exit(1); }
 console.log(`variations-check: 3 variations each, accent spread over ${Object.keys(picked).length} `
   + `colours (${Object.entries(picked).map(([k, v]) => k + '×' + v).join(' ')}), `
-  + `${PALE.length} unreadable refused, corners both ways, 4 pursuits stayed in cluster`);
+  + `${PALE.length} unreadable refused, corners both ways, 4 pursuits stayed in cluster, `
+  + `brand bar excluded from the lockup, skips explained`);

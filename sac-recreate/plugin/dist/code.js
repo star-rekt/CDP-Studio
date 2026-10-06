@@ -1095,7 +1095,7 @@
     for (const c of kids) typeOn(c, ground, found);
     return found;
   }
-  function propose(spec, board = [], imageSize = () => null, pursuit = "") {
+  function propose(spec, board = [], imageSize = () => null, pursuit = "", notes = []) {
     var _a;
     const pal = palette(spec);
     const accents = pal.filter((u) => isAccent(u.hex));
@@ -1131,11 +1131,17 @@
     }
     const bleed = bleedPaint(spec);
     const idx = copyCluster(spec);
+    if (!bleed && idx.length) notes.push("copy not moved: no photograph fills this frame.");
+    if (bleed && !idx.length) notes.push("copy not moved: nothing on this frame carries type.");
     if (bleed && idx.length && spec.w > 0 && spec.h > 0) {
       const kids = (_a = spec.children) != null ? _a : [];
       const box = bbox(idx.map((i) => kids[i]));
       const copy = { x: box.x / spec.w, y: box.y / spec.h, w: box.w / spec.w, h: box.h / spec.h };
       const { best, considered, rejected } = relocate(spec.w, spec.h, copy, imageSize, spec.name, [], pursuit);
+      if (!best) {
+        const why = rejected.otherPursuit && considered === 0 ? `no ${pursuit} photograph has a copy zone that fits a block this size` : considered === 0 ? `none of the ${ZONE_LIST.length - rejected.otherPursuit} photographs has a copy zone big enough for a block ${Math.round(copy.w * 100)}% x ${Math.round(copy.h * 100)}% of the frame` : `${considered} photograph(s) could hold this copy, but the copy would move less than ${Math.round(MIN_MOVE * 100)}% of the frame \u2014 not enough to be worth showing`;
+        notes.push(`copy not moved: ${why}.`);
+      }
       if (best && best.distance > 0.08) out.push({
         id: "relocate",
         name: "Copy moved, photograph changed",
@@ -1145,19 +1151,44 @@
     }
     return out.slice(0, 3);
   }
+  var LOCKUP_GAP = 0.15;
   function copyCluster(spec) {
     var _a;
-    const out = [];
-    ((_a = spec.children) != null ? _a : []).forEach((c, i) => {
+    const kids = (_a = spec.children) != null ? _a : [];
+    const withText = [];
+    kids.forEach((c, i) => {
       let words = false;
       (function w(n) {
         var _a2, _b;
         if (n.type === "TEXT" && n.visible !== false && ((_a2 = n.characters) != null ? _a2 : "").trim()) words = true;
         for (const k of (_b = n.children) != null ? _b : []) w(k);
       })(c);
-      if (words && c.visible !== false) out.push(i);
+      if (words && c.visible !== false) withText.push(i);
     });
-    return out;
+    if (withText.length < 2) return withText;
+    const gx = LOCKUP_GAP * (spec.w || 1), gy = LOCKUP_GAP * (spec.h || 1);
+    const near2 = (a, b) => {
+      var _a2, _b, _c, _d;
+      return a.x - gx < b.x + ((_a2 = b.w) != null ? _a2 : 0) && a.x + ((_b = a.w) != null ? _b : 0) + gx > b.x && a.y - gy < b.y + ((_c = b.h) != null ? _c : 0) && a.y + ((_d = a.h) != null ? _d : 0) + gy > b.y;
+    };
+    const groups = [];
+    for (const i of withText) {
+      const hit = groups.filter((g) => g.some((j) => near2(kids[i], kids[j])));
+      if (!hit.length) {
+        groups.push([i]);
+        continue;
+      }
+      hit[0].push(i);
+      for (const other of hit.slice(1)) {
+        hit[0].push(...other);
+        groups.splice(groups.indexOf(other), 1);
+      }
+    }
+    const cover = (g) => {
+      const b = bbox(g.map((i) => kids[i]));
+      return b.w * b.h;
+    };
+    return groups.sort((a, b) => cover(b) - cover(a) || b.length - a.length)[0];
   }
   var bbox = (specs) => {
     const x0 = Math.min(...specs.map((s) => s.x)), y0 = Math.min(...specs.map((s) => s.y));
@@ -1361,9 +1392,10 @@
           post({ type: "progress", message: `Rebuilding ${spec.name}\u2026` });
           const { node, issues } = await rebuildFrame(spec, page, { x: 0, y });
           const variants = [];
+          const notes = [];
           if (withVariations) {
             let x = spec.w + 160;
-            for (const v of propose(spec, boardPalette, imageSize, pursuit)) {
+            for (const v of propose(spec, boardPalette, imageSize, pursuit, notes)) {
               post({ type: "progress", message: `${spec.name} \u2014 ${v.name}\u2026` });
               const { spec: varied, changes, warnings } = apply(spec, v);
               for (const n of await resolveSwaps(varied)) warnings.push(n);
@@ -1393,7 +1425,7 @@
             sourceId: spec.id,
             nodes: countNodes(spec),
             rebuiltNodes: countNodes(after),
-            issues: issues.map((i) => `${i.path}: ${i.what}`),
+            issues: [...issues.map((i) => `${i.path}: ${i.what}`), ...notes],
             diffs: diffs.slice(0, 60).map((d) => {
               var _a2, _b2;
               return {
