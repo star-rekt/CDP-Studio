@@ -1,4 +1,4 @@
-import type { NodeSpec, PaintSpec, SegmentSpec, Matrix } from './spec';
+import type { NodeSpec, PaintSpec, Matrix } from './spec';
 
 /** Builds a node from a spec. Nothing is inferred, chosen or improved: every
  *  value written comes from the spec, and anything the spec does not carry is

@@ -216,12 +216,35 @@ refuse the brand. The frame reports it both ways —
 > `#F14222` recoloured to `#D79503` — both already on this board (2 and 4
 > paints). Nothing else changes. **Type on it goes from 3.8:1 to 2.6:1.**
 
-### Text placement
+**Composition mirrored.** The copy reflects across the frame's centre line —
+**and the imagery reflects with it.**
 
-Not implemented. Moving type is what made the previous attempt unusable, and
-there is no way to do it that is derived from the board rather than invented
-here. If it is wanted, the safe version is a small set of named positions the
-board itself uses — which means measuring them across the eight boards first.
+Text placement only means anything alongside the image it sits on. Move the
+copy to the other side on its own and it lands on the subject, which is what
+made the previous attempt unusable. So three things move together:
+
+- the copy cluster moves as **one block**, by a single offset, so the lockup
+  keeps its internal arrangement — reflecting each part separately would
+  reverse their order and take the lockup apart;
+- flush-left type becomes flush-right and vice versa, because type pushed to
+  the opposite edge with its old alignment reads as a mistake. Centred type is
+  left alone;
+- every image element reflects, and a photograph already **filling** the frame
+  cannot move, so its crop window pans to the mirrored position instead. The
+  image is never flipped — reversing a photograph turns the people and any
+  lettering in it around, which is a different and much worse change.
+
+Measured on SC26_0021's hero: copy moves 444px left, 6 text blocks realign, the
+frame's own crop window pans from 0.236 to 0 — the full room it has.
+
+It is derived rather than invented: these boards put hero copy on both sides —
+SC26_0021's sits right of centre at 0.66, SC26_0060's sits top-left — so the
+mirror is a position the brand uses, just not the one this frame chose.
+
+Two guards stop it where it would not work. The mirrored copy must stay inside
+the frame, and it must not land on something it was clear of. Where the copy is
+already centred the offset is under 8px and the variation is not offered at all
+— which is why the square and story tiles get a colour variation and no mirror.
 
 ---
 
