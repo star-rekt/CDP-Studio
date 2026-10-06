@@ -70,7 +70,18 @@ for (const p of PALE)
 const corner = new Set(runs.flat().filter(v => v.corners).map(v => v.corners));
 if (corner.size < 2) fail.push(`corners only ever went one way: ${[...corner]}`);
 
+// 5. A chosen pursuit is honoured. Left on 'any', the pool includes the sea,
+//    which is how a sale with nothing to do with water was handed a beach.
+for (const pursuit of ['hike', 'camp', 'water-swim', 'landscape']) {
+  const zones = names.slice(0, 24)
+    .map(n => propose(frame(n), board, size, pursuit).find(v => v.relocate))
+    .filter(Boolean).map(v => v.relocate.zone.id);
+  if (!zones.length) { fail.push(`pursuit '${pursuit}' offered no photograph at all`); continue; }
+  const stray = [...new Set(zones)].filter(z => !z.startsWith(pursuit + '-'));
+  if (stray.length) fail.push(`pursuit '${pursuit}' returned ${stray.join(', ')}`);
+}
+
 if (fail.length) { for (const f of fail) console.error('variations-check: ' + f); process.exit(1); }
 console.log(`variations-check: 3 variations each, accent spread over ${Object.keys(picked).length} `
   + `colours (${Object.entries(picked).map(([k, v]) => k + '×' + v).join(' ')}), `
-  + `${PALE.length} unreadable refused, corners both ways`);
+  + `${PALE.length} unreadable refused, corners both ways, 4 pursuits stayed in cluster`);

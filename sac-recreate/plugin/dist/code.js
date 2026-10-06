@@ -626,6 +626,17 @@
 
   // src/relocate.ts
   var ZONE_LIST = copy_zones_default.zones;
+  var pursuitOf = (id) => id.replace(/(-\d+)+$/, "");
+  var PURSUITS = (() => {
+    var _a;
+    const n = /* @__PURE__ */ new Map();
+    for (const z of ZONE_LIST) n.set(pursuitOf(z.id), ((_a = n.get(pursuitOf(z.id))) != null ? _a : 0) + 1);
+    return [...n.entries()].map(([id, count]) => ({
+      id,
+      count,
+      label: id.split("-").join(" & ").replace(/^./, (c) => c.toUpperCase())
+    })).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  })();
   var SWAP = "SWAP:";
   var anchor = (centre) => centre < 0.4 ? 0 : centre > 0.6 ? 1 : 0.5;
   var MAX_COPY_SHARE = 0.55;
@@ -660,13 +671,17 @@
       if (f.type === "IMAGE" && f.visible) return f;
     return null;
   }
-  function relocate(frameW, frameH, copy, imageSize, seed = "", exclude = []) {
-    const rejected = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0 };
+  function relocate(frameW, frameH, copy, imageSize, seed = "", exclude = [], pursuit = "") {
+    const rejected = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0, otherPursuit: 0 };
     if (copy.w * copy.h > MAX_COPY_SHARE)
       return { best: null, considered: 0, rejected: __spreadProps(__spreadValues({}, rejected), { copyTooLarge: 1 }) };
     let best = null, considered = 0;
     const viable = [];
     for (const zone of ZONE_LIST) {
+      if (pursuit && pursuitOf(zone.id) !== pursuit) {
+        rejected.otherPursuit++;
+        continue;
+      }
       if (exclude.includes(zone.id)) {
         rejected.excluded++;
         continue;
@@ -1080,7 +1095,7 @@
     for (const c of kids) typeOn(c, ground, found);
     return found;
   }
-  function propose(spec, board = [], imageSize = () => null) {
+  function propose(spec, board = [], imageSize = () => null, pursuit = "") {
     var _a;
     const pal = palette(spec);
     const accents = pal.filter((u) => isAccent(u.hex));
@@ -1120,11 +1135,11 @@
       const kids = (_a = spec.children) != null ? _a : [];
       const box = bbox(idx.map((i) => kids[i]));
       const copy = { x: box.x / spec.w, y: box.y / spec.h, w: box.w / spec.w, h: box.h / spec.h };
-      const { best, considered, rejected } = relocate(spec.w, spec.h, copy, imageSize, spec.name);
+      const { best, considered, rejected } = relocate(spec.w, spec.h, copy, imageSize, spec.name, [], pursuit);
       if (best && best.distance > 0.08) out.push({
         id: "relocate",
         name: "Copy moved, photograph changed",
-        explains: `The photograph becomes ${best.zone.id} \u2014 reviewed as able to carry type on its ${`${best.zone.band} (${best.zone.surface})`} \u2014 and the copy moves into that zone, ${Math.round(best.distance * 100)}% of the frame away. ${considered} of ${ZONE_LIST.length} photographs could take this copy at this size; ${rejected.cropped} had their safe band cropped out and ${rejected.tooSmall} had one too small.`,
+        explains: `The photograph becomes ${best.zone.id} \u2014 reviewed as able to carry type on its ${`${best.zone.band} (${best.zone.surface})`} \u2014 and the copy moves into that zone, ${Math.round(best.distance * 100)}% of the frame away. ${considered} of ${pursuit ? `${ZONE_LIST.length - rejected.otherPursuit} ${pursuit}` : ZONE_LIST.length} photographs could take this copy at this size; ${rejected.cropped} had their safe band cropped out and ${rejected.tooSmall} had one too small.`,
         relocate: best
       });
     }
@@ -1262,7 +1277,7 @@
     return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -1278,12 +1293,13 @@
             nodes: countNodes(spec)
           });
         }
-        post({ type: "scanned", page: page.name, found });
+        post({ type: "scanned", page: page.name, found, pursuits: PURSUITS });
         return;
       }
       if (msg.type === "rebuild") {
         const ids = (_a = msg.ids) != null ? _a : [];
         const withVariations = msg.variations !== false;
+        const pursuit = (_b = msg.pursuit) != null ? _b : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -1309,7 +1325,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_c = (_b = specs[0]) == null ? void 0 : _b.name) != null ? _c : "board");
+        page.name = "REBUILT \xB7 " + ((_d = (_c = specs[0]) == null ? void 0 : _c.name) != null ? _d : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -1347,7 +1363,7 @@
           const variants = [];
           if (withVariations) {
             let x = spec.w + 160;
-            for (const v of propose(spec, boardPalette, imageSize)) {
+            for (const v of propose(spec, boardPalette, imageSize, pursuit)) {
               post({ type: "progress", message: `${spec.name} \u2014 ${v.name}\u2026` });
               const { spec: varied, changes, warnings } = apply(spec, v);
               for (const n of await resolveSwaps(varied)) warnings.push(n);
@@ -1397,7 +1413,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_d = msg.nodeId) != null ? _d : "");
+        const n = await figma.getNodeByIdAsync((_e = msg.nodeId) != null ? _e : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

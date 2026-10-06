@@ -18,6 +18,29 @@ export type Zone = { id: string; key: string; rect: [number, number, number, num
                      band: string; surface: string; note: string };
 export const ZONE_LIST = (ZONES as unknown as { zones: Zone[] }).zones;
 
+/** The pursuit a photograph belongs to, from its id: water-swim-04 is
+ *  water-swim, gallery-113-2 is gallery. The pool was named this way already;
+ *  this only reads the name rather than adding a second place to keep it. */
+export const pursuitOf = (id: string) => id.replace(/(-\d+)+$/, '');
+
+/** Every pursuit in the pool, commonest first, for the panel to offer.
+ *
+ *  Without this the swap draws from all 31 photographs, so a sale with nothing
+ *  to do with the sea can be handed a beach. The old gallery had the rule
+ *  already -- filter by the requested pursuit first, and report nothing rather
+ *  than substitute an unrelated one -- and "requested" is the point: it is a
+ *  choice someone makes per campaign, not something to infer from a rebuild. */
+export const PURSUITS: { id: string; label: string; count: number }[] = (() => {
+  const n = new Map<string, number>();
+  for (const z of ZONE_LIST) n.set(pursuitOf(z.id), (n.get(pursuitOf(z.id)) ?? 0) + 1);
+  return [...n.entries()]
+    .map(([id, count]) => ({
+      id, count,
+      label: id.split('-').join(' & ').replace(/^./, c => c.toUpperCase()),
+    }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+})();
+
 /** A paint the rebuild must resolve: the image is named by its published
  *  component key, because a plugin cannot turn a key into an image hash without
  *  an await and the variation layer is pure. */
@@ -117,8 +140,10 @@ export function relocate(
    *  wall for every format, because the largest zone always moves furthest. */
   seed = '',
   exclude: string[] = [],
+  /** Only consider photographs of this pursuit. Empty means the whole pool. */
+  pursuit = '',
 ): { best: Relocation | null; considered: number; rejected: Record<string, number> } {
-  const rejected: Record<string, number> = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0 };
+  const rejected: Record<string, number> = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0, otherPursuit: 0 };
   // A block this large is not a lockup; see MAX_COPY_SHARE.
   if (copy.w * copy.h > MAX_COPY_SHARE)
     return { best: null, considered: 0, rejected: { ...rejected, copyTooLarge: 1 } };
@@ -126,6 +151,7 @@ export function relocate(
   const viable: Relocation[] = [];
 
   for (const zone of ZONE_LIST) {
+    if (pursuit && pursuitOf(zone.id) !== pursuit) { rejected.otherPursuit++; continue; }
     if (exclude.includes(zone.id)) { rejected.excluded++; continue; }
     const size = imageSize(zone.id);
     if (!size) { rejected.noSize++; continue; }

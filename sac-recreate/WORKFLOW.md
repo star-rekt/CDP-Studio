@@ -75,6 +75,21 @@ moves into its published copy zone. Offered only on a frame whose picture fills
 it: swapping the photograph behind one tile of a collage changes a tile, not the
 composition.
 
+The panel chooses which **pursuit** the swap may draw from. Left on *any*, the
+pool is all 31 and a sale with nothing to do with the sea can be handed a beach.
+Set, the swap stays inside that cluster and a frame with nothing that fits is
+left without the variation rather than given an unrelated picture — the same
+rule the old gallery stated: *filter by the requested pursuit first, and report
+nothing rather than substitute an unrelated one.*
+
+| | |
+|---|---|
+| Hike 6 · Product & gear 6 · Water & swim 5 · Camp 4 | the working clusters |
+| General 3 · Brand 2 · Climb 2 · Gallery 2 · Landscape 1 | thin; expect frames with no swap |
+
+The cluster is read off the photograph's own id (`water-swim-04` → `water-swim`),
+so there is no second list to keep in step.
+
 ---
 
 # How text is approached

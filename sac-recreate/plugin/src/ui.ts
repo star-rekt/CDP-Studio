@@ -16,6 +16,7 @@ type Msg = Record<string, unknown> & { type: string };
 const $ = document.getElementById('app')!;
 const send = (m: Msg) => parent.postMessage({ pluginMessage: m }, '*');
 let found: any[] = [];
+let pursuits: { id: string; label: string; count: number }[] = [];
 let pending = false;
 function el(t: string, txt?: string | null, cls?: string): HTMLElement {const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
 function btn(txt: string, fn: () => void, primary?: boolean): HTMLElement {const b=el('button',txt);if(primary)b.className='primary';b.onclick=fn;return b}
@@ -27,7 +28,7 @@ function home(){
 }
 function scanned(m: any) {
   $.innerHTML='';
-  found=m.found;
+  found=m.found; pursuits=m.pursuits||[];
   $.append(el('h2',m.page),el('p',`${found.length} top-level node(s) — the board as it is. Deselect anything you do not want rebuilt.`));
   const chosen=new Set(found.map(f=>f.id));
   for(const f of found){
@@ -37,8 +38,22 @@ function scanned(m: any) {
   }
   const vl=el('label');const vc=document.createElement('input');vc.type='checkbox';vc.checked=true;
   vl.append(vc,el('span',' Also build two variations of each frame','row'));
-  $.append(el('p','A variation is the same frame with one thing changed \u2014 the accent recoloured to another colour this board already uses, every rounded corner squared off, or the photograph swapped for one published with a copy zone and the copy moved into it. Nothing is added or rearranged, and each frame reports what the change touched.'),vl);
-  $.append(btn('Rebuild selected',()=>send({type:'rebuild',ids:[...chosen],variations:vc.checked}),true),btn('Back',home));
+  $.append(el('p','A variation is the same frame with one thing changed \u2014 the accent recoloured to another colour this board already uses, every rounded corner squared off or taken to a full pill, or the photograph swapped for one published with a copy zone and the copy moved into it. Nothing is added or rearranged, and each frame reports what the change touched.'),vl);
+
+  // Which photographs the swap may draw from. Left on 'any' a sale with nothing
+  // to do with the sea can be handed a beach, which is what happened.
+  const pl=el('label');
+  const sel=document.createElement('select');
+  const any=document.createElement('option'); any.value=''; any.textContent='Any pursuit';
+  sel.append(any);
+  for(const p of pursuits){
+    const o=document.createElement('option'); o.value=p.id;
+    o.textContent=p.label+' ('+p.count+')'; sel.append(o);
+  }
+  pl.append(el('span','Photographs for the swap: ','row'),sel);
+  $.append(pl,el('p','The swap only takes photographs from the pursuit chosen here. A frame with none that fit is left without that variation rather than given an unrelated picture.','row'));
+
+  $.append(btn('Rebuild selected',()=>send({type:'rebuild',ids:[...chosen],variations:vc.checked,pursuit:sel.value}),true),btn('Back',home));
 }
 function done(m: any) {
   $.innerHTML='';

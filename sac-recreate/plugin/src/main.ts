@@ -2,6 +2,7 @@ import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from 
 import { rebuildFrame, resolveSwaps, type Issue } from './rebuild';
 import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
+import { PURSUITS } from './relocate';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -34,7 +35,8 @@ function topLevel(page: PageNode): SceneNode[] {
   return page.children.slice();
 }
 
-type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string };
+type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
+               pursuit?: string };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
     if (msg.type === 'scan') {
@@ -45,13 +47,14 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         found.push({ id: f.id, name: f.name.slice(0, 70), type: f.type,
           w: Math.round(f.width), h: Math.round(f.height), nodes: countNodes(spec) });
       }
-      post({ type: 'scanned', page: page.name, found });
+      post({ type: 'scanned', page: page.name, found, pursuits: PURSUITS });
       return;
     }
 
     if (msg.type === 'rebuild') {
       const ids = msg.ids ?? [];
       const withVariations = msg.variations !== false;
+      const pursuit = msg.pursuit ?? '';
       if (!ids.length) { post({ type: 'error', message: 'Nothing selected.' }); return; }
 
       // Capture everything first. A font that will not load must stop the run
@@ -121,7 +124,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           changes: string[]; warnings: string[] }[] = [];
         if (withVariations) {
           let x = spec.w + 160;
-          for (const v of propose(spec, boardPalette, imageSize)) {
+          for (const v of propose(spec, boardPalette, imageSize, pursuit)) {
             post({ type: 'progress', message: `${spec.name} — ${v.name}…` });
             const { spec: varied, changes, warnings } = apply(spec, v);
             // A relocate names its photograph by component key; resolve it

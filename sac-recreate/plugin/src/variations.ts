@@ -152,7 +152,9 @@ function typeOn(spec: NodeSpec, ground: Hex, found = new Set<Hex>()): Set<Hex> {
  *  alternatives and a third knob turned at the same time stops being a
  *  variation and starts being a different board. */
 export function propose(spec: NodeSpec, board: Use[] = [],
-                        imageSize: (id: string) => { width: number; height: number } | null = () => null): Variation[] {
+                        imageSize: (id: string) => { width: number; height: number } | null = () => null,
+                        /** Draw swapped photographs only from this pursuit. */
+                        pursuit = ''): Variation[] {
   const pal = palette(spec);
   const accents = pal.filter(u => isAccent(u.hex));
   // Targets may come from anywhere on the board, not only from this frame. A
@@ -240,13 +242,15 @@ export function propose(spec: NodeSpec, board: Use[] = [],
     const kids = spec.children ?? [];
     const box = bbox(idx.map(i => kids[i]));
     const copy = { x: box.x / spec.w, y: box.y / spec.h, w: box.w / spec.w, h: box.h / spec.h };
-    const { best, considered, rejected } = relocate(spec.w, spec.h, copy, imageSize, spec.name);
+    const { best, considered, rejected } =
+      relocate(spec.w, spec.h, copy, imageSize, spec.name, [], pursuit);
     if (best && best.distance > 0.08) out.push({
       id: 'relocate', name: 'Copy moved, photograph changed',
       explains: `The photograph becomes ${best.zone.id} — reviewed as able to carry type on its `
         + `${`${best.zone.band} (${best.zone.surface})`} — and the copy moves into that zone, `
         + `${Math.round(best.distance * 100)}% of the frame away. `
-        + `${considered} of ${ZONE_LIST.length} photographs could take this copy at this size; `
+        + `${considered} of ${pursuit ? `${ZONE_LIST.length - rejected.otherPursuit} ${pursuit}` : ZONE_LIST.length} `
+        + `photographs could take this copy at this size; `
         + `${rejected.cropped} had their safe band cropped out and ${rejected.tooSmall} had one too small.`,
       relocate: best,
     });
