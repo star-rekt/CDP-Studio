@@ -4,8 +4,8 @@ import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard } from './brief';
-import { generate } from './generate';
-import { fitCopy } from './fit';
+import { refill } from './fill';
+import * as store from './store';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -39,7 +39,7 @@ function topLevel(page: PageNode): SceneNode[] {
 }
 
 type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
-               pursuit?: string; text?: string };
+               pursuit?: string; text?: string; campaign?: string };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
     if (msg.type === 'scan') {
@@ -58,6 +58,40 @@ figma.ui.onmessage = async (msg: UiMsg) => {
     // the match; it does not draw yet. Seeing what the plugin understood, and
     // which board it chose, is the thing worth checking before anything is
     // built on top of it.
+    // Keep this board, so a brief can reproduce it from any file later.
+    if (msg.type === 'store') {
+      const page = figma.currentPage;
+      const campaign = (msg.campaign ?? '').trim() || page.name;
+      const kept: { format: string; nodes: number; bytes: number }[] = [];
+      const skipped: string[] = [];
+      for (const f of topLevel(page)) {
+        const format = store.formatOf(f.width, f.height);
+        if (!format) { skipped.push(`${f.name} ${Math.round(f.width)}x${Math.round(f.height)}`); continue; }
+        post({ type: 'progress', message: `Capturing ${format}…` });
+        const spec = capture(f, null);
+        const nodes = countNodes(spec);
+        try {
+          const bytes = await store.put(campaign, format, spec, nodes);
+          kept.push({ format, nodes, bytes });
+        } catch (e) {
+          skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      post({ type: 'stored', campaign, kept,
+             skipped: skipped.slice(0, 12), skippedTotal: skipped.length,
+             index: await store.index() });
+      return;
+    }
+
+    if (msg.type === 'stored?') {
+      post({ type: 'stored', campaign: '', kept: [], skipped: [], skippedTotal: 0,
+             index: await store.index() });
+      return;
+    }
+
+    if (msg.type === 'forget') { await store.clear(); post({ type: 'stored', campaign: '',
+      kept: [], skipped: [], skippedTotal: 0, index: [] }); return; }
+
     if (msg.type === 'brief') {
       const text = (msg.text ?? '').trim();
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
@@ -80,55 +114,62 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       const brief = readBrief(text);
       const match = matchBoard(brief);
 
-      // One face for everything drawn. The boards are set in Quiet Sans, which
-      // is local-only; where it is not installed the run still has to produce
-      // something, so it falls back and says which face it used.
-      post({ type: 'progress', message: 'Finding a typeface…' });
-      const have = await figma.listAvailableFontsAsync();
-      const wanted = [
-        { family: 'Quiet Sans', style: 'ExtraBold' }, { family: 'Quiet Sans', style: 'Extra Bold' },
-        { family: 'Quiet Sans', style: 'Bold' },
-        { family: 'Inter', style: 'Extra Bold' }, { family: 'Inter', style: 'Bold' },
-      ];
-      const font = wanted.find(w => have.some(h =>
-        h.fontName.family === w.family && h.fontName.style === w.style))
-        ?? have[0]?.fontName;
-      if (!font) { post({ type: 'error', message: 'No fonts are available to draw with.' }); return; }
-      try { await figma.loadFontAsync(font); }
-      catch (e) {
-        post({ type: 'error', message: `Could not load ${font.family} ${font.style}: `
-          + (e instanceof Error ? e.message : String(e)) }); return;
-      }
-
       const page = figma.createPage();
       page.name = `FROM BRIEF · ${brief.name || brief.type} · ${match.board.campaign}`;
       await figma.setCurrentPageAsync(page);
+
+      const stored = await store.index();
+      if (!stored.length) {
+        post({ type: 'error', message: 'No boards are stored yet. Open a reference board, '
+          + 'run Store this board for briefs, and then come back — a brief is reproduced from a '
+          + 'real capture, not drawn from scratch.' });
+        return;
+      }
 
       const built: { name: string; nodeId: string; format: string; notes: string[] }[] = [];
       const skipped: string[] = [];
       let x = 0;
       for (const format of brief.formats) {
-        post({ type: 'progress', message: `Building ${format}…` });
-        const g = generate(brief, match.board, format, font, msg.pursuit ?? '', brief.name || brief.type);
-        if (!g) { skipped.push(`${format}: ${match.board.campaign} has no asset of this format`); continue; }
-        const notes = [...g.notes, ...await resolveSwaps(g.spec)];
-        const { node, issues } = await rebuildFrame(g.spec, page, { x, y: 0 });
-        // Type cannot be laid out until it has been measured, and it can only
-        // be measured once it is drawn.
-        if (g.copy && node.type === 'FRAME') notes.push(...fitCopy(node, g.copy.box, g.copy.align));
+        // The matched board first; failing that, any stored board that has this
+        // format. A board missing one format should not cost the whole run.
+        const own = stored.find(r => r.campaign === match.board.campaign && r.format === format);
+        const any = own ?? stored.find(r => r.format === format);
+        if (!any) { skipped.push(`${format}: no stored board has this format`); continue; }
+
+        post({ type: 'progress', message: `Reproducing ${format}…` });
+        const spec = await store.get(any.campaign, any.format);
+        if (!spec) { skipped.push(`${format}: stored entry could not be read back`); continue; }
+
+        const fonts = new Map<string, FontName>();
+        for (const f of fontsIn(spec)) fonts.set(f.family + '\u0000' + f.style, f);
+        const missing: string[] = [];
+        for (const f of fonts.values()) {
+          try { await figma.loadFontAsync(f); } catch { missing.push(`${f.family} ${f.style}`); }
+        }
+        if (missing.length) {
+          skipped.push(`${format}: these faces would not load — ${missing.join(', ')}`);
+          continue;
+        }
+
+        const r = refill(spec, brief, msg.pursuit ?? '', brief.name || brief.type);
+        const notes = [
+          `reproduced from ${any.campaign}${own ? '' : ' (the matched board has no ' + format + ')'}`,
+          `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
+          ...r.changes, ...await resolveSwaps(spec),
+        ];
+        const { node, issues } = await rebuildFrame(spec, page, { x, y: 0 });
         node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
-          board: match.board.campaign, fileKey: match.board.fileKey, format,
-          type: brief.type, offer: brief.offer, code: brief.code }));
+          board: any.campaign, format, type: brief.type, offer: brief.offer, code: brief.code }));
         built.push({ name: node.name, nodeId: node.id, format,
                      notes: [...notes, ...issues.map((i: Issue) => `${i.path}: ${i.what}`)] });
-        x += g.spec.w + 120;
+        x += spec.w + 120;
       }
       if (!built.length) {
-        post({ type: 'error', message: 'Nothing could be built: '
-          + (skipped.join('; ') || 'the matched board carries none of the formats asked for.') });
+        post({ type: 'error', message: 'Nothing could be built: ' + (skipped.join('; ')
+          || 'no stored board carries the formats asked for.') });
         return;
       }
-      post({ type: 'builtFromBrief', brief, font: `${font.family} ${font.style}`,
+      post({ type: 'builtFromBrief', brief, font: 'the board\u2019s own',
              match: { campaign: match.board.campaign, why: match.why },
              built, skipped, pageId: page.id });
       return;

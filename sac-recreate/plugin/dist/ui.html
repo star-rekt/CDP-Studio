@@ -21,6 +21,7 @@
   var send = (m) => parent.postMessage({ pluginMessage: m }, "*");
   var found = [];
   var pursuits = [];
+  var lastPursuits = [];
   function el(t, txt, cls) {
     const n = document.createElement(t);
     if (txt != null) n.textContent = txt;
@@ -47,16 +48,43 @@
     const ta = document.createElement("textarea");
     ta.rows = 6;
     ta.placeholder = "Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story\u2026";
+    const pl = el("label");
+    const sel = document.createElement("select");
+    const anyP = document.createElement("option");
+    anyP.value = "";
+    anyP.textContent = "Any pursuit";
+    sel.append(anyP);
+    for (const p of lastPursuits) {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.label + " (" + p.count + ")";
+      sel.append(o);
+    }
+    pl.append(el("span", "Photographs: ", "row"), sel);
     $.append(
+      pl,
       ta,
-      btn("Build from this brief", () => send({ type: "build", text: ta.value }), true),
+      btn("Build from this brief", () => send({ type: "build", text: ta.value, pursuit: sel.value }), true),
       btn("Just read it, don\u2019t build", () => send({ type: "brief", text: ta.value }))
     );
+    $.append(
+      el("h2", "Reference boards stored"),
+      el("p", "A brief does not draw a layout \u2014 it reproduces one of these and changes the words and the photographs. Open each reference board in its own file and store it once.")
+    );
+    const name = document.createElement("input");
+    name.placeholder = "Campaign name (defaults to the page name)";
+    $.append(
+      name,
+      btn("Store this board for briefs", () => send({ type: "store", campaign: name.value })),
+      btn("Forget all stored boards", () => send({ type: "forget" }))
+    );
+    $.append(btn("What is stored?", () => send({ type: "stored?" })));
   }
   function scanned(m) {
     $.innerHTML = "";
     found = m.found;
     pursuits = m.pursuits || [];
+    lastPursuits = pursuits;
     $.append(el("h2", m.page), el("p", `${found.length} top-level node(s) \u2014 the board as it is. Deselect anything you do not want rebuilt.`));
     const chosen = new Set(found.map((f) => f.id));
     for (const f of found) {
@@ -176,6 +204,25 @@
     }
     $.append(btn("Back", home));
   }
+  function stored(m) {
+    $.innerHTML = "";
+    $.append(el("h2", m.kept.length ? `Stored ${m.kept.length} asset(s) from ${m.campaign}` : "Stored boards"));
+    for (const k of m.kept)
+      $.append(el("p", `\u2022 ${k.format} \u2014 ${k.nodes} nodes, ${Math.round(k.bytes / 1024)} KB`, "row"));
+    if (m.skippedTotal) {
+      $.append(el("h2", `${m.skippedTotal} frame(s) were not stored`));
+      $.append(el("p", "A frame is stored only when its size matches a format the reference boards record. Everything else on the page \u2014 headings, pasted brief text, loose rectangles \u2014 is skipped.", "row"));
+      for (const s2 of m.skipped) $.append(el("p", "\u2022 " + s2, "row"));
+    }
+    $.append(el("h2", "Everything stored"));
+    if (!m.index.length) $.append(el("p", "Nothing yet.", "bad"));
+    const by = {};
+    for (const r of m.index) {
+      (by[r.campaign] = by[r.campaign] || []).push(r.format);
+    }
+    for (const c of Object.keys(by)) $.append(el("p", `${c}: ${by[c].join(", ")}`, "row"));
+    $.append(btn("Back", home));
+  }
   window.onmessage = (e) => {
     const m = e.data.pluginMessage;
     if (!m) return;
@@ -186,6 +233,7 @@
       $.append(el("h2", "Working\u2026"), el("p", m.message));
     } else if (m.type === "briefRead") briefRead(m);
     else if (m.type === "builtFromBrief") builtFromBrief(m);
+    else if (m.type === "stored") stored(m);
     else if (m.type === "error") {
       $.innerHTML = "";
       $.append(el("h2", "Stopped"), el("p", m.message, "bad"), btn("Back", home));

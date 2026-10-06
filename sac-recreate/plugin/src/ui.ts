@@ -17,6 +17,7 @@ const $ = document.getElementById('app')!;
 const send = (m: Msg) => parent.postMessage({ pluginMessage: m }, '*');
 let found: any[] = [];
 let pursuits: { id: string; label: string; count: number }[] = [];
+let lastPursuits: { id: string; label: string; count: number }[] = [];
 let pending = false;
 function el(t: string, txt?: string | null, cls?: string): HTMLElement {const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
 function btn(txt: string, fn: () => void, primary?: boolean): HTMLElement {const b=el('button',txt);if(primary)b.className='primary';b.onclick=fn;return b}
@@ -32,13 +33,31 @@ function home(){
   const ta=document.createElement('textarea');
   (ta as HTMLTextAreaElement).rows=6;
   (ta as HTMLTextAreaElement).placeholder='Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story…';
-  $.append(ta,
-    btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value}),true),
+  const pl=el('label');
+  const sel=document.createElement('select');
+  const anyP=document.createElement('option'); anyP.value=''; anyP.textContent='Any pursuit';
+  sel.append(anyP);
+  for(const p of lastPursuits){const o=document.createElement('option');o.value=p.id;
+    o.textContent=p.label+' ('+p.count+')';sel.append(o);}
+  pl.append(el('span','Photographs: ','row'),sel);
+  $.append(pl,ta,
+    btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value,pursuit:sel.value}),true),
     btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value})));
+
+  // Storing a board. A brief reproduces a real capture, so the eight boards
+  // are scanned once, each in its own file, and kept from then on.
+  $.append(el('h2','Reference boards stored'),
+    el('p','A brief does not draw a layout — it reproduces one of these and changes the words and the photographs. Open each reference board in its own file and store it once.'));
+  const name=document.createElement('input');
+  (name as HTMLInputElement).placeholder='Campaign name (defaults to the page name)';
+  $.append(name,
+    btn('Store this board for briefs',()=>send({type:'store',campaign:(name as HTMLInputElement).value})),
+    btn('Forget all stored boards',()=>send({type:'forget'})));
+  $.append(btn('What is stored?',()=>send({type:'stored?'})));
 }
 function scanned(m: any) {
   $.innerHTML='';
-  found=m.found; pursuits=m.pursuits||[];
+  found=m.found; pursuits=m.pursuits||[]; lastPursuits=pursuits;
   $.append(el('h2',m.page),el('p',`${found.length} top-level node(s) — the board as it is. Deselect anything you do not want rebuilt.`));
   const chosen=new Set(found.map(f=>f.id));
   for(const f of found){
@@ -135,6 +154,23 @@ function builtFromBrief(m: any){
   }
   $.append(btn('Back',home));
 }
+function stored(m: any){
+  $.innerHTML='';
+  $.append(el('h2',m.kept.length?`Stored ${m.kept.length} asset(s) from ${m.campaign}`:'Stored boards'));
+  for(const k of m.kept)
+    $.append(el('p',`• ${k.format} — ${k.nodes} nodes, ${Math.round(k.bytes/1024)} KB`,'row'));
+  if(m.skippedTotal){
+    $.append(el('h2',`${m.skippedTotal} frame(s) were not stored`));
+    $.append(el('p','A frame is stored only when its size matches a format the reference boards record. Everything else on the page — headings, pasted brief text, loose rectangles — is skipped.','row'));
+    for(const s2 of m.skipped)$.append(el('p','• '+s2,'row'));
+  }
+  $.append(el('h2','Everything stored'));
+  if(!m.index.length)$.append(el('p','Nothing yet.','bad'));
+  const by: Record<string,string[]>={};
+  for(const r of m.index){(by[r.campaign]=by[r.campaign]||[]).push(r.format)}
+  for(const c of Object.keys(by))$.append(el('p',`${c}: ${by[c].join(', ')}`,'row'));
+  $.append(btn('Back',home));
+}
 window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)return;
 
   if(m.type==='scanned')scanned(m);
@@ -142,5 +178,6 @@ window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)retu
   else if(m.type==='progress'){$.innerHTML='';$.append(el('h2','Working…'),el('p',m.message))}
   else if(m.type==='briefRead')briefRead(m);
   else if(m.type==='builtFromBrief')builtFromBrief(m);
+  else if(m.type==='stored')stored(m);
   else if(m.type==='error'){$.innerHTML='';$.append(el('h2','Stopped'),el('p',m.message,'bad'),btn('Back',home))}};
 home();

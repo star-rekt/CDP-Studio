@@ -743,20 +743,20 @@
       if (swapped.has(key)) continue;
       try {
         const comp = await figma.importComponentByKeyAsync(key);
-        let hash2 = null;
+        let hash = null;
         (function w(x) {
-          if (hash2) return;
+          if (hash) return;
           if ("fills" in x && Array.isArray(x.fills)) {
             for (const f of x.fills)
               if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
-                hash2 = f.imageHash;
+                hash = f.imageHash;
                 return;
               }
           }
           if ("children" in x) x.children.forEach(w);
         })(comp);
-        swapped.set(key, hash2);
-        if (!hash2) notes.push("published image " + key.slice(0, 8) + " carries no image fill");
+        swapped.set(key, hash);
+        if (!hash) notes.push("published image " + key.slice(0, 8) + " carries no image fill");
       } catch (e) {
         swapped.set(key, null);
         notes.push("could not reach published image " + key.slice(0, 8) + ": " + (e instanceof Error ? e.message : String(e)));
@@ -1396,289 +1396,122 @@
     };
   }
 
-  // src/generate.ts
-  var INK = "#1A1A1A";
-  var CREAM = "#F5EBDF";
-  var hexPaint = (hex2) => ({ type: "SOLID", visible: true, opacity: 1, blendMode: "NORMAL", color: hex2 });
-  var imagePaint = (key) => ({
-    type: "IMAGE",
-    visible: true,
-    opacity: 1,
-    blendMode: "NORMAL",
-    scaleMode: "FILL",
-    imageHash: SWAP + key,
-    scalingFactor: 1,
-    imageTransform: [[1, 0, 0], [0, 1, 0]]
-  });
-  var CAP = 0.72;
-  var RAMP = {
-    urgency: 0.33,
-    name: 0.55,
-    offer: 1,
-    code: 0.33,
-    cta: 0.3
-  };
-  var seq = 0;
-  var node = (n) => __spreadValues({
-    id: `gen-${++seq}`,
-    visible: true,
-    opacity: 1,
-    blendMode: "PASS_THROUGH",
-    rotation: 0,
-    x: 0,
-    y: 0,
-    w: 0,
-    h: 0,
-    iw: 0,
-    ih: 0
-  }, n);
-  function assetFor(board, format, phases) {
-    var _a;
-    const all = board.assets.filter((a) => {
-      var _a2;
-      return a.format === format && ((_a2 = a.size) == null ? void 0 : _a2.length) === 2;
-    });
-    if (!all.length) return null;
-    const withCopy = all.filter((a) => {
-      var _a2;
-      return (_a2 = a.copy) == null ? void 0 : _a2.rect;
-    });
-    const pool = withCopy.length ? withCopy : all;
-    return (_a = pool.find((a) => {
-      var _a2;
-      return ((_a2 = a.phases) != null ? _a2 : []).some((p) => phases.includes(p));
-    })) != null ? _a : pool[0];
-  }
-  function generate(brief, board, format, font, pursuit = "", seed = "") {
-    var _a, _b, _c;
-    const asset = assetFor(board, format, brief.phases);
-    if (!asset) return null;
-    const notes = [];
-    const [W, H] = asset.size;
-    const photos = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
-    if (!photos.length) {
-      notes.push(`no ${pursuit} photographs; used the whole pool`);
-    }
-    const pool = photos.length ? photos : ZONE_LIST;
-    const pick = (n) => pool[Math.abs(hash(seed + format + n)) % pool.length];
-    const ground = asset.ground;
-    const frameFills = (ground == null ? void 0 : ground.role) === "photo-bleed" ? [imagePaint(pick(0).key)] : [hexPaint((ground == null ? void 0 : ground.fill) || CREAM)];
-    if (!ground) notes.push("this asset recorded no ground; used cream");
-    const children = [];
-    let tiles = 0;
-    const elements = dedupe((_a = asset.elements) != null ? _a : [], notes);
-    elements.forEach((e, i) => {
-      var _a2, _b2, _c2;
-      if (!e.rect || e.rect.length !== 4) return;
-      if (e.role === "texture") return;
-      const [x, y2, w, h] = e.rect;
-      const fill = e.role === "photo-tile" || e.role === "photo-bleed" ? imagePaint(pick(i + 1).key) : e.role === "accent-field" ? hexPaint(((_a2 = asset.accent) == null ? void 0 : _a2.hue) || INK) : hexPaint(((_b2 = asset.copy) == null ? void 0 : _b2.tone) === "cream" ? INK : CREAM);
-      if (e.role === "photo-tile" || e.role === "photo-bleed") tiles++;
-      const rw = Math.max(1, w * W), rh = Math.max(1, h * H);
-      children.push(node({
-        name: e.role,
-        type: "RECTANGLE",
-        x: x * W,
-        y: y2 * H,
-        w: rw,
-        h: rh,
-        iw: rw,
-        ih: rh,
-        fills: [fill],
-        cornerRadius: (_c2 = e.radius) != null ? _c2 : 0
-      }));
-    });
-    const c = asset.copy;
-    if (!(c == null ? void 0 : c.rect)) {
-      if (!children.length) return null;
-      notes.push("this asset recorded no copy block, so the frame carries imagery only");
-      return { spec: frame(), notes };
-    }
-    const [cx, cy, cw, ch] = c.rect;
-    const boxW = Math.max(1, cw * W), boxH = Math.max(1, ch * H);
-    const lo = boxH * 0.18, hi = boxH * 0.55;
-    const recorded = ((_b = c.capHeight) != null ? _b : 0) * H;
-    const cap = clamp(recorded || lo, lo, hi);
-    if (!c.capHeight) notes.push("no cap height recorded; sized from the copy block");
-    else if (Math.abs(cap - recorded) > 1) notes.push(
-      `recorded cap height is ${Math.round(recorded)}px, outside the ${Math.round(lo)}-${Math.round(hi)}px the copy block can carry, so it was brought into range`
+  // src/fill.ts
+  function rewrite(s, brief) {
+    let out = s;
+    const pct = brief.offer.match(/(\d{1,2})\s*%/);
+    if (pct) out = out.replace(/\d{1,2}(\s*)%/g, `${pct[1]}$1%`);
+    const days = brief.duration.match(/(\d+)/);
+    if (days) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${days[1]}$1`);
+    if (brief.code) out = out.replace(
+      /\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
+      (_m, lead) => lead + brief.code
     );
-    const align = c.align === "centre" ? "CENTER" : c.align === "right" ? "RIGHT" : "LEFT";
-    const ink = c.tone === "cream" ? CREAM : INK;
-    const accent = ((_c = asset.accent) == null ? void 0 : _c.hue) || ink;
-    const overPhoto = (ground == null ? void 0 : ground.role) === "photo-bleed" || elements.some((e) => (e.role === "photo-tile" || e.role === "photo-bleed") && overlapOfSmaller(e.rect, c.rect) > 0.25);
-    const hasPlate = elements.some((e) => e.role === "plate" && overlapOfSmaller(e.rect, c.rect) > 0.5);
-    if (overPhoto && !hasPlate) {
-      const pad = Math.min(W, H) * 0.03;
-      const px = Math.max(0, cx * W - pad), py = Math.max(0, cy * H - pad);
-      const pw = Math.min(W - px, boxW + pad * 2), ph = Math.min(H - py, boxH + pad * 2);
-      children.push(node({
-        name: "copy plate",
-        type: "RECTANGLE",
-        x: px,
-        y: py,
-        w: pw,
-        h: ph,
-        iw: pw,
-        ih: ph,
-        opacity: 0.55,
-        cornerRadius: 0,
-        fills: [hexPaint(c.tone === "cream" ? INK : CREAM)]
-      }));
-      notes.push("the copy lands on photography and the reference recorded no plate, so one was added behind it \u2014 the only thing on this frame not read off the reference");
+    if (brief.name && /^[\s\W]*[\w'&\s]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
+      const name = s === s.toUpperCase() ? brief.name : titleCase(brief.name);
+      out = s.replace(/[\w'&\s]*\bsale\b/i, name);
     }
-    const lines = [
-      ["urgency", brief.duration, accent],
-      ["name", brief.name, ink],
-      ["offer", brief.offer, ink],
-      ["code", brief.code ? `CODE ${brief.code}` : "", ink],
-      ["cta", "SHOP NOW", ink]
-    ].filter(([, t]) => t);
-    const gap = 0.38;
-    const unit = lines.reduce((s, [role]) => s + RAMP[role] * (1 + gap), 0) - RAMP[lines[lines.length - 1][0]] * gap;
-    let scale = 1;
-    if (unit * cap > boxH) {
-      scale = boxH / (unit * cap);
-      notes.push(
-        `the stack is taller than the recorded copy block, so type was scaled to ${Math.round(scale * 100)}%`
-      );
-    }
-    let y = cy * H;
-    for (const [role, text, colour] of lines) {
-      const size = cap * RAMP[role] * scale / CAP;
-      const lineH = cap * RAMP[role] * scale;
-      children.push(node({
-        name: role,
-        type: "TEXT",
-        x: cx * W,
-        y,
-        w: boxW,
-        h: lineH,
-        iw: boxW,
-        ih: lineH,
-        characters: text,
-        textAlignHorizontal: align,
-        textAlignVertical: "TOP",
-        textAutoResize: "HEIGHT",
-        leadingTrim: "CAP_HEIGHT",
-        fills: [hexPaint(colour)],
-        segments: [{
-          start: 0,
-          end: text.length,
-          characters: text,
-          fontName: font,
-          fontSize: size,
-          textCase: "UPPER",
-          textDecoration: "NONE",
-          lineHeight: { unit: "AUTO" },
-          letterSpacing: { unit: "PERCENT", value: 0 },
-          fills: [hexPaint(colour)]
-        }]
-      }));
-      y += lineH * (1 + gap);
-    }
-    notes.push(`${tiles} photograph(s), ${lines.length} line(s) of copy, offer cap height ${Math.round(cap)}px`);
-    return {
-      spec: frame(),
-      notes,
-      copy: { box: { x: cx * W, y: cy * H, w: boxW, h: boxH }, align }
-    };
-    function frame() {
-      return node({
-        name: `${brief.type} \xB7 ${format} \xB7 from ${board.campaign}`,
-        type: "FRAME",
-        x: 0,
-        y: 0,
-        w: W,
-        h: H,
-        iw: W,
-        ih: H,
-        clipsContent: true,
-        fills: frameFills,
-        children
-      });
-    }
+    return out;
   }
-  function dedupe(els, notes) {
-    const kept = [];
-    let dropped = 0;
-    for (const e of els) {
-      if (!e.rect || e.rect.length !== 4) continue;
-      if (kept.some((k) => k.role === e.role && overlapOfSmaller(k.rect, e.rect) > 0.5)) {
-        dropped++;
-        continue;
+  var titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  function refill(spec, brief, pursuit = "", seed = "") {
+    const changes = [];
+    let texts = 0, photos = 0;
+    const pool = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
+    const photoPool = pool.length ? pool : ZONE_LIST;
+    if (pursuit && !pool.length) changes.push(`no ${pursuit} photographs; the whole pool was used`);
+    (function walk(n, depth) {
+      var _a, _b, _c, _d, _e;
+      if (n.type === "TEXT" && ((_a = n.segments) == null ? void 0 : _a.length)) {
+        const next = n.segments.map((sg) => {
+          var _a2;
+          return rewrite((_a2 = sg.characters) != null ? _a2 : "", brief);
+        });
+        if (next.some((t, i) => t !== n.segments[i].characters)) {
+          let at = 0;
+          const segs = n.segments.map((sg, i) => {
+            const c = next[i];
+            const s2 = __spreadProps(__spreadValues({}, sg), { characters: c, start: at, end: at + c.length });
+            at += c.length;
+            return s2;
+          });
+          const was = (_b = n.characters) != null ? _b : "";
+          n.segments = segs;
+          n.characters = next.join("");
+          texts++;
+          if (changes.length < 12) changes.push(`"${was.slice(0, 28)}" \u2192 "${n.characters.slice(0, 28)}"`);
+        }
       }
-      kept.push(e);
-    }
-    if (dropped) notes.push(`${dropped} element(s) were the same region recorded for another phase, so drawn once`);
-    return kept;
-  }
-  function overlapOfSmaller(a, b) {
-    const x = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
-    const y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-    const small = Math.min(a[2] * a[3], b[2] * b[3]);
-    return small > 0 ? x * y / small : 0;
-  }
-  var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  function hash(s) {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-    return h | 0;
+      const inner = ((_c = n.children) != null ? _c : []).some((c) => {
+        var _a2;
+        return ((_a2 = c.fills) != null ? _a2 : []).some((f) => f.type === "IMAGE");
+      });
+      if (!(depth === 0 && inner)) {
+        for (const f of (_d = n.fills) != null ? _d : []) {
+          if (f.type !== "IMAGE" || f.visible === false) continue;
+          const img = f;
+          if (img.imageHash && img.imageHash.startsWith(SWAP)) continue;
+          img.imageHash = SWAP + choose(seed + n.id + photos, photoPool).key;
+          photos++;
+        }
+      }
+      for (const c of (_e = n.children) != null ? _e : []) walk(c, depth + 1);
+    })(spec, 0);
+    spec.name = `${brief.name || brief.type} \xB7 ${spec.name}`;
+    return { changes, texts, photos };
   }
 
-  // src/fit.ts
-  var MIN_SIZE = 9;
-  function unwrap(t, w) {
-    t.textAutoResize = "WIDTH_AND_HEIGHT";
-    for (let guard = 0; guard < 40; guard++) {
-      const size = t.fontSize;
-      if (t.width <= w || size <= MIN_SIZE) break;
-      t.fontSize = Math.max(MIN_SIZE, Math.floor(size * Math.min(0.94, w / t.width)));
-    }
-  }
-  function fitCopy(frame, box, align) {
-    const lines = frame.children.filter((n) => n.type === "TEXT");
-    if (!lines.length) return [];
-    const notes = [];
-    const before = lines.map((t) => t.fontSize);
-    for (const t of lines) unwrap(t, box.w);
-    const gapOf = () => Math.max(2, lines.reduce((m, t) => Math.max(m, t.height), 0) * 0.22);
-    const heightOf = () => lines.reduce((s, t) => s + t.height, 0) + gapOf() * (lines.length - 1);
-    for (let guard = 0; guard < 40 && heightOf() > box.h; guard++) {
-      const k = Math.min(0.94, box.h / heightOf());
-      let floored = true;
-      for (const t of lines) {
-        const next = Math.max(MIN_SIZE, Math.floor(t.fontSize * k));
-        if (next < t.fontSize) floored = false;
-        t.fontSize = next;
+  // src/store.ts
+  var INDEX = "sac.index.v1";
+  var keyFor = (campaign, format) => `sac.asset.v1.${campaign}|${format}`;
+  var SIZES = (() => {
+    const seen = /* @__PURE__ */ new Set();
+    const out = [];
+    for (const b of references_default.boards)
+      for (const a of b.assets) {
+        if (!a.size || a.size.length !== 2) continue;
+        const k = `${a.format}|${a.size[0]}x${a.size[1]}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push({ format: a.format, w: a.size[0], h: a.size[1] });
       }
-      if (floored) break;
+    return out;
+  })();
+  function formatOf(w, h) {
+    let best = null;
+    for (const s of SIZES) {
+      const off = Math.abs(s.w - w) / Math.max(s.w, 1) + Math.abs(s.h - h) / Math.max(s.h, 1);
+      if (off < 0.02 && (!best || off < best.off)) best = { format: s.format, off };
     }
-    let y = box.y;
-    const gap = gapOf();
-    for (const t of lines) {
-      t.x = align === "CENTER" ? box.x + (box.w - t.width) / 2 : align === "RIGHT" ? box.x + box.w - t.width : box.x;
-      t.y = y;
-      y += t.height + gap;
-    }
-    const plate = frame.children.find((n) => n.name === "copy plate");
-    if (plate && "resize" in plate) {
-      const pad = Math.max(8, lines.reduce((m, t) => Math.max(m, t.height), 0) * 0.45);
-      const x0 = Math.min(...lines.map((t) => t.x)), y0 = Math.min(...lines.map((t) => t.y));
-      const x1 = Math.max(...lines.map((t) => t.x + t.width));
-      const y1 = Math.max(...lines.map((t) => t.y + t.height));
-      const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
-      plate.resize(
-        Math.max(1, Math.min(frame.width - px, x1 - x0 + pad * 2)),
-        Math.max(1, Math.min(frame.height - py, y1 - y0 + pad * 2))
-      );
-      plate.x = px;
-      plate.y = py;
-    }
-    const shrank = lines.filter((t, i) => t.fontSize < before[i]).length;
-    if (shrank) notes.push(`${shrank} of ${lines.length} copy line(s) were reduced to fit the recorded copy block without wrapping`);
-    if (y - gap > box.y + box.h + 1) notes.push("the copy still overflows its block at the minimum size");
-    return notes;
+    return best ? best.format : null;
+  }
+  async function index() {
+    var _a;
+    return (_a = await figma.clientStorage.getAsync(INDEX)) != null ? _a : [];
+  }
+  async function put(campaign, format, spec, nodes) {
+    const bytes = JSON.stringify(spec).length;
+    await figma.clientStorage.setAsync(keyFor(campaign, format), spec);
+    const rest = (await index()).filter((r) => !(r.campaign === campaign && r.format === format));
+    rest.push({
+      campaign,
+      format,
+      w: Math.round(spec.w),
+      h: Math.round(spec.h),
+      nodes,
+      bytes,
+      storedAt: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
+    });
+    await figma.clientStorage.setAsync(INDEX, rest);
+    return bytes;
+  }
+  async function get(campaign, format) {
+    var _a;
+    return (_a = await figma.clientStorage.getAsync(keyFor(campaign, format))) != null ? _a : null;
+  }
+  async function clear() {
+    for (const r of await index()) await figma.clientStorage.deleteAsync(keyFor(r.campaign, r.format));
+    await figma.clientStorage.setAsync(INDEX, []);
   }
 
   // src/main.ts
@@ -1688,7 +1521,7 @@
     return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -1707,8 +1540,62 @@
         post({ type: "scanned", page: page.name, found, pursuits: PURSUITS });
         return;
       }
+      if (msg.type === "store") {
+        const page = figma.currentPage;
+        const campaign = ((_a = msg.campaign) != null ? _a : "").trim() || page.name;
+        const kept = [];
+        const skipped = [];
+        for (const f of topLevel(page)) {
+          const format = formatOf(f.width, f.height);
+          if (!format) {
+            skipped.push(`${f.name} ${Math.round(f.width)}x${Math.round(f.height)}`);
+            continue;
+          }
+          post({ type: "progress", message: `Capturing ${format}\u2026` });
+          const spec = capture(f, null);
+          const nodes = countNodes(spec);
+          try {
+            const bytes = await put(campaign, format, spec, nodes);
+            kept.push({ format, nodes, bytes });
+          } catch (e) {
+            skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
+          }
+        }
+        post({
+          type: "stored",
+          campaign,
+          kept,
+          skipped: skipped.slice(0, 12),
+          skippedTotal: skipped.length,
+          index: await index()
+        });
+        return;
+      }
+      if (msg.type === "stored?") {
+        post({
+          type: "stored",
+          campaign: "",
+          kept: [],
+          skipped: [],
+          skippedTotal: 0,
+          index: await index()
+        });
+        return;
+      }
+      if (msg.type === "forget") {
+        await clear();
+        post({
+          type: "stored",
+          campaign: "",
+          kept: [],
+          skipped: [],
+          skippedTotal: 0,
+          index: []
+        });
+        return;
+      }
       if (msg.type === "brief") {
-        const text = ((_a = msg.text) != null ? _a : "").trim();
+        const text = ((_b = msg.text) != null ? _b : "").trim();
         if (!text) {
           post({ type: "error", message: "Paste a brief first." });
           return;
@@ -1729,73 +1616,82 @@
         return;
       }
       if (msg.type === "build") {
-        const text = ((_b = msg.text) != null ? _b : "").trim();
+        const text = ((_c = msg.text) != null ? _c : "").trim();
         if (!text) {
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
         const brief = readBrief(text);
         const match = matchBoard(brief);
-        post({ type: "progress", message: "Finding a typeface\u2026" });
-        const have = await figma.listAvailableFontsAsync();
-        const wanted = [
-          { family: "Quiet Sans", style: "ExtraBold" },
-          { family: "Quiet Sans", style: "Extra Bold" },
-          { family: "Quiet Sans", style: "Bold" },
-          { family: "Inter", style: "Extra Bold" },
-          { family: "Inter", style: "Bold" }
-        ];
-        const font = (_d = wanted.find((w) => have.some((h) => h.fontName.family === w.family && h.fontName.style === w.style))) != null ? _d : (_c = have[0]) == null ? void 0 : _c.fontName;
-        if (!font) {
-          post({ type: "error", message: "No fonts are available to draw with." });
-          return;
-        }
-        try {
-          await figma.loadFontAsync(font);
-        } catch (e) {
-          post({ type: "error", message: `Could not load ${font.family} ${font.style}: ` + (e instanceof Error ? e.message : String(e)) });
-          return;
-        }
         const page = figma.createPage();
         page.name = `FROM BRIEF \xB7 ${brief.name || brief.type} \xB7 ${match.board.campaign}`;
         await figma.setCurrentPageAsync(page);
+        const stored = await index();
+        if (!stored.length) {
+          post({ type: "error", message: "No boards are stored yet. Open a reference board, run Store this board for briefs, and then come back \u2014 a brief is reproduced from a real capture, not drawn from scratch." });
+          return;
+        }
         const built = [];
         const skipped = [];
         let x = 0;
         for (const format of brief.formats) {
-          post({ type: "progress", message: `Building ${format}\u2026` });
-          const g = generate(brief, match.board, format, font, (_e = msg.pursuit) != null ? _e : "", brief.name || brief.type);
-          if (!g) {
-            skipped.push(`${format}: ${match.board.campaign} has no asset of this format`);
+          const own = stored.find((r2) => r2.campaign === match.board.campaign && r2.format === format);
+          const any = own != null ? own : stored.find((r2) => r2.format === format);
+          if (!any) {
+            skipped.push(`${format}: no stored board has this format`);
             continue;
           }
-          const notes = [...g.notes, ...await resolveSwaps(g.spec)];
-          const { node: node2, issues } = await rebuildFrame(g.spec, page, { x, y: 0 });
-          if (g.copy && node2.type === "FRAME") notes.push(...fitCopy(node2, g.copy.box, g.copy.align));
-          node2.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
-            board: match.board.campaign,
-            fileKey: match.board.fileKey,
+          post({ type: "progress", message: `Reproducing ${format}\u2026` });
+          const spec = await get(any.campaign, any.format);
+          if (!spec) {
+            skipped.push(`${format}: stored entry could not be read back`);
+            continue;
+          }
+          const fonts = /* @__PURE__ */ new Map();
+          for (const f of fontsIn(spec)) fonts.set(f.family + "\0" + f.style, f);
+          const missing = [];
+          for (const f of fonts.values()) {
+            try {
+              await figma.loadFontAsync(f);
+            } catch (e) {
+              missing.push(`${f.family} ${f.style}`);
+            }
+          }
+          if (missing.length) {
+            skipped.push(`${format}: these faces would not load \u2014 ${missing.join(", ")}`);
+            continue;
+          }
+          const r = refill(spec, brief, (_d = msg.pursuit) != null ? _d : "", brief.name || brief.type);
+          const notes = [
+            `reproduced from ${any.campaign}${own ? "" : " (the matched board has no " + format + ")"}`,
+            `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
+            ...r.changes,
+            ...await resolveSwaps(spec)
+          ];
+          const { node, issues } = await rebuildFrame(spec, page, { x, y: 0 });
+          node.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
+            board: any.campaign,
             format,
             type: brief.type,
             offer: brief.offer,
             code: brief.code
           }));
           built.push({
-            name: node2.name,
-            nodeId: node2.id,
+            name: node.name,
+            nodeId: node.id,
             format,
             notes: [...notes, ...issues.map((i) => `${i.path}: ${i.what}`)]
           });
-          x += g.spec.w + 120;
+          x += spec.w + 120;
         }
         if (!built.length) {
-          post({ type: "error", message: "Nothing could be built: " + (skipped.join("; ") || "the matched board carries none of the formats asked for.") });
+          post({ type: "error", message: "Nothing could be built: " + (skipped.join("; ") || "no stored board carries the formats asked for.") });
           return;
         }
         post({
           type: "builtFromBrief",
           brief,
-          font: `${font.family} ${font.style}`,
+          font: "the board\u2019s own",
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,
@@ -1804,9 +1700,9 @@
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_f = msg.ids) != null ? _f : [];
+        const ids = (_e = msg.ids) != null ? _e : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_g = msg.pursuit) != null ? _g : "";
+        const pursuit = (_f = msg.pursuit) != null ? _f : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -1832,7 +1728,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_i = (_h = specs[0]) == null ? void 0 : _h.name) != null ? _i : "board");
+        page.name = "REBUILT \xB7 " + ((_h = (_g = specs[0]) == null ? void 0 : _g.name) != null ? _h : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -1842,19 +1738,19 @@
         for (const z of ZONE_LIST) {
           try {
             const comp = await figma.importComponentByKeyAsync(z.key);
-            let hash2 = null;
+            let hash = null;
             (function w(x) {
-              if (hash2) return;
+              if (hash) return;
               if ("fills" in x && Array.isArray(x.fills)) {
                 for (const f of x.fills)
                   if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
-                    hash2 = f.imageHash;
+                    hash = f.imageHash;
                     return;
                   }
               }
               if ("children" in x) x.children.forEach(w);
             })(comp);
-            if (hash2) sizes.set(z.id, await figma.getImageByHash(hash2).getSizeAsync());
+            if (hash) sizes.set(z.id, await figma.getImageByHash(hash).getSizeAsync());
           } catch (e) {
           }
         }
@@ -1866,7 +1762,7 @@
         let y = 0;
         for (const spec of specs) {
           post({ type: "progress", message: `Rebuilding ${spec.name}\u2026` });
-          const { node: node2, issues } = await rebuildFrame(spec, page, { x: 0, y });
+          const { node, issues } = await rebuildFrame(spec, page, { x: 0, y });
           const variants = [];
           const notes = [];
           if (withVariations) {
@@ -1887,9 +1783,9 @@
             }
           }
           y += spec.h + 160;
-          const after = capture(node2, null);
+          const after = capture(node, null);
           const diffs = compare(spec, after);
-          node2.setSharedPluginData("sacRecreate", "source", JSON.stringify({
+          node.setSharedPluginData("sacRecreate", "source", JSON.stringify({
             id: spec.id,
             name: spec.name,
             nodes: countNodes(spec),
@@ -1897,7 +1793,7 @@
           }));
           results.push({
             name: spec.name,
-            nodeId: node2.id,
+            nodeId: node.id,
             sourceId: spec.id,
             nodes: countNodes(spec),
             rebuiltNodes: countNodes(after),
@@ -1921,7 +1817,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_j = msg.nodeId) != null ? _j : "");
+        const n = await figma.getNodeByIdAsync((_i = msg.nodeId) != null ? _i : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;
