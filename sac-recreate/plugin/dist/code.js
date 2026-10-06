@@ -1397,6 +1397,78 @@
   }
 
   // src/fill.ts
+  async function refillLive(root, brief, pursuit = "", seed = "") {
+    const changes = [];
+    let texts = 0, photos = 0;
+    const pool = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
+    const photoPool = pool.length ? pool : ZONE_LIST;
+    if (pursuit && !pool.length) changes.push(`no ${pursuit} photographs; the whole pool was used`);
+    const stack = [{ n: root, depth: 0 }];
+    while (stack.length) {
+      const { n, depth } = stack.pop();
+      if (n.type === "TEXT") {
+        const t = n;
+        const segs = t.getStyledTextSegments(["fontName"]);
+        const next = segs.map((sg) => rewrite(sg.characters, brief));
+        if (next.some((c, i) => c !== segs[i].characters)) {
+          const was = t.characters;
+          for (let i = segs.length - 1; i >= 0; i--) {
+            if (next[i] === segs[i].characters) continue;
+            try {
+              t.deleteCharacters(segs[i].start, segs[i].end);
+              t.insertCharacters(segs[i].start, next[i]);
+            } catch (e) {
+              changes.push(`could not rewrite "${segs[i].characters.slice(0, 20)}": ` + (e instanceof Error ? e.message : String(e)));
+            }
+          }
+          texts++;
+          if (changes.length < 12) changes.push(`"${was.slice(0, 28)}" \u2192 "${t.characters.slice(0, 28)}"`);
+        }
+      }
+      const kids = "children" in n ? n.children : [];
+      const inner = kids.some((c) => "fills" in c && Array.isArray(c.fills) && c.fills.some((f) => f.type === "IMAGE"));
+      if (!(depth === 0 && inner) && "fills" in n && Array.isArray(n.fills)) {
+        const fills = [...n.fills];
+        let touched = false;
+        for (let i = 0; i < fills.length; i++) {
+          const f = fills[i];
+          if (f.type !== "IMAGE" || f.visible === false) continue;
+          const zone = choose(seed + n.id + photos, photoPool);
+          const hash = await hashFor(zone.key);
+          if (!hash) continue;
+          fills[i] = __spreadProps(__spreadValues({}, f), { imageHash: hash });
+          touched = true;
+          photos++;
+        }
+        if (touched) n.fills = fills;
+      }
+      for (const c of kids) stack.push({ n: c, depth: depth + 1 });
+    }
+    return { changes, texts, photos };
+  }
+  var photoHashes = /* @__PURE__ */ new Map();
+  async function hashFor(key) {
+    if (photoHashes.has(key)) return photoHashes.get(key);
+    let hash = null;
+    try {
+      const comp = await figma.importComponentByKeyAsync(key);
+      (function w(x) {
+        if (hash) return;
+        if ("fills" in x && Array.isArray(x.fills)) {
+          for (const f of x.fills)
+            if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
+              hash = f.imageHash;
+              return;
+            }
+        }
+        if ("children" in x) x.children.forEach(w);
+      })(comp);
+    } catch (e) {
+      hash = null;
+    }
+    photoHashes.set(key, hash);
+    return hash;
+  }
   function rewrite(s, brief) {
     let out = s;
     const pct = brief.offer.match(/(\d{1,2})\s*%/);
@@ -1461,7 +1533,25 @@
     return { changes, texts, photos };
   }
 
+  // src/links.json
+  var links_default = {
+    schemaVersion: 1,
+    what: "Reference boards the plugin links to. Each asset names a PUBLISHED component; the plugin imports it by key when it runs and never holds a copy. Populate by publishing each board's deliverable frames as components and recording their keys here.",
+    boards: []
+  };
+
   // src/store.ts
+  var LINKED = links_default.boards;
+  var linkFor = (campaign, format) => {
+    const own = LINKED.find((b) => b.campaign === campaign);
+    const here = own == null ? void 0 : own.assets.find((a) => a.format === format);
+    if (here) return { board: own, asset: here };
+    for (const b of LINKED) {
+      const a = b.assets.find((x) => x.format === format);
+      if (a) return { board: b, asset: a };
+    }
+    return null;
+  };
   var INDEX = "sac.index.v1";
   var keyFor = (campaign, format) => `sac.asset.v1.${campaign}|${format}`;
   var SIZES = (() => {
@@ -1529,7 +1619,7 @@
     return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -1648,18 +1738,69 @@
         page.name = `FROM BRIEF \xB7 ${brief.name || brief.type} \xB7 ${match.board.campaign}`;
         await figma.setCurrentPageAsync(page);
         const stored = await index();
-        if (!stored.length) {
-          post({ type: "error", message: "No boards are stored yet. Open a reference board, run Store this board for briefs, and then come back \u2014 a brief is reproduced from a real capture, not drawn from scratch." });
+        if (!stored.length && !LINKED.length) {
+          post({ type: "error", message: "No reference boards are available. Either link them \u2014 publish each board\u2019s deliverable frames as components and record their keys in links.json \u2014 or open a board and use Store this board for briefs." });
           return;
         }
         const built = [];
         const skipped = [];
         let x = 0;
         for (const format of brief.formats) {
+          const link = linkFor(match.board.campaign, format);
+          if (link) {
+            post({ type: "progress", message: `Importing ${format}\u2026` });
+            try {
+              const comp = await figma.importComponentByKeyAsync(link.asset.key);
+              const inst = comp.createInstance();
+              page.appendChild(inst);
+              const node2 = inst.detachInstance();
+              node2.x = x;
+              node2.y = 0;
+              const fonts2 = /* @__PURE__ */ new Map();
+              (function f(n) {
+                if (n.type === "TEXT") for (const sg of n.getStyledTextSegments(["fontName"]))
+                  fonts2.set(sg.fontName.family + "\0" + sg.fontName.style, sg.fontName);
+                if ("children" in n) n.children.forEach(f);
+              })(node2);
+              const missing2 = [];
+              for (const fo of fonts2.values()) {
+                try {
+                  await figma.loadFontAsync(fo);
+                } catch (e) {
+                  missing2.push(`${fo.family} ${fo.style}`);
+                }
+              }
+              if (missing2.length) {
+                node2.remove();
+                skipped.push(`${format}: these faces would not load \u2014 ${missing2.join(", ")}`);
+                continue;
+              }
+              const r2 = await refillLive(node2, brief, (_d = msg.pursuit) != null ? _d : "", brief.name || brief.type);
+              node2.name = `${brief.name || brief.type} \xB7 ${format} \xB7 ${link.board.campaign}`;
+              node2.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
+                board: link.board.campaign,
+                format,
+                linked: true,
+                type: brief.type,
+                offer: brief.offer,
+                code: brief.code
+              }));
+              built.push({ name: node2.name, nodeId: node2.id, format, notes: [
+                `linked from ${link.board.campaign}${link.board.campaign === match.board.campaign ? "" : " (the matched board publishes no " + format + ")"}`,
+                `${r2.texts} text run(s) rewritten, ${r2.photos} photograph(s) replaced`,
+                ...r2.changes
+              ] });
+              x += node2.width + 120;
+              continue;
+            } catch (e) {
+              skipped.push(`${format}: the linked component could not be imported \u2014 ` + (e instanceof Error ? e.message : String(e)));
+              continue;
+            }
+          }
           const own = stored.find((r2) => r2.campaign === match.board.campaign && r2.format === format);
           const any = own != null ? own : stored.find((r2) => r2.format === format);
           if (!any) {
-            skipped.push(`${format}: no stored board has this format`);
+            skipped.push(`${format}: no linked or stored board has this format`);
             continue;
           }
           post({ type: "progress", message: `Reproducing ${format}\u2026` });
@@ -1682,7 +1823,7 @@
             skipped.push(`${format}: these faces would not load \u2014 ${missing.join(", ")}`);
             continue;
           }
-          const r = refill(spec, brief, (_d = msg.pursuit) != null ? _d : "", brief.name || brief.type);
+          const r = refill(spec, brief, (_e = msg.pursuit) != null ? _e : "", brief.name || brief.type);
           const notes = [
             `reproduced from ${any.campaign}${own ? "" : " (the matched board has no " + format + ")"}`,
             `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
@@ -1721,9 +1862,9 @@
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_e = msg.ids) != null ? _e : [];
+        const ids = (_f = msg.ids) != null ? _f : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_f = msg.pursuit) != null ? _f : "";
+        const pursuit = (_g = msg.pursuit) != null ? _g : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -1749,7 +1890,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_h = (_g = specs[0]) == null ? void 0 : _g.name) != null ? _h : "board");
+        page.name = "REBUILT \xB7 " + ((_i = (_h = specs[0]) == null ? void 0 : _h.name) != null ? _i : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -1838,7 +1979,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_i = msg.nodeId) != null ? _i : "");
+        const n = await figma.getNodeByIdAsync((_j = msg.nodeId) != null ? _j : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

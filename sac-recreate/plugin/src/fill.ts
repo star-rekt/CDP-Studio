@@ -16,6 +16,86 @@ import { SWAP, ZONE_LIST, pursuitOf, choose } from './relocate';
 
 export type Refill = { changes: string[]; texts: number; photos: number };
 
+/** Rewrite a board that is already on the canvas.
+ *
+ *  A linked board arrives as a published component, imported by key and
+ *  detached. It is the real frame, not a reconstruction of one, so there is
+ *  nothing to rebuild -- the words are edited in place and the photographs
+ *  swapped. Fonts must already be loaded; Figma refuses a write to an unloaded
+ *  face whatever is installed.
+ */
+export async function refillLive(
+  root: SceneNode, brief: Brief, pursuit = '', seed = '',
+): Promise<Refill> {
+  const changes: string[] = [];
+  let texts = 0, photos = 0;
+  const pool = ZONE_LIST.filter(z => !pursuit || pursuitOf(z.id) === pursuit);
+  const photoPool = pool.length ? pool : ZONE_LIST;
+  if (pursuit && !pool.length) changes.push(`no ${pursuit} photographs; the whole pool was used`);
+
+  const stack: { n: SceneNode; depth: number }[] = [{ n: root, depth: 0 }];
+  while (stack.length) {
+    const { n, depth } = stack.pop()!;
+
+    if (n.type === 'TEXT') {
+      const t = n as TextNode;
+      const segs = t.getStyledTextSegments(['fontName']);
+      const next = segs.map(sg => rewrite(sg.characters, brief));
+      if (next.some((c, i) => c !== segs[i].characters)) {
+        const was = t.characters;
+        // Back to front, so an edit never moves the range of the next one.
+        for (let i = segs.length - 1; i >= 0; i--) {
+          if (next[i] === segs[i].characters) continue;
+          try { t.deleteCharacters(segs[i].start, segs[i].end); t.insertCharacters(segs[i].start, next[i]); }
+          catch (e) { changes.push(`could not rewrite "${segs[i].characters.slice(0, 20)}": `
+            + (e instanceof Error ? e.message : String(e))); }
+        }
+        texts++;
+        if (changes.length < 12) changes.push(`"${was.slice(0, 28)}" → "${t.characters.slice(0, 28)}"`);
+      }
+    }
+
+    const kids = 'children' in n ? (n as ChildrenMixin).children : [];
+    const inner = kids.some(c => 'fills' in c && Array.isArray((c as GeometryMixin).fills)
+      && ((c as GeometryMixin).fills as Paint[]).some(f => f.type === 'IMAGE'));
+    if (!(depth === 0 && inner) && 'fills' in n && Array.isArray((n as GeometryMixin).fills)) {
+      const fills = [...(n as GeometryMixin).fills as Paint[]];
+      let touched = false;
+      for (let i = 0; i < fills.length; i++) {
+        const f = fills[i];
+        if (f.type !== 'IMAGE' || f.visible === false) continue;
+        const zone = choose(seed + n.id + photos, photoPool);
+        const hash = await hashFor(zone.key);
+        if (!hash) continue;
+        fills[i] = { ...f, imageHash: hash } as Paint;
+        touched = true; photos++;
+      }
+      if (touched) (n as GeometryMixin).fills = fills;
+    }
+
+    for (const c of kids) stack.push({ n: c, depth: depth + 1 });
+  }
+  return { changes, texts, photos };
+}
+
+const photoHashes = new Map<string, string | null>();
+async function hashFor(key: string): Promise<string | null> {
+  if (photoHashes.has(key)) return photoHashes.get(key)!;
+  let hash: string | null = null;
+  try {
+    const comp = await figma.importComponentByKeyAsync(key);
+    (function w(x: BaseNode) {
+      if (hash) return;
+      if ('fills' in x && Array.isArray((x as GeometryMixin).fills))
+        for (const f of (x as GeometryMixin).fills as Paint[])
+          if (f.type === 'IMAGE' && f.imageHash && f.visible !== false) { hash = f.imageHash; return; }
+      if ('children' in x) (x as ChildrenMixin).children.forEach(w);
+    })(comp);
+  } catch { hash = null; }
+  photoHashes.set(key, hash);
+  return hash;
+}
+
 /** Rewrite one run of text. Only what the brief actually decides is touched;
  *  everything else is left exactly as the board had it. */
 function rewrite(s: string, brief: Brief): string {

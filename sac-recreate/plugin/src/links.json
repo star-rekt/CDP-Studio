@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "what": "Reference boards the plugin links to. Each asset names a PUBLISHED component; the plugin imports it by key when it runs and never holds a copy. Populate by publishing each board's deliverable frames as components and recording their keys here.",
+  "boards": []
+}

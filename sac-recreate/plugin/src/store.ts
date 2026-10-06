@@ -12,6 +12,31 @@
  */
 import type { NodeSpec } from './spec';
 import REFS from './references.json';
+import LINKS from './links.json';
+
+export type Link = { campaign: string; type: string; fileKey: string;
+                     assets: { format: string; key: string }[] };
+
+/** Boards the plugin links to rather than copies.
+ *
+ *  A published component can be imported by key into any file -- that is how
+ *  the gallery photographs already reach a rebuild. So a reference board does
+ *  not have to be shipped inside the plugin or captured into its storage: its
+ *  deliverable frames are published once, and the plugin pulls them in when it
+ *  runs. A full capture of one board is 5MB, which is why holding copies does
+ *  not work; a key is 40 characters. */
+export const LINKED: Link[] = (LINKS as { boards: Link[] }).boards;
+
+export const linkFor = (campaign: string, format: string) => {
+  const own = LINKED.find(b => b.campaign === campaign);
+  const here = own?.assets.find(a => a.format === format);
+  if (here) return { board: own!, asset: here };
+  for (const b of LINKED) {
+    const a = b.assets.find(x => x.format === format);
+    if (a) return { board: b, asset: a };
+  }
+  return null;
+};
 
 const INDEX = 'sac.index.v1';
 const keyFor = (campaign: string, format: string) => `sac.asset.v1.${campaign}|${format}`;

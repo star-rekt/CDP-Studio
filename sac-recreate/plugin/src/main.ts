@@ -4,7 +4,7 @@ import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard } from './brief';
-import { refill } from './fill';
+import { refill, refillLive } from './fill';
 import * as store from './store';
 
 /** SAC Recreate -- the plugin entry point.
@@ -133,10 +133,10 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       await figma.setCurrentPageAsync(page);
 
       const stored = await store.index();
-      if (!stored.length) {
-        post({ type: 'error', message: 'No boards are stored yet. Open a reference board, '
-          + 'run Store this board for briefs, and then come back — a brief is reproduced from a '
-          + 'real capture, not drawn from scratch.' });
+      if (!stored.length && !store.LINKED.length) {
+        post({ type: 'error', message: 'No reference boards are available. Either link them — '
+          + 'publish each board\u2019s deliverable frames as components and record their keys in '
+          + 'links.json — or open a board and use Store this board for briefs.' });
         return;
       }
 
@@ -146,9 +146,56 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       for (const format of brief.formats) {
         // The matched board first; failing that, any stored board that has this
         // format. A board missing one format should not cost the whole run.
+        // A linked board first: it is imported live, so it is the published
+        // frame itself rather than a reproduction of a capture of it.
+        const link = store.linkFor(match.board.campaign, format);
+        if (link) {
+          post({ type: 'progress', message: `Importing ${format}…` });
+          try {
+            const comp = await figma.importComponentByKeyAsync(link.asset.key);
+            const inst = comp.createInstance();
+            page.appendChild(inst);
+            const node = inst.detachInstance();
+            node.x = x; node.y = 0;
+
+            const fonts = new Map<string, FontName>();
+            (function f(n: BaseNode) {
+              if (n.type === 'TEXT') for (const sg of (n as TextNode).getStyledTextSegments(['fontName']))
+                fonts.set(sg.fontName.family + '\u0000' + sg.fontName.style, sg.fontName as FontName);
+              if ('children' in n) (n as ChildrenMixin).children.forEach(f);
+            })(node);
+            const missing: string[] = [];
+            for (const fo of fonts.values()) {
+              try { await figma.loadFontAsync(fo); } catch { missing.push(`${fo.family} ${fo.style}`); }
+            }
+            if (missing.length) {
+              node.remove();
+              skipped.push(`${format}: these faces would not load — ${missing.join(', ')}`);
+              continue;
+            }
+
+            const r = await refillLive(node, brief, msg.pursuit ?? '', brief.name || brief.type);
+            node.name = `${brief.name || brief.type} · ${format} · ${link.board.campaign}`;
+            node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
+              board: link.board.campaign, format, linked: true,
+              type: brief.type, offer: brief.offer, code: brief.code }));
+            built.push({ name: node.name, nodeId: node.id, format, notes: [
+              `linked from ${link.board.campaign}${link.board.campaign === match.board.campaign ? ''
+                : ' (the matched board publishes no ' + format + ')'}`,
+              `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
+              ...r.changes] });
+            x += node.width + 120;
+            continue;
+          } catch (e) {
+            skipped.push(`${format}: the linked component could not be imported — `
+              + (e instanceof Error ? e.message : String(e)));
+            continue;
+          }
+        }
+
         const own = stored.find(r => r.campaign === match.board.campaign && r.format === format);
         const any = own ?? stored.find(r => r.format === format);
-        if (!any) { skipped.push(`${format}: no stored board has this format`); continue; }
+        if (!any) { skipped.push(`${format}: no linked or stored board has this format`); continue; }
 
         post({ type: 'progress', message: `Reproducing ${format}…` });
         const spec = await store.get(any.campaign, any.format);
