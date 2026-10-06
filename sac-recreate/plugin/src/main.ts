@@ -4,6 +4,7 @@ import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard } from './brief';
+import { generate } from './generate';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -68,6 +69,64 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         runnersUp: match.runnersUp,
         formats: [...new Set(match.board.assets.map(a => a.format))].sort(),
       } });
+      return;
+    }
+
+    // Build artwork from the brief, on the matched board's measured geometry.
+    if (msg.type === 'build') {
+      const text = (msg.text ?? '').trim();
+      if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
+      const brief = readBrief(text);
+      const match = matchBoard(brief);
+
+      // One face for everything drawn. The boards are set in Quiet Sans, which
+      // is local-only; where it is not installed the run still has to produce
+      // something, so it falls back and says which face it used.
+      post({ type: 'progress', message: 'Finding a typeface…' });
+      const have = await figma.listAvailableFontsAsync();
+      const wanted = [
+        { family: 'Quiet Sans', style: 'ExtraBold' }, { family: 'Quiet Sans', style: 'Extra Bold' },
+        { family: 'Quiet Sans', style: 'Bold' },
+        { family: 'Inter', style: 'Extra Bold' }, { family: 'Inter', style: 'Bold' },
+      ];
+      const font = wanted.find(w => have.some(h =>
+        h.fontName.family === w.family && h.fontName.style === w.style))
+        ?? have[0]?.fontName;
+      if (!font) { post({ type: 'error', message: 'No fonts are available to draw with.' }); return; }
+      try { await figma.loadFontAsync(font); }
+      catch (e) {
+        post({ type: 'error', message: `Could not load ${font.family} ${font.style}: `
+          + (e instanceof Error ? e.message : String(e)) }); return;
+      }
+
+      const page = figma.createPage();
+      page.name = `FROM BRIEF · ${brief.name || brief.type} · ${match.board.campaign}`;
+      await figma.setCurrentPageAsync(page);
+
+      const built: { name: string; nodeId: string; format: string; notes: string[] }[] = [];
+      const skipped: string[] = [];
+      let x = 0;
+      for (const format of brief.formats) {
+        post({ type: 'progress', message: `Building ${format}…` });
+        const g = generate(brief, match.board, format, font, msg.pursuit ?? '', brief.name || brief.type);
+        if (!g) { skipped.push(`${format}: ${match.board.campaign} has no asset of this format`); continue; }
+        const notes = [...g.notes, ...await resolveSwaps(g.spec)];
+        const { node, issues } = await rebuildFrame(g.spec, page, { x, y: 0 });
+        node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
+          board: match.board.campaign, fileKey: match.board.fileKey, format,
+          type: brief.type, offer: brief.offer, code: brief.code }));
+        built.push({ name: node.name, nodeId: node.id, format,
+                     notes: [...notes, ...issues.map((i: Issue) => `${i.path}: ${i.what}`)] });
+        x += g.spec.w + 120;
+      }
+      if (!built.length) {
+        post({ type: 'error', message: 'Nothing could be built: '
+          + (skipped.join('; ') || 'the matched board carries none of the formats asked for.') });
+        return;
+      }
+      post({ type: 'builtFromBrief', brief, font: `${font.family} ${font.style}`,
+             match: { campaign: match.board.campaign, why: match.why },
+             built, skipped, pageId: page.id });
       return;
     }
 

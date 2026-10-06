@@ -32,7 +32,9 @@ function home(){
   const ta=document.createElement('textarea');
   (ta as HTMLTextAreaElement).rows=6;
   (ta as HTMLTextAreaElement).placeholder='Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story…';
-  $.append(ta,btn('Read this brief',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value})));
+  $.append(ta,
+    btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value}),true),
+    btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value})));
 }
 function scanned(m: any) {
   $.innerHTML='';
@@ -112,11 +114,33 @@ function briefRead(m: any){
   $.append(el('p','Next nearest: '+x.runnersUp.map((r: any)=>r.campaign+' ('+r.score+')').join(' · '),'row'));
   $.append(btn('Back',home));
 }
+function builtFromBrief(m: any){
+  $.innerHTML='';
+  $.append(el('h2',`Built ${m.built.length} asset(s)`));
+  $.append(el('p',m.match.why));
+  $.append(el('p',`Set in ${m.font}. The brief said: ${m.brief.offer}`
+    +(m.brief.code?` · code ${m.brief.code}`:'')+(m.brief.duration?` · ${m.brief.duration}`:'')+'.','row'));
+  if(m.brief.placeholders.length){
+    $.append(el('h2','Filled in, not found'));
+    for(const p of m.brief.placeholders)$.append(el('p','• '+p,'row'));
+  }
+  for(const b of m.built){
+    $.append(el('h2',b.format));
+    $.append(btn('Show '+b.format,()=>send({type:'focus',nodeId:b.nodeId})));
+    for(const n of b.notes)$.append(el('p','• '+n,'row'));
+  }
+  if(m.skipped.length){
+    $.append(el('h2','Not built'));
+    for(const s2 of m.skipped)$.append(el('p','• '+s2,'bad'));
+  }
+  $.append(btn('Back',home));
+}
 window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)return;
 
   if(m.type==='scanned')scanned(m);
   else if(m.type==='done')done(m);
   else if(m.type==='progress'){$.innerHTML='';$.append(el('h2','Working…'),el('p',m.message))}
   else if(m.type==='briefRead')briefRead(m);
+  else if(m.type==='builtFromBrief')builtFromBrief(m);
   else if(m.type==='error'){$.innerHTML='';$.append(el('h2','Stopped'),el('p',m.message,'bad'),btn('Back',home))}};
 home();

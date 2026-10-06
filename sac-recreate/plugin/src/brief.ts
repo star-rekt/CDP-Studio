@@ -17,6 +17,9 @@ export type CampaignType = 'flash-sale' | 'bump' | 'spend-save' | 'named-sale';
 
 export type Brief = {
   type: CampaignType;
+  /** What the sale is called, e.g. 'SPRING FLASH SALE'. Empty when the brief
+   *  names none and the type does not imply one. */
+  name: string;
   /** The headline offer, e.g. 'UP TO 70% OFF'. */
   offer: string;
   /** Promo code, if the brief names one. */
@@ -34,7 +37,8 @@ export type Brief = {
 export type Board = {
   campaign: string; fileKey: string; type: string; measuredAt: string;
   assets: { format: string; size: [number, number]; phases?: string[];
-            copy?: { rect: number[]; align?: string; capHeight?: number; stack?: string[] };
+            copy?: { rect: number[]; align?: string; capHeight?: number; tone?: string;
+                     register?: string; offerLines?: number; stack?: string[] };
             ground?: { role: string; fill: string }; accent?: { hue: string; roles: string[] };
             elements?: { role: string; rect: number[]; radius?: number }[] }[];
 };
@@ -85,6 +89,17 @@ export function readBrief(text: string): Brief {
   let type = TYPE_WORDS.find(([, re]) => re.test(t))?.[0];
   if (!type) { type = 'flash-sale'; placeholders.push('campaign type (no flash / bump / spend-save / named sale wording found) — assumed flash-sale'); }
 
+  // The sale's name, where the brief gives one: up to three words running into
+  // 'sale'. A bump is not usually named -- it is a code on an existing sale --
+  // so an unnamed one gets no name line rather than an invented one.
+  const nameM = t.match(/\b((?:[A-Za-z']+\s+){0,3}sale)\b/i);
+  const DEFAULTS: Record<string, string> = {
+    'flash-sale': 'FLASH SALE', 'spend-save': 'SPEND & SAVE', 'named-sale': 'SALE', bump: '',
+  };
+  let name = nameM ? nameM[1].trim().toUpperCase() : DEFAULTS[type];
+  if (type === 'bump' && nameM) name = '';          // the bump's headline is the offer
+  if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) — used "${DEFAULTS[type]}"`);
+
   const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i)
            || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
   const offer = pct
@@ -108,7 +123,7 @@ export function readBrief(text: string): Brief {
     placeholders.push('formats (none named) — assumed hero and the three paid socials');
   }
 
-  return { type, offer, code, duration, phases, formats, placeholders };
+  return { type, name, offer, code, duration, phases, formats, placeholders };
 }
 
 export type Match = {

@@ -743,20 +743,20 @@
       if (swapped.has(key)) continue;
       try {
         const comp = await figma.importComponentByKeyAsync(key);
-        let hash = null;
+        let hash2 = null;
         (function w(x) {
-          if (hash) return;
+          if (hash2) return;
           if ("fills" in x && Array.isArray(x.fills)) {
             for (const f of x.fills)
               if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
-                hash = f.imageHash;
+                hash2 = f.imageHash;
                 return;
               }
           }
           if ("children" in x) x.children.forEach(w);
         })(comp);
-        swapped.set(key, hash);
-        if (!hash) notes.push("published image " + key.slice(0, 8) + " carries no image fill");
+        swapped.set(key, hash2);
+        if (!hash2) notes.push("published image " + key.slice(0, 8) + " carries no image fill");
       } catch (e) {
         swapped.set(key, null);
         notes.push("could not reach published image " + key.slice(0, 8) + ": " + (e instanceof Error ? e.message : String(e)));
@@ -1343,6 +1343,16 @@
       type = "flash-sale";
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
     }
+    const nameM = t.match(/\b((?:[A-Za-z']+\s+){0,3}sale)\b/i);
+    const DEFAULTS = {
+      "flash-sale": "FLASH SALE",
+      "spend-save": "SPEND & SAVE",
+      "named-sale": "SALE",
+      bump: ""
+    };
+    let name = nameM ? nameM[1].trim().toUpperCase() : DEFAULTS[type];
+    if (type === "bump" && nameM) name = "";
+    if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) \u2014 used "${DEFAULTS[type]}"`);
     const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i) || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
     const offer = pct ? /extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF` : (placeholders.push("offer (no percentage found) \u2014 placeholder shown"), "UP TO XX% OFF");
     const codeM = t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
@@ -1359,7 +1369,7 @@
       formats.push("hero-desktop", "paid-social-1x1", "paid-social-4x5", "paid-social-9x16");
       placeholders.push("formats (none named) \u2014 assumed hero and the three paid socials");
     }
-    return { type, offer, code, duration, phases, formats, placeholders };
+    return { type, name, offer, code, duration, phases, formats, placeholders };
   }
   function matchBoard(brief, boards = BOARDS) {
     const scored = boards.map((board) => {
@@ -1386,6 +1396,207 @@
     };
   }
 
+  // src/generate.ts
+  var INK = "#1A1A1A";
+  var CREAM = "#F5EBDF";
+  var hexPaint = (hex2) => ({ type: "SOLID", visible: true, opacity: 1, blendMode: "NORMAL", color: hex2 });
+  var imagePaint = (key) => ({
+    type: "IMAGE",
+    visible: true,
+    opacity: 1,
+    blendMode: "NORMAL",
+    scaleMode: "FILL",
+    imageHash: SWAP + key,
+    scalingFactor: 1,
+    imageTransform: [[1, 0, 0], [0, 1, 0]]
+  });
+  var CAP = 0.72;
+  var RAMP = {
+    urgency: 0.33,
+    name: 0.55,
+    offer: 1,
+    code: 0.33,
+    cta: 0.3
+  };
+  var seq = 0;
+  var node = (n) => __spreadValues({
+    id: `gen-${++seq}`,
+    visible: true,
+    opacity: 1,
+    blendMode: "PASS_THROUGH",
+    rotation: 0,
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    iw: 0,
+    ih: 0
+  }, n);
+  function assetFor(board, format, phases) {
+    var _a;
+    const all = board.assets.filter((a) => {
+      var _a2;
+      return a.format === format && ((_a2 = a.size) == null ? void 0 : _a2.length) === 2;
+    });
+    if (!all.length) return null;
+    const withCopy = all.filter((a) => {
+      var _a2;
+      return (_a2 = a.copy) == null ? void 0 : _a2.rect;
+    });
+    const pool = withCopy.length ? withCopy : all;
+    return (_a = pool.find((a) => {
+      var _a2;
+      return ((_a2 = a.phases) != null ? _a2 : []).some((p) => phases.includes(p));
+    })) != null ? _a : pool[0];
+  }
+  function generate(brief, board, format, font, pursuit = "", seed = "") {
+    var _a, _b, _c;
+    const asset = assetFor(board, format, brief.phases);
+    if (!asset) return null;
+    const notes = [];
+    const [W, H] = asset.size;
+    const photos = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
+    if (!photos.length) {
+      notes.push(`no ${pursuit} photographs; used the whole pool`);
+    }
+    const pool = photos.length ? photos : ZONE_LIST;
+    const pick = (n) => pool[Math.abs(hash(seed + format + n)) % pool.length];
+    const ground = asset.ground;
+    const frameFills = (ground == null ? void 0 : ground.role) === "photo-bleed" ? [imagePaint(pick(0).key)] : [hexPaint((ground == null ? void 0 : ground.fill) || CREAM)];
+    if (!ground) notes.push("this asset recorded no ground; used cream");
+    const children = [];
+    let tiles = 0;
+    const elements = dedupe((_a = asset.elements) != null ? _a : [], notes);
+    elements.forEach((e, i) => {
+      var _a2, _b2, _c2;
+      if (!e.rect || e.rect.length !== 4) return;
+      if (e.role === "texture") return;
+      const [x, y2, w, h] = e.rect;
+      const fill = e.role === "photo-tile" || e.role === "photo-bleed" ? imagePaint(pick(i + 1).key) : e.role === "accent-field" ? hexPaint(((_a2 = asset.accent) == null ? void 0 : _a2.hue) || INK) : hexPaint(((_b2 = asset.copy) == null ? void 0 : _b2.tone) === "cream" ? INK : CREAM);
+      if (e.role === "photo-tile" || e.role === "photo-bleed") tiles++;
+      const rw = Math.max(1, w * W), rh = Math.max(1, h * H);
+      children.push(node({
+        name: e.role,
+        type: "RECTANGLE",
+        x: x * W,
+        y: y2 * H,
+        w: rw,
+        h: rh,
+        iw: rw,
+        ih: rh,
+        fills: [fill],
+        cornerRadius: (_c2 = e.radius) != null ? _c2 : 0
+      }));
+    });
+    const c = asset.copy;
+    if (!(c == null ? void 0 : c.rect)) {
+      notes.push("this asset recorded no copy block, so the frame carries imagery only");
+      return { spec: frame(), notes };
+    }
+    const [cx, cy, cw, ch] = c.rect;
+    const boxW = Math.max(1, cw * W), boxH = Math.max(1, ch * H);
+    const cap = clamp((_b = c.capHeight) != null ? _b : 0.08, 0.01, 0.3) * H;
+    if (c.capHeight == null) notes.push("no cap height recorded; used 8% of the frame");
+    if (c.capHeight != null && (c.capHeight <= 0.01 || c.capHeight > 0.3))
+      notes.push(`recorded cap height ${c.capHeight} is out of range; clamped`);
+    const align = c.align === "centre" ? "CENTER" : c.align === "right" ? "RIGHT" : "LEFT";
+    const ink = c.tone === "cream" ? CREAM : INK;
+    const accent = ((_c = asset.accent) == null ? void 0 : _c.hue) || ink;
+    const lines = [
+      ["urgency", brief.duration, accent],
+      ["name", brief.name, ink],
+      ["offer", brief.offer, ink],
+      ["code", brief.code ? `CODE ${brief.code}` : "", ink],
+      ["cta", "SHOP NOW", ink]
+    ].filter(([, t]) => t);
+    const gap = 0.38;
+    const unit = lines.reduce((s, [role]) => s + RAMP[role] * (1 + gap), 0) - RAMP[lines[lines.length - 1][0]] * gap;
+    let scale = 1;
+    if (unit * cap > boxH) {
+      scale = boxH / (unit * cap);
+      notes.push(
+        `the stack is taller than the recorded copy block, so type was scaled to ${Math.round(scale * 100)}%`
+      );
+    }
+    let y = cy * H;
+    for (const [role, text, colour] of lines) {
+      const size = cap * RAMP[role] * scale / CAP;
+      const lineH = cap * RAMP[role] * scale;
+      children.push(node({
+        name: role,
+        type: "TEXT",
+        x: cx * W,
+        y,
+        w: boxW,
+        h: lineH,
+        iw: boxW,
+        ih: lineH,
+        characters: text,
+        textAlignHorizontal: align,
+        textAlignVertical: "TOP",
+        textAutoResize: "HEIGHT",
+        leadingTrim: "CAP_HEIGHT",
+        fills: [hexPaint(colour)],
+        segments: [{
+          start: 0,
+          end: text.length,
+          characters: text,
+          fontName: font,
+          fontSize: size,
+          textCase: "UPPER",
+          textDecoration: "NONE",
+          lineHeight: { unit: "AUTO" },
+          letterSpacing: { unit: "PERCENT", value: 0 },
+          fills: [hexPaint(colour)]
+        }]
+      }));
+      y += lineH * (1 + gap);
+    }
+    notes.push(`${tiles} photograph(s), ${lines.length} line(s) of copy, offer cap height ${(cap / H * 100).toFixed(1)}% of the frame as recorded`);
+    return { spec: frame(), notes };
+    function frame() {
+      return node({
+        name: `${brief.type} \xB7 ${format} \xB7 from ${board.campaign}`,
+        type: "FRAME",
+        x: 0,
+        y: 0,
+        w: W,
+        h: H,
+        iw: W,
+        ih: H,
+        clipsContent: true,
+        fills: frameFills,
+        children
+      });
+    }
+  }
+  function dedupe(els, notes) {
+    const kept = [];
+    let dropped = 0;
+    for (const e of els) {
+      if (!e.rect || e.rect.length !== 4) continue;
+      if (kept.some((k) => k.role === e.role && overlapOfSmaller(k.rect, e.rect) > 0.5)) {
+        dropped++;
+        continue;
+      }
+      kept.push(e);
+    }
+    if (dropped) notes.push(`${dropped} element(s) were the same region recorded for another phase, so drawn once`);
+    return kept;
+  }
+  function overlapOfSmaller(a, b) {
+    const x = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
+    const y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+    const small = Math.min(a[2] * a[3], b[2] * b[3]);
+    return small > 0 ? x * y / small : 0;
+  }
+  var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function hash(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h | 0;
+  }
+
   // src/main.ts
   figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: "SAC Recreate" });
   var post = (m) => figma.ui.postMessage(m);
@@ -1393,7 +1604,7 @@
     return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -1433,10 +1644,84 @@
         } });
         return;
       }
+      if (msg.type === "build") {
+        const text = ((_b = msg.text) != null ? _b : "").trim();
+        if (!text) {
+          post({ type: "error", message: "Paste a brief first." });
+          return;
+        }
+        const brief = readBrief(text);
+        const match = matchBoard(brief);
+        post({ type: "progress", message: "Finding a typeface\u2026" });
+        const have = await figma.listAvailableFontsAsync();
+        const wanted = [
+          { family: "Quiet Sans", style: "ExtraBold" },
+          { family: "Quiet Sans", style: "Extra Bold" },
+          { family: "Quiet Sans", style: "Bold" },
+          { family: "Inter", style: "Extra Bold" },
+          { family: "Inter", style: "Bold" }
+        ];
+        const font = (_d = wanted.find((w) => have.some((h) => h.fontName.family === w.family && h.fontName.style === w.style))) != null ? _d : (_c = have[0]) == null ? void 0 : _c.fontName;
+        if (!font) {
+          post({ type: "error", message: "No fonts are available to draw with." });
+          return;
+        }
+        try {
+          await figma.loadFontAsync(font);
+        } catch (e) {
+          post({ type: "error", message: `Could not load ${font.family} ${font.style}: ` + (e instanceof Error ? e.message : String(e)) });
+          return;
+        }
+        const page = figma.createPage();
+        page.name = `FROM BRIEF \xB7 ${brief.name || brief.type} \xB7 ${match.board.campaign}`;
+        await figma.setCurrentPageAsync(page);
+        const built = [];
+        const skipped = [];
+        let x = 0;
+        for (const format of brief.formats) {
+          post({ type: "progress", message: `Building ${format}\u2026` });
+          const g = generate(brief, match.board, format, font, (_e = msg.pursuit) != null ? _e : "", brief.name || brief.type);
+          if (!g) {
+            skipped.push(`${format}: ${match.board.campaign} has no asset of this format`);
+            continue;
+          }
+          const notes = [...g.notes, ...await resolveSwaps(g.spec)];
+          const { node: node2, issues } = await rebuildFrame(g.spec, page, { x, y: 0 });
+          node2.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
+            board: match.board.campaign,
+            fileKey: match.board.fileKey,
+            format,
+            type: brief.type,
+            offer: brief.offer,
+            code: brief.code
+          }));
+          built.push({
+            name: node2.name,
+            nodeId: node2.id,
+            format,
+            notes: [...notes, ...issues.map((i) => `${i.path}: ${i.what}`)]
+          });
+          x += g.spec.w + 120;
+        }
+        if (!built.length) {
+          post({ type: "error", message: "Nothing could be built: " + (skipped.join("; ") || "the matched board carries none of the formats asked for.") });
+          return;
+        }
+        post({
+          type: "builtFromBrief",
+          brief,
+          font: `${font.family} ${font.style}`,
+          match: { campaign: match.board.campaign, why: match.why },
+          built,
+          skipped,
+          pageId: page.id
+        });
+        return;
+      }
       if (msg.type === "rebuild") {
-        const ids = (_b = msg.ids) != null ? _b : [];
+        const ids = (_f = msg.ids) != null ? _f : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_c = msg.pursuit) != null ? _c : "";
+        const pursuit = (_g = msg.pursuit) != null ? _g : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -1462,7 +1747,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_e = (_d = specs[0]) == null ? void 0 : _d.name) != null ? _e : "board");
+        page.name = "REBUILT \xB7 " + ((_i = (_h = specs[0]) == null ? void 0 : _h.name) != null ? _i : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -1472,19 +1757,19 @@
         for (const z of ZONE_LIST) {
           try {
             const comp = await figma.importComponentByKeyAsync(z.key);
-            let hash = null;
+            let hash2 = null;
             (function w(x) {
-              if (hash) return;
+              if (hash2) return;
               if ("fills" in x && Array.isArray(x.fills)) {
                 for (const f of x.fills)
                   if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
-                    hash = f.imageHash;
+                    hash2 = f.imageHash;
                     return;
                   }
               }
               if ("children" in x) x.children.forEach(w);
             })(comp);
-            if (hash) sizes.set(z.id, await figma.getImageByHash(hash).getSizeAsync());
+            if (hash2) sizes.set(z.id, await figma.getImageByHash(hash2).getSizeAsync());
           } catch (e) {
           }
         }
@@ -1496,7 +1781,7 @@
         let y = 0;
         for (const spec of specs) {
           post({ type: "progress", message: `Rebuilding ${spec.name}\u2026` });
-          const { node, issues } = await rebuildFrame(spec, page, { x: 0, y });
+          const { node: node2, issues } = await rebuildFrame(spec, page, { x: 0, y });
           const variants = [];
           const notes = [];
           if (withVariations) {
@@ -1517,9 +1802,9 @@
             }
           }
           y += spec.h + 160;
-          const after = capture(node, null);
+          const after = capture(node2, null);
           const diffs = compare(spec, after);
-          node.setSharedPluginData("sacRecreate", "source", JSON.stringify({
+          node2.setSharedPluginData("sacRecreate", "source", JSON.stringify({
             id: spec.id,
             name: spec.name,
             nodes: countNodes(spec),
@@ -1527,7 +1812,7 @@
           }));
           results.push({
             name: spec.name,
-            nodeId: node.id,
+            nodeId: node2.id,
             sourceId: spec.id,
             nodes: countNodes(spec),
             rebuiltNodes: countNodes(after),
@@ -1551,7 +1836,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_f = msg.nodeId) != null ? _f : "");
+        const n = await figma.getNodeByIdAsync((_j = msg.nodeId) != null ? _j : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

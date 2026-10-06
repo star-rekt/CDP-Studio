@@ -1,0 +1,3 @@
+/** Re-exports for the offline checks, which bundle one entry point. */
+export { readBrief, matchBoard, BOARDS } from './brief';
+export { generate } from './generate';
