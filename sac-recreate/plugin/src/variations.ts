@@ -1,5 +1,5 @@
 import type { NodeSpec, PaintSpec, Hex, Matrix } from './spec';
-import { relocate, bleedPaint, SWAP, ZONE_LIST, type Relocation } from './relocate';
+import { relocate, bleedPaint, choose, SWAP, ZONE_LIST, type Relocation } from './relocate';
 
 /** Variations, as edits to a captured spec.
  *
@@ -31,8 +31,10 @@ export type Variation = {
   explains: string;
   /** Exact-match colour substitutions, applied to SOLID paints only. */
   recolour?: Record<string, Hex>;
-  /** Corner radii: 'sharp' takes every rounded corner to zero. */
-  corners?: 'sharp';
+  /** Corner radii. 'sharp' takes every rounded corner to zero, 'round' takes it
+   *  the other way, to a full pill. Both touch only corners the board already
+   *  rounded, so neither invents a radius where the design had none. */
+  corners?: 'sharp' | 'round';
   /** Swap the photograph for one that can carry type, and move the copy into
    *  its published copy zone. The image change and the text move are one
    *  thing: moving copy across the picture that is already there is what does
@@ -106,14 +108,39 @@ function isAccent(h: Hex): boolean {
 /** Which colours sit directly on a given colour, so a recolour can be checked
  *  for contrast rather than discovered unreadable on the canvas. */
 function typeOn(spec: NodeSpec, ground: Hex, found = new Set<Hex>()): Set<Hex> {
-  const fills = spec.type === 'TEXT' ? [] : spec.fills ?? [];
-  const here = fills.some(f => f.type === 'SOLID' && f.visible && (f as { color: Hex }).color === ground);
-  if (here) (function walk(n: NodeSpec) {
-    for (const s of n.segments ?? []) for (const f of s.fills)
+  const paintsGround = (n: NodeSpec) => (n.type === 'TEXT' ? [] : n.fills ?? [])
+    .some(f => f.type === 'SOLID' && f.visible && (f as { color: Hex }).color === ground);
+  const inkIn = (n: NodeSpec) => {
+    for (const sg of n.segments ?? []) for (const f of sg.fills)
       if (f.type === 'SOLID' && f.visible) found.add((f as { color: Hex }).color);
-    for (const c of n.children ?? []) walk(c);
-  })(spec);
-  for (const c of spec.children ?? []) typeOn(c, ground, found);
+    for (const c of n.children ?? []) inkIn(c);
+  };
+
+  // Type inside the painted node.
+  if (paintsGround(spec)) inkIn(spec);
+
+  // Type laid OVER the painted node by a sibling.
+  //
+  //   Nesting alone missed the normal case. A lockup is a panel with the
+  //   headline beside it in the same parent, not inside it, so a check that
+  //   only descended found no type on the panel at all, scored every candidate
+  //   as Infinity and let a pale yellow through for white type. Siblings share
+  //   one coordinate space, so the overlap is a plain box test -- no transform
+  //   maths and no risk of comparing boxes from different frames. Later
+  //   siblings are the ones drawn on top.
+  const kids = spec.children ?? [];
+  for (let i = 0; i < kids.length; i++) {
+    if (kids[i].visible === false || !paintsGround(kids[i])) continue;
+    for (let j = i + 1; j < kids.length; j++) {
+      const a = kids[i], b = kids[j];
+      if (b.visible === false) continue;
+      const over = b.x < a.x + (a.w ?? 0) && b.x + (b.w ?? 0) > a.x
+                && b.y < a.y + (a.h ?? 0) && b.y + (b.h ?? 0) > a.y;
+      if (over) inkIn(b);
+    }
+  }
+
+  for (const c of kids) typeOn(c, ground, found);
   return found;
 }
 
@@ -153,14 +180,25 @@ export function propose(spec: NodeSpec, board: Use[] = [],
       .filter(u => u.hex !== from.hex)
       .map(u => ({ u, after: ink.length ? Math.min(...ink.map(i => contrast(i, u.hex))) : Infinity }))
       .sort((a, b) => (b.after - a.after) || (b.u.area - a.u.area));
-    const pick = ranked[0];
+    // Pick among the candidates that keep the type readable, rather than always
+    // the single highest-contrast one. Taking the maximum made this variation
+    // deterministic AND monotonous: with white type the darkest colour on the
+    // board always won, so a red primary came back purple every single time.
+    // The floor is the brand's own level -- SAC ships white on orange at 3.8:1
+    // and 3:1 is as far down as that goes -- and above the floor the campaign's
+    // own colours are all fair game.
+    const floor = Math.min(3, before);
+    const safe = ranked.filter(r => r.after >= floor);
+    const pick = safe.length ? choose(spec.name + '/colour', safe) : ranked[0];
     if (pick) {
       const cost = isFinite(before) && pick.after < before
         ? ` Type on it goes from ${before.toFixed(1)}:1 to ${pick.after.toFixed(1)}:1.` : '';
       out.push({
         id: 'colour', name: 'Accent recoloured',
         explains: `${from.hex} recoloured to ${pick.u.hex} — both already on this board `
-          + `(${from.paints} and ${pick.u.paints} paints). Nothing else changes.${cost}`,
+          + `(${from.paints} and ${pick.u.paints} paints). Nothing else changes.${cost}`
+          + (safe.length > 1 ? ` ${safe.length} of the campaign's colours held type at `
+            + `${floor.toFixed(1)}:1 or better here; this frame takes one of them.` : ''),
         recolour: { [from.hex]: pick.u.hex },
       });
     }
@@ -169,12 +207,17 @@ export function propose(spec: NodeSpec, board: Use[] = [],
   // 2 — hard-edged. Zero needs no source, and the board states its own radii,
   //     so this is removing a decision rather than inventing one.
   const rounded = countRounded(spec);
-  if (rounded > 0) out.push({
-    id: 'corners', name: 'Hard-edged',
-    explains: `${rounded} rounded corner${rounded === 1 ? '' : 's'} squared off. `
-      + 'Colour, type and layout are untouched.',
-    corners: 'sharp',
-  });
+  if (rounded > 0) {
+    const style = choose(spec.name + '/corners', ['sharp', 'round'] as const);
+    out.push({
+      id: 'corners', name: style === 'sharp' ? 'Hard-edged' : 'Fully rounded',
+      explains: `${rounded} rounded corner${rounded === 1 ? '' : 's'} taken `
+        + `${style === 'sharp' ? 'to zero' : 'to a full pill'}. Only corners this board `
+        + 'already rounded are touched, so no radius is invented. '
+        + 'Colour, type and layout are untouched.',
+      corners: style,
+    });
+  }
 
   // 3 — move the copy, by changing the photograph under it.
   //
@@ -209,7 +252,10 @@ export function propose(spec: NodeSpec, board: Use[] = [],
     });
   }
 
-  return out.slice(0, 2);
+  // Three, not two. The placement variation is pushed last and a cap of two
+  // dropped it on every frame that also had an accent and a rounded corner --
+  // which is most of them, so it never reached the canvas at all.
+  return out.slice(0, 3);
 }
 
 
@@ -342,9 +388,12 @@ export function apply(original: NodeSpec, v: Variation): Applied {
       // only accent went untouched.
       for (const s of n.segments ?? []) swap(s.fills);
     }
-    if (v.corners === 'sharp') {
-      if ((n.cornerRadius ?? 0) >= 4) { n.cornerRadius = 0; corners++; }
-      if (n.corners && n.corners.some(x => x >= 4)) { n.corners = [0, 0, 0, 0]; corners++; }
+    if (v.corners) {
+      // A pill is half the node's shorter side; zero is zero. Both only act on
+      // a corner the board already rounded to 4px or more.
+      const r = v.corners === 'sharp' ? 0 : Math.min(n.iw ?? n.w ?? 0, n.ih ?? n.h ?? 0) / 2;
+      if ((n.cornerRadius ?? 0) >= 4) { n.cornerRadius = r; corners++; }
+      if (n.corners && n.corners.some(x => x >= 4)) { n.corners = [r, r, r, r]; corners++; }
     }
     for (const c of n.children ?? []) walk(c);
   })(spec);
@@ -358,7 +407,8 @@ export function apply(original: NodeSpec, v: Variation): Applied {
     if (paints && pct < 1) warnings.push(
       'The recoloured paints cover under 1% of the frame — this variation will be hard to see.');
   }
-  if (v.corners) changes.push(`${corners} corner${corners === 1 ? '' : 's'} squared`);
+  if (v.corners) changes.push(`${corners} corner${corners === 1 ? '' : 's'} `
+    + (v.corners === 'sharp' ? 'squared' : 'rounded to a pill'));
   if (!paints && !corners && !v.relocate)
     warnings.push('This variation found nothing to change on this frame.');
   spec.name = original.name + ' — ' + v.name;

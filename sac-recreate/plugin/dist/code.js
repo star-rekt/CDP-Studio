@@ -629,6 +629,11 @@
   var SWAP = "SWAP:";
   var anchor = (centre) => centre < 0.4 ? 0 : centre > 0.6 ? 1 : 0.5;
   var MAX_COPY_SHARE = 0.55;
+  function choose(seed, list) {
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+    return list[(h >>> 0) % list.length];
+  }
   var MIN_MOVE = 0.1;
   function cropFor(imgW, imgH, frameW, frameH) {
     const want = frameW / frameH, have = imgW / imgH;
@@ -701,11 +706,7 @@
     }
     const moved = viable.filter((v) => v.distance >= MIN_MOVE).sort((a, b) => a.distance - b.distance);
     const pool = moved.slice(0, 6);
-    if (pool.length) {
-      let h = 2166136261;
-      for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-      best = pool[(h >>> 0) % pool.length];
-    }
+    if (pool.length) best = choose(seed, pool);
     return { best, considered, rejected };
   }
 
@@ -1054,16 +1055,29 @@
     return Math.max(r, g, b) - Math.min(r, g, b) > 0.12;
   }
   function typeOn(spec, ground, found = /* @__PURE__ */ new Set()) {
-    var _a, _b;
-    const fills = spec.type === "TEXT" ? [] : (_a = spec.fills) != null ? _a : [];
-    const here = fills.some((f) => f.type === "SOLID" && f.visible && f.color === ground);
-    if (here) (function walk(n) {
+    var _a, _b, _c, _d, _e;
+    const paintsGround = (n) => {
+      var _a2;
+      return (n.type === "TEXT" ? [] : (_a2 = n.fills) != null ? _a2 : []).some((f) => f.type === "SOLID" && f.visible && f.color === ground);
+    };
+    const inkIn = (n) => {
       var _a2, _b2;
-      for (const s of (_a2 = n.segments) != null ? _a2 : []) for (const f of s.fills)
+      for (const sg of (_a2 = n.segments) != null ? _a2 : []) for (const f of sg.fills)
         if (f.type === "SOLID" && f.visible) found.add(f.color);
-      for (const c of (_b2 = n.children) != null ? _b2 : []) walk(c);
-    })(spec);
-    for (const c of (_b = spec.children) != null ? _b : []) typeOn(c, ground, found);
+      for (const c of (_b2 = n.children) != null ? _b2 : []) inkIn(c);
+    };
+    if (paintsGround(spec)) inkIn(spec);
+    const kids = (_a = spec.children) != null ? _a : [];
+    for (let i = 0; i < kids.length; i++) {
+      if (kids[i].visible === false || !paintsGround(kids[i])) continue;
+      for (let j = i + 1; j < kids.length; j++) {
+        const a = kids[i], b = kids[j];
+        if (b.visible === false) continue;
+        const over = b.x < a.x + ((_b = a.w) != null ? _b : 0) && b.x + ((_c = b.w) != null ? _c : 0) > a.x && b.y < a.y + ((_d = a.h) != null ? _d : 0) && b.y + ((_e = b.h) != null ? _e : 0) > a.y;
+        if (over) inkIn(b);
+      }
+    }
+    for (const c of kids) typeOn(c, ground, found);
     return found;
   }
   function propose(spec, board = [], imageSize = () => null) {
@@ -1077,24 +1091,29 @@
       const ink = [...typeOn(spec, from.hex)];
       const before = ink.length ? Math.min(...ink.map((i) => contrast(i, from.hex))) : Infinity;
       const ranked = targets.filter((u) => u.hex !== from.hex).map((u) => ({ u, after: ink.length ? Math.min(...ink.map((i) => contrast(i, u.hex))) : Infinity })).sort((a, b) => b.after - a.after || b.u.area - a.u.area);
-      const pick = ranked[0];
+      const floor = Math.min(3, before);
+      const safe = ranked.filter((r) => r.after >= floor);
+      const pick = safe.length ? choose(spec.name + "/colour", safe) : ranked[0];
       if (pick) {
         const cost = isFinite(before) && pick.after < before ? ` Type on it goes from ${before.toFixed(1)}:1 to ${pick.after.toFixed(1)}:1.` : "";
         out.push({
           id: "colour",
           name: "Accent recoloured",
-          explains: `${from.hex} recoloured to ${pick.u.hex} \u2014 both already on this board (${from.paints} and ${pick.u.paints} paints). Nothing else changes.${cost}`,
+          explains: `${from.hex} recoloured to ${pick.u.hex} \u2014 both already on this board (${from.paints} and ${pick.u.paints} paints). Nothing else changes.${cost}` + (safe.length > 1 ? ` ${safe.length} of the campaign's colours held type at ${floor.toFixed(1)}:1 or better here; this frame takes one of them.` : ""),
           recolour: { [from.hex]: pick.u.hex }
         });
       }
     }
     const rounded = countRounded(spec);
-    if (rounded > 0) out.push({
-      id: "corners",
-      name: "Hard-edged",
-      explains: `${rounded} rounded corner${rounded === 1 ? "" : "s"} squared off. Colour, type and layout are untouched.`,
-      corners: "sharp"
-    });
+    if (rounded > 0) {
+      const style = choose(spec.name + "/corners", ["sharp", "round"]);
+      out.push({
+        id: "corners",
+        name: style === "sharp" ? "Hard-edged" : "Fully rounded",
+        explains: `${rounded} rounded corner${rounded === 1 ? "" : "s"} taken ${style === "sharp" ? "to zero" : "to a full pill"}. Only corners this board already rounded are touched, so no radius is invented. Colour, type and layout are untouched.`,
+        corners: style
+      });
+    }
     const bleed = bleedPaint(spec);
     const idx = copyCluster(spec);
     if (bleed && idx.length && spec.w > 0 && spec.h > 0) {
@@ -1109,7 +1128,7 @@
         relocate: best
       });
     }
-    return out.slice(0, 2);
+    return out.slice(0, 3);
   }
   function copyCluster(spec) {
     var _a;
@@ -1188,7 +1207,7 @@
       }
     }
     (function walk(n) {
-      var _a2, _b2, _c;
+      var _a2, _b2, _c, _d, _e, _f, _g;
       if (v.recolour) {
         const swap = (list) => {
           const stack = list != null ? list : [];
@@ -1208,17 +1227,18 @@
         swap(n.strokes);
         for (const s of (_a2 = n.segments) != null ? _a2 : []) swap(s.fills);
       }
-      if (v.corners === "sharp") {
-        if (((_b2 = n.cornerRadius) != null ? _b2 : 0) >= 4) {
-          n.cornerRadius = 0;
+      if (v.corners) {
+        const r = v.corners === "sharp" ? 0 : Math.min((_c = (_b2 = n.iw) != null ? _b2 : n.w) != null ? _c : 0, (_e = (_d = n.ih) != null ? _d : n.h) != null ? _e : 0) / 2;
+        if (((_f = n.cornerRadius) != null ? _f : 0) >= 4) {
+          n.cornerRadius = r;
           corners++;
         }
         if (n.corners && n.corners.some((x) => x >= 4)) {
-          n.corners = [0, 0, 0, 0];
+          n.corners = [r, r, r, r];
           corners++;
         }
       }
-      for (const c of (_c = n.children) != null ? _c : []) walk(c);
+      for (const c of (_g = n.children) != null ? _g : []) walk(c);
     })(spec);
     if (v.recolour) {
       const frame = (original.w || 1) * (original.h || 1);
@@ -1228,7 +1248,7 @@
         "The recoloured paints cover under 1% of the frame \u2014 this variation will be hard to see."
       );
     }
-    if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} squared`);
+    if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} ` + (v.corners === "sharp" ? "squared" : "rounded to a pill"));
     if (!paints2 && !corners && !v.relocate)
       warnings.push("This variation found nothing to change on this frame.");
     spec.name = original.name + " \u2014 " + v.name;

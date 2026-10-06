@@ -36,6 +36,17 @@ const anchor = (centre: number) => centre < 0.4 ? 0 : centre > 0.6 ? 1 : 0.5;
  *  frame wide, which is what this refuses. */
 export const MAX_COPY_SHARE = 0.55;
 
+/** Pick one of a list by name, not at random.
+ *
+ *  The same frame must get the same answer every run -- a rebuild that shuffled
+ *  on each click would be impossible to review or to show anyone. Different
+ *  frames get different answers because their names differ. */
+export function choose<T>(seed: string, list: T[]): T {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return list[(h >>> 0) % list.length];
+}
+
 /** How far the copy must travel, as a fraction of the frame, before the move is
  *  worth offering as a variation rather than reading as a nudge. */
 export const MIN_MOVE = 0.1;
@@ -158,10 +169,6 @@ export function relocate(
   // past that the nearest one wins.
   const moved = viable.filter(v => v.distance >= MIN_MOVE).sort((a, b) => a.distance - b.distance);
   const pool = moved.slice(0, 6);
-  if (pool.length) {
-    let h = 2166136261;
-    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-    best = pool[(h >>> 0) % pool.length];
-  }
+  if (pool.length) best = choose(seed, pool);
   return { best, considered, rejected };
 }
