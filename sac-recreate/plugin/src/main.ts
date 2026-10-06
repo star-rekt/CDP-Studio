@@ -65,8 +65,11 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       const kept: { format: string; nodes: number; bytes: number }[] = [];
       const skipped: string[] = [];
       for (const f of topLevel(page)) {
-        const format = store.formatOf(f.width, f.height);
-        if (!format) { skipped.push(`${f.name} ${Math.round(f.width)}x${Math.round(f.height)}`); continue; }
+        if (!store.isDeliverable(f)) {
+          skipped.push(`${f.name.slice(0, 40)} — ${f.type.toLowerCase()} ${Math.round(f.width)}x${Math.round(f.height)}`);
+          continue;
+        }
+        const format = store.labelFor(f.width, f.height);
         post({ type: 'progress', message: `Capturing ${format}…` });
         const spec = capture(f, null);
         const nodes = countNodes(spec);
@@ -74,7 +77,18 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           const bytes = await store.put(campaign, format, spec, nodes);
           kept.push({ format, nodes, bytes });
         } catch (e) {
-          skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
+          // Running out of room is the one failure worth stopping for: every
+          // later frame would fail the same way and the report would be a wall
+          // of the same message.
+          const why = e instanceof Error ? e.message : String(e);
+          skipped.push(`${format}: ${why}`);
+          if (/quota|storage|exceed/i.test(why)) {
+            post({ type: 'stored', campaign, kept, skipped: skipped.slice(0, 12),
+                   skippedTotal: skipped.length, index: await store.index(),
+                   full: `Storage filled up after ${kept.length} frame(s). `
+                     + 'Forget the boards you do not need, or store fewer formats per board.' });
+            return;
+          }
         }
       }
       post({ type: 'stored', campaign, kept,

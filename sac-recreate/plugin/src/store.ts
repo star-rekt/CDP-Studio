@@ -44,6 +44,28 @@ export function formatOf(w: number, h: number): string | null {
   return best ? best.format : null;
 }
 
+/** The label a frame is stored under.
+ *
+ *  Matching a reference size exactly was too strict: a board whose hero is
+ *  1418x906 where the reference recorded 1440x920 is the same hero, and 24 of
+ *  one board's frames were dropped on that basis. A frame that looks like a
+ *  deliverable is kept whatever its size -- under a format name when the
+ *  references know one, and under its own dimensions when they do not, which
+ *  is still a key a brief can ask for by aspect. */
+export function labelFor(w: number, h: number): string {
+  return formatOf(w, h) ?? `${Math.round(w)}x${Math.round(h)}`;
+}
+
+/** Is this top-level node a deliverable, or page furniture?
+ *
+ *  Furniture is what sits loose on these pages: section headings, the pasted
+ *  brief, single rectangles and stray vectors. A deliverable is a container
+ *  with something in it, big enough to be an asset. */
+export function isDeliverable(n: SceneNode): boolean {
+  if (!('children' in n) || !(n as ChildrenMixin).children.length) return false;
+  return n.width >= 120 && n.height >= 40;
+}
+
 export async function index(): Promise<StoredRef[]> {
   return (await figma.clientStorage.getAsync(INDEX)) as StoredRef[] ?? [];
 }

@@ -1485,6 +1485,14 @@
     }
     return best ? best.format : null;
   }
+  function labelFor(w, h) {
+    var _a;
+    return (_a = formatOf(w, h)) != null ? _a : `${Math.round(w)}x${Math.round(h)}`;
+  }
+  function isDeliverable(n) {
+    if (!("children" in n) || !n.children.length) return false;
+    return n.width >= 120 && n.height >= 40;
+  }
   async function index() {
     var _a;
     return (_a = await figma.clientStorage.getAsync(INDEX)) != null ? _a : [];
@@ -1546,11 +1554,11 @@
         const kept = [];
         const skipped = [];
         for (const f of topLevel(page)) {
-          const format = formatOf(f.width, f.height);
-          if (!format) {
-            skipped.push(`${f.name} ${Math.round(f.width)}x${Math.round(f.height)}`);
+          if (!isDeliverable(f)) {
+            skipped.push(`${f.name.slice(0, 40)} \u2014 ${f.type.toLowerCase()} ${Math.round(f.width)}x${Math.round(f.height)}`);
             continue;
           }
+          const format = labelFor(f.width, f.height);
           post({ type: "progress", message: `Capturing ${format}\u2026` });
           const spec = capture(f, null);
           const nodes = countNodes(spec);
@@ -1558,7 +1566,20 @@
             const bytes = await put(campaign, format, spec, nodes);
             kept.push({ format, nodes, bytes });
           } catch (e) {
-            skipped.push(`${format}: ${e instanceof Error ? e.message : String(e)}`);
+            const why = e instanceof Error ? e.message : String(e);
+            skipped.push(`${format}: ${why}`);
+            if (/quota|storage|exceed/i.test(why)) {
+              post({
+                type: "stored",
+                campaign,
+                kept,
+                skipped: skipped.slice(0, 12),
+                skippedTotal: skipped.length,
+                index: await index(),
+                full: `Storage filled up after ${kept.length} frame(s). Forget the boards you do not need, or store fewer formats per board.`
+              });
+              return;
+            }
           }
         }
         post({

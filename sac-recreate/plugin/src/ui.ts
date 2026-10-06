@@ -159,9 +159,10 @@ function stored(m: any){
   $.append(el('h2',m.kept.length?`Stored ${m.kept.length} asset(s) from ${m.campaign}`:'Stored boards'));
   for(const k of m.kept)
     $.append(el('p',`• ${k.format} — ${k.nodes} nodes, ${Math.round(k.bytes/1024)} KB`,'row'));
+  if(m.full)$.append(el('p',m.full,'bad'));
   if(m.skippedTotal){
-    $.append(el('h2',`${m.skippedTotal} frame(s) were not stored`));
-    $.append(el('p','A frame is stored only when its size matches a format the reference boards record. Everything else on the page — headings, pasted brief text, loose rectangles — is skipped.','row'));
+    $.append(el('h2',`${m.skippedTotal} item(s) skipped`));
+    $.append(el('p','Page furniture: headings, the pasted brief, loose rectangles and stray vectors. Every frame with something in it was stored, whatever its size.','row'));
     for(const s2 of m.skipped)$.append(el('p','• '+s2,'row'));
   }
   $.append(el('h2','Everything stored'));
