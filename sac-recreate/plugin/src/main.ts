@@ -128,10 +128,6 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       const brief = readBrief(text);
       const match = matchBoard(brief);
 
-      const page = figma.createPage();
-      page.name = `FROM BRIEF · ${brief.name || brief.type} · ${match.board.campaign}`;
-      await figma.setCurrentPageAsync(page);
-
       const stored = await store.index();
       if (!stored.length && !store.LINKED.length) {
         post({ type: 'error', message: 'No reference boards are available. Either link them — '
@@ -140,8 +136,21 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         return;
       }
 
+      // The page is made on the first thing that actually builds. Creating it
+      // up front left an empty FROM BRIEF page behind on every failed run.
+      let page: PageNode | null = null;
+      const pageFor = async () => {
+        if (!page) {
+          page = figma.createPage();
+          page.name = `FROM BRIEF · ${brief.name || brief.type} · ${match.board.campaign}`;
+          await figma.setCurrentPageAsync(page);
+        }
+        return page;
+      };
+
       const built: { name: string; nodeId: string; format: string; notes: string[] }[] = [];
       const skipped: string[] = [];
+      let importFailures = 0;
       let x = 0;
       for (const format of brief.formats) {
         // The matched board first; failing that, any stored board that has this
@@ -154,7 +163,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           try {
             const comp = await figma.importComponentByKeyAsync(link.asset.key);
             const inst = comp.createInstance();
-            page.appendChild(inst);
+            (await pageFor()).appendChild(inst);
             const node = inst.detachInstance();
             node.x = x; node.y = 0;
 
@@ -187,6 +196,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
             x += node.width + 120;
             continue;
           } catch (e) {
+            importFailures++;
             skipped.push(`${format}: the linked component could not be imported — `
               + (e instanceof Error ? e.message : String(e)));
             continue;
@@ -199,6 +209,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
 
         post({ type: 'progress', message: `Reproducing ${format}…` });
         const spec = await store.get(any.campaign, any.format);
+        await pageFor();
         if (!spec) { skipped.push(`${format}: stored entry could not be read back`); continue; }
 
         const fonts = new Map<string, FontName>();
@@ -218,7 +229,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
           ...r.changes, ...await resolveSwaps(spec),
         ];
-        const { node, issues } = await rebuildFrame(spec, page, { x, y: 0 });
+        const { node, issues } = await rebuildFrame(spec, page!, { x, y: 0 });
         node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
           board: any.campaign, format, type: brief.type, offer: brief.offer, code: brief.code }));
         built.push({ name: node.name, nodeId: node.id, format,
@@ -226,13 +237,20 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         x += spec.w + 120;
       }
       if (!built.length) {
-        post({ type: 'error', message: 'Nothing could be built: ' + (skipped.join('; ')
-          || 'no stored board carries the formats asked for.') });
+        if (page) (page as PageNode).remove();
+        const allImports = importFailures > 0 && importFailures === skipped.length;
+        post({ type: 'error', message: allImports
+          ? `None of the ${importFailures} linked board(s) could be imported. The components exist `
+            + 'in the design-system file but the library has not been published since they were '
+            + 'made, and a component can only be imported by key once it is published. Publish the '
+            + 'library, then run this again.'
+          : 'Nothing could be built: ' + (skipped.join('; ')
+            || 'no linked or stored board carries the formats asked for.') });
         return;
       }
       post({ type: 'builtFromBrief', brief, font: 'the board\u2019s own',
              match: { campaign: match.board.campaign, why: match.why },
-             built, skipped, pageId: page.id });
+             built, skipped, pageId: (page as PageNode | null)?.id ?? null });
       return;
     }
 

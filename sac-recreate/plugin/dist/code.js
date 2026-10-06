@@ -1995,7 +1995,7 @@
     return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -2110,16 +2110,23 @@
         }
         const brief = readBrief(text);
         const match = matchBoard(brief);
-        const page = figma.createPage();
-        page.name = `FROM BRIEF \xB7 ${brief.name || brief.type} \xB7 ${match.board.campaign}`;
-        await figma.setCurrentPageAsync(page);
         const stored = await index();
         if (!stored.length && !LINKED.length) {
           post({ type: "error", message: "No reference boards are available. Either link them \u2014 publish each board\u2019s deliverable frames as components and record their keys in links.json \u2014 or open a board and use Store this board for briefs." });
           return;
         }
+        let page = null;
+        const pageFor = async () => {
+          if (!page) {
+            page = figma.createPage();
+            page.name = `FROM BRIEF \xB7 ${brief.name || brief.type} \xB7 ${match.board.campaign}`;
+            await figma.setCurrentPageAsync(page);
+          }
+          return page;
+        };
         const built = [];
         const skipped = [];
+        let importFailures = 0;
         let x = 0;
         for (const format of brief.formats) {
           const link = linkFor(match.board.campaign, format);
@@ -2128,7 +2135,7 @@
             try {
               const comp = await figma.importComponentByKeyAsync(link.asset.key);
               const inst = comp.createInstance();
-              page.appendChild(inst);
+              (await pageFor()).appendChild(inst);
               const node2 = inst.detachInstance();
               node2.x = x;
               node2.y = 0;
@@ -2169,6 +2176,7 @@
               x += node2.width + 120;
               continue;
             } catch (e) {
+              importFailures++;
               skipped.push(`${format}: the linked component could not be imported \u2014 ` + (e instanceof Error ? e.message : String(e)));
               continue;
             }
@@ -2181,6 +2189,7 @@
           }
           post({ type: "progress", message: `Reproducing ${format}\u2026` });
           const spec = await get(any.campaign, any.format);
+          await pageFor();
           if (!spec) {
             skipped.push(`${format}: stored entry could not be read back`);
             continue;
@@ -2223,7 +2232,9 @@
           x += spec.w + 120;
         }
         if (!built.length) {
-          post({ type: "error", message: "Nothing could be built: " + (skipped.join("; ") || "no stored board carries the formats asked for.") });
+          if (page) page.remove();
+          const allImports = importFailures > 0 && importFailures === skipped.length;
+          post({ type: "error", message: allImports ? `None of the ${importFailures} linked board(s) could be imported. The components exist in the design-system file but the library has not been published since they were made, and a component can only be imported by key once it is published. Publish the library, then run this again.` : "Nothing could be built: " + (skipped.join("; ") || "no linked or stored board carries the formats asked for.") });
           return;
         }
         post({
@@ -2233,14 +2244,14 @@
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,
-          pageId: page.id
+          pageId: (_f = page == null ? void 0 : page.id) != null ? _f : null
         });
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_f = msg.ids) != null ? _f : [];
+        const ids = (_g = msg.ids) != null ? _g : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_g = msg.pursuit) != null ? _g : "";
+        const pursuit = (_h = msg.pursuit) != null ? _h : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -2266,7 +2277,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_i = (_h = specs[0]) == null ? void 0 : _h.name) != null ? _i : "board");
+        page.name = "REBUILT \xB7 " + ((_j = (_i = specs[0]) == null ? void 0 : _i.name) != null ? _j : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -2355,7 +2366,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_j = msg.nodeId) != null ? _j : "");
+        const n = await figma.getNodeByIdAsync((_k = msg.nodeId) != null ? _k : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;
