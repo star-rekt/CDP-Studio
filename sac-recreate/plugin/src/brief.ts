@@ -92,7 +92,11 @@ export function readBrief(text: string): Brief {
   // The sale's name, where the brief gives one: up to three words running into
   // 'sale'. A bump is not usually named -- it is a code on an existing sale --
   // so an unnamed one gets no name line rather than an invented one.
-  const nameM = t.match(/\b((?:[A-Za-z']+\s+){0,3}sale)\b/i);
+  // [^\S\n] is "a space that is not a newline". \s matched newlines, so a
+  // brief whose first line ended in a word and whose third said 'Sale' came
+  // back named "EMAIL / CLAUDE INFO / SALE" -- three lines of the brief, set as
+  // the sale's name across the whole campaign.
+  const nameM = t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
   const DEFAULTS: Record<string, string> = {
     'flash-sale': 'FLASH SALE', 'spend-save': 'SPEND & SAVE', 'named-sale': 'SALE', bump: '',
   };

@@ -5,6 +5,7 @@ import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
 import { readBrief, matchBoard } from './brief';
 import { generate } from './generate';
+import { fitCopy } from './fit';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -112,6 +113,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         if (!g) { skipped.push(`${format}: ${match.board.campaign} has no asset of this format`); continue; }
         const notes = [...g.notes, ...await resolveSwaps(g.spec)];
         const { node, issues } = await rebuildFrame(g.spec, page, { x, y: 0 });
+        // Type cannot be laid out until it has been measured, and it can only
+        // be measured once it is drawn.
+        if (g.copy && node.type === 'FRAME') notes.push(...fitCopy(node, g.copy.box, g.copy.align));
         node.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
           board: match.board.campaign, fileKey: match.board.fileKey, format,
           type: brief.type, offer: brief.offer, code: brief.code }));

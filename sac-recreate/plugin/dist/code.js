@@ -1343,7 +1343,7 @@
       type = "flash-sale";
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
     }
-    const nameM = t.match(/\b((?:[A-Za-z']+\s+){0,3}sale)\b/i);
+    const nameM = t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
     const DEFAULTS = {
       "flash-sale": "FLASH SALE",
       "spend-save": "SPEND & SAVE",
@@ -1490,18 +1490,43 @@
     });
     const c = asset.copy;
     if (!(c == null ? void 0 : c.rect)) {
+      if (!children.length) return null;
       notes.push("this asset recorded no copy block, so the frame carries imagery only");
       return { spec: frame(), notes };
     }
     const [cx, cy, cw, ch] = c.rect;
     const boxW = Math.max(1, cw * W), boxH = Math.max(1, ch * H);
-    const cap = clamp((_b = c.capHeight) != null ? _b : 0.08, 0.01, 0.3) * H;
-    if (c.capHeight == null) notes.push("no cap height recorded; used 8% of the frame");
-    if (c.capHeight != null && (c.capHeight <= 0.01 || c.capHeight > 0.3))
-      notes.push(`recorded cap height ${c.capHeight} is out of range; clamped`);
+    const lo = boxH * 0.18, hi = boxH * 0.55;
+    const recorded = ((_b = c.capHeight) != null ? _b : 0) * H;
+    const cap = clamp(recorded || lo, lo, hi);
+    if (!c.capHeight) notes.push("no cap height recorded; sized from the copy block");
+    else if (Math.abs(cap - recorded) > 1) notes.push(
+      `recorded cap height is ${Math.round(recorded)}px, outside the ${Math.round(lo)}-${Math.round(hi)}px the copy block can carry, so it was brought into range`
+    );
     const align = c.align === "centre" ? "CENTER" : c.align === "right" ? "RIGHT" : "LEFT";
     const ink = c.tone === "cream" ? CREAM : INK;
     const accent = ((_c = asset.accent) == null ? void 0 : _c.hue) || ink;
+    const overPhoto = (ground == null ? void 0 : ground.role) === "photo-bleed" || elements.some((e) => (e.role === "photo-tile" || e.role === "photo-bleed") && overlapOfSmaller(e.rect, c.rect) > 0.25);
+    const hasPlate = elements.some((e) => e.role === "plate" && overlapOfSmaller(e.rect, c.rect) > 0.5);
+    if (overPhoto && !hasPlate) {
+      const pad = Math.min(W, H) * 0.03;
+      const px = Math.max(0, cx * W - pad), py = Math.max(0, cy * H - pad);
+      const pw = Math.min(W - px, boxW + pad * 2), ph = Math.min(H - py, boxH + pad * 2);
+      children.push(node({
+        name: "copy plate",
+        type: "RECTANGLE",
+        x: px,
+        y: py,
+        w: pw,
+        h: ph,
+        iw: pw,
+        ih: ph,
+        opacity: 0.55,
+        cornerRadius: 0,
+        fills: [hexPaint(c.tone === "cream" ? INK : CREAM)]
+      }));
+      notes.push("the copy lands on photography and the reference recorded no plate, so one was added behind it \u2014 the only thing on this frame not read off the reference");
+    }
     const lines = [
       ["urgency", brief.duration, accent],
       ["name", brief.name, ink],
@@ -1552,8 +1577,12 @@
       }));
       y += lineH * (1 + gap);
     }
-    notes.push(`${tiles} photograph(s), ${lines.length} line(s) of copy, offer cap height ${(cap / H * 100).toFixed(1)}% of the frame as recorded`);
-    return { spec: frame(), notes };
+    notes.push(`${tiles} photograph(s), ${lines.length} line(s) of copy, offer cap height ${Math.round(cap)}px`);
+    return {
+      spec: frame(),
+      notes,
+      copy: { box: { x: cx * W, y: cy * H, w: boxW, h: boxH }, align }
+    };
     function frame() {
       return node({
         name: `${brief.type} \xB7 ${format} \xB7 from ${board.campaign}`,
@@ -1595,6 +1624,61 @@
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
     return h | 0;
+  }
+
+  // src/fit.ts
+  var MIN_SIZE = 9;
+  function unwrap(t, w) {
+    t.textAutoResize = "WIDTH_AND_HEIGHT";
+    for (let guard = 0; guard < 40; guard++) {
+      const size = t.fontSize;
+      if (t.width <= w || size <= MIN_SIZE) break;
+      t.fontSize = Math.max(MIN_SIZE, Math.floor(size * Math.min(0.94, w / t.width)));
+    }
+  }
+  function fitCopy(frame, box, align) {
+    const lines = frame.children.filter((n) => n.type === "TEXT");
+    if (!lines.length) return [];
+    const notes = [];
+    const before = lines.map((t) => t.fontSize);
+    for (const t of lines) unwrap(t, box.w);
+    const gapOf = () => Math.max(2, lines.reduce((m, t) => Math.max(m, t.height), 0) * 0.22);
+    const heightOf = () => lines.reduce((s, t) => s + t.height, 0) + gapOf() * (lines.length - 1);
+    for (let guard = 0; guard < 40 && heightOf() > box.h; guard++) {
+      const k = Math.min(0.94, box.h / heightOf());
+      let floored = true;
+      for (const t of lines) {
+        const next = Math.max(MIN_SIZE, Math.floor(t.fontSize * k));
+        if (next < t.fontSize) floored = false;
+        t.fontSize = next;
+      }
+      if (floored) break;
+    }
+    let y = box.y;
+    const gap = gapOf();
+    for (const t of lines) {
+      t.x = align === "CENTER" ? box.x + (box.w - t.width) / 2 : align === "RIGHT" ? box.x + box.w - t.width : box.x;
+      t.y = y;
+      y += t.height + gap;
+    }
+    const plate = frame.children.find((n) => n.name === "copy plate");
+    if (plate && "resize" in plate) {
+      const pad = Math.max(8, lines.reduce((m, t) => Math.max(m, t.height), 0) * 0.45);
+      const x0 = Math.min(...lines.map((t) => t.x)), y0 = Math.min(...lines.map((t) => t.y));
+      const x1 = Math.max(...lines.map((t) => t.x + t.width));
+      const y1 = Math.max(...lines.map((t) => t.y + t.height));
+      const px = Math.max(0, x0 - pad), py = Math.max(0, y0 - pad);
+      plate.resize(
+        Math.max(1, Math.min(frame.width - px, x1 - x0 + pad * 2)),
+        Math.max(1, Math.min(frame.height - py, y1 - y0 + pad * 2))
+      );
+      plate.x = px;
+      plate.y = py;
+    }
+    const shrank = lines.filter((t, i) => t.fontSize < before[i]).length;
+    if (shrank) notes.push(`${shrank} of ${lines.length} copy line(s) were reduced to fit the recorded copy block without wrapping`);
+    if (y - gap > box.y + box.h + 1) notes.push("the copy still overflows its block at the minimum size");
+    return notes;
   }
 
   // src/main.ts
@@ -1687,6 +1771,7 @@
           }
           const notes = [...g.notes, ...await resolveSwaps(g.spec)];
           const { node: node2, issues } = await rebuildFrame(g.spec, page, { x, y: 0 });
+          if (g.copy && node2.type === "FRAME") notes.push(...fitCopy(node2, g.copy.box, g.copy.align));
           node2.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
             board: match.board.campaign,
             fileKey: match.board.fileKey,

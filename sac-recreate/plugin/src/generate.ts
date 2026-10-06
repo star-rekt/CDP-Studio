@@ -56,7 +56,11 @@ function assetFor(board: Board, format: string, phases: string[]): Asset | null 
   return pool.find(a => (a.phases ?? []).some(p => phases.includes(p))) ?? pool[0];
 }
 
-export type Generated = { spec: NodeSpec; notes: string[] };
+export type Generated = {
+  spec: NodeSpec; notes: string[];
+  /** The copy block, in frame pixels, for the fitting pass on the canvas. */
+  copy?: { box: { x: number; y: number; w: number; h: number }; align: string };
+};
 
 export function generate(
   brief: Brief, board: Board, format: string, font: Font,
@@ -103,19 +107,51 @@ export function generate(
   // --- the copy ---------------------------------------------------------
   const c = asset.copy;
   if (!c?.rect) {
+    if (!children.length) return null;        // no copy and no imagery is not an asset
     notes.push('this asset recorded no copy block, so the frame carries imagery only');
     return { spec: frame(), notes };
   }
   const [cx, cy, cw, ch] = c.rect;
   const boxW = Math.max(1, cw * W), boxH = Math.max(1, ch * H);
-  const cap = clamp(c.capHeight ?? 0.08, 0.01, 0.3) * H;
-  if (c.capHeight == null) notes.push('no cap height recorded; used 8% of the frame');
-  if (c.capHeight != null && (c.capHeight <= 0.01 || c.capHeight > 0.3))
-    notes.push(`recorded cap height ${c.capHeight} is out of range; clamped`);
+  // The recorded cap height is the offer's, as a share of the FRAME -- but some
+  // assets recorded it against a sub-element, which gave a 6px offer on a
+  // 704x164 tile and 12px on a 1200x1604 email. So it is kept where it lands
+  // somewhere sane inside the block it has to live in, and pulled into range
+  // where it does not. The fitting pass shrinks anything still too big.
+  const lo = boxH * 0.18, hi = boxH * 0.55;
+  const recorded = (c.capHeight ?? 0) * H;
+  const cap = clamp(recorded || lo, lo, hi);
+  if (!c.capHeight) notes.push('no cap height recorded; sized from the copy block');
+  else if (Math.abs(cap - recorded) > 1) notes.push(
+    `recorded cap height is ${Math.round(recorded)}px, outside the ${Math.round(lo)}-${Math.round(hi)}px `
+    + 'the copy block can carry, so it was brought into range');
 
   const align = c.align === 'centre' ? 'CENTER' : c.align === 'right' ? 'RIGHT' : 'LEFT';
   const ink = c.tone === 'cream' ? CREAM : INK;
   const accent = asset.accent?.hue || ink;
+
+  // Copy over photography needs something behind it. The reference boards do
+  // this with a plate and the dissection records one where it exists; where it
+  // does not and the copy still lands on a picture, one is added rather than
+  // leaving white type on a bright sky. It is reported, because unlike
+  // everything else on the frame it is not read off the reference.
+  const overPhoto = ground?.role === 'photo-bleed'
+    || elements.some(e => (e.role === 'photo-tile' || e.role === 'photo-bleed')
+      && overlapOfSmaller(e.rect, c.rect) > 0.25);
+  const hasPlate = elements.some(e => e.role === 'plate' && overlapOfSmaller(e.rect, c.rect) > 0.5);
+  if (overPhoto && !hasPlate) {
+    const pad = Math.min(W, H) * 0.03;
+    const px = Math.max(0, cx * W - pad), py = Math.max(0, cy * H - pad);
+    const pw = Math.min(W - px, boxW + pad * 2), ph = Math.min(H - py, boxH + pad * 2);
+    children.push(node({
+      name: 'copy plate', type: 'RECTANGLE',
+      x: px, y: py, w: pw, h: ph, iw: pw, ih: ph,
+      opacity: 0.55, cornerRadius: 0,
+      fills: [hexPaint(c.tone === 'cream' ? INK : CREAM)],
+    }));
+    notes.push('the copy lands on photography and the reference recorded no plate, '
+      + 'so one was added behind it — the only thing on this frame not read off the reference');
+  }
 
   const lines = ([
     ['urgency', brief.duration, accent],
@@ -156,8 +192,9 @@ export function generate(
   }
 
   notes.push(`${tiles} photograph(s), ${lines.length} line(s) of copy, `
-    + `offer cap height ${(cap / H * 100).toFixed(1)}% of the frame as recorded`);
-  return { spec: frame(), notes };
+    + `offer cap height ${Math.round(cap)}px`);
+  return { spec: frame(), notes,
+           copy: { box: { x: cx * W, y: cy * H, w: boxW, h: boxH }, align } };
 
   function frame(): NodeSpec {
     return node({
