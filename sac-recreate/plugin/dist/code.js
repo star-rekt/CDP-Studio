@@ -1359,16 +1359,16 @@
     ["Ends Tomorrow", /\bends?\s+tomorrow\b/i],
     ["Ends Today", /\bends?\s+today\b|\blast\s+(day|chance)\b|\bfinal\s+(day|hours)\b/i]
   ];
-  function readBrief(text) {
-    var _a;
+  function readBrief(text, override) {
+    var _a, _b;
     const t = text || "";
     const placeholders = [];
-    let type = (_a = TYPE_WORDS.find(([, re]) => re.test(t))) == null ? void 0 : _a[0];
-    if (!type) {
-      type = "flash-sale";
+    let type = override || ((_a = TYPE_WORDS.find(([, re]) => re.test(t))) == null ? void 0 : _a[0]) || "flash-sale";
+    if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
+    else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
-    }
-    const nameM = t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
+    const overlay = t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i) || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);
+    const nameM = overlay || t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
     const DEFAULTS = {
       "flash-sale": "FLASH SALE",
       "spend-save": "SPEND & SAVE",
@@ -1376,7 +1376,7 @@
       bump: ""
     };
     let name = nameM ? nameM[1].trim().toUpperCase() : DEFAULTS[type];
-    if (type === "bump" && nameM) name = "";
+    if (type === "bump" && nameM && !overlay) name = "";
     if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) \u2014 used "${DEFAULTS[type]}"`);
     const spend = t.match(/\bspend\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bsave\s*\$?\s*(\d{2,4})/i) || t.match(/\bsave\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bwhen you spend\s*\$?\s*(\d{2,4})/i);
     const money = t.match(/\bextra\s*\$\s*(\d{2,4})\s*off/i) || t.match(/\b\$\s*(\d{2,4})\s*off\b/i);
@@ -1385,9 +1385,14 @@
     const percent = pct ? pct[1] : "";
     const offer = spend ? `SPEND $${spend[1]} SAVE $${spend[2]}` : money ? `EXTRA $${money[1]} OFF` : pct ? /extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF` : (placeholders.push("offer (no percentage or amount found) \u2014 placeholder shown"), "UP TO XX% OFF");
     const codeM = t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
-    const code = codeM ? codeM[1].toUpperCase() : (placeholders.push("promo code (none named) \u2014 any code on the board is blanked to XXXXXX"), "");
+    const noCode = /\bno\s+(promo\s+)?code\b|\bwithout\s+a\s+code\b|\bautomatically\s+in\s+cart\b/i.test(t);
+    const code = codeM ? codeM[1].toUpperCase() : "";
+    if (!code && noCode) placeholders.push("no promo code \u2014 the code line is removed, as the brief says the discount applies in cart");
+    else if (!code) placeholders.push("promo code (none named) \u2014 any code on the board is blanked to XXXXXX");
+    const MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december";
     const dur = t.match(/\b(\d+)\s*[- ]?\s*days?\s*only\b/i) || t.match(/\b(\d+)\s*[- ]?\s*day\s+(sale|event)\b/i);
-    const duration = dur ? `${dur[1]} DAYS ONLY` : (placeholders.push('duration (no "N days only" found) \u2014 omitted'), "");
+    const span = t.match(new RegExp(`\\b(${MONTHS})\\s+(\\d{1,2})\\s*[\u2013\\-\u2014to]+\\s*(?:(${MONTHS})\\s+)?(\\d{1,2})\\b`, "i"));
+    const duration = dur ? `${dur[1]} DAYS ONLY` : span ? `${span[1].toUpperCase()} ${span[2]}\u2013${span[4]}` : (placeholders.push("duration (no day count or date range found) \u2014 omitted"), "");
     const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
     if (!phases.length) {
       phases.push("Launch");
@@ -1398,7 +1403,31 @@
       formats.push("hero-desktop", "paid-social-1x1", "paid-social-4x5", "paid-social-9x16");
       placeholders.push("formats (none named) \u2014 assumed hero and the three paid socials");
     }
-    return { type, percent, amounts, name, offer, code, duration, phases, formats, placeholders };
+    const PURSUIT_WORDS = [
+      ["hike", /\bhiking\b|\bhike\b|\btrail\b/i],
+      ["camp", /\bcamping\b|\bcamp\b/i],
+      ["climb", /\bclimbing\b|\bclimb\b/i],
+      ["water-swim", /\bfishing\b|\bswim\b|\bwater\b|\bpaddle\b/i],
+      ["product-gear", /\bproduct\s+imagery\b|\bgear\s+shot/i]
+    ];
+    const asked = PURSUIT_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
+    const avoidsWinter = /\bavoid\s+(snow|winter)|no\s+(snow|winter)\b|warm[- ]weather\b/i.test(t);
+    const pursuit = (_b = asked[0]) != null ? _b : "";
+    if (pursuit) placeholders.push(`imagery reads as ${asked.join(", ")}` + (avoidsWinter ? " and the brief says to avoid winter" : "") + ` \u2014 photographs drawn from ${pursuit} unless the panel says otherwise`);
+    return {
+      type,
+      percent,
+      amounts,
+      name,
+      offer,
+      code,
+      noCode,
+      pursuit,
+      duration,
+      phases,
+      formats,
+      placeholders
+    };
   }
   function matchBoard(brief, boards = BOARDS) {
     const scored = boards.map((board) => {
@@ -1439,17 +1468,24 @@
         }
       );
     }
-    const days = brief.duration.match(/(\d+)/);
-    if (days) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${days[1]}$1`);
-    const code = brief.code || "XXXXXX";
-    out = out.replace(
-      /\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
-      (_m, lead) => lead + code
-    );
-    if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
-    if (brief.name && /^[\s\W]*[\w'&\s]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
+    const dayCount = brief.duration.match(/^(\d+)\s+DAYS?\s+ONLY$/i);
+    if (dayCount) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${dayCount[1]}$1`);
+    else if (brief.duration && /\b\d+\s*[- ]?\s*days?\s*only\b/i.test(out))
+      out = out.replace(/\b\d+\s*[- ]?\s*days?\s*only\b/i, brief.duration);
+    if (brief.noCode) {
+      out = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, "").trim();
+      if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = "";
+    } else {
+      const code = brief.code || "XXXXXX";
+      out = out.replace(
+        /\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
+        (_m, lead) => lead + code
+      );
+      if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
+    }
+    if (brief.name && /^[\s\W]*[\w'&\s-]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
       const name = s === s.toUpperCase() ? brief.name : titleCase(brief.name);
-      out = s.replace(/[\w'&\s]*\bsale\b/i, name);
+      out = s.replace(/[\w'&\s-]*\bsale\b/i, name);
     }
     return out;
   }
@@ -1492,6 +1528,10 @@
           const img = f;
           if (img.imageHash && img.imageHash.startsWith(SWAP)) continue;
           img.imageHash = SWAP + choose(seed + n.id + photos, photoPool).key;
+          img.scaleMode = "FILL";
+          delete img.imageTransform;
+          delete img.scalingFactor;
+          delete img.rotation;
           photos++;
         }
       }
@@ -2037,8 +2077,35 @@
   function topLevel(page) {
     return page.children.slice();
   }
+  var zoneSizes = null;
+  async function copyZoneSizes(say) {
+    if (zoneSizes) return zoneSizes;
+    const sizes = /* @__PURE__ */ new Map();
+    say(`Reading ${ZONE_LIST.length} published copy-zone images\u2026`);
+    for (const z of ZONE_LIST) {
+      try {
+        const comp = await figma.importComponentByKeyAsync(z.key);
+        let hash = null;
+        (function w(x) {
+          if (hash) return;
+          if ("fills" in x && Array.isArray(x.fills)) {
+            for (const f of x.fills)
+              if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
+                hash = f.imageHash;
+                return;
+              }
+          }
+          if ("children" in x) x.children.forEach(w);
+        })(comp);
+        if (hash) sizes.set(z.id, await figma.getImageByHash(hash).getSizeAsync());
+      } catch (e) {
+      }
+    }
+    zoneSizes = sizes;
+    return sizes;
+  }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -2130,7 +2197,7 @@
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
-        const brief = readBrief(text);
+        const brief = readBrief(text, (_c = msg.campaignType) != null ? _c : "");
         const match = matchBoard(brief);
         post({ type: "briefRead", brief, match: {
           campaign: match.board.campaign,
@@ -2146,13 +2213,14 @@
         return;
       }
       if (msg.type === "build") {
-        const text = ((_c = msg.text) != null ? _c : "").trim();
+        const text = ((_d = msg.text) != null ? _d : "").trim();
         if (!text) {
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
-        const brief = readBrief(text);
+        const brief = readBrief(text, (_e = msg.campaignType) != null ? _e : "");
         const match = matchBoard(brief);
+        const withVariations = msg.variations !== false;
         const stored = await index();
         if (!stored.length && !LINKED.length) {
           post({ type: "error", message: "No reference boards are available. Either link them \u2014 publish each board\u2019s deliverable frames as components and record their keys in links.json \u2014 or open a board and use Store this board for briefs." });
@@ -2194,7 +2262,7 @@
                 continue;
               }
               const spec2 = capture(source, null);
-              const r2 = refill(spec2, brief, (_d = msg.pursuit) != null ? _d : "", brief.name || brief.type);
+              const r2 = refill(spec2, brief, (_f = msg.pursuit) != null ? _f : "", brief.name || brief.type);
               spec2.name = `${brief.name || brief.type} \xB7 ${format} \xB7 ${link.board.campaign}`;
               const notes2 = [...r2.changes, ...await resolveSwaps(spec2)];
               const { node: node2, issues: issues2 } = await rebuildFrame(spec2, page, { x, y: 0 });
@@ -2218,6 +2286,38 @@
                 ...notes2,
                 ...issues2.map((i) => `${i.path}: ${i.what}`)
               ] });
+              if (withVariations) {
+                const sizes = await copyZoneSizes((m) => post({ type: "progress", message: m }));
+                const pal = palette(spec2);
+                let vy = spec2.h + 120;
+                for (const v of propose(
+                  spec2,
+                  pal,
+                  (id) => {
+                    var _a2;
+                    return (_a2 = sizes.get(id)) != null ? _a2 : null;
+                  },
+                  (_g = msg.pursuit) != null ? _g : ""
+                )) {
+                  post({ type: "progress", message: `${format} \u2014 ${v.name}\u2026` });
+                  const { spec: varied, changes, warnings } = apply(spec2, v);
+                  for (const n of await resolveSwaps(varied)) warnings.push(n);
+                  const vb = await rebuildFrame(varied, page, { x, y: vy });
+                  vb.node.setSharedPluginData("sacRecreate", "variation", JSON.stringify({
+                    of: format,
+                    variation: v.id,
+                    changes,
+                    warnings
+                  }));
+                  built.push({
+                    name: vb.node.name,
+                    nodeId: vb.node.id,
+                    format: `${format} \xB7 ${v.name}`,
+                    notes: [v.explains, ...changes, ...warnings]
+                  });
+                  vy += spec2.h + 120;
+                }
+              }
               x += spec2.w + 120;
               continue;
             } catch (e) {
@@ -2253,7 +2353,7 @@
             skipped.push(`${format}: these faces would not load \u2014 ${missing.join(", ")}`);
             continue;
           }
-          const r = refill(spec, brief, (_e = msg.pursuit) != null ? _e : "", brief.name || brief.type);
+          const r = refill(spec, brief, (_h = msg.pursuit) != null ? _h : "", brief.name || brief.type);
           const notes = [
             `reproduced from ${any.campaign}${own ? "" : " (the matched board has no " + format + ")"}`,
             `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
@@ -2289,14 +2389,14 @@
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,
-          pageId: (_f = page == null ? void 0 : page.id) != null ? _f : null
+          pageId: (_i = page == null ? void 0 : page.id) != null ? _i : null
         });
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_g = msg.ids) != null ? _g : [];
+        const ids = (_j = msg.ids) != null ? _j : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_h = msg.pursuit) != null ? _h : "";
+        const pursuit = (_k = msg.pursuit) != null ? _k : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -2322,32 +2422,12 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_j = (_i = specs[0]) == null ? void 0 : _i.name) != null ? _j : "board");
+        page.name = "REBUILT \xB7 " + ((_m = (_l = specs[0]) == null ? void 0 : _l.name) != null ? _m : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
         const boardPalette = [...board.values()].sort((a, b) => b.area - a.area);
-        post({ type: "progress", message: `Reading ${ZONE_LIST.length} published copy-zone images\u2026` });
-        const sizes = /* @__PURE__ */ new Map();
-        for (const z of ZONE_LIST) {
-          try {
-            const comp = await figma.importComponentByKeyAsync(z.key);
-            let hash = null;
-            (function w(x) {
-              if (hash) return;
-              if ("fills" in x && Array.isArray(x.fills)) {
-                for (const f of x.fills)
-                  if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
-                    hash = f.imageHash;
-                    return;
-                  }
-              }
-              if ("children" in x) x.children.forEach(w);
-            })(comp);
-            if (hash) sizes.set(z.id, await figma.getImageByHash(hash).getSizeAsync());
-          } catch (e) {
-          }
-        }
+        const sizes = await copyZoneSizes((m) => post({ type: "progress", message: m }));
         const imageSize = (id) => {
           var _a2;
           return (_a2 = sizes.get(id)) != null ? _a2 : null;
@@ -2411,7 +2491,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_k = msg.nodeId) != null ? _k : "");
+        const n = await figma.getNodeByIdAsync((_n = msg.nodeId) != null ? _n : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

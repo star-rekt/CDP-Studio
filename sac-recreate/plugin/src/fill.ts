@@ -119,23 +119,34 @@ function rewrite(s: string, brief: Brief): string {
       });
   }
 
-  // 'N DAYS ONLY'.
-  const days = brief.duration.match(/(\d+)/);
-  if (days) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${days[1]}$1`);
+  // How long it runs. A day count changes the board's number; a date range
+  // replaces the whole run, because 'OCTOBER 20-26' is not a count of days --
+  // reading the 20 out of it and writing it back turned '4 DAYS ONLY' into
+  // '20 DAYS ONLY'.
+  const dayCount = brief.duration.match(/^(\d+)\s+DAYS?\s+ONLY$/i);
+  if (dayCount) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${dayCount[1]}$1`);
+  else if (brief.duration && /\b\d+\s*[- ]?\s*days?\s*only\b/i.test(out))
+    out = out.replace(/\b\d+\s*[- ]?\s*days?\s*only\b/i, brief.duration);
 
   // The code, wherever the board writes one after the word CODE -- and blanked
   // where the brief names none, because leaving it alone ships the board's own
   // code on somebody else's campaign. XXXXXX is visibly a blank to fill.
-  const code = brief.code || 'XXXXXX';
-  out = out.replace(/\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
-    (_m, lead: string) => lead + code);
-  // A code standing on its own, as these boards often set it.
-  if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
+  if (brief.noCode) {
+    // The campaign has no code at all, so the line goes rather than becoming a
+    // blank: SC26_0065 applies its discount in cart and says so four times.
+    out = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, '').trim();
+    if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = '';
+  } else {
+    const code = brief.code || 'XXXXXX';
+    out = out.replace(/\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
+      (_m, lead: string) => lead + code);
+    if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
+  }
 
   // The sale's name, only where the run IS the name rather than mentioning it.
-  if (brief.name && /^[\s\W]*[\w'&\s]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
+  if (brief.name && /^[\s\W]*[\w'&\s-]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
     const name = s === s.toUpperCase() ? brief.name : titleCase(brief.name);
-    out = s.replace(/[\w'&\s]*\bsale\b/i, name);
+    out = s.replace(/[\w'&\s-]*\bsale\b/i, name);
   }
   return out;
 }
@@ -179,9 +190,24 @@ export function refill(spec: NodeSpec, brief: Brief, pursuit = '', seed = ''): R
     if (!(depth === 0 && inner)) {
       for (const f of n.fills ?? []) {
         if (f.type !== 'IMAGE' || f.visible === false) continue;
-        const img = f as unknown as { imageHash: string | null };
+        const img = f as unknown as {
+          imageHash: string | null; scaleMode?: string;
+          imageTransform?: unknown; scalingFactor?: number; rotation?: number;
+        };
         if (img.imageHash && img.imageHash.startsWith(SWAP)) continue;
         img.imageHash = SWAP + choose(seed + n.id + photos, photoPool).key;
+        // The crop goes with the photograph it was computed for.
+        //
+        //   A board crops its own picture with a matrix measured against that
+        //   picture's dimensions. Swapping the bitmap and keeping the matrix
+        //   applies one photograph's crop to another of a different shape,
+        //   which is what skewed and mis-framed every replaced image. The new
+        //   picture is fitted to the frame instead, which is the only correct
+        //   thing to do without re-measuring the crop against it.
+        img.scaleMode = 'FILL';
+        delete img.imageTransform;
+        delete img.scalingFactor;
+        delete img.rotation;
         photos++;
       }
     }

@@ -3,7 +3,7 @@ import { rebuildFrame, resolveSwaps, type Issue } from './rebuild';
 import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
-import { readBrief, matchBoard } from './brief';
+import { readBrief, matchBoard, type CampaignType } from './brief';
 import { refill } from './fill';
 import * as store from './store';
 import { prepareFonts } from './fonts';
@@ -39,8 +39,37 @@ function topLevel(page: PageNode): SceneNode[] {
   return page.children.slice();
 }
 
+/** Proportions of the published photographs that carry copy zones.
+ *
+ *  A zone is a band of the SOURCE image, so mapping it into a frame needs that
+ *  image's own proportions. Read once and cached, because it costs an import
+ *  per photograph and both the rebuild path and the brief path want it. */
+let zoneSizes: Map<string, { width: number; height: number }> | null = null;
+async function copyZoneSizes(say: (m: string) => void) {
+  if (zoneSizes) return zoneSizes;
+  const sizes = new Map<string, { width: number; height: number }>();
+  say(`Reading ${ZONE_LIST.length} published copy-zone images…`);
+  for (const z of ZONE_LIST) {
+    try {
+      const comp = await figma.importComponentByKeyAsync(z.key);
+      let hash: string | null = null;
+      (function w(x: BaseNode) {
+        if (hash) return;
+        if ('fills' in x && Array.isArray((x as GeometryMixin).fills))
+          for (const f of (x as GeometryMixin).fills as Paint[])
+            if (f.type === 'IMAGE' && f.imageHash && f.visible !== false) { hash = f.imageHash; return; }
+        if ('children' in x) (x as ChildrenMixin).children.forEach(w);
+      })(comp);
+      if (hash) sizes.set(z.id, await figma.getImageByHash(hash)!.getSizeAsync());
+    } catch { /* throttled or unreachable; that zone is simply not offered */ }
+  }
+  zoneSizes = sizes;
+  return sizes;
+}
+
 type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
-               pursuit?: string; text?: string; campaign?: string };
+               pursuit?: string; text?: string; campaign?: string;
+               campaignType?: string };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
     if (msg.type === 'scan') {
@@ -110,7 +139,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
     if (msg.type === 'brief') {
       const text = (msg.text ?? '').trim();
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
-      const brief = readBrief(text);
+      const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '');
       const match = matchBoard(brief);
       post({ type: 'briefRead', brief, match: {
         campaign: match.board.campaign, fileKey: match.board.fileKey,
@@ -126,8 +155,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
     if (msg.type === 'build') {
       const text = (msg.text ?? '').trim();
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
-      const brief = readBrief(text);
+      const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '');
       const match = matchBoard(brief);
+      const withVariations = msg.variations !== false;
 
       const stored = await store.index();
       if (!stored.length && !store.LINKED.length) {
@@ -214,6 +244,26 @@ figma.ui.onmessage = async (msg: UiMsg) => {
               `${r.texts} text run(s) rewritten, ${r.photos} photograph(s) replaced`,
               ...fp.substituted, ...notes,
               ...issues.map((i: Issue) => `${i.path}: ${i.what}`)] });
+            // The same two or three variations the rebuild path offers, under
+            // each format rather than beside it, so the formats stay in a row.
+            if (withVariations) {
+              const sizes = await copyZoneSizes(m => post({ type: 'progress', message: m }));
+              const pal = palette(spec);
+              let vy = spec.h + 120;
+              for (const v of propose(spec, pal, (id: string) => sizes.get(id) ?? null,
+                                      msg.pursuit ?? '')) {
+                post({ type: 'progress', message: `${format} — ${v.name}…` });
+                const { spec: varied, changes, warnings } = apply(spec, v);
+                for (const n of await resolveSwaps(varied)) warnings.push(n);
+                const vb = await rebuildFrame(varied, page!, { x, y: vy });
+                vb.node.setSharedPluginData('sacRecreate', 'variation', JSON.stringify({
+                  of: format, variation: v.id, changes, warnings }));
+                built.push({ name: vb.node.name, nodeId: vb.node.id, format: `${format} · ${v.name}`,
+                             notes: [v.explains, ...changes, ...warnings] });
+                vy += spec.h + 120;
+              }
+            }
+
             x += spec.w + 120;
             continue;
           } catch (e) {
@@ -312,25 +362,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       for (const s of specs) palette(s, board as never);
       const boardPalette = [...board.values()].sort((a, b) => b.area - a.area);
 
-      // Sizes for the published photographs that carry copy zones. A zone is a
-      // band of the SOURCE image, so mapping it into a frame needs the image's
-      // own proportions; without them the relocate variation is not offered.
-      post({ type: 'progress', message: `Reading ${ZONE_LIST.length} published copy-zone images…` });
-      const sizes = new Map<string, { width: number; height: number }>();
-      for (const z of ZONE_LIST) {
-        try {
-          const comp = await figma.importComponentByKeyAsync(z.key);
-          let hash: string | null = null;
-          (function w(x: BaseNode) {
-            if (hash) return;
-            if ('fills' in x && Array.isArray((x as GeometryMixin).fills))
-              for (const f of (x as GeometryMixin).fills as Paint[])
-                if (f.type === 'IMAGE' && f.imageHash && f.visible !== false) { hash = f.imageHash; return; }
-            if ('children' in x) (x as ChildrenMixin).children.forEach(w);
-          })(comp);
-          if (hash) sizes.set(z.id, await figma.getImageByHash(hash)!.getSizeAsync());
-        } catch { /* throttled or unreachable; that zone is simply not offered */ }
-      }
+      const sizes = await copyZoneSizes(m => post({ type: 'progress', message: m }));
       const imageSize = (id: string) => sizes.get(id) ?? null;
 
       const results = [];

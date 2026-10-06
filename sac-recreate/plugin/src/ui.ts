@@ -33,6 +33,17 @@ function home(){
   const ta=document.createElement('textarea');
   (ta as HTMLTextAreaElement).rows=6;
   (ta as HTMLTextAreaElement).placeholder='Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story…';
+  // What kind of campaign this is. Read from the brief unless stated here --
+  // a brief that says 'extra 65% off' and never puts spend and save together
+  // reads as a bump, and then the whole run is grounded in the wrong design.
+  const tl=el('label');
+  const tsel=document.createElement('select');
+  for(const [v,label] of [['','Read it from the brief'],['flash-sale','Flash sale'],
+      ['bump','Bump'],['spend-save','Spend & save'],['named-sale','Named sale']]){
+    const o=document.createElement('option'); o.value=v; o.textContent=label; tsel.append(o);
+  }
+  tl.append(el('span','Campaign type: ','row'),tsel);
+
   const pl=el('label');
   const sel=document.createElement('select');
   const anyP=document.createElement('option'); anyP.value=''; anyP.textContent='Any pursuit';
@@ -40,9 +51,17 @@ function home(){
   for(const p of lastPursuits){const o=document.createElement('option');o.value=p.id;
     o.textContent=p.label+' ('+p.count+')';sel.append(o);}
   pl.append(el('span','Photographs: ','row'),sel);
-  $.append(pl,ta,
-    btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value,pursuit:sel.value}),true),
-    btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value})));
+
+  const bvl=el('label');
+  const bvc=document.createElement('input'); (bvc as HTMLInputElement).type='checkbox';
+  (bvc as HTMLInputElement).checked=true;
+  bvl.append(bvc,el('span',' Also build the variations of each format','row'));
+
+  $.append(tl,pl,bvl,ta,
+    btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value,
+      pursuit:sel.value,campaignType:tsel.value,variations:(bvc as HTMLInputElement).checked}),true),
+    btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value,
+      campaignType:tsel.value})));
 
   // Storing a board. A brief reproduces a real capture, so the eight boards
   // are scanned once, each in its own file, and kept from then on.

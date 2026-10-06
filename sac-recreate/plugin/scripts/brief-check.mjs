@@ -77,8 +77,34 @@ const linked = new Set(LINKS.boards.flatMap(b => b.assets.map(a => a.format)));
 for (const f of ['hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16'])
   if (!linked.has(f)) fail.push(`no linked board carries ${f}, which every brief asks for by default`);
 
+// The real thing: SC26_0065, read out of Wrike. Everything above is a brief
+// written to suit the parser; this one was not.
+const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC26_0065.txt', 'utf8');
+{
+  const b = readBrief(REAL065);
+  const want = {
+    // Its own ERP code reads ..._Bump_BUY3SAVE20SUMMER: the mechanic is a bump,
+    // whatever the campaign is called.
+    type: 'bump',
+    offer: 'EXTRA 20% OFF',
+    name: 'END-OF-SEASON BLOWOUT',   // the overlay the brief asks for in quotes
+    duration: 'OCTOBER 20–26',       // 'Use dates (October 20-26) in all site assets'
+    noCode: true,                    // 'no promo code required', said four times
+    pursuit: 'hike',                 // hiking, climbing, biking, camping; avoid snow
+  };
+  for (const [k, v] of Object.entries(want))
+    if (b[k] !== v) fail.push(`SC26_0065: ${k} read as ${JSON.stringify(b[k])}, expected ${JSON.stringify(v)}`);
+  for (const f of ['hero-desktop', 'gt', 'cb', 'cplp-tile', 'plp-badging-mock', 'pdp-badging-mock'])
+    if (!b.formats.includes(f)) fail.push(`SC26_0065: did not ask for ${f}, which the brief lists`);
+  for (const p of ['Launch', 'Ends Today'])
+    if (!b.phases.includes(p)) fail.push(`SC26_0065: missed the ${p} phase`);
+  const m = matchBoard(b);
+  if (m.board.type !== 'bump') fail.push(`SC26_0065: grounded in a ${m.board.type} board`);
+}
+
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
 console.log(`brief-check: ${BOARDS.length} boards embedded, ${LINKS.boards.length} linked by key `
-  + `(${keys.size} components across ${linked.size} formats), ${cases.length} briefs read by keyword `
+  + `(${keys.size} components across ${linked.size} formats), ${cases.length} written briefs plus `
+  + `the real SC26_0065 read by keyword `
   + `and grounded in a board of their own type, near-empty brief still matched with `
   + `${vague.placeholders.length} placeholders`);

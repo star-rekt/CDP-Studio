@@ -28,6 +28,11 @@ export type Brief = {
   offer: string;
   /** Promo code, if the brief names one. */
   code: string;
+  /** The brief says there is no code — the discount applies in cart. The code
+   *  line comes off the artwork entirely rather than being blanked. */
+  noCode: boolean;
+  /** A pursuit the brief's imagery direction calls for, where it names one. */
+  pursuit: string;
   /** How long it runs, e.g. '3 DAYS ONLY'. */
   duration: string;
   /** Phases the brief asks for, e.g. Launch, Ends Today. */
@@ -109,12 +114,21 @@ const PHASE_WORDS: [string, RegExp][] = [
 
 /** Read a brief. Never throws and never returns nothing: what it cannot find
  *  it fills with a placeholder and names in `placeholders`. */
-export function readBrief(text: string): Brief {
+export function readBrief(text: string, override?: CampaignType | ''): Brief {
   const t = text || '';
   const placeholders: string[] = [];
 
-  let type = TYPE_WORDS.find(([, re]) => re.test(t))?.[0];
-  if (!type) { type = 'flash-sale'; placeholders.push('campaign type (no flash / bump / spend-save / named sale wording found) — assumed flash-sale'); }
+  // A stated type wins over anything read from the words.
+  //
+  //   Briefs are written however the campaign suits, and a spend-save brief
+  //   that says 'extra 65% off' and never puts spend and save near each other
+  //   reads as a bump -- which then grounds the whole run in the wrong design.
+  //   Rather than keep widening rules against briefs nobody has seen, the
+  //   panel can simply say which it is.
+  let type: CampaignType = override || TYPE_WORDS.find(([, re]) => re.test(t))?.[0] || 'flash-sale';
+  if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
+  else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
+    placeholders.push('campaign type (no flash / bump / spend-save / named sale wording found) — assumed flash-sale');
 
   // The sale's name, where the brief gives one: up to three words running into
   // 'sale'. A bump is not usually named -- it is a code on an existing sale --
@@ -123,12 +137,20 @@ export function readBrief(text: string): Brief {
   // brief whose first line ended in a word and whose third said 'Sale' came
   // back named "EMAIL / CLAUDE INFO / SALE" -- three lines of the brief, set as
   // the sale's name across the whole campaign.
-  const nameM = t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
+  // The headline the brief asks for, where it quotes one. SC26_0065 names its
+  // overlay outright -- 'End-of-Season Blowout' -- and a rule that only looks
+  // for a phrase ending in 'sale' finds nothing on a brief like that.
+  const overlay = t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i)
+               || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);
+  const nameM = overlay || t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
   const DEFAULTS: Record<string, string> = {
     'flash-sale': 'FLASH SALE', 'spend-save': 'SPEND & SAVE', 'named-sale': 'SALE', bump: '',
   };
   let name = nameM ? nameM[1].trim().toUpperCase() : DEFAULTS[type];
-  if (type === 'bump' && nameM) name = '';          // the bump's headline is the offer
+  // A bump's headline is normally its offer, so a phrase merely ending in
+  // 'sale' is not a name for one. A quoted overlay is different: SC26_0065 is
+  // a bump and asks for 'End-of-Season Blowout' in as many words.
+  if (type === 'bump' && nameM && !overlay) name = '';
   if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) — used "${DEFAULTS[type]}"`);
 
   // Spend-save boards are set in money -- 'EXTRA' over '$75 OFF' -- and the
@@ -155,12 +177,23 @@ export function readBrief(text: string): Brief {
   // A board carries its own code in its artwork. If the brief names none, the
   // line cannot simply be left alone -- that ships CHILLY20 on someone else's
   // campaign -- so it becomes a visible blank for the author to fill.
-  const code = codeM ? codeM[1].toUpperCase()
-    : (placeholders.push('promo code (none named) — any code on the board is blanked to XXXXXX'), '');
+  // 'no promo code required' is a statement about the campaign, not a gap in
+  // the brief. SC26_0065 applies its discount in cart and says so four times;
+  // blanking the board's code to XXXXXX would put a blank on artwork that
+  // should carry no code line at all.
+  const noCode = /\bno\s+(promo\s+)?code\b|\bwithout\s+a\s+code\b|\bautomatically\s+in\s+cart\b/i.test(t);
+  const code = codeM ? codeM[1].toUpperCase() : '';
+  if (!code && noCode) placeholders.push('no promo code — the code line is removed, as the brief says the discount applies in cart');
+  else if (!code) placeholders.push('promo code (none named) — any code on the board is blanked to XXXXXX');
 
+  // How long it runs, as the brief states it: a day count, or the dates
+  // themselves. SC26_0065 asks for 'October 20-26' on every site asset.
+  const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december';
   const dur = t.match(/\b(\d+)\s*[- ]?\s*days?\s*only\b/i) || t.match(/\b(\d+)\s*[- ]?\s*day\s+(sale|event)\b/i);
+  const span = t.match(new RegExp(`\\b(${MONTHS})\\s+(\\d{1,2})\\s*[–\\-—to]+\\s*(?:(${MONTHS})\\s+)?(\\d{1,2})\\b`, 'i'));
   const duration = dur ? `${dur[1]} DAYS ONLY`
-    : (placeholders.push('duration (no "N days only" found) — omitted'), '');
+    : span ? `${span[1].toUpperCase()} ${span[2]}–${span[4]}`
+    : (placeholders.push('duration (no day count or date range found) — omitted'), '');
 
   const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
   if (!phases.length) { phases.push('Launch'); placeholders.push('phases (none named) — assumed Launch'); }
@@ -172,7 +205,24 @@ export function readBrief(text: string): Brief {
     placeholders.push('formats (none named) — assumed hero and the three paid socials');
   }
 
-  return { type, percent, amounts, name, offer, code, duration, phases, formats, placeholders };
+  // The imagery direction, where the brief gives one. SC26_0065 asks for
+  // hiking, climbing, biking, camping and fishing and says to avoid snow.
+  const PURSUIT_WORDS: [string, RegExp][] = [
+    ['hike', /\bhiking\b|\bhike\b|\btrail\b/i],
+    ['camp', /\bcamping\b|\bcamp\b/i],
+    ['climb', /\bclimbing\b|\bclimb\b/i],
+    ['water-swim', /\bfishing\b|\bswim\b|\bwater\b|\bpaddle\b/i],
+    ['product-gear', /\bproduct\s+imagery\b|\bgear\s+shot/i],
+  ];
+  const asked = PURSUIT_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
+  const avoidsWinter = /\bavoid\s+(snow|winter)|no\s+(snow|winter)\b|warm[- ]weather\b/i.test(t);
+  const pursuit = asked[0] ?? '';
+  if (pursuit) placeholders.push(`imagery reads as ${asked.join(', ')}`
+    + (avoidsWinter ? ' and the brief says to avoid winter' : '')
+    + ` — photographs drawn from ${pursuit} unless the panel says otherwise`);
+
+  return { type, percent, amounts, name, offer, code, noCode, pursuit,
+           duration, phases, formats, placeholders };
 }
 
 export type Match = {
