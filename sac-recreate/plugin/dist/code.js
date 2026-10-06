@@ -627,6 +627,9 @@
   // src/relocate.ts
   var ZONE_LIST = copy_zones_default.zones;
   var SWAP = "SWAP:";
+  var anchor = (centre) => centre < 0.4 ? 0 : centre > 0.6 ? 1 : 0.5;
+  var MAX_COPY_SHARE = 0.55;
+  var MIN_MOVE = 0.1;
   function cropFor(imgW, imgH, frameW, frameH) {
     const want = frameW / frameH, have = imgW / imgH;
     const w = want > have ? 1 : want / have;
@@ -654,6 +657,8 @@
   }
   function relocate(frameW, frameH, copy, imageSize, seed = "", exclude = []) {
     const rejected = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0 };
+    if (copy.w * copy.h > MAX_COPY_SHARE)
+      return { best: null, considered: 0, rejected: __spreadProps(__spreadValues({}, rejected), { copyTooLarge: 1 }) };
     let best = null, considered = 0;
     const viable = [];
     for (const zone of ZONE_LIST) {
@@ -678,13 +683,24 @@
         continue;
       }
       considered++;
-      const target = { x: inFrame.x + margin, y: inFrame.y + margin, w: copy.w, h: copy.h };
+      const anchorX = anchor(copy.x + copy.w / 2);
+      const anchorY = anchor(copy.y + copy.h / 2);
+      const room = {
+        x: Math.max(0, inFrame.w - copy.w - margin * 2),
+        y: Math.max(0, inFrame.h - copy.h - margin * 2)
+      };
+      const target = {
+        x: inFrame.x + margin + room.x * anchorX,
+        y: inFrame.y + margin + room.y * anchorY,
+        w: copy.w,
+        h: copy.h
+      };
       const distance = Math.hypot(target.x - copy.x, target.y - copy.y);
       const transform = [[crop.w, 0, crop.x], [0, crop.h, crop.y]];
-      viable.push({ zone, target, transform, distance });
+      viable.push({ zone, target, transform, inFrame, distance });
     }
-    const far = viable.filter((v) => v.distance >= 0.15).sort((a, b) => b.distance - a.distance);
-    const pool = far.length ? far.slice(0, 6) : viable.sort((a, b) => b.distance - a.distance).slice(0, 1);
+    const moved = viable.filter((v) => v.distance >= MIN_MOVE).sort((a, b) => a.distance - b.distance);
+    const pool = moved.slice(0, 6);
     if (pool.length) {
       let h = 2166136261;
       for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);

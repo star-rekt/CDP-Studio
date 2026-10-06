@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit && tsc -p src/ui.tsconfig.json",
-    "check": "npm run typecheck && npm run build && node scripts/ui-check.mjs"
+    "check": "npm run typecheck && npm run build && node scripts/ui-check.mjs && node scripts/relocate-check.mjs"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.134.0",

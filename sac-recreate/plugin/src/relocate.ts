@@ -23,6 +23,23 @@ export const ZONE_LIST = (ZONES as unknown as { zones: Zone[] }).zones;
  *  an await and the variation layer is pure. */
 export const SWAP = 'SWAP:';
 
+/** Which end of an axis a block belongs to, from where its centre sits.
+ *  0 keeps it at the leading edge, 1 at the trailing edge, 0.5 in the middle. */
+const anchor = (centre: number) => centre < 0.4 ? 0 : centre > 0.6 ? 1 : 0.5;
+
+/** The largest share of a frame a block can occupy and still be "the copy".
+ *
+ *  copyCluster is blunt -- it takes every top-level child with words in it -- and
+ *  on some frames that is a group nearly as wide as the frame itself. Moving a
+ *  block that size is not placing copy, it is sliding the whole design, so the
+ *  variation is not offered. One social tile reported a copy block 96% of the
+ *  frame wide, which is what this refuses. */
+export const MAX_COPY_SHARE = 0.55;
+
+/** How far the copy must travel, as a fraction of the frame, before the move is
+ *  worth offering as a variation rather than reading as a nudge. */
+export const MIN_MOVE = 0.1;
+
 /** The window a frame of this shape takes out of a source image, centred a
  *  little above middle as the renderer's own crop does. */
 export function cropFor(imgW: number, imgH: number, frameW: number, frameH: number):
@@ -64,6 +81,9 @@ export type Relocation = {
   target: { x: number; y: number; w: number; h: number };
   /** The crop to apply to the new photograph. */
   transform: Matrix;
+  /** The zone as it survives the crop, in frame fractions. The zone's own rect
+   *  is in the source image, which is a different rectangle once cropped. */
+  inFrame: { x: number; y: number; w: number; h: number };
   /** How far the copy travels, as a fraction of the frame. */
   distance: number;
 };
@@ -88,6 +108,9 @@ export function relocate(
   exclude: string[] = [],
 ): { best: Relocation | null; considered: number; rejected: Record<string, number> } {
   const rejected: Record<string, number> = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0 };
+  // A block this large is not a lockup; see MAX_COPY_SHARE.
+  if (copy.w * copy.h > MAX_COPY_SHARE)
+    return { best: null, considered: 0, rejected: { ...rejected, copyTooLarge: 1 } };
   let best: Relocation | null = null, considered = 0;
   const viable: Relocation[] = [];
 
@@ -103,18 +126,38 @@ export function relocate(
     const margin = 0.02;
     if (inFrame.w < copy.w + margin * 2 || inFrame.h < copy.h + margin * 2) { rejected.tooSmall++; continue; }
     considered++;
-    // Seat the block at the zone's leading corner, inset by the margin.
-    const target = { x: inFrame.x + margin, y: inFrame.y + margin, w: copy.w, h: copy.h };
+    // Seat the block where it sat, not in the corner.
+    //
+    // Placing every block at the zone's leading corner magnetised all of them
+    // to the same spot: six relocated frames all landed their copy at 2%, 2%,
+    // whatever the original composition did. The copy keeps the intent it had
+    // -- flush left stays flush left against the zone's left edge, centred
+    // stays centred in the zone, bottom-set stays low in it -- so a board that
+    // sets its type low and right still reads that way after the move.
+    const anchorX = anchor(copy.x + copy.w / 2);
+    const anchorY = anchor(copy.y + copy.h / 2);
+    const room = { x: Math.max(0, inFrame.w - copy.w - margin * 2),
+                   y: Math.max(0, inFrame.h - copy.h - margin * 2) };
+    const target = { x: inFrame.x + margin + room.x * anchorX,
+                     y: inFrame.y + margin + room.y * anchorY,
+                     w: copy.w, h: copy.h };
     const distance = Math.hypot(target.x - copy.x, target.y - copy.y);
     const transform: Matrix = [[crop.w, 0, crop.x], [0, crop.h, crop.y]];
-    viable.push({ zone, target, transform, distance });
+    viable.push({ zone, target, transform, inFrame, distance });
   }
 
   // Everything that moves the copy a real distance is a good answer; which of
   // them is chosen is arbitrary, so it is made stable rather than always the
   // same. Sorted furthest first, then one is taken by the frame's own name.
-  const far = viable.filter(v => v.distance >= 0.15).sort((a, b) => b.distance - a.distance);
-  const pool = far.length ? far.slice(0, 6) : viable.sort((a, b) => b.distance - a.distance).slice(0, 1);
+  // The smallest move that still reads as a move, not the largest.
+  //
+  // Ranking by furthest displacement is the other half of the complaint: it
+  // asks for the zone that drags the copy as far from its designed position as
+  // the frame allows, which is how you get type nowhere near where anyone put
+  // it. A move has to clear MIN_MOVE to be worth showing as a variation, and
+  // past that the nearest one wins.
+  const moved = viable.filter(v => v.distance >= MIN_MOVE).sort((a, b) => a.distance - b.distance);
+  const pool = moved.slice(0, 6);
   if (pool.length) {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
