@@ -43,6 +43,19 @@ is already in.
 whether a plugin can construct the board. The spec is the contract: if it is
 missing something, the rebuild shows it.
 
+## Running it
+
+Figma → Plugins → Development → **Import plugin from manifest…** → pick
+`plugin/manifest.json`. That is all; the plugin is already built and
+`dist/code.js` is committed alongside the source so it can be imported without
+a toolchain.
+
+Open the board, select its page, run **SAC Recreate** → *Scan this page* →
+*Rebuild selected*. It reports, per frame, every property the rebuild did not
+reproduce.
+
+`npm run build` is only needed after editing `src/`.
+
 ## Adopting from the old codebase
 
 Only where it cannot change the outcome. The old renderer's layout decisions,
