@@ -527,7 +527,6 @@
     return found;
   }
   function propose(spec, board = []) {
-    var _a;
     const pal = palette(spec);
     const accents = pal.filter((u) => isAccent(u.hex));
     const targets = (board.length ? board : pal).filter((u) => isAccent(u.hex));
@@ -555,46 +554,8 @@
       explains: `${rounded} rounded corner${rounded === 1 ? "" : "s"} squared off. Colour, type and layout are untouched.`,
       corners: "sharp"
     });
-    const idx = copyCluster(spec);
-    if (idx.length && spec.w > 0) {
-      const kids = (_a = spec.children) != null ? _a : [];
-      const copy = bbox(idx.map((i) => kids[i]));
-      const dx = spec.w - (copy.x + copy.w) - copy.x;
-      const moved = __spreadProps(__spreadValues({}, copy), { x: copy.x + dx });
-      const inside = moved.x >= -1 && moved.x + moved.w <= spec.w + 1;
-      const others = kids.filter((_, i) => !idx.includes(i));
-      const newlyOver = others.filter((o) => overlap(copy, o) < o.w * o.h * 0.02 && overlap(moved, o) >= o.w * o.h * 0.02);
-      const bleed = others.filter((o) => coversFrame(o, spec)).length;
-      if (Math.abs(dx) >= 8 && inside && !newlyOver.length) out.push({
-        id: "mirror",
-        name: "Composition mirrored",
-        explains: `The copy moves ${Math.abs(Math.round(dx))}px to the ${dx < 0 ? "left" : "right"} and the imagery reflects with it` + (bleed ? `; the crop inside ${bleed} full-bleed photograph${bleed === 1 ? "" : "s"} pans to the opposite side so the subject moves too` : "") + `. ${idx.length} copy element${idx.length === 1 ? "" : "s"} move as one, so the lockup keeps its arrangement. Colour, type and size are untouched.`,
-        mirrorCopy: true
-      });
-    }
-    return out.slice(0, 3);
+    return out.slice(0, 2);
   }
-  function copyCluster(spec) {
-    var _a;
-    const out = [];
-    ((_a = spec.children) != null ? _a : []).forEach((c, i) => {
-      let words = false;
-      (function w(n) {
-        var _a2, _b;
-        if (n.type === "TEXT" && n.visible !== false && ((_a2 = n.characters) != null ? _a2 : "").trim()) words = true;
-        for (const k of (_b = n.children) != null ? _b : []) w(k);
-      })(c);
-      if (words && c.visible !== false) out.push(i);
-    });
-    return out;
-  }
-  var bbox = (specs) => {
-    const x0 = Math.min(...specs.map((s) => s.x)), y0 = Math.min(...specs.map((s) => s.y));
-    const x1 = Math.max(...specs.map((s) => s.x + s.w)), y1 = Math.max(...specs.map((s) => s.y + s.h));
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  };
-  var coversFrame = (n, frame) => n.w >= frame.w * 0.9 && n.h >= frame.h * 0.9;
-  var overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   function countRounded(spec) {
     var _a, _b;
     let n = ((_a = spec.cornerRadius) != null ? _a : 0) >= 4 ? 1 : 0;
@@ -603,47 +564,7 @@
     return n;
   }
   var clone = (v) => JSON.parse(JSON.stringify(v));
-  function shiftX(spec, dx) {
-    var _a;
-    spec.x += dx;
-    if (spec.rt) spec.rt[0][2] += dx;
-    if (spec.type !== "FRAME" && spec.type !== "COMPONENT" && spec.type !== "INSTANCE")
-      for (const c of (_a = spec.children) != null ? _a : []) shiftX(c, dx);
-  }
-  function panCrop(spec, deep = true) {
-    var _a, _b;
-    let n = 0;
-    for (const f of (_a = spec.fills) != null ? _a : []) {
-      if (f.type !== "IMAGE") continue;
-      const img = f;
-      if (img.scaleMode !== "CROP" || !img.imageTransform) continue;
-      const m = img.imageTransform;
-      const sw = m[0][0], tx = m[0][2];
-      const to = Math.max(0, Math.min(1 - sw, 1 - sw - tx));
-      if (Math.abs(to - tx) < 1e-3) continue;
-      m[0][2] = Math.round(to * 1e3) / 1e3;
-      n++;
-    }
-    if (deep) for (const c of (_b = spec.children) != null ? _b : []) n += panCrop(c);
-    return n;
-  }
-  function flipAlign(spec) {
-    var _a;
-    let n = 0;
-    if (spec.type === "TEXT") {
-      if (spec.textAlignHorizontal === "LEFT") {
-        spec.textAlignHorizontal = "RIGHT";
-        n++;
-      } else if (spec.textAlignHorizontal === "RIGHT") {
-        spec.textAlignHorizontal = "LEFT";
-        n++;
-      }
-    }
-    for (const c of (_a = spec.children) != null ? _a : []) n += flipAlign(c);
-    return n;
-  }
   function apply(original, v) {
-    var _a;
     const spec = clone(original);
     const changes = [];
     const warnings = [];
@@ -657,39 +578,8 @@
         );
       }
     }
-    if (v.mirrorCopy) {
-      const idx = copyCluster(spec);
-      const kids = (_a = spec.children) != null ? _a : [];
-      if (!idx.length) warnings.push(
-        "No top-level element on this frame carries type, so there is nothing to mirror."
-      );
-      else {
-        const copy = bbox(idx.map((i) => kids[i]));
-        const dx = spec.w - (copy.x + copy.w) - copy.x;
-        for (const i of idx) shiftX(kids[i], dx);
-        changes.push(`copy moved ${Math.abs(Math.round(dx))}px ${dx < 0 ? "left" : "right"}`);
-        let flipped = 0;
-        for (const i of idx) flipped += flipAlign(kids[i]);
-        if (flipped) changes.push(`${flipped} text block${flipped === 1 ? "" : "s"} realigned`);
-        let tiles = 0, panned = panCrop(spec, false);
-        kids.forEach((k, i) => {
-          if (idx.includes(i)) return;
-          if (coversFrame(k, spec)) {
-            panned += panCrop(k);
-            return;
-          }
-          shiftX(k, spec.w - (k.x + k.w) - k.x);
-          tiles++;
-        });
-        if (tiles) changes.push(`${tiles} image element${tiles === 1 ? "" : "s"} reflected`);
-        if (panned) changes.push(`${panned} full-bleed crop${panned === 1 ? "" : "s"} panned`);
-        if (!tiles && !panned) warnings.push(
-          "The copy moved but no imagery followed it \u2014 nothing on this frame is a photograph that could. Check the type is not now sitting on the subject."
-        );
-      }
-    }
     (function walk(n) {
-      var _a2, _b, _c;
+      var _a, _b, _c;
       if (v.recolour) {
         const swap = (list) => {
           const stack = list != null ? list : [];
@@ -707,7 +597,7 @@
         };
         swap(n.fills);
         swap(n.strokes);
-        for (const s of (_a2 = n.segments) != null ? _a2 : []) swap(s.fills);
+        for (const s of (_a = n.segments) != null ? _a : []) swap(s.fills);
       }
       if (v.corners === "sharp") {
         if (((_b = n.cornerRadius) != null ? _b : 0) >= 4) {
@@ -730,7 +620,7 @@
       );
     }
     if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} squared`);
-    if (!paints2 && !corners && !v.mirrorCopy)
+    if (!paints2 && !corners)
       warnings.push("This variation found nothing to change on this frame.");
     spec.name = original.name + " \u2014 " + v.name;
     return { spec, changes, warnings };

@@ -32,11 +32,6 @@ export type Variation = {
   recolour?: Record<string, Hex>;
   /** Corner radii: 'sharp' takes every rounded corner to zero. */
   corners?: 'sharp';
-  /** Reflect the whole composition across the frame's vertical centre line:
-   *  the copy, the imagery, and the crop window inside a full-bleed photograph.
-   *  Text placement only means something alongside the image it sits on -- move
-   *  the copy to the other side on its own and it lands on the subject. */
-  mirrorCopy?: true;
 };
 
 export type Applied = { spec: NodeSpec; changes: string[]; warnings: string[] };
@@ -174,73 +169,36 @@ export function propose(spec: NodeSpec, board: Use[] = []): Variation[] {
     corners: 'sharp',
   });
 
-  // 3 — reflect the copy across the frame's centre line.
+  // 3 — reflect the composition. WITHDRAWN. Not offered, and the code is kept
+  //     only so the reasons are attached to it.
   //
-  //     Derived, not invented: these boards put hero copy on both sides --
-  //     SC26_0021's sits right of centre at 0.66, SC26_0060's sits top-left --
-  //     so a mirror is a position the brand uses, just not the one THIS frame
-  //     chose. The whole cluster moves by ONE offset so its internal
-  //     arrangement is preserved; reflecting each part about the centre
-  //     separately would reverse their order and take a lockup apart.
-  const idx = copyCluster(spec);
-  if (idx.length && spec.w > 0) {
-    const kids = spec.children ?? [];
-    const copy = bbox(idx.map(i => kids[i]));
-    const dx = (spec.w - (copy.x + copy.w)) - copy.x;
-    const moved = { ...copy, x: copy.x + dx };
-    const inside = moved.x >= -1 && moved.x + moved.w <= spec.w + 1;
-    // Something it was clear of that it would now sit on.
-    const others = kids.filter((_, i) => !idx.includes(i));
-    const newlyOver = others.filter(o =>
-      overlap(copy, o) < o.w * o.h * 0.02 && overlap(moved, o) >= o.w * o.h * 0.02);
-    const bleed = others.filter(o => coversFrame(o, spec)).length;
-    if (Math.abs(dx) >= 8 && inside && !newlyOver.length) out.push({
-      id: 'mirror', name: 'Composition mirrored',
-      explains: `The copy moves ${Math.abs(Math.round(dx))}px to the `
-        + `${dx < 0 ? 'left' : 'right'} and the imagery reflects with it`
-        + (bleed ? `; the crop inside ${bleed} full-bleed photograph${bleed === 1 ? '' : 's'} pans `
-          + 'to the opposite side so the subject moves too' : '')
-        + `. ${idx.length} copy element${idx.length === 1 ? '' : 's'} move as one, so the lockup keeps `
-        + 'its arrangement. Colour, type and size are untouched.',
-      mirrorCopy: true,
-    });
-  }
+  //     It failed in two independent ways, and each is fatal on its own.
+  //
+  //     The copy cannot be identified mechanically. "Top-level children that
+  //     contain type" is the only definition available without judgement, and
+  //     on SC26_0060's hero that resolves to one group 1314px wide inside a
+  //     1440px frame -- it holds the photographs too. Its mirror offset was
+  //     22px, so the variation was a nudge that detached the eyebrow from the
+  //     lockup rather than a reflection of anything.
+  //
+  //     And panning a crop cannot make room for type. On the 1x1 the copy
+  //     moved 325px onto a sunlit log and open sky and became unreadable. The
+  //     window moved; what is IN the photograph at the new position is whatever
+  //     the photograph has there. Choosing among crops of the same image cannot
+  //     fix that, because the clear space may simply not exist in it.
+  //
+  //     What it would take is written up in HOW-IT-WORKS.md: a definition of
+  //     the lockup that comes from the boards, a measurement of where a
+  //     photograph is quiet enough to carry type, and a pool of images to
+  //     choose from when the current one has nowhere quiet. None of those is a
+  //     small change, and shipping a text move without them produces exactly
+  //     what it produced.
 
-  return out.slice(0, 3);
+  return out.slice(0, 2);
 }
 
-/** The top-level children of a frame whose subtree carries visible type.
- *
- *  Deliberately mechanical: "everything at the top level that has words in it",
- *  not "the lockup". Deciding which group is the lockup is a judgement, and a
- *  judgement about what the copy IS is how the previous attempt started moving
- *  type to places the board never put it. */
-function copyCluster(spec: NodeSpec): number[] {
-  const out: number[] = [];
-  (spec.children ?? []).forEach((c, i) => {
-    let words = false;
-    (function w(n: NodeSpec) {
-      if (n.type === 'TEXT' && n.visible !== false && (n.characters ?? '').trim()) words = true;
-      for (const k of n.children ?? []) w(k);
-    })(c);
-    if (words && c.visible !== false) out.push(i);
-  });
-  return out;
-}
 
-const bbox = (specs: NodeSpec[]) => {
-  const x0 = Math.min(...specs.map(s => s.x)), y0 = Math.min(...specs.map(s => s.y));
-  const x1 = Math.max(...specs.map(s => s.x + s.w)), y1 = Math.max(...specs.map(s => s.y + s.h));
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-};
-/** A photograph filling the frame. Its position cannot reflect -- it is already
- *  everywhere -- so the only way to move what is IN it is to pan the crop. */
-const coversFrame = (n: NodeSpec, frame: NodeSpec) =>
-  n.w >= frame.w * 0.9 && n.h >= frame.h * 0.9;
 
-const overlap = (a: {x:number;y:number;w:number;h:number}, b: {x:number;y:number;w:number;h:number}) =>
-  Math.max(0, Math.min(a.x+a.w, b.x+b.w) - Math.max(a.x, b.x)) *
-  Math.max(0, Math.min(a.y+a.h, b.y+b.h) - Math.max(a.y, b.y));
 
 function countRounded(spec: NodeSpec): number {
   let n = (spec.cornerRadius ?? 0) >= 4 ? 1 : 0;
@@ -253,51 +211,8 @@ function countRounded(spec: NodeSpec): number {
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
-/** Move a subtree horizontally. The transform is the thing that places a node,
- *  so x is kept in step with it rather than written on its own. */
-function shiftX(spec: NodeSpec, dx: number) {
-  spec.x += dx;
-  if (spec.rt) spec.rt[0][2] += dx;
-  // Children are positioned against the nearest FRAME, so a group's children
-  // carry the same basis as the group and have to move with it. Children of a
-  // nested frame are relative to that frame and must NOT be moved again.
-  if (spec.type !== 'FRAME' && spec.type !== 'COMPONENT' && spec.type !== 'INSTANCE')
-    for (const c of spec.children ?? []) shiftX(c, dx);
-}
 
-/** Pan a CROP window to the mirrored position in its own source image.
- *
- *  The matrix is [[sw,0,tx],[0,sh,ty]]: a window of width sw starting at tx.
- *  Its mirror starts at 1 - sw - tx. The image is NOT flipped -- reversing a
- *  photograph turns the people and any lettering in it around, which is a
- *  different and much worse change. This moves WHICH PART is shown. */
-function panCrop(spec: NodeSpec, deep = true): number {
-  let n = 0;
-  for (const f of spec.fills ?? []) {
-    if (f.type !== 'IMAGE') continue;
-    const img = f as { scaleMode: string; imageTransform: number[][] | null };
-    if (img.scaleMode !== 'CROP' || !img.imageTransform) continue;
-    const m = img.imageTransform;
-    const sw = m[0][0], tx = m[0][2];
-    const to = Math.max(0, Math.min(1 - sw, 1 - sw - tx));
-    if (Math.abs(to - tx) < 0.001) continue;
-    m[0][2] = Math.round(to * 1000) / 1000;
-    n++;
-  }
-  if (deep) for (const c of spec.children ?? []) n += panCrop(c);
-  return n;
-}
 
-/** Swap flush-left for flush-right and back, through a whole subtree. */
-function flipAlign(spec: NodeSpec): number {
-  let n = 0;
-  if (spec.type === 'TEXT') {
-    if (spec.textAlignHorizontal === 'LEFT') { spec.textAlignHorizontal = 'RIGHT'; n++; }
-    else if (spec.textAlignHorizontal === 'RIGHT') { spec.textAlignHorizontal = 'LEFT'; n++; }
-  }
-  for (const c of spec.children ?? []) n += flipAlign(c);
-  return n;
-}
 
 /** Apply a variation to a spec, returning a new spec and what it did.
  *
@@ -317,49 +232,6 @@ export function apply(original: NodeSpec, v: Variation): Applied {
       if (after < 3 && before >= 3) warnings.push(
         `${ink} type sits on ${from}; against ${to} its contrast falls from `
         + `${before.toFixed(1)}:1 to ${after.toFixed(1)}:1. Readable before, not after.`);
-    }
-  }
-
-  // Mirroring runs before the walk, because it moves whole subtrees and the
-  // walk below edits paints in place; doing it after would be fine, but doing
-  // it here keeps the one operation that changes GEOMETRY in a single place.
-  if (v.mirrorCopy) {
-    const idx = copyCluster(spec);
-    const kids = spec.children ?? [];
-    if (!idx.length) warnings.push(
-      'No top-level element on this frame carries type, so there is nothing to mirror.');
-    else {
-      // The copy moves as ONE block, so the lockup keeps its arrangement.
-      const copy = bbox(idx.map(i => kids[i]));
-      const dx = (spec.w - (copy.x + copy.w)) - copy.x;
-      for (const i of idx) shiftX(kids[i], dx);
-      changes.push(`copy moved ${Math.abs(Math.round(dx))}px ${dx < 0 ? 'left' : 'right'}`);
-
-      let flipped = 0;
-      for (const i of idx) flipped += flipAlign(kids[i]);
-      if (flipped) changes.push(`${flipped} text block${flipped === 1 ? '' : 's'} realigned`);
-
-      // Everything else reflects too. Copy moved on its own lands on whatever
-      // the photograph put under it, which is the whole reason this is a
-      // composition mirror rather than a text nudge. Tiles reverse their
-      // order, which is what a mirror does; a photograph already filling the
-      // frame cannot move, so its crop window pans instead.
-      // The frame's OWN fill first. On these heroes the photograph is the
-      // frame's fill rather than a child, so reflecting children alone moved
-      // the copy across a picture that never moved -- the exact case where
-      // text placement without an image change puts type on the subject.
-      let tiles = 0, panned = panCrop(spec, false);
-      kids.forEach((k, i) => {
-        if (idx.includes(i)) return;
-        if (coversFrame(k, spec)) { panned += panCrop(k); return; }
-        shiftX(k, (spec.w - (k.x + k.w)) - k.x);
-        tiles++;
-      });
-      if (tiles) changes.push(`${tiles} image element${tiles === 1 ? '' : 's'} reflected`);
-      if (panned) changes.push(`${panned} full-bleed crop${panned === 1 ? '' : 's'} panned`);
-      if (!tiles && !panned) warnings.push(
-        'The copy moved but no imagery followed it — nothing on this frame is a photograph that '
-        + 'could. Check the type is not now sitting on the subject.');
     }
   }
 
@@ -407,7 +279,7 @@ export function apply(original: NodeSpec, v: Variation): Applied {
       'The recoloured paints cover under 1% of the frame — this variation will be hard to see.');
   }
   if (v.corners) changes.push(`${corners} corner${corners === 1 ? '' : 's'} squared`);
-  if (!paints && !corners && !v.mirrorCopy)
+  if (!paints && !corners)
     warnings.push('This variation found nothing to change on this frame.');
   spec.name = original.name + ' — ' + v.name;
   return { spec, changes, warnings };

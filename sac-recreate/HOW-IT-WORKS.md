@@ -216,6 +216,69 @@ refuse the brand. The frame reports it both ways —
 > `#F14222` recoloured to `#D79503` — both already on this board (2 and 4
 > paints). Nothing else changes. **Type on it goes from 3.8:1 to 2.6:1.**
 
+### Text placement — tried, withdrawn
+
+A "composition mirrored" variation was built and removed. It failed in two
+independent ways, either of which is fatal.
+
+**The copy cannot be identified mechanically.** "Top-level children that contain
+type" is the only definition available without making a judgement, and on
+SC26_0060's hero it resolves to one group **1314px wide inside a 1440px frame**
+— the group holds the photographs too. The mirror offset came out at 22px, so
+the result was a nudge that detached the eyebrow from the lockup rather than a
+reflection of anything.
+
+**Panning a crop cannot make room for type.** On the 1x1 the copy moved 325px
+and landed on a sunlit log and open sky, unreadable. The window moved; what is
+*in* the photograph at the new position is whatever the photograph has there.
+Choosing among crops of the same image cannot fix it, because the clear space
+may simply not exist in that image.
+
+#### What it would actually take
+
+Three things, none of them small, and all three are needed together:
+
+| | |
+|---|---|
+| **A definition of the lockup** | Measured from the boards — a naming convention, or a shape these campaigns consistently use — not inferred from "has words in it". |
+| **A measurement of where a photograph is quiet** | Mean luminance and variance behind the candidate box. A region is usable for type only if it is both dark/light enough and even enough. This is measurable: export the frame, sample the pixels under each candidate position. |
+| **A pool of images to choose from** | Because when the current photograph has no quiet region at the new position, the answer is a different photograph, not a different crop. `gallery.json` has a `copySafeAreas` field for exactly this and it is explicitly unreviewed on every image. |
+
+Until those exist, moving type produces what it produced.
+
+### Only colours you can actually see
+
+A paint stack is painted bottom-up, so a solid with an opaque image above it in
+the same stack is never seen. Photo rectangles on these boards carry exactly
+that — `SOLID + IMAGE + IMAGE + IMAGE + IMAGE`, a placeholder under the
+photograph. Counting it made a pale sand look like the dominant colour of a
+hero at **51% of the frame**, and recolouring it produced a variation
+pixel-identical to the reproduction. That is worse than no variation: it
+reports a change nobody can see.
+
+Hidden paints are now skipped when reading the palette *and* when recolouring,
+so the count is honest, and each variation reports roughly what share of the
+frame it changed.
+
+The accent is also swapped **in type**, not only in fields. On these boards the
+accent is often in the type — `CODE CHILLY20` is set in `#F14222` and nothing
+else on that hero is. White on an orange plate is unaffected either way,
+because white is not the colour being swapped.
+
+### Contrast ranks the candidates, it does not just complain
+
+The first version picked the gold of the paired marks and dropped white type
+from 3.8:1 to 2.6:1 — a legible lockup made illegible and offered as a design
+idea. Candidates are now ordered by what they do to the type sitting on that
+colour.
+
+A swap that still costs contrast is **offered with the cost stated**, not
+withheld: SAC's own white-on-orange is 3.8:1, so a rule demanding more would
+refuse the brand. The frame reports it both ways —
+
+> `#F14222` recoloured to `#D79503` — both already on this board (2 and 4
+> paints). Nothing else changes. **Type on it goes from 3.8:1 to 2.6:1.**
+
 **Composition mirrored.** The copy reflects across the frame's centre line —
 **and the imagery reflects with it.**
 
