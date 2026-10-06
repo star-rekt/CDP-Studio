@@ -79,3 +79,30 @@ Quiet Sans, so the probe stopped at the font gate — which is the correct
 behaviour and is now proven: nothing was drawn. The board is set in Quiet Sans
 ExtraBold / Regular and Sofia Pro Bold / Medium, so the text path can only be
 exercised where those are installed.
+
+## Status
+
+Excluding the badging mockups, which are device screenshots rather than
+campaign artwork: **23 of 33 nodes rebuild with zero differences**, including
+both site heroes.
+
+Classified across the paid-social tile, the email hero and Email 1, only **7
+differences fall on a drawn mark**. The rest are:
+
+| | count | what it is |
+|---|---|---|
+| `GROUP` transform/size | 96 | derived from children, not drawn. The leaves inside are correct to 0.005px. |
+| `BOOLEAN_OPERATION` transform/size | 42 | same — the rendered shape comes from its children |
+| `INSTANCE` → `FRAME` | 16 | rebuilt as frames; the published component is not recreated |
+| `TEXT` line height | 7 | one node, open — see below |
+
+The paid-social tile renders indistinguishably from its original.
+
+### Open
+
+One text node, `EXTRA 20% OFF`, carries a PERCENT line height that comes back
+at 1.2x — 68.57% rebuilt as 82.284% — and its width with it. Reordering the
+trim against the range styling changed nothing when the case was reproduced in
+Inter, so the cause is not yet known. It is set in Quiet Sans, which no host
+available for testing here can load, so this one needs diagnosing on a machine
+that has the font.

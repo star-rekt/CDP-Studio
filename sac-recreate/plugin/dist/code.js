@@ -292,21 +292,6 @@
     if (spec.textAlignHorizontal) t.textAlignHorizontal = spec.textAlignHorizontal;
     if (spec.textAlignVertical) t.textAlignVertical = spec.textAlignVertical;
     if (typeof spec.paragraphSpacing === "number") t.paragraphSpacing = spec.paragraphSpacing;
-    for (const s of (_c = spec.segments) != null ? _c : []) {
-      const end = Math.min(s.end, t.characters.length);
-      if (s.start >= end) continue;
-      try {
-        t.setRangeFontName(s.start, end, s.fontName);
-        t.setRangeFontSize(s.start, end, s.fontSize);
-        t.setRangeTextCase(s.start, end, s.textCase);
-        t.setRangeTextDecoration(s.start, end, s.textDecoration);
-        t.setRangeLineHeight(s.start, end, s.lineHeight);
-        t.setRangeLetterSpacing(s.start, end, s.letterSpacing);
-        if (s.fills.length) t.setRangeFills(s.start, end, paintsOf(s.fills));
-      } catch (e) {
-        issues.push({ path, what: `text range ${s.start}-${s.end}: ${e instanceof Error ? e.message : String(e)}` });
-      }
-    }
     if (spec.leadingTrim && "leadingTrim" in t)
       try {
         t.leadingTrim = spec.leadingTrim;
@@ -323,6 +308,21 @@
         t.maxLines = spec.maxLines;
       } catch (e) {
       }
+    for (const s of (_c = spec.segments) != null ? _c : []) {
+      const end = Math.min(s.end, t.characters.length);
+      if (s.start >= end) continue;
+      try {
+        t.setRangeFontName(s.start, end, s.fontName);
+        t.setRangeFontSize(s.start, end, s.fontSize);
+        t.setRangeTextCase(s.start, end, s.textCase);
+        t.setRangeTextDecoration(s.start, end, s.textDecoration);
+        t.setRangeLineHeight(s.start, end, s.lineHeight);
+        t.setRangeLetterSpacing(s.start, end, s.letterSpacing);
+        if (s.fills.length) t.setRangeFills(s.start, end, paintsOf(s.fills));
+      } catch (e) {
+        issues.push({ path, what: `text range ${s.start}-${s.end}: ${e instanceof Error ? e.message : String(e)}` });
+      }
+    }
     if (spec.textAutoResize === "NONE" || spec.textAutoResize === "HEIGHT") {
       t.textAutoResize = spec.textAutoResize;
       try {

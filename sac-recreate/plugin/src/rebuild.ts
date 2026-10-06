@@ -124,6 +124,26 @@ async function buildText(spec: NodeSpec, issues: Issue[], path: string): Promise
   if (spec.textAlignHorizontal) t.textAlignHorizontal = spec.textAlignHorizontal as 'LEFT';
   if (spec.textAlignVertical) t.textAlignVertical = spec.textAlignVertical as 'TOP';
   if (typeof spec.paragraphSpacing === 'number') t.paragraphSpacing = spec.paragraphSpacing;
+  // Every SAC text node is CAP_HEIGHT; the default is NONE, and leaving it
+  // there made every rebuilt line 1.5 to 2.5 times too tall -- 172 against a
+  // measured 117 at 177px over a 171.8px line height. Positioned by the
+  // top-left of that box, every line then sat low by a different amount
+  // depending on its size, which is the whole of "text all over the place".
+  //
+  // Set before the per-range styling, on the principle that a property which
+  // changes the line box should be in place before anything is measured
+  // against it. This is NOT a verified fix for the one text node whose PERCENT
+  // line height still comes back at 1.2x -- reordering made no difference when
+  // the same case was reproduced in Inter, and the node that fails is set in
+  // Quiet Sans, which no host available here can load. Recorded as open.
+  if (spec.leadingTrim && 'leadingTrim' in t)
+    try { (t as unknown as { leadingTrim: string }).leadingTrim = spec.leadingTrim; }
+    catch (e) { issues.push({ path, what: 'leadingTrim rejected: ' + (e instanceof Error ? e.message : String(e)) }); }
+  if (spec.textTruncation && 'textTruncation' in t)
+    try { t.textTruncation = spec.textTruncation as 'DISABLED'; } catch { /* older host */ }
+  if (typeof spec.maxLines === 'number' && 'maxLines' in t)
+    try { t.maxLines = spec.maxLines; } catch { /* older host */ }
+
   for (const s of spec.segments ?? []) {
     const end = Math.min(s.end, t.characters.length);
     if (s.start >= end) continue;
@@ -139,22 +159,6 @@ async function buildText(spec: NodeSpec, issues: Issue[], path: string): Promise
       issues.push({ path, what: `text range ${s.start}-${s.end}: ${e instanceof Error ? e.message : String(e)}` });
     }
   }
-  // Every SAC text node is CAP_HEIGHT; the default is NONE, and leaving it
-  // there made every rebuilt line 1.5 to 2.5 times too tall -- 172 against a
-  // measured 117 at 177px over a 171.8px line height. Positioned by the
-  // top-left of that box, every line then sat low by a different amount
-  // depending on its size, which is the whole of "text all over the place".
-  //
-  // Set before sizing for order's sake, not because it is required: measured
-  // both ways, a node trimmed after it is sized still reflows to 129.
-  if (spec.leadingTrim && 'leadingTrim' in t)
-    try { (t as unknown as { leadingTrim: string }).leadingTrim = spec.leadingTrim; }
-    catch (e) { issues.push({ path, what: 'leadingTrim rejected: ' + (e instanceof Error ? e.message : String(e)) }); }
-  if (spec.textTruncation && 'textTruncation' in t)
-    try { t.textTruncation = spec.textTruncation as 'DISABLED'; } catch { /* older host */ }
-  if (typeof spec.maxLines === 'number' && 'maxLines' in t)
-    try { t.maxLines = spec.maxLines; } catch { /* older host */ }
-
   // Sizing last: textAutoResize changes how a resize behaves, so setting it
   // before the width is set collapses a fixed-width block.
   if (spec.textAutoResize === 'NONE' || spec.textAutoResize === 'HEIGHT') {
