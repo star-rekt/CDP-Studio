@@ -1,4 +1,46 @@
 import type { NodeSpec, PaintSpec, Matrix } from './spec';
+import { SWAP } from './relocate';
+
+/** Image hashes for published components, resolved once per run.
+ *
+ *  A variation names a photograph by its component key because turning a key
+ *  into a hash needs an await and the variation layer is pure. This is where
+ *  that debt is paid, and it is cached because the same photograph is usually
+ *  wanted by several frames. */
+const swapped = new Map<string, string | null>();
+export async function resolveSwaps(spec: NodeSpec): Promise<string[]> {
+  const notes: string[] = [];
+  const keys = new Set<string>();
+  (function find(n: NodeSpec) {
+    for (const f of n.fills ?? [])
+      if (f.type === 'IMAGE') {
+        const h = (f as unknown as { imageHash: string | null }).imageHash;
+        if (h && h.startsWith(SWAP)) keys.add(h.slice(SWAP.length));
+      }
+    for (const c of n.children ?? []) find(c);
+  })(spec);
+  for (const key of keys) {
+    if (swapped.has(key)) continue;
+    try {
+      const comp = await figma.importComponentByKeyAsync(key);
+      let hash: string | null = null;
+      (function w(x: BaseNode) {
+        if (hash) return;
+        if ('fills' in x && Array.isArray((x as GeometryMixin).fills))
+          for (const f of (x as GeometryMixin).fills as Paint[])
+            if (f.type === 'IMAGE' && f.imageHash && f.visible !== false) { hash = f.imageHash; return; }
+        if ('children' in x) (x as ChildrenMixin).children.forEach(w);
+      })(comp);
+      swapped.set(key, hash);
+      if (!hash) notes.push('published image ' + key.slice(0, 8) + ' carries no image fill');
+    } catch (e) {
+      swapped.set(key, null);
+      notes.push('could not reach published image ' + key.slice(0, 8) + ': '
+        + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+  return notes;
+}
 
 /** Builds a node from a spec. Nothing is inferred, chosen or improved: every
  *  value written comes from the spec, and anything the spec does not carry is
@@ -17,9 +59,16 @@ function toPaint(p: PaintSpec): Paint | null {
   const common = { visible: p.visible, opacity: p.opacity, blendMode: p.blendMode as BlendMode };
   if (p.type === 'SOLID') return { ...common, type: 'SOLID', color: rgb((p as { color: string }).color) };
   if (p.type === 'IMAGE') {
-    const i = p as { scaleMode: string; imageHash: string | null; imageTransform: Matrix | null;
-                     scalingFactor: number | null; rotation: number };
+    let i = p as { scaleMode: string; imageHash: string | null; imageTransform: Matrix | null;
+                   scalingFactor: number | null; rotation: number };
     if (!i.imageHash) return null;
+    // A paint naming a component key rather than a hash: resolveSwaps must have
+    // run first. Unresolved, the fill is dropped rather than drawn wrong.
+    if (i.imageHash.startsWith(SWAP)) {
+      const real = swapped.get(i.imageHash.slice(SWAP.length));
+      if (!real) return null;
+      i = { ...i, imageHash: real };
+    }
     // Built as one literal: an ImagePaint's fields are read-only once it
     // exists. A CROP paint without its matrix throws 'crop is not initialized'
     // -- the matrix IS the crop, so a CROP spec that lost it is not a crop.

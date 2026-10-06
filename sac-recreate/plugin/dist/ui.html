@@ -59,7 +59,7 @@
     vc.type = "checkbox";
     vc.checked = true;
     vl.append(vc, el("span", " Also build two variations of each frame", "row"));
-    $.append(el("p", "A variation is the same frame with one thing changed \u2014 the accent recoloured to another colour this board already uses, or every rounded corner squared off. Nothing moves, nothing is added, and each frame reports what the change touched."), vl);
+    $.append(el("p", "A variation is the same frame with one thing changed \u2014 the accent recoloured to another colour this board already uses, every rounded corner squared off, or the photograph swapped for one published with a copy zone and the copy moved into it. Nothing is added or rearranged, and each frame reports what the change touched."), vl);
     $.append(btn("Rebuild selected", () => send({ type: "rebuild", ids: [...chosen], variations: vc.checked }), true), btn("Back", home));
   }
   function done(m) {

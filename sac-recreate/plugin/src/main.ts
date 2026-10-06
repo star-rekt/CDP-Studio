@@ -1,5 +1,6 @@
 import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from './spec';
-import { rebuildFrame, type Issue } from './rebuild';
+import { rebuildFrame, resolveSwaps, type Issue } from './rebuild';
+import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 
 /** SAC Recreate -- the plugin entry point.
@@ -85,6 +86,27 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       for (const s of specs) palette(s, board as never);
       const boardPalette = [...board.values()].sort((a, b) => b.area - a.area);
 
+      // Sizes for the published photographs that carry copy zones. A zone is a
+      // band of the SOURCE image, so mapping it into a frame needs the image's
+      // own proportions; without them the relocate variation is not offered.
+      post({ type: 'progress', message: `Reading ${ZONE_LIST.length} published copy-zone images…` });
+      const sizes = new Map<string, { width: number; height: number }>();
+      for (const z of ZONE_LIST) {
+        try {
+          const comp = await figma.importComponentByKeyAsync(z.key);
+          let hash: string | null = null;
+          (function w(x: BaseNode) {
+            if (hash) return;
+            if ('fills' in x && Array.isArray((x as GeometryMixin).fills))
+              for (const f of (x as GeometryMixin).fills as Paint[])
+                if (f.type === 'IMAGE' && f.imageHash && f.visible !== false) { hash = f.imageHash; return; }
+            if ('children' in x) (x as ChildrenMixin).children.forEach(w);
+          })(comp);
+          if (hash) sizes.set(z.id, await figma.getImageByHash(hash)!.getSizeAsync());
+        } catch { /* throttled or unreachable; that zone is simply not offered */ }
+      }
+      const imageSize = (id: string) => sizes.get(id) ?? null;
+
       const results = [];
       let y = 0;
       for (const spec of specs) {
@@ -99,9 +121,12 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           changes: string[]; warnings: string[] }[] = [];
         if (withVariations) {
           let x = spec.w + 160;
-          for (const v of propose(spec, boardPalette)) {
+          for (const v of propose(spec, boardPalette, imageSize)) {
             post({ type: 'progress', message: `${spec.name} — ${v.name}…` });
             const { spec: varied, changes, warnings } = apply(spec, v);
+            // A relocate names its photograph by component key; resolve it
+            // before anything is drawn.
+            for (const n of await resolveSwaps(varied)) warnings.push(n);
             const built = await rebuildFrame(varied, page, { x, y });
             built.node.setSharedPluginData('sacRecreate', 'variation', JSON.stringify({
               of: spec.id, variation: v.id, changes, warnings }));

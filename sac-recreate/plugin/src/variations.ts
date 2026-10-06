@@ -1,4 +1,5 @@
-import type { NodeSpec, PaintSpec, Hex } from './spec';
+import type { NodeSpec, PaintSpec, Hex, Matrix } from './spec';
+import { relocate, bleedPaint, SWAP, ZONE_LIST, type Relocation } from './relocate';
 
 /** Variations, as edits to a captured spec.
  *
@@ -32,6 +33,11 @@ export type Variation = {
   recolour?: Record<string, Hex>;
   /** Corner radii: 'sharp' takes every rounded corner to zero. */
   corners?: 'sharp';
+  /** Swap the photograph for one that can carry type, and move the copy into
+   *  its published copy zone. The image change and the text move are one
+   *  thing: moving copy across the picture that is already there is what does
+   *  not work. */
+  relocate?: Relocation;
 };
 
 export type Applied = { spec: NodeSpec; changes: string[]; warnings: string[] };
@@ -118,7 +124,8 @@ function typeOn(spec: NodeSpec, ground: Hex, found = new Set<Hex>()): Set<Hex> {
  *  Returns at most two, because the brief is a reproduction plus two
  *  alternatives and a third knob turned at the same time stops being a
  *  variation and starts being a different board. */
-export function propose(spec: NodeSpec, board: Use[] = []): Variation[] {
+export function propose(spec: NodeSpec, board: Use[] = [],
+                        imageSize: (id: string) => { width: number; height: number } | null = () => null): Variation[] {
   const pal = palette(spec);
   const accents = pal.filter(u => isAccent(u.hex));
   // Targets may come from anywhere on the board, not only from this frame. A
@@ -169,36 +176,79 @@ export function propose(spec: NodeSpec, board: Use[] = []): Variation[] {
     corners: 'sharp',
   });
 
-  // 3 — reflect the composition. WITHDRAWN. Not offered, and the code is kept
-  //     only so the reasons are attached to it.
+  // 3 — move the copy, by changing the photograph under it.
   //
-  //     It failed in two independent ways, and each is fatal on its own.
+  //     Reflecting the composition was tried and withdrawn. A copy block moved
+  //     across a photograph lands on whatever that photograph has there -- on
+  //     one social tile it moved 325px onto a sunlit log -- and panning the
+  //     crop cannot help, because the quiet space may not exist in that
+  //     picture at all.
   //
-  //     The copy cannot be identified mechanically. "Top-level children that
-  //     contain type" is the only definition available without judgement, and
-  //     on SC26_0060's hero that resolves to one group 1314px wide inside a
-  //     1440px frame -- it holds the photographs too. Its mirror offset was
-  //     22px, so the variation was a nudge that detached the eyebrow from the
-  //     lockup rather than a reflection of anything.
+  //     So this does not move copy across an image. It swaps in a different
+  //     photograph, one reviewed as able to carry type and published with a
+  //     copy zone saying where, and seats the copy in that zone. The image
+  //     change and the text move arrive together because one causes the other.
   //
-  //     And panning a crop cannot make room for type. On the 1x1 the copy
-  //     moved 325px onto a sunlit log and open sky and became unreadable. The
-  //     window moved; what is IN the photograph at the new position is whatever
-  //     the photograph has there. Choosing among crops of the same image cannot
-  //     fix that, because the clear space may simply not exist in it.
-  //
-  //     What it would take is written up in HOW-IT-WORKS.md: a definition of
-  //     the lockup that comes from the boards, a measurement of where a
-  //     photograph is quiet enough to carry type, and a pool of images to
-  //     choose from when the current one has nowhere quiet. None of those is a
-  //     small change, and shipping a text move without them produces exactly
-  //     what it produced.
+  //     Only offered on a frame whose picture fills it: swapping the photograph
+  //     behind one tile of a collage changes a tile, not the composition.
+  const bleed = bleedPaint(spec);
+  const idx = copyCluster(spec);
+  if (bleed && idx.length && spec.w > 0 && spec.h > 0) {
+    const kids = spec.children ?? [];
+    const box = bbox(idx.map(i => kids[i]));
+    const copy = { x: box.x / spec.w, y: box.y / spec.h, w: box.w / spec.w, h: box.h / spec.h };
+    const { best, considered, rejected } = relocate(spec.w, spec.h, copy, imageSize, spec.name);
+    if (best && best.distance > 0.08) out.push({
+      id: 'relocate', name: 'Copy moved, photograph changed',
+      explains: `The photograph becomes ${best.zone.id} — reviewed as able to carry type on its `
+        + `${`${best.zone.band} (${best.zone.surface})`} — and the copy moves into that zone, `
+        + `${Math.round(best.distance * 100)}% of the frame away. `
+        + `${considered} of ${ZONE_LIST.length} photographs could take this copy at this size; `
+        + `${rejected.cropped} had their safe band cropped out and ${rejected.tooSmall} had one too small.`,
+      relocate: best,
+    });
+  }
 
   return out.slice(0, 2);
 }
 
 
 
+
+/** The top-level children of a frame whose subtree carries visible type.
+ *
+ *  Deliberately mechanical: "everything at the top level that has words in it".
+ *  It is a blunt definition -- on one hero it resolves to a group 1314px wide
+ *  inside a 1440px frame -- which is why the copy is only ever moved as a whole
+ *  block into a zone big enough for all of it, never rearranged. */
+function copyCluster(spec: NodeSpec): number[] {
+  const out: number[] = [];
+  (spec.children ?? []).forEach((c, i) => {
+    let words = false;
+    (function w(n: NodeSpec) {
+      if (n.type === 'TEXT' && n.visible !== false && (n.characters ?? '').trim()) words = true;
+      for (const k of n.children ?? []) w(k);
+    })(c);
+    if (words && c.visible !== false) out.push(i);
+  });
+  return out;
+}
+
+const bbox = (specs: NodeSpec[]) => {
+  const x0 = Math.min(...specs.map(s => s.x)), y0 = Math.min(...specs.map(s => s.y));
+  const x1 = Math.max(...specs.map(s => s.x + s.w)), y1 = Math.max(...specs.map(s => s.y + s.h));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+};
+
+/** Move a subtree. The transform places a node, so x and y are kept in step
+ *  with it rather than written on their own. Children of a nested FRAME are
+ *  relative to that frame and must not move again. */
+function shift(spec: NodeSpec, dx: number, dy: number) {
+  spec.x += dx; spec.y += dy;
+  if (spec.rt) { spec.rt[0][2] += dx; spec.rt[1][2] += dy; }
+  if (spec.type !== 'FRAME' && spec.type !== 'COMPONENT' && spec.type !== 'INSTANCE')
+    for (const c of spec.children ?? []) shift(c, dx, dy);
+}
 
 function countRounded(spec: NodeSpec): number {
   let n = (spec.cornerRadius ?? 0) >= 4 ? 1 : 0;
@@ -232,6 +282,36 @@ export function apply(original: NodeSpec, v: Variation): Applied {
       if (after < 3 && before >= 3) warnings.push(
         `${ink} type sits on ${from}; against ${to} its contrast falls from `
         + `${before.toFixed(1)}:1 to ${after.toFixed(1)}:1. Readable before, not after.`);
+    }
+  }
+
+  if (v.relocate) {
+    const r = v.relocate;
+    const idx = copyCluster(spec);
+    const kids = spec.children ?? [];
+    if (!idx.length) warnings.push('Nothing on this frame carries type, so there is nothing to move.');
+    else {
+      // The photograph first. The paint is left naming its component key rather
+      // than an image hash: turning a key into a hash needs an await, and this
+      // layer is pure so that a variation can be computed and compared without
+      // touching the canvas. rebuild.ts resolves it.
+      let swapped = 0;
+      for (const f of spec.fills ?? []) {
+        if (f.type !== 'IMAGE' || !f.visible) continue;
+        const img = f as unknown as { imageHash: string; scaleMode: string; imageTransform: Matrix };
+        img.imageHash = SWAP + r.zone.key;
+        img.scaleMode = 'CROP';
+        img.imageTransform = r.transform;
+        swapped++;
+      }
+      if (!swapped) warnings.push('No photograph on this frame to change.');
+
+      // Then the copy, as ONE block so the lockup keeps its arrangement.
+      const box = bbox(idx.map(i => kids[i]));
+      const dx = r.target.x * spec.w - box.x, dy = r.target.y * spec.h - box.y;
+      for (const i of idx) shift(kids[i], dx, dy);
+      changes.push(`photograph changed to ${r.zone.id}`);
+      changes.push(`copy moved ${Math.round(Math.hypot(dx, dy))}px into its ${r.zone.band} copy zone`);
     }
   }
 
@@ -279,7 +359,7 @@ export function apply(original: NodeSpec, v: Variation): Applied {
       'The recoloured paints cover under 1% of the frame — this variation will be hard to see.');
   }
   if (v.corners) changes.push(`${corners} corner${corners === 1 ? '' : 's'} squared`);
-  if (!paints && !corners)
+  if (!paints && !corners && !v.relocate)
     warnings.push('This variation found nothing to change on this frame.');
   spec.name = original.name + ' — ' + v.name;
   return { spec, changes, warnings };

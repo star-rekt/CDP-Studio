@@ -212,7 +212,526 @@
     return out;
   }
 
+  // src/copy-zones.json
+  var copy_zones_default = {
+    schemaVersion: 1,
+    status: "Generated from data/image-copy-classification.json. Reviewed by eye; see that file for how.",
+    what: "Photographs in the published SAC library that can carry type, and where. The rect is on the SOURCE image, so a crop that cuts the band out does not have it.",
+    zones: [
+      {
+        id: "gallery-113-2",
+        key: "eb31f4f8a62e3491671e27b0bd6b5dabd74b0c16",
+        rect: [
+          0,
+          0,
+          0.6,
+          0.5
+        ],
+        band: "left 60% and top",
+        surface: "snow",
+        note: "the strongest in the pool -- a large even pale field"
+      },
+      {
+        id: "gallery-288-9",
+        key: "d0c0eebded4779cdf0881ce032f37a93b704b1d7",
+        rect: [
+          0,
+          0,
+          0.5,
+          0.4
+        ],
+        band: "top-left",
+        surface: "blue sky",
+        note: ""
+      },
+      {
+        id: "climb-01",
+        key: "33a796cb4e26f062ec271c38a91d6d4deabec364",
+        rect: [
+          0.55,
+          0,
+          0.45,
+          1
+        ],
+        band: "right",
+        surface: "hazy valley",
+        note: "modest"
+      },
+      {
+        id: "camp-01",
+        key: "f5478ad356ccc6d28dfd2e4c5347c378b0383fd9",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "sky and lake",
+        note: ""
+      },
+      {
+        id: "camp-03",
+        key: "6e2b3e4237986646da86dac6874e5f88f3d15799",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "cloudy sky",
+        note: ""
+      },
+      {
+        id: "hike-07",
+        key: "49259e0bfd777466efdb4062932a27f2adb18db1",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "pale sky",
+        note: ""
+      },
+      {
+        id: "water-swim-01",
+        key: "58696480bd37d60ee8eacb1f873ca4564d136245",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "sky and water",
+        note: ""
+      },
+      {
+        id: "landscape-01",
+        key: "eff459223f3dea8740c82e02d63408875e117299",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top third",
+        surface: "cloudy sky",
+        note: ""
+      },
+      {
+        id: "camp-02",
+        key: "28eda8e306ac1da62cc3d33c3c543f9ed00d9df9",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "sunset sky",
+        note: "bright sun in frame -- check by eye"
+      },
+      {
+        id: "hike-01",
+        key: "d125157533912b2bc2c5a59de1696de563c63faa",
+        rect: [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        band: "left and top",
+        surface: "pale sky",
+        note: ""
+      },
+      {
+        id: "hike-02",
+        key: "6be3a3735ee83ea03e03b3ad643bccc19a1e94ad",
+        rect: [
+          0,
+          0,
+          1,
+          0.5
+        ],
+        band: "top half",
+        surface: "blue sky with cloud",
+        note: ""
+      },
+      {
+        id: "hike-06",
+        key: "af3f5cbeea0b98fb47850ca57129ac2e287c5937",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top third",
+        surface: "pale sky",
+        note: ""
+      },
+      {
+        id: "product-gear-06",
+        key: "ac2d8a1f3fbe901cf55fab1a1d501a22b1a8ec98",
+        rect: [
+          0.55,
+          0,
+          0.45,
+          1
+        ],
+        band: "right",
+        surface: "soft blurred sky",
+        note: "modest"
+      },
+      {
+        id: "water-swim-02",
+        key: "2dafc92b047c91457ec8e3ec1a84a306c14e70e1",
+        rect: [
+          0.33,
+          0,
+          0.67,
+          1
+        ],
+        band: "right two thirds",
+        surface: "flat teal wall",
+        note: "man-made flat colour -- better than any sky here"
+      },
+      {
+        id: "camp-09",
+        key: "50820e53f814cc247a5a569cda06f00d0e602b01",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top third",
+        surface: "desert sky",
+        note: ""
+      },
+      {
+        id: "product-gear-07",
+        key: "236fefcc33578676a9c06abea5d9905726e4a770",
+        rect: [
+          0,
+          0,
+          1,
+          0.66
+        ],
+        band: "top two thirds",
+        surface: "blue sky with cloud",
+        note: ""
+      },
+      {
+        id: "water-swim-04",
+        key: "21d4b77bef5bec25e9b7d31e5ad2b5b61f019ca7",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "sky",
+        note: ""
+      },
+      {
+        id: "product-gear-03",
+        key: "e59833290f9df59346231503ef03edf85515d037",
+        rect: [
+          0.55,
+          0,
+          0.45,
+          1
+        ],
+        band: "right",
+        surface: "soft sky and sea",
+        note: ""
+      },
+      {
+        id: "product-gear-08",
+        key: "18c2873ad16ca9e7808645c47e94556653fcf1b1",
+        rect: [
+          0,
+          0,
+          0.35,
+          1
+        ],
+        band: "left or right",
+        surface: "flat teal and yellow wall",
+        note: "man-made flat colour"
+      },
+      {
+        id: "hike-04",
+        key: "1724d8e7bdf25653b95976c948082fe0f5d20d15",
+        rect: [
+          0,
+          0,
+          1,
+          0.5
+        ],
+        band: "top half",
+        surface: "blue sky with cloud",
+        note: ""
+      },
+      {
+        id: "climb-03",
+        key: "b6dcae228a4248b3f4fcd0bbb9e133c8cd6e5f7f",
+        rect: [
+          0.03,
+          0.03,
+          0.47,
+          0.94
+        ],
+        band: "left half",
+        surface: "sandstone face",
+        note: "vast even sandstone; the climber sits lower-right, so the zone is the left half only"
+      },
+      {
+        id: "water-swim-05",
+        key: "6ba40c6f9f8c41e7a22fa1851b1e0f02b742408a",
+        rect: [
+          0,
+          0,
+          1,
+          0.5
+        ],
+        band: "top and water",
+        surface: "flat water and sky",
+        note: ""
+      },
+      {
+        id: "product-gear-05",
+        key: "65fc93a61a925c8230a3add93bf0268f6fdc6b62",
+        rect: [
+          0.55,
+          0,
+          0.45,
+          1
+        ],
+        band: "right",
+        surface: "clean blue sky",
+        note: ""
+      },
+      {
+        id: "product-gear-12",
+        key: "da1d208ff6c0fb0575c765e3f7d579738632a0fb",
+        rect: [
+          0,
+          0,
+          1,
+          0.5
+        ],
+        band: "top half",
+        surface: "cloudy sky",
+        note: ""
+      },
+      {
+        id: "general-04",
+        key: "1bb8187966617ec8fc7ac5359b949046196b23ca",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "cloudy sky",
+        note: ""
+      },
+      {
+        id: "water-swim-07",
+        key: "740444b27a23438ea0580329703b225356953598",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "flat ocean and sky",
+        note: ""
+      },
+      {
+        id: "brand-05",
+        key: "0c31635a5ada117b117477a5bd73d7d8129ebc1c",
+        rect: [
+          0,
+          0,
+          0.5,
+          0.4
+        ],
+        band: "top-left",
+        surface: "pale sky",
+        note: "modest"
+      },
+      {
+        id: "brand-04",
+        key: "2b92d7b65050e8981f285d54fc482d34a182f648",
+        rect: [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        band: "left and top",
+        surface: "pale banded rock",
+        note: "modest"
+      },
+      {
+        id: "hike-11",
+        key: "748541a38c0ca576bfb921c7481f1aa18878cbc0",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "grey sky",
+        note: "modest"
+      },
+      {
+        id: "general-10",
+        key: "1340b9813259e37b024054a3ab83b92c152e0fa9",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "gradient sunset sky",
+        note: "silhouette composition -- very even sky"
+      },
+      {
+        id: "general-05",
+        key: "9e4478ba48281d91c913a7b50e66626c0150db18",
+        rect: [
+          0,
+          0,
+          1,
+          0.33
+        ],
+        band: "top",
+        surface: "pale sky",
+        note: ""
+      }
+    ]
+  };
+
+  // src/relocate.ts
+  var ZONE_LIST = copy_zones_default.zones;
+  var SWAP = "SWAP:";
+  function cropFor(imgW, imgH, frameW, frameH) {
+    const want = frameW / frameH, have = imgW / imgH;
+    const w = want > have ? 1 : want / have;
+    const h = want > have ? have / want : 1;
+    const c = (v, m) => Math.max(0, Math.min(m, v));
+    return { x: c(0.5 - w / 2, 1 - w), y: c(0.45 - h / 2, 1 - h), w, h };
+  }
+  function zoneInFrame(zone, crop) {
+    const [zx, zy, zw, zh] = zone.rect;
+    const x0 = Math.max(zx, crop.x), y0 = Math.max(zy, crop.y);
+    const x1 = Math.min(zx + zw, crop.x + crop.w), y1 = Math.min(zy + zh, crop.y + crop.h);
+    if (x1 - x0 <= 0 || y1 - y0 <= 0) return null;
+    return {
+      x: (x0 - crop.x) / crop.w,
+      y: (y0 - crop.y) / crop.h,
+      w: (x1 - x0) / crop.w,
+      h: (y1 - y0) / crop.h
+    };
+  }
+  function bleedPaint(spec) {
+    var _a;
+    for (const f of (_a = spec.fills) != null ? _a : [])
+      if (f.type === "IMAGE" && f.visible) return f;
+    return null;
+  }
+  function relocate(frameW, frameH, copy, imageSize, seed = "", exclude = []) {
+    const rejected = { cropped: 0, tooSmall: 0, noSize: 0, excluded: 0 };
+    let best = null, considered = 0;
+    const viable = [];
+    for (const zone of ZONE_LIST) {
+      if (exclude.includes(zone.id)) {
+        rejected.excluded++;
+        continue;
+      }
+      const size = imageSize(zone.id);
+      if (!size) {
+        rejected.noSize++;
+        continue;
+      }
+      const crop = cropFor(size.width, size.height, frameW, frameH);
+      const inFrame = zoneInFrame(zone, crop);
+      if (!inFrame) {
+        rejected.cropped++;
+        continue;
+      }
+      const margin = 0.02;
+      if (inFrame.w < copy.w + margin * 2 || inFrame.h < copy.h + margin * 2) {
+        rejected.tooSmall++;
+        continue;
+      }
+      considered++;
+      const target = { x: inFrame.x + margin, y: inFrame.y + margin, w: copy.w, h: copy.h };
+      const distance = Math.hypot(target.x - copy.x, target.y - copy.y);
+      const transform = [[crop.w, 0, crop.x], [0, crop.h, crop.y]];
+      viable.push({ zone, target, transform, distance });
+    }
+    const far = viable.filter((v) => v.distance >= 0.15).sort((a, b) => b.distance - a.distance);
+    const pool = far.length ? far.slice(0, 6) : viable.sort((a, b) => b.distance - a.distance).slice(0, 1);
+    if (pool.length) {
+      let h = 2166136261;
+      for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+      best = pool[(h >>> 0) % pool.length];
+    }
+    return { best, considered, rejected };
+  }
+
   // src/rebuild.ts
+  var swapped = /* @__PURE__ */ new Map();
+  async function resolveSwaps(spec) {
+    const notes = [];
+    const keys = /* @__PURE__ */ new Set();
+    (function find(n) {
+      var _a, _b;
+      for (const f of (_a = n.fills) != null ? _a : [])
+        if (f.type === "IMAGE") {
+          const h = f.imageHash;
+          if (h && h.startsWith(SWAP)) keys.add(h.slice(SWAP.length));
+        }
+      for (const c of (_b = n.children) != null ? _b : []) find(c);
+    })(spec);
+    for (const key of keys) {
+      if (swapped.has(key)) continue;
+      try {
+        const comp = await figma.importComponentByKeyAsync(key);
+        let hash = null;
+        (function w(x) {
+          if (hash) return;
+          if ("fills" in x && Array.isArray(x.fills)) {
+            for (const f of x.fills)
+              if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
+                hash = f.imageHash;
+                return;
+              }
+          }
+          if ("children" in x) x.children.forEach(w);
+        })(comp);
+        swapped.set(key, hash);
+        if (!hash) notes.push("published image " + key.slice(0, 8) + " carries no image fill");
+      } catch (e) {
+        swapped.set(key, null);
+        notes.push("could not reach published image " + key.slice(0, 8) + ": " + (e instanceof Error ? e.message : String(e)));
+      }
+    }
+    return notes;
+  }
   var rgb = (hex2) => ({
     r: parseInt(hex2.slice(1, 3), 16) / 255,
     g: parseInt(hex2.slice(3, 5), 16) / 255,
@@ -223,8 +742,13 @@
     const common2 = { visible: p.visible, opacity: p.opacity, blendMode: p.blendMode };
     if (p.type === "SOLID") return __spreadProps(__spreadValues({}, common2), { type: "SOLID", color: rgb(p.color) });
     if (p.type === "IMAGE") {
-      const i = p;
+      let i = p;
       if (!i.imageHash) return null;
+      if (i.imageHash.startsWith(SWAP)) {
+        const real = swapped.get(i.imageHash.slice(SWAP.length));
+        if (!real) return null;
+        i = __spreadProps(__spreadValues({}, i), { imageHash: real });
+      }
       return __spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues({}, common2), {
         type: "IMAGE",
         scaleMode: i.scaleMode,
@@ -526,7 +1050,8 @@
     for (const c of (_b = spec.children) != null ? _b : []) typeOn(c, ground, found);
     return found;
   }
-  function propose(spec, board = []) {
+  function propose(spec, board = [], imageSize = () => null) {
+    var _a;
     const pal = palette(spec);
     const accents = pal.filter((u) => isAccent(u.hex));
     const targets = (board.length ? board : pal).filter((u) => isAccent(u.hex));
@@ -554,7 +1079,51 @@
       explains: `${rounded} rounded corner${rounded === 1 ? "" : "s"} squared off. Colour, type and layout are untouched.`,
       corners: "sharp"
     });
+    const bleed = bleedPaint(spec);
+    const idx = copyCluster(spec);
+    if (bleed && idx.length && spec.w > 0 && spec.h > 0) {
+      const kids = (_a = spec.children) != null ? _a : [];
+      const box = bbox(idx.map((i) => kids[i]));
+      const copy = { x: box.x / spec.w, y: box.y / spec.h, w: box.w / spec.w, h: box.h / spec.h };
+      const { best, considered, rejected } = relocate(spec.w, spec.h, copy, imageSize, spec.name);
+      if (best && best.distance > 0.08) out.push({
+        id: "relocate",
+        name: "Copy moved, photograph changed",
+        explains: `The photograph becomes ${best.zone.id} \u2014 reviewed as able to carry type on its ${`${best.zone.band} (${best.zone.surface})`} \u2014 and the copy moves into that zone, ${Math.round(best.distance * 100)}% of the frame away. ${considered} of ${ZONE_LIST.length} photographs could take this copy at this size; ${rejected.cropped} had their safe band cropped out and ${rejected.tooSmall} had one too small.`,
+        relocate: best
+      });
+    }
     return out.slice(0, 2);
+  }
+  function copyCluster(spec) {
+    var _a;
+    const out = [];
+    ((_a = spec.children) != null ? _a : []).forEach((c, i) => {
+      let words = false;
+      (function w(n) {
+        var _a2, _b;
+        if (n.type === "TEXT" && n.visible !== false && ((_a2 = n.characters) != null ? _a2 : "").trim()) words = true;
+        for (const k of (_b = n.children) != null ? _b : []) w(k);
+      })(c);
+      if (words && c.visible !== false) out.push(i);
+    });
+    return out;
+  }
+  var bbox = (specs) => {
+    const x0 = Math.min(...specs.map((s) => s.x)), y0 = Math.min(...specs.map((s) => s.y));
+    const x1 = Math.max(...specs.map((s) => s.x + s.w)), y1 = Math.max(...specs.map((s) => s.y + s.h));
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  function shift(spec, dx, dy) {
+    var _a;
+    spec.x += dx;
+    spec.y += dy;
+    if (spec.rt) {
+      spec.rt[0][2] += dx;
+      spec.rt[1][2] += dy;
+    }
+    if (spec.type !== "FRAME" && spec.type !== "COMPONENT" && spec.type !== "INSTANCE")
+      for (const c of (_a = spec.children) != null ? _a : []) shift(c, dx, dy);
   }
   function countRounded(spec) {
     var _a, _b;
@@ -565,6 +1134,7 @@
   }
   var clone = (v) => JSON.parse(JSON.stringify(v));
   function apply(original, v) {
+    var _a, _b;
     const spec = clone(original);
     const changes = [];
     const warnings = [];
@@ -578,8 +1148,31 @@
         );
       }
     }
+    if (v.relocate) {
+      const r = v.relocate;
+      const idx = copyCluster(spec);
+      const kids = (_a = spec.children) != null ? _a : [];
+      if (!idx.length) warnings.push("Nothing on this frame carries type, so there is nothing to move.");
+      else {
+        let swapped2 = 0;
+        for (const f of (_b = spec.fills) != null ? _b : []) {
+          if (f.type !== "IMAGE" || !f.visible) continue;
+          const img = f;
+          img.imageHash = SWAP + r.zone.key;
+          img.scaleMode = "CROP";
+          img.imageTransform = r.transform;
+          swapped2++;
+        }
+        if (!swapped2) warnings.push("No photograph on this frame to change.");
+        const box = bbox(idx.map((i) => kids[i]));
+        const dx = r.target.x * spec.w - box.x, dy = r.target.y * spec.h - box.y;
+        for (const i of idx) shift(kids[i], dx, dy);
+        changes.push(`photograph changed to ${r.zone.id}`);
+        changes.push(`copy moved ${Math.round(Math.hypot(dx, dy))}px into its ${r.zone.band} copy zone`);
+      }
+    }
     (function walk(n) {
-      var _a, _b, _c;
+      var _a2, _b2, _c;
       if (v.recolour) {
         const swap = (list) => {
           const stack = list != null ? list : [];
@@ -597,10 +1190,10 @@
         };
         swap(n.fills);
         swap(n.strokes);
-        for (const s of (_a = n.segments) != null ? _a : []) swap(s.fills);
+        for (const s of (_a2 = n.segments) != null ? _a2 : []) swap(s.fills);
       }
       if (v.corners === "sharp") {
-        if (((_b = n.cornerRadius) != null ? _b : 0) >= 4) {
+        if (((_b2 = n.cornerRadius) != null ? _b2 : 0) >= 4) {
           n.cornerRadius = 0;
           corners++;
         }
@@ -620,7 +1213,7 @@
       );
     }
     if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} squared`);
-    if (!paints2 && !corners)
+    if (!paints2 && !corners && !v.relocate)
       warnings.push("This variation found nothing to change on this frame.");
     spec.name = original.name + " \u2014 " + v.name;
     return { spec, changes, warnings };
@@ -685,6 +1278,31 @@
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
         const boardPalette = [...board.values()].sort((a, b) => b.area - a.area);
+        post({ type: "progress", message: `Reading ${ZONE_LIST.length} published copy-zone images\u2026` });
+        const sizes = /* @__PURE__ */ new Map();
+        for (const z of ZONE_LIST) {
+          try {
+            const comp = await figma.importComponentByKeyAsync(z.key);
+            let hash = null;
+            (function w(x) {
+              if (hash) return;
+              if ("fills" in x && Array.isArray(x.fills)) {
+                for (const f of x.fills)
+                  if (f.type === "IMAGE" && f.imageHash && f.visible !== false) {
+                    hash = f.imageHash;
+                    return;
+                  }
+              }
+              if ("children" in x) x.children.forEach(w);
+            })(comp);
+            if (hash) sizes.set(z.id, await figma.getImageByHash(hash).getSizeAsync());
+          } catch (e) {
+          }
+        }
+        const imageSize = (id) => {
+          var _a2;
+          return (_a2 = sizes.get(id)) != null ? _a2 : null;
+        };
         const results = [];
         let y = 0;
         for (const spec of specs) {
@@ -693,9 +1311,10 @@
           const variants = [];
           if (withVariations) {
             let x = spec.w + 160;
-            for (const v of propose(spec, boardPalette)) {
+            for (const v of propose(spec, boardPalette, imageSize)) {
               post({ type: "progress", message: `${spec.name} \u2014 ${v.name}\u2026` });
               const { spec: varied, changes, warnings } = apply(spec, v);
+              for (const n of await resolveSwaps(varied)) warnings.push(n);
               const built = await rebuildFrame(varied, page, { x, y });
               built.node.setSharedPluginData("sacRecreate", "variation", JSON.stringify({
                 of: spec.id,

@@ -62,10 +62,18 @@ what produced boards nobody could explain.
 
 ## Stage C — Variations
 
-As now: **accent recoloured** and **hard-edged**, each one named knob on a
-proven rebuild.
+Three, each one named knob on a proven rebuild:
 
-Text placement is not a knob here. See below.
+**Accent recoloured** — the colour covering most of the board swapped for
+another the campaign already uses.
+
+**Hard-edged** — every corner rounded 4px or more taken to zero.
+
+**Copy moved, photograph changed** — the two together, because neither works
+alone. The photograph becomes one reviewed as able to carry type, and the copy
+moves into its published copy zone. Offered only on a frame whose picture fills
+it: swapping the photograph behind one tile of a collage changes a tile, not the
+composition.
 
 ---
 
