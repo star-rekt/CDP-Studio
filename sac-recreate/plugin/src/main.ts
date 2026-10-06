@@ -11,19 +11,18 @@ import { rebuildFrame, type Issue } from './rebuild';
 
 figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: 'SAC Recreate' });
 
-type Found = { id: string; name: string; w: number; h: number; nodes: number };
+type Found = { id: string; name: string; type: string; w: number; h: number; nodes: number };
 const post = (m: unknown) => figma.ui.postMessage(m);
 
-/** Deliverable artwork, as opposed to the board's working material.
+/** Everything on the page, because "as is" means the board as it is.
  *
- *  A board is a working document: notes, dividers, section headings, pasted
- *  brief text. Counting all of it is how a previous attempt decided this board
- *  held 130 assets and rebuilt a page of repeated backpacks. A deliverable is a
- *  top-level FRAME at an output size — nothing smaller, and never a TEXT or a
- *  VECTOR sitting loose on the canvas. */
-function deliverables(page: PageNode): FrameNode[] {
-  return page.children.filter((n): n is FrameNode =>
-    n.type === 'FRAME' && n.width >= 300 && n.height >= 60 && n.visible);
+ *  A board is a working document -- artwork, notes, dividers, section headings,
+ *  pasted brief text -- and all of it is part of the board. Filtering to
+ *  "frames over 300px" was a judgement about what matters, and a judgement is
+ *  the one thing a verbatim rebuild must not make. The panel lists each node
+ *  with its type so anything can be deselected deliberately. */
+function topLevel(page: PageNode): SceneNode[] {
+  return page.children.slice();
 }
 
 figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
@@ -31,9 +30,10 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
     if (msg.type === 'scan') {
       const page = figma.currentPage;
       const found: Found[] = [];
-      for (const f of deliverables(page)) {
+      for (const f of topLevel(page)) {
         const spec = capture(f, null);
-        found.push({ id: f.id, name: f.name, w: Math.round(f.width), h: Math.round(f.height), nodes: countNodes(spec) });
+        found.push({ id: f.id, name: f.name.slice(0, 70), type: f.type,
+          w: Math.round(f.width), h: Math.round(f.height), nodes: countNodes(spec) });
       }
       post({ type: 'scanned', page: page.name, found });
       return;
@@ -49,7 +49,7 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
       const specs: NodeSpec[] = [];
       for (const id of ids) {
         const n = await figma.getNodeByIdAsync(id);
-        if (n && n.type === 'FRAME') specs.push(capture(n, null));
+        if (n && 'absoluteBoundingBox' in n) specs.push(capture(n as SceneNode, null));
       }
       const fonts = new Map<string, FontName>();
       for (const s of specs) for (const f of fontsIn(s)) fonts.set(f.family + '\u0000' + f.style, f);

@@ -53,7 +53,7 @@
     });
   }
   function capture(n, parentBox) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const b = n.absoluteBoundingBox;
     const o = {
       id: n.id,
@@ -76,6 +76,11 @@
     }
     if ("cornerRadius" in n && typeof n.cornerRadius === "number" && n.cornerRadius)
       o.cornerRadius = r3(n.cornerRadius);
+    if ("topLeftRadius" in n) {
+      const c = n;
+      const four = [r3(c.topLeftRadius), r3(c.topRightRadius), r3(c.bottomRightRadius), r3(c.bottomLeftRadius)];
+      if (four.some((v) => v !== four[0])) o.corners = four;
+    }
     if ("clipsContent" in n) o.clipsContent = n.clipsContent;
     if ("effects" in n && Array.isArray(n.effects) && n.effects.length)
       o.effects = n.effects.map((e) => JSON.parse(JSON.stringify(e)));
@@ -95,6 +100,9 @@
       o.textAlignVertical = t.textAlignVertical;
       o.textAutoResize = t.textAutoResize;
       o.paragraphSpacing = typeof t.paragraphSpacing === "number" ? t.paragraphSpacing : 0;
+      if ("leadingTrim" in t) o.leadingTrim = String(t.leadingTrim);
+      if ("textTruncation" in t) o.textTruncation = String(t.textTruncation);
+      if ("maxLines" in t) o.maxLines = (_d = t.maxLines) != null ? _d : null;
       o.segments = t.getStyledTextSegments(
         ["fontName", "fontSize", "fills", "textCase", "textDecoration", "lineHeight", "letterSpacing"]
       ).map((s) => {
@@ -150,11 +158,15 @@
     "strokeWeight",
     "strokeAlign",
     "cornerRadius",
+    "corners",
     "clipsContent",
     "characters",
     "textAlignHorizontal",
     "textAlignVertical",
     "textAutoResize",
+    "leadingTrim",
+    "textTruncation",
+    "maxLines",
     "vectorPaths"
   ];
   function compare(original, rebuilt, path = "") {
@@ -235,7 +247,10 @@
       if (typeof spec.strokeWeight === "number") n.strokeWeight = spec.strokeWeight;
       if (spec.strokeAlign) n.strokeAlign = spec.strokeAlign;
     } else if ("strokes" in n) n.strokes = [];
-    if (spec.cornerRadius && "cornerRadius" in n) n.cornerRadius = spec.cornerRadius;
+    if (spec.corners && "topLeftRadius" in n) {
+      const c = n;
+      [c.topLeftRadius, c.topRightRadius, c.bottomRightRadius, c.bottomLeftRadius] = spec.corners;
+    } else if (spec.cornerRadius && "cornerRadius" in n) n.cornerRadius = spec.cornerRadius;
     if (spec.effects && "effects" in n) n.effects = spec.effects;
   }
   async function buildText(spec, issues, path) {
@@ -262,6 +277,22 @@
         issues.push({ path, what: `text range ${s.start}-${s.end}: ${e instanceof Error ? e.message : String(e)}` });
       }
     }
+    if (spec.leadingTrim && "leadingTrim" in t)
+      try {
+        t.leadingTrim = spec.leadingTrim;
+      } catch (e) {
+        issues.push({ path, what: "leadingTrim rejected: " + (e instanceof Error ? e.message : String(e)) });
+      }
+    if (spec.textTruncation && "textTruncation" in t)
+      try {
+        t.textTruncation = spec.textTruncation;
+      } catch (e) {
+      }
+    if (typeof spec.maxLines === "number" && "maxLines" in t)
+      try {
+        t.maxLines = spec.maxLines;
+      } catch (e) {
+      }
     if (spec.textAutoResize === "NONE" || spec.textAutoResize === "HEIGHT") {
       t.textAutoResize = spec.textAutoResize;
       try {
@@ -272,16 +303,15 @@
     return t;
   }
   async function rebuild(spec, parent, origin, issues, path = "") {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e;
     const here = path ? path + " / " + spec.name : spec.name;
     if (spec.type === "GROUP") {
-      const plain = spec.opacity === 1 && spec.blendMode === "PASS_THROUGH" && !spec.effects;
       const kids = [];
       for (const c of (_a = spec.children) != null ? _a : []) {
         const n2 = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
         if (n2) kids.push(n2);
       }
-      if (plain || kids.length === 0) return (_b = kids[0]) != null ? _b : null;
+      if (kids.length === 0) return null;
       const g = figma.group(kids, parent);
       g.name = spec.name;
       if (spec.opacity !== 1) g.opacity = spec.opacity;
@@ -292,12 +322,12 @@
     }
     if (spec.type === "BOOLEAN_OPERATION") {
       const kids = [];
-      for (const c of (_c = spec.children) != null ? _c : []) {
+      for (const c of (_b = spec.children) != null ? _b : []) {
         const n2 = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
         if (n2) kids.push(n2);
       }
       if (!kids.length) return null;
-      const op = (_d = spec.booleanOperation) != null ? _d : "UNION";
+      const op = (_c = spec.booleanOperation) != null ? _c : "UNION";
       const make = op === "SUBTRACT" ? figma.subtract : op === "INTERSECT" ? figma.intersect : op === "EXCLUDE" ? figma.exclude : figma.union;
       const b = make.call(figma, kids, parent);
       common(b, spec);
@@ -311,11 +341,11 @@
         const f = figma.createFrame();
         parent.appendChild(f);
         f.resize(Math.max(0.01, spec.w), Math.max(0.01, spec.h));
-        f.clipsContent = (_e = spec.clipsContent) != null ? _e : true;
+        f.clipsContent = (_d = spec.clipsContent) != null ? _d : true;
         f.fills = spec.fills ? paintsOf(spec.fills) : [];
         common(f, spec);
         if (spec.type !== "FRAME") issues.push({ path: here, what: `rebuilt as a FRAME; the original is a ${spec.type}` });
-        for (const c of (_f = spec.children) != null ? _f : []) await rebuild(c, f, { x: 0, y: 0 }, issues, here);
+        for (const c of (_e = spec.children) != null ? _e : []) await rebuild(c, f, { x: 0, y: 0 }, issues, here);
         n = f;
         break;
       }
@@ -370,6 +400,11 @@
   async function rebuildFrame(spec, page, at) {
     var _a, _b;
     const issues = [];
+    if (spec.type !== "FRAME" && spec.type !== "COMPONENT" && spec.type !== "INSTANCE") {
+      const n = await rebuild(__spreadProps(__spreadValues({}, spec), { x: 0, y: 0 }), page, at, issues, "");
+      if (!n) throw Error(`nothing could be rebuilt for ${spec.name} (${spec.type})`);
+      return { node: n, issues };
+    }
     const f = figma.createFrame();
     page.appendChild(f);
     f.name = spec.name;
@@ -386,8 +421,8 @@
   // src/main.ts
   figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: "SAC Recreate" });
   var post = (m) => figma.ui.postMessage(m);
-  function deliverables(page) {
-    return page.children.filter((n) => n.type === "FRAME" && n.width >= 300 && n.height >= 60 && n.visible);
+  function topLevel(page) {
+    return page.children.slice();
   }
   figma.ui.onmessage = async (msg) => {
     var _a, _b, _c, _d;
@@ -395,9 +430,16 @@
       if (msg.type === "scan") {
         const page = figma.currentPage;
         const found = [];
-        for (const f of deliverables(page)) {
+        for (const f of topLevel(page)) {
           const spec = capture(f, null);
-          found.push({ id: f.id, name: f.name, w: Math.round(f.width), h: Math.round(f.height), nodes: countNodes(spec) });
+          found.push({
+            id: f.id,
+            name: f.name.slice(0, 70),
+            type: f.type,
+            w: Math.round(f.width),
+            h: Math.round(f.height),
+            nodes: countNodes(spec)
+          });
         }
         post({ type: "scanned", page: page.name, found });
         return;
@@ -412,7 +454,7 @@
         const specs = [];
         for (const id of ids) {
           const n = await figma.getNodeByIdAsync(id);
-          if (n && n.type === "FRAME") specs.push(capture(n, null));
+          if (n && "absoluteBoundingBox" in n) specs.push(capture(n, null));
         }
         const fonts = /* @__PURE__ */ new Map();
         for (const s of specs) for (const f of fontsIn(s)) fonts.set(f.family + "\0" + f.style, f);

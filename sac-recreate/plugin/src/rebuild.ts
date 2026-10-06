@@ -78,7 +78,10 @@ function common(n: SceneNode, spec: NodeSpec) {
     if (typeof spec.strokeWeight === 'number') (n as GeometryMixin).strokeWeight = spec.strokeWeight;
     if (spec.strokeAlign) (n as GeometryMixin).strokeAlign = spec.strokeAlign as 'CENTER';
   } else if ('strokes' in n) (n as GeometryMixin).strokes = [];
-  if (spec.cornerRadius && 'cornerRadius' in n) (n as RectangleNode).cornerRadius = spec.cornerRadius;
+  if (spec.corners && 'topLeftRadius' in n) {
+    const c = n as RectangleNode;
+    [c.topLeftRadius, c.topRightRadius, c.bottomRightRadius, c.bottomLeftRadius] = spec.corners;
+  } else if (spec.cornerRadius && 'cornerRadius' in n) (n as RectangleNode).cornerRadius = spec.cornerRadius;
   if (spec.effects && 'effects' in n) (n as BlendMixin).effects = spec.effects as readonly Effect[];
 }
 
@@ -108,6 +111,22 @@ async function buildText(spec: NodeSpec, issues: Issue[], path: string): Promise
       issues.push({ path, what: `text range ${s.start}-${s.end}: ${e instanceof Error ? e.message : String(e)}` });
     }
   }
+  // Every SAC text node is CAP_HEIGHT; the default is NONE, and leaving it
+  // there made every rebuilt line 1.5 to 2.5 times too tall -- 172 against a
+  // measured 117 at 177px over a 171.8px line height. Positioned by the
+  // top-left of that box, every line then sat low by a different amount
+  // depending on its size, which is the whole of "text all over the place".
+  //
+  // Set before sizing for order's sake, not because it is required: measured
+  // both ways, a node trimmed after it is sized still reflows to 129.
+  if (spec.leadingTrim && 'leadingTrim' in t)
+    try { (t as unknown as { leadingTrim: string }).leadingTrim = spec.leadingTrim; }
+    catch (e) { issues.push({ path, what: 'leadingTrim rejected: ' + (e instanceof Error ? e.message : String(e)) }); }
+  if (spec.textTruncation && 'textTruncation' in t)
+    try { t.textTruncation = spec.textTruncation as 'DISABLED'; } catch { /* older host */ }
+  if (typeof spec.maxLines === 'number' && 'maxLines' in t)
+    try { t.maxLines = spec.maxLines; } catch { /* older host */ }
+
   // Sizing last: textAutoResize changes how a resize behaves, so setting it
   // before the width is set collapses a fixed-width block.
   if (spec.textAutoResize === 'NONE' || spec.textAutoResize === 'HEIGHT') {
@@ -124,19 +143,22 @@ export async function rebuild(
 ): Promise<SceneNode | null> {
   const here = path ? path + ' / ' + spec.name : spec.name;
 
-  // A group has no geometry of its own — Figma derives its bounds from its
-  // children — so the children are built first and grouped afterwards. A group
-  // that carries nothing of its own (full opacity, pass-through, no effects) is
-  // flattened instead, because an empty wrapper cannot change the picture and
-  // grouping costs a reflow of every child's coordinates.
+  // A group has no geometry of its own -- Figma derives its bounds from its
+  // children -- so the children are built first and grouped afterwards.
+  //
+  // Groups are NEVER flattened, even when they carry nothing of their own. A
+  // flattened group changes the shape of the tree, and the comparison walks
+  // the tree: the original's 17 nodes came back as 13, every later sibling
+  // shifted by one, and the diff then reported a GROUP against a TEXT for the
+  // rest of the frame. Every one of those differences was an artefact of the
+  // flattening rather than anything wrong with the picture.
   if (spec.type === 'GROUP') {
-    const plain = spec.opacity === 1 && spec.blendMode === 'PASS_THROUGH' && !spec.effects;
     const kids: SceneNode[] = [];
     for (const c of spec.children ?? []) {
       const n = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
       if (n) kids.push(n);
     }
-    if (plain || kids.length === 0) return kids[0] ?? null;
+    if (kids.length === 0) return null;
     const g = figma.group(kids, parent as BaseNode & ChildrenMixin);
     g.name = spec.name;
     if (spec.opacity !== 1) g.opacity = spec.opacity;
@@ -219,10 +241,19 @@ export async function rebuild(
   return n;
 }
 
-/** Rebuild a whole captured frame as a new top-level frame on a page. */
+/** Rebuild one captured top-level node onto a page.
+ *
+ *  A board holds more than frames -- loose text, vector rules, instances -- and
+ *  all of it is part of the board, so anything that is not a frame goes through
+ *  the same rebuild as a child would. */
 export async function rebuildFrame(spec: NodeSpec, page: PageNode, at: { x: number; y: number }):
-  Promise<{ node: FrameNode; issues: Issue[] }> {
+  Promise<{ node: SceneNode; issues: Issue[] }> {
   const issues: Issue[] = [];
+  if (spec.type !== 'FRAME' && spec.type !== 'COMPONENT' && spec.type !== 'INSTANCE') {
+    const n = await rebuild({ ...spec, x: 0, y: 0 }, page, at, issues, '');
+    if (!n) throw Error(`nothing could be rebuilt for ${spec.name} (${spec.type})`);
+    return { node: n, issues };
+  }
   const f = figma.createFrame();
   page.appendChild(f);
   f.name = spec.name;

@@ -50,6 +50,17 @@ export type NodeSpec = {
   characters?: string;
   textAlignHorizontal?: string; textAlignVertical?: string; textAutoResize?: string;
   paragraphSpacing?: number;
+  /** How the line box is trimmed. The SAC boards set CAP_HEIGHT on every text
+   *  node; the default is NONE, and the difference is the whole of "text all
+   *  over the place": at 177px over a 171.8px line height a node is 172 tall
+   *  untrimmed and 117 trimmed. Positioned by the top-left of that box, every
+   *  line of type then sits low by a different amount depending on its size. */
+  leadingTrim?: string;
+  textTruncation?: string;
+  maxLines?: number | null;
+  /** Individual corners. A single cornerRadius cannot describe a plate rounded
+   *  on one end only. */
+  corners?: [number, number, number, number];
   segments?: SegmentSpec[];
   children?: NodeSpec[];
 };
@@ -96,6 +107,12 @@ export function capture(n: SceneNode, parentBox: Rect | null): NodeSpec {
   }
   if ('cornerRadius' in n && typeof n.cornerRadius === 'number' && n.cornerRadius)
     o.cornerRadius = r3(n.cornerRadius);
+  if ('topLeftRadius' in n) {
+    const c = n as RectangleNode;
+    const four: [number, number, number, number] =
+      [r3(c.topLeftRadius), r3(c.topRightRadius), r3(c.bottomRightRadius), r3(c.bottomLeftRadius)];
+    if (four.some(v => v !== four[0])) o.corners = four;
+  }
   if ('clipsContent' in n) o.clipsContent = n.clipsContent;
   if ('effects' in n && Array.isArray(n.effects) && n.effects.length)
     o.effects = n.effects.map(e => JSON.parse(JSON.stringify(e)));
@@ -114,6 +131,9 @@ export function capture(n: SceneNode, parentBox: Rect | null): NodeSpec {
     o.textAlignVertical = t.textAlignVertical;
     o.textAutoResize = t.textAutoResize;
     o.paragraphSpacing = typeof t.paragraphSpacing === 'number' ? t.paragraphSpacing : 0;
+    if ('leadingTrim' in t) o.leadingTrim = String((t as unknown as { leadingTrim: string }).leadingTrim);
+    if ('textTruncation' in t) o.textTruncation = String(t.textTruncation);
+    if ('maxLines' in t) o.maxLines = t.maxLines ?? null;
     o.segments = t.getStyledTextSegments(
       ['fontName', 'fontSize', 'fills', 'textCase', 'textDecoration', 'lineHeight', 'letterSpacing'],
     ).map(s => ({
@@ -162,8 +182,9 @@ function same(field: string, a: unknown, b: unknown): boolean {
 }
 
 const FIELDS = ['type', 'visible', 'opacity', 'blendMode', 'rotation', 'x', 'y', 'w', 'h',
-  'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'cornerRadius', 'clipsContent',
-  'characters', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize', 'vectorPaths'] as const;
+  'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'cornerRadius', 'corners', 'clipsContent',
+  'characters', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize',
+  'leadingTrim', 'textTruncation', 'maxLines', 'vectorPaths'] as const;
 
 /** Every way the rebuild differs from the original. An empty result is the
  *  only acceptable outcome; anything else names exactly what to fix. */

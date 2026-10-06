@@ -29,12 +29,12 @@ function home(){
 function scanned(m){
   $.innerHTML='';
   found=m.found;
-  $.append(el('h2',m.page),el('p',`${found.length} deliverable frame(s). Everything else on the page is working material — notes, dividers, headings — and is not artwork.`));
+  $.append(el('h2',m.page),el('p',`${found.length} top-level node(s) — the board as it is. Deselect anything you do not want rebuilt.`));
   const chosen=new Set(found.map(f=>f.id));
   for(const f of found){
     const l=el('label');const c=document.createElement('input');c.type='checkbox';c.checked=true;
     c.onchange=()=>c.checked?chosen.add(f.id):chosen.delete(f.id);
-    l.append(c,el('span',` ${f.name} — ${f.w}×${f.h}, ${f.nodes} nodes`,'row'));$.append(l);
+    l.append(c,el('span',` ${f.name} — ${f.type} ${f.w}×${f.h}, ${f.nodes} nodes`,'row'));$.append(l);
   }
   $.append(btn('Rebuild selected',()=>send({type:'rebuild',ids:[...chosen]}),true),btn('Back',home));
 }
