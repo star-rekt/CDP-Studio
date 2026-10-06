@@ -70,6 +70,8 @@
       iw: r3(("width" in n ? n.width : b ? b.width : 0) || 0),
       ih: r3(("height" in n ? n.height : b ? b.height : 0) || 0)
     };
+    if ("relativeTransform" in n && n.relativeTransform)
+      o.rt = n.relativeTransform.map((r) => r.map(r3));
     if ("fills" in n) o.fills = paints(n.fills);
     if ("strokes" in n && Array.isArray(n.strokes) && n.strokes.length) {
       o.strokes = paints(n.strokes);
@@ -227,7 +229,7 @@
         type: "IMAGE",
         scaleMode: i.scaleMode,
         imageHash: i.imageHash
-      }), i.scaleMode === "CROP" && i.imageTransform ? { imageTransform: i.imageTransform } : {}), i.scaleMode === "TILE" && i.scalingFactor ? { scalingFactor: i.scalingFactor } : {}), i.rotation ? { rotation: i.rotation } : {});
+      }), i.scaleMode === "CROP" && i.imageTransform ? { imageTransform: i.imageTransform } : {}), i.scalingFactor ? { scalingFactor: i.scalingFactor } : {}), i.rotation ? { rotation: i.rotation } : {});
     }
     const g = p;
     if (!g.gradientStops) return null;
@@ -241,6 +243,16 @@
   var iw = (spec) => typeof spec.iw === "number" ? spec.iw : spec.w;
   var ih = (spec) => typeof spec.ih === "number" ? spec.ih : spec.h;
   function place(n, spec, origin) {
+    if (spec.rt && "relativeTransform" in n) {
+      try {
+        n.relativeTransform = [
+          [spec.rt[0][0], spec.rt[0][1], origin.x + spec.rt[0][2]],
+          [spec.rt[1][0], spec.rt[1][1], origin.y + spec.rt[1][2]]
+        ];
+        return;
+      } catch (e) {
+      }
+    }
     const wantX = origin.x + spec.x, wantY = origin.y + spec.y;
     n.x = wantX;
     n.y = wantY;
@@ -326,7 +338,7 @@
     if (spec.type === "GROUP") {
       const kids = [];
       for (const c of (_a = spec.children) != null ? _a : []) {
-        const n2 = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
+        const n2 = await rebuild(c, parent, origin, issues, here);
         if (n2) kids.push(n2);
       }
       if (kids.length === 0) return null;
@@ -341,7 +353,7 @@
     if (spec.type === "BOOLEAN_OPERATION") {
       const kids = [];
       for (const c of (_b = spec.children) != null ? _b : []) {
-        const n2 = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
+        const n2 = await rebuild(c, parent, origin, issues, here);
         if (n2) kids.push(n2);
       }
       if (!kids.length) return null;

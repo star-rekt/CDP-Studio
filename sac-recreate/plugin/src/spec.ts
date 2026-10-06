@@ -48,6 +48,18 @@ export type NodeSpec = {
    *  its dimensions and rescales its path data with them -- 19x241 came back
    *  as 242x36, and every one of its path segments with it. */
   iw: number; ih: number;
+  /** The node's own transform: position, rotation and skew in one matrix.
+   *
+   *  Relative to the nearest FRAME ancestor, not to the immediate parent --
+   *  Figma groups are transparent for transforms, so a group and its children
+   *  all carry the same basis. That is exactly the parent a rebuild appends to,
+   *  so this can be applied verbatim.
+   *
+   *  It replaces setting x/y and rotation separately. A child of a group
+   *  rotated 4.028 degrees carries that rotation in its own transform; reading
+   *  only `rotation` off the child and rebuilding it outside the group left it
+   *  unrotated, and the group's hull came out 2px narrow. */
+  rt?: Matrix;
   fills?: PaintSpec[];
   strokes?: PaintSpec[]; strokeWeight?: number | null; strokeAlign?: string;
   strokeCap?: string; strokeJoin?: string;
@@ -120,6 +132,8 @@ export function capture(n: SceneNode, parentBox: Rect | null): NodeSpec {
     iw: r3(('width' in n ? n.width : (b ? b.width : 0)) || 0),
     ih: r3(('height' in n ? n.height : (b ? b.height : 0)) || 0),
   };
+  if ('relativeTransform' in n && n.relativeTransform)
+    o.rt = n.relativeTransform.map(r => r.map(r3)) as Matrix;
   if ('fills' in n) o.fills = paints(n.fills);
   if ('strokes' in n && Array.isArray(n.strokes) && n.strokes.length) {
     o.strokes = paints(n.strokes);

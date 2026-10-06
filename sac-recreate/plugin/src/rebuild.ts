@@ -27,7 +27,10 @@ function toPaint(p: PaintSpec): Paint | null {
       ...common, type: 'IMAGE',
       scaleMode: i.scaleMode as ImagePaint['scaleMode'], imageHash: i.imageHash,
       ...(i.scaleMode === 'CROP' && i.imageTransform ? { imageTransform: i.imageTransform as Transform } : {}),
-      ...(i.scaleMode === 'TILE' && i.scalingFactor ? { scalingFactor: i.scalingFactor } : {}),
+      // On every image paint, not only TILE. It is the bitmap's own pixel
+      // scale -- a 2x asset reports 0.5 -- and dropping it on a FILL left
+      // every photograph at scalingFactor 1.
+      ...(i.scalingFactor ? { scalingFactor: i.scalingFactor } : {}),
       ...(i.rotation ? { rotation: i.rotation } : {}),
     } as ImagePaint;
   }
@@ -61,10 +64,22 @@ const ih = (spec: NodeSpec) => typeof spec.ih === 'number' ? spec.ih : spec.h;
  *  its own height. Measuring and correcting avoids having to reimplement
  *  Figma's transform maths. */
 function place(n: SceneNode, spec: NodeSpec, origin: { x: number; y: number }) {
-  // spec.x/y are relative to the node's parent IN THE SPEC. origin carries the
-  // offset from the real Figma parent to that spec parent, which is non-zero
-  // whenever a group sits between them: a group's children are captured
-  // relative to the group, but are built straight onto the frame.
+  // The captured transform carries position AND rotation, relative to the
+  // nearest frame -- which is the node's parent here, because groups are
+  // transparent for transforms and are formed after their children. Applying
+  // it is exact, and it is the only thing that rotates a group's children:
+  // reading `rotation` off a child of a group turned 4.028 degrees gives that
+  // same 4.028, but setting x/y first and rotating about the node's own origin
+  // does not put it where the group did.
+  if (spec.rt && 'relativeTransform' in n) {
+    try {
+      (n as FrameNode).relativeTransform = [
+        [spec.rt[0][0], spec.rt[0][1], origin.x + spec.rt[0][2]],
+        [spec.rt[1][0], spec.rt[1][1], origin.y + spec.rt[1][2]],
+      ] as Transform;
+      return;
+    } catch { /* fall through to x/y below */ }
+  }
   const wantX = origin.x + spec.x, wantY = origin.y + spec.y;
   n.x = wantX;
   n.y = wantY;
@@ -73,15 +88,6 @@ function place(n: SceneNode, spec: NodeSpec, origin: { x: number; y: number }) {
   const parent = n.parent && 'absoluteBoundingBox' in n.parent
     ? (n.parent as FrameNode).absoluteBoundingBox : null;
   if (!b || !parent) return;
-  // Rotation turns about the node's own origin, so a rotated node's bounding
-  // box lands somewhere other than where x/y were set -- the 180-degree vector
-  // in a pair of marks moves by its own height. Correcting by the measured
-  // delta avoids reimplementing Figma's transform maths.
-  //
-  // The target is wantX, NOT spec.x. Correcting to spec.x discards origin and
-  // puts every group child at its offset within the group instead of within
-  // the frame: a vector captured at 226.62 on the frame was rebuilt at 10.68,
-  // its offset inside two nested groups.
   n.x += wantX - (b.x - parent.x);
   n.y += wantY - (b.y - parent.y);
 }
@@ -177,7 +183,9 @@ export async function rebuild(
   if (spec.type === 'GROUP') {
     const kids: SceneNode[] = [];
     for (const c of spec.children ?? []) {
-      const n = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
+      // origin is passed through unchanged: a group introduces no coordinate
+      // space of its own, so its children are already in the frame's.
+      const n = await rebuild(c, parent, origin, issues, here);
       if (n) kids.push(n);
     }
     if (kids.length === 0) return null;
@@ -193,7 +201,7 @@ export async function rebuild(
   if (spec.type === 'BOOLEAN_OPERATION') {
     const kids: SceneNode[] = [];
     for (const c of spec.children ?? []) {
-      const n = await rebuild(c, parent, { x: origin.x + spec.x, y: origin.y + spec.y }, issues, here);
+      const n = await rebuild(c, parent, origin, issues, here);
       if (n) kids.push(n);
     }
     if (!kids.length) return null;
