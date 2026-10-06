@@ -75,6 +75,8 @@
       o.strokes = paints(n.strokes);
       o.strokeWeight = typeof n.strokeWeight === "number" ? r3(n.strokeWeight) : null;
       o.strokeAlign = n.strokeAlign;
+      if ("strokeCap" in n && typeof n.strokeCap === "string") o.strokeCap = n.strokeCap;
+      if ("strokeJoin" in n && typeof n.strokeJoin === "string") o.strokeJoin = n.strokeJoin;
     }
     if ("cornerRadius" in n && typeof n.cornerRadius === "number" && n.cornerRadius)
       o.cornerRadius = r3(n.cornerRadius);
@@ -94,6 +96,11 @@
         o.vectorPaths = null;
       }
       if (n.type === "BOOLEAN_OPERATION") o.booleanOperation = n.booleanOperation;
+      try {
+        const net = n.vectorNetwork;
+        if (net && net.vertices && net.vertices.length) o.vectorNetwork = JSON.parse(JSON.stringify(net));
+      } catch (e) {
+      }
     }
     if (n.type === "TEXT") {
       const t = n;
@@ -231,6 +238,8 @@
     });
   }
   var paintsOf = (list) => (list != null ? list : []).map(toPaint).filter((p) => !!p);
+  var iw = (spec) => typeof spec.iw === "number" ? spec.iw : spec.w;
+  var ih = (spec) => typeof spec.ih === "number" ? spec.ih : spec.h;
   function place(n, spec, origin) {
     const wantX = origin.x + spec.x, wantY = origin.y + spec.y;
     n.x = wantX;
@@ -253,6 +262,8 @@
       n.strokes = paintsOf(spec.strokes);
       if (typeof spec.strokeWeight === "number") n.strokeWeight = spec.strokeWeight;
       if (spec.strokeAlign) n.strokeAlign = spec.strokeAlign;
+      if (spec.strokeCap && "strokeCap" in n) n.strokeCap = spec.strokeCap;
+      if (spec.strokeJoin && "strokeJoin" in n) n.strokeJoin = spec.strokeJoin;
     } else if ("strokes" in n) n.strokes = [];
     if (spec.corners && "topLeftRadius" in n) {
       const c = n;
@@ -347,7 +358,7 @@
       case "INSTANCE": {
         const f = figma.createFrame();
         parent.appendChild(f);
-        f.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+        f.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
         f.clipsContent = (_d = spec.clipsContent) != null ? _d : true;
         f.fills = spec.fills ? paintsOf(spec.fills) : [];
         common(f, spec);
@@ -361,13 +372,33 @@
         parent.appendChild(n);
         common(n, spec);
         break;
+      case "LINE": {
+        const l = figma.createLine();
+        parent.appendChild(l);
+        try {
+          l.resize(Math.max(0.01, iw(spec)), 0);
+        } catch (e) {
+        }
+        common(l, spec);
+        if (spec.strokeCap) l.strokeCap = spec.strokeCap;
+        n = l;
+        break;
+      }
       case "VECTOR":
       case "STAR":
-      case "POLYGON":
-      case "LINE": {
+      case "POLYGON": {
         const v = figma.createVector();
         parent.appendChild(v);
-        if (spec.vectorPaths && spec.vectorPaths.length) {
+        let set = false;
+        if (spec.vectorNetwork) {
+          try {
+            await v.setVectorNetworkAsync(spec.vectorNetwork);
+            set = true;
+          } catch (e) {
+            issues.push({ path: here, what: "vector network rejected: " + (e instanceof Error ? e.message : String(e)) });
+          }
+        }
+        if (!set && spec.vectorPaths && spec.vectorPaths.length) {
           try {
             v.vectorPaths = spec.vectorPaths;
           } catch (e) {
@@ -375,7 +406,7 @@
           }
         }
         try {
-          v.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+          v.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
         } catch (e) {
         }
         common(v, spec);
@@ -385,7 +416,7 @@
       case "ELLIPSE": {
         const e = figma.createEllipse();
         parent.appendChild(e);
-        e.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+        e.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
         common(e, spec);
         n = e;
         break;
@@ -393,7 +424,7 @@
       default: {
         const r = figma.createRectangle();
         parent.appendChild(r);
-        r.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+        r.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
         common(r, spec);
         if (spec.type !== "RECTANGLE")
           issues.push({ path: here, what: `no rebuild for ${spec.type}; drawn as a rectangle` });
@@ -415,7 +446,7 @@
     const f = figma.createFrame();
     page.appendChild(f);
     f.name = spec.name;
-    f.resize(Math.max(1, spec.iw || spec.w), Math.max(1, spec.ih || spec.h));
+    f.resize(Math.max(1, iw(spec)), Math.max(1, ih(spec)));
     f.x = at.x;
     f.y = at.y;
     f.clipsContent = (_a = spec.clipsContent) != null ? _a : true;

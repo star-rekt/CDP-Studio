@@ -41,6 +41,17 @@ function toPaint(p: PaintSpec): Paint | null {
 const paintsOf = (list: PaintSpec[] | undefined): Paint[] =>
   (list ?? []).map(toPaint).filter((p): p is Paint => !!p);
 
+/** The node's own size, falling back to the bounding box only when the spec
+ *  carries none.
+ *
+ *  Written as an explicit undefined check rather than `spec.iw || spec.w`,
+ *  because a zero dimension is real and `||` discards it: a LINE is
+ *  one-dimensional and its height IS zero, so the fallback handed it the
+ *  bounding-box height of a rotated rule and a 1.81x25.64 separator was
+ *  rebuilt as a 27x27 blob. */
+const iw = (spec: NodeSpec) => typeof spec.iw === 'number' ? spec.iw : spec.w;
+const ih = (spec: NodeSpec) => typeof spec.ih === 'number' ? spec.ih : spec.h;
+
 /** Places a node so its axis-aligned bounding box lands where the spec says.
  *
  *  x and y are set first, then rotation, then the difference between where the
@@ -86,6 +97,8 @@ function common(n: SceneNode, spec: NodeSpec) {
     (n as GeometryMixin).strokes = paintsOf(spec.strokes);
     if (typeof spec.strokeWeight === 'number') (n as GeometryMixin).strokeWeight = spec.strokeWeight;
     if (spec.strokeAlign) (n as GeometryMixin).strokeAlign = spec.strokeAlign as 'CENTER';
+    if (spec.strokeCap && 'strokeCap' in n) (n as VectorNode).strokeCap = spec.strokeCap as StrokeCap;
+    if (spec.strokeJoin && 'strokeJoin' in n) (n as VectorNode).strokeJoin = spec.strokeJoin as StrokeJoin;
   } else if ('strokes' in n) (n as GeometryMixin).strokes = [];
   if (spec.corners && 'topLeftRadius' in n) {
     const c = n as RectangleNode;
@@ -197,7 +210,7 @@ export async function rebuild(
     case 'FRAME': case 'COMPONENT': case 'INSTANCE': {
       const f = figma.createFrame();
       parent.appendChild(f);
-      f.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+      f.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
       f.clipsContent = spec.clipsContent ?? true;
       f.fills = spec.fills ? paintsOf(spec.fills) : [];
       common(f, spec);
@@ -215,15 +228,36 @@ export async function rebuild(
       parent.appendChild(n);
       common(n, spec);
       break;
-    case 'VECTOR': case 'STAR': case 'POLYGON': case 'LINE': {
+    case 'LINE': {
+      // A line is one-dimensional: height is always zero and the mark is its
+      // stroke, not a fill. Rebuilding it as a vector and resizing to its own
+      // size produced a 27x27 blob where a 1.81x25.64 rule belonged -- the
+      // separator between CODE and SHOP NOW simply disappeared.
+      const l = figma.createLine();
+      parent.appendChild(l);
+      try { l.resize(Math.max(0.01, iw(spec)), 0); } catch { /* degenerate */ }
+      common(l, spec);
+      if (spec.strokeCap) l.strokeCap = spec.strokeCap as StrokeCap;
+      n = l;
+      break;
+    }
+    case 'VECTOR': case 'STAR': case 'POLYGON': {
       const v = figma.createVector();
       parent.appendChild(v);
-      if (spec.vectorPaths && spec.vectorPaths.length) {
+      // The network first, because vectorPaths is a derived view that does not
+      // round-trip: see NodeSpec.vectorNetwork. Paths remain the fallback for a
+      // node the host gave no network for.
+      let set = false;
+      if (spec.vectorNetwork) {
+        try { await v.setVectorNetworkAsync(spec.vectorNetwork as VectorNetwork); set = true; }
+        catch (e) { issues.push({ path: here, what: 'vector network rejected: ' + (e instanceof Error ? e.message : String(e)) }); }
+      }
+      if (!set && spec.vectorPaths && spec.vectorPaths.length) {
         try { v.vectorPaths = spec.vectorPaths as VectorPaths; }
         catch (e) { issues.push({ path: here, what: 'vector path rejected: ' + (e instanceof Error ? e.message : String(e)) }); }
       }
       // Intrinsic size, not the bounding box: see NodeSpec.iw.
-      try { v.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h)); }
+      try { v.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec))); }
       catch { /* degenerate */ }
       common(v, spec);
       n = v;
@@ -232,7 +266,7 @@ export async function rebuild(
     case 'ELLIPSE': {
       const e = figma.createEllipse();
       parent.appendChild(e);
-      e.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+      e.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
       common(e, spec);
       n = e;
       break;
@@ -240,7 +274,7 @@ export async function rebuild(
     default: {
       const r = figma.createRectangle();
       parent.appendChild(r);
-      r.resize(Math.max(0.01, spec.iw || spec.w), Math.max(0.01, spec.ih || spec.h));
+      r.resize(Math.max(0.01, iw(spec)), Math.max(0.01, ih(spec)));
       common(r, spec);
       if (spec.type !== 'RECTANGLE')
         issues.push({ path: here, what: `no rebuild for ${spec.type}; drawn as a rectangle` });
@@ -268,7 +302,7 @@ export async function rebuildFrame(spec: NodeSpec, page: PageNode, at: { x: numb
   const f = figma.createFrame();
   page.appendChild(f);
   f.name = spec.name;
-  f.resize(Math.max(1, spec.iw || spec.w), Math.max(1, spec.ih || spec.h));
+  f.resize(Math.max(1, iw(spec)), Math.max(1, ih(spec)));
   f.x = at.x; f.y = at.y;
   f.clipsContent = spec.clipsContent ?? true;
   f.fills = spec.fills ? paintsOf(spec.fills) : [];

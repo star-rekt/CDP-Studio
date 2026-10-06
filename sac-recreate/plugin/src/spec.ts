@@ -50,10 +50,21 @@ export type NodeSpec = {
   iw: number; ih: number;
   fills?: PaintSpec[];
   strokes?: PaintSpec[]; strokeWeight?: number | null; strokeAlign?: string;
+  strokeCap?: string; strokeJoin?: string;
   cornerRadius?: number;
   clipsContent?: boolean;
   effects?: unknown[];
   vectorPaths?: { windingRule: string; data: string }[] | null;
+  /** The vector's own network: vertices, segments, and the regions that say
+   *  which loops are filled and by what rule.
+   *
+   *  vectorPaths is a derived view, and assigning it does not round-trip. A
+   *  letter with a counter -- the R in HARD, the A in WEAR -- is ONE path with
+   *  NONZERO winding; assigning it back made Figma split it into two, the
+   *  second with windingRule NONE, which fills nothing. The counter and the
+   *  stem came apart and the letter vanished. The network carries the regions,
+   *  so it survives. */
+  vectorNetwork?: unknown;
   booleanOperation?: string;
   characters?: string;
   textAlignHorizontal?: string; textAlignVertical?: string; textAutoResize?: string;
@@ -114,6 +125,8 @@ export function capture(n: SceneNode, parentBox: Rect | null): NodeSpec {
     o.strokes = paints(n.strokes);
     o.strokeWeight = typeof n.strokeWeight === 'number' ? r3(n.strokeWeight) : null;
     o.strokeAlign = n.strokeAlign;
+    if ('strokeCap' in n && typeof n.strokeCap === 'string') o.strokeCap = n.strokeCap;
+    if ('strokeJoin' in n && typeof n.strokeJoin === 'string') o.strokeJoin = n.strokeJoin;
   }
   if ('cornerRadius' in n && typeof n.cornerRadius === 'number' && n.cornerRadius)
     o.cornerRadius = r3(n.cornerRadius);
@@ -133,6 +146,10 @@ export function capture(n: SceneNode, parentBox: Rect | null): NodeSpec {
       o.vectorPaths = vp ? vp.map(p => ({ windingRule: p.windingRule, data: p.data })) : null;
     } catch { o.vectorPaths = null; }
     if (n.type === 'BOOLEAN_OPERATION') o.booleanOperation = (n as BooleanOperationNode).booleanOperation;
+    try {
+      const net = (n as VectorNode).vectorNetwork;
+      if (net && net.vertices && net.vertices.length) o.vectorNetwork = JSON.parse(JSON.stringify(net));
+    } catch { /* not a vector-backed node on this host */ }
   }
   if (n.type === 'TEXT') {
     const t = n as TextNode;
