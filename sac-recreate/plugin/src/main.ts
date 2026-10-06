@@ -3,6 +3,7 @@ import { rebuildFrame, resolveSwaps, type Issue } from './rebuild';
 import { ZONE_LIST } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
+import { readBrief, matchBoard } from './brief';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -36,7 +37,7 @@ function topLevel(page: PageNode): SceneNode[] {
 }
 
 type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
-               pursuit?: string };
+               pursuit?: string; text?: string };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
     if (msg.type === 'scan') {
@@ -48,6 +49,25 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           w: Math.round(f.width), h: Math.round(f.height), nodes: countNodes(spec) });
       }
       post({ type: 'scanned', page: page.name, found, pursuits: PURSUITS });
+      return;
+    }
+
+    // Read a brief and say which reference board it grounds in. This reports
+    // the match; it does not draw yet. Seeing what the plugin understood, and
+    // which board it chose, is the thing worth checking before anything is
+    // built on top of it.
+    if (msg.type === 'brief') {
+      const text = (msg.text ?? '').trim();
+      if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
+      const brief = readBrief(text);
+      const match = matchBoard(brief);
+      post({ type: 'briefRead', brief, match: {
+        campaign: match.board.campaign, fileKey: match.board.fileKey,
+        boardType: match.board.type, assets: match.board.assets.length,
+        score: match.score, why: match.why, missing: match.missing,
+        runnersUp: match.runnersUp,
+        formats: [...new Set(match.board.assets.map(a => a.format))].sort(),
+      } });
       return;
     }
 

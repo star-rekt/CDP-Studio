@@ -88,6 +88,24 @@ if (msg.pursuit !== PURSUIT) {
 }
 if (!(msg.ids || []).length) { console.error('ui-check: Rebuild sent no ids'); process.exit(1); }
 
-console.log(`ui-check: ${buttons.length} home button(s) clicked; scan screen offers `
+// The brief screen is the third. It renders entirely from data the plugin
+// sends, so a field renamed on one side and not the other throws here.
+win.onmessage({ data: { pluginMessage: {
+  type: 'briefRead',
+  brief: { type: 'flash-sale', offer: 'UP TO 70% OFF', code: '', duration: '3 DAYS ONLY',
+           phases: ['Launch'], formats: ['hero-desktop'], placeholders: ['duration — assumed'] },
+  match: { campaign: 'SC26_0021 Flash Sale Apr 4', fileKey: 'x', boardType: 'flash-sale',
+           assets: 42, score: 160, why: 'nearest board, carrying 1 of 1 format(s) asked for.',
+           missing: ['gt'], runnersUp: [{ campaign: 'SC26_0047', score: 150 }],
+           formats: ['hero-desktop', 'cplp-tile'] },
+} } });
+const briefScreen = [];
+(function walk(n) { briefScreen.push(n); (n.children || []).forEach(walk); })(root);
+if (!briefScreen.some(n => /SC26_0021/.test(n.textContent || '')))
+  { console.error('ui-check: the brief screen did not render the matched board'); process.exit(1); }
+if (!briefScreen.some(n => /duration/.test(n.textContent || '')))
+  { console.error('ui-check: the brief screen did not render the placeholders'); process.exit(1); }
+
+console.log(`ui-check: ${buttons.length} home button(s) clicked; brief screen rendered; scan screen offers `
   + `${opts.length} pursuit option(s) and rebuild carries pursuit='${msg.pursuit}', `
   + `${msg.ids.length} id(s)`);

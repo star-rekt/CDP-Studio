@@ -40,6 +40,14 @@
       el("p", "Reads each deliverable frame on the current page, rebuilds it from what it read, then compares the rebuild against the original and lists every difference."),
       btn("Scan this page", () => send({ type: "scan" }), true)
     );
+    $.append(
+      el("h2", "\u2026or build from a brief"),
+      el("p", "Paste the campaign brief. The plugin reads what it can by keyword, fills anything missing with a labelled placeholder rather than stopping, and says which of the 16 reference boards it would ground in.")
+    );
+    const ta = document.createElement("textarea");
+    ta.rows = 6;
+    ta.placeholder = "Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story\u2026";
+    $.append(ta, btn("Read this brief", () => send({ type: "brief", text: ta.value })));
   }
   function scanned(m) {
     $.innerHTML = "";
@@ -122,6 +130,28 @@
     }
     $.append(btn("Back", home));
   }
+  function briefRead(m) {
+    const b = m.brief, x = m.match;
+    $.innerHTML = "";
+    $.append(el("h2", "What the brief says"));
+    const row = (k, v) => $.append(el("p", k + ": " + v, "row"));
+    row("Campaign type", b.type);
+    row("Offer", b.offer);
+    if (b.code) row("Code", b.code);
+    if (b.duration) row("Duration", b.duration);
+    row("Phases", b.phases.join(", "));
+    row("Formats asked for", b.formats.join(", "));
+    if (b.placeholders.length) {
+      $.append(el("h2", "Filled in, not found"));
+      for (const p of b.placeholders) $.append(el("p", "\u2022 " + p, "row"));
+    }
+    $.append(el("h2", "Grounded in"));
+    $.append(el("p", x.why));
+    $.append(el("p", `${x.campaign} carries: ${x.formats.join(", ")}`, "row"));
+    if (x.missing.length) $.append(el("p", "Not on this board: " + x.missing.join(", "), "bad"));
+    $.append(el("p", "Next nearest: " + x.runnersUp.map((r) => r.campaign + " (" + r.score + ")").join(" \xB7 "), "row"));
+    $.append(btn("Back", home));
+  }
   window.onmessage = (e) => {
     const m = e.data.pluginMessage;
     if (!m) return;
@@ -130,7 +160,8 @@
     else if (m.type === "progress") {
       $.innerHTML = "";
       $.append(el("h2", "Working\u2026"), el("p", m.message));
-    } else if (m.type === "error") {
+    } else if (m.type === "briefRead") briefRead(m);
+    else if (m.type === "error") {
       $.innerHTML = "";
       $.append(el("h2", "Stopped"), el("p", m.message, "bad"), btn("Back", home));
     }

@@ -1,0 +1,63 @@
+/** Checks that a brief is read by keyword and always yields a match.
+ *
+ *  Two standing rules are under test. Recognise by keyword, never by shape:
+ *  the briefs below use different wording, punctuation and ordering, and none
+ *  of them is written to suit the parser. And missing information becomes a
+ *  placeholder, never a blocker: the vague brief must still come back with a
+ *  grounded board and a list of what was filled in.
+ */
+import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+
+const out = '/tmp/brief-check.mjs';
+execFileSync('npx', ['esbuild', 'src/brief.ts', '--bundle', '--format=esm',
+  '--outfile=' + out, '--log-level=warning'], { stdio: 'inherit' });
+const { readBrief, matchBoard, BOARDS } = await import(out);
+rmSync(out, { force: true });
+
+const fail = [];
+if (BOARDS.length < 16) fail.push(`only ${BOARDS.length} reference boards embedded, expected 16`);
+
+// Real brief text, as pasted on SC26_0021's own board — no headings the parser
+// relies on, bullets written with 'o', an en dash, and inline category lists.
+const REAL = `Email 1 – April 4th – Launch Hero: - Spring Flash Sale - Up To 70% Off
+ - Brand Logos: La Sportiva, OR, MH, Osprey - CTA: Shop Now Category Drop Down
+ Banners: - Men's Apparel - Women's Apparel - Footwear Top Sale Picks - Bluecore
+ SKUs CTA: Shop The Sale Secondary 1: - Rainwear On Sale o Shop Now`;
+
+const cases = [
+  { label: 'real flash-sale brief', text: REAL,
+    type: 'flash-sale', offer: 'UP TO 70% OFF' },
+  { label: 'bump with a code', type: 'bump', offer: 'EXTRA 20% OFF', code: 'CHILLY20',
+    duration: '4 DAYS ONLY',
+    text: 'Wk35-36 Bump. Extra 20% off with code CHILLY20. 4 days only. HP hero, CPLP tiles, square, 4:5 and story.' },
+  { label: 'spend-save', type: 'spend-save',
+    text: 'Spend $300 Save $75 promotion, June. Launch and ends today. Hero desktop, PLP badging, square and story.' },
+  { label: 'named sale', type: 'named-sale',
+    text: 'Memorial Day Sale. Up to 50% off sitewide. Hero and square.' },
+];
+
+for (const c of cases) {
+  const b = readBrief(c.text);
+  for (const k of ['type', 'offer', 'code', 'duration'])
+    if (c[k] !== undefined && b[k] !== c[k])
+      fail.push(`${c.label}: ${k} read as ${JSON.stringify(b[k])}, expected ${JSON.stringify(c[k])}`);
+  const m = matchBoard(b);
+  if (!m.board) { fail.push(`${c.label}: no board matched`); continue; }
+  if (m.board.type !== b.type)
+    fail.push(`${c.label}: read as ${b.type} but grounded in a ${m.board.type} board`);
+  if (!m.why || m.why.length < 20) fail.push(`${c.label}: match gave no readable reason`);
+}
+
+// A brief with almost nothing in it must still produce a match and say what it
+// invented — refusing to run is the failure mode this rules out.
+const vague = readBrief('We need creative for the April sale.');
+if (vague.placeholders.length < 4)
+  fail.push(`a near-empty brief reported only ${vague.placeholders.length} placeholder(s)`);
+if (!matchBoard(vague).board) fail.push('a near-empty brief produced no match at all');
+if (!readBrief('').type) fail.push('an empty brief threw or returned nothing');
+
+if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
+console.log(`brief-check: ${BOARDS.length} boards embedded, ${cases.length} briefs read by keyword `
+  + `and grounded in a board of their own type, near-empty brief still matched with `
+  + `${vague.placeholders.length} placeholders`);

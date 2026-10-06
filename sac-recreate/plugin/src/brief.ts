@@ -1,0 +1,158 @@
+/** Reading a brief, and choosing the reference board nearest to it.
+ *
+ *  Two rules govern this file and neither is negotiable:
+ *
+ *  Recognise by keyword, never by shape. Briefs are written by marketers in
+ *  whatever form suits the campaign. The parser adapts to the brief; the brief
+ *  is never rewritten to suit the parser, so nothing here requires a heading,
+ *  a separator or a particular punctuation.
+ *
+ *  Missing information becomes a placeholder, never a blocker. Anything not
+ *  found is filled with a labelled stand-in and reported, so a run produces
+ *  something reviewable that says exactly what was missing.
+ */
+import REFS from './references.json';
+
+export type CampaignType = 'flash-sale' | 'bump' | 'spend-save' | 'named-sale';
+
+export type Brief = {
+  type: CampaignType;
+  /** The headline offer, e.g. 'UP TO 70% OFF'. */
+  offer: string;
+  /** Promo code, if the brief names one. */
+  code: string;
+  /** How long it runs, e.g. '3 DAYS ONLY'. */
+  duration: string;
+  /** Phases the brief asks for, e.g. Launch, Ends Today. */
+  phases: string[];
+  /** Formats requested, as reference-board format names. */
+  formats: string[];
+  /** Everything filled in rather than found, for the report. */
+  placeholders: string[];
+};
+
+export type Board = {
+  campaign: string; fileKey: string; type: string; measuredAt: string;
+  assets: { format: string; size: [number, number]; phases?: string[];
+            copy?: { rect: number[]; align?: string; capHeight?: number; stack?: string[] };
+            ground?: { role: string; fill: string }; accent?: { hue: string; roles: string[] };
+            elements?: { role: string; rect: number[]; radius?: number }[] }[];
+};
+
+export const BOARDS = (REFS as unknown as { boards: Board[] }).boards;
+
+/** Campaign type by vocabulary. Order matters: 'spend $300 save $75' also says
+ *  'sale' on most briefs, and a bump is often written as a flash sale with a
+ *  code, so the more specific phrasings are tested first. */
+const TYPE_WORDS: [CampaignType, RegExp][] = [
+  ['spend-save', /\bspend\b[\s\S]{0,40}\bsave\b|\bspend\s*&\s*save\b/i],
+  ['bump', /\bbump\b|\bextra\s+\d+%|\bcode\s*[:\-]?\s*[A-Z0-9]{4,}\b[\s\S]{0,60}\bextra\b/i],
+  ['flash-sale', /\bflash\s*sale\b|\bflash\b/i],
+  ['named-sale', /\b(memorial|labor|labour|presidents?|black\s*friday|cyber|christmas|holiday|anniversary)\b[\s\S]{0,20}\b(day|weekend|sale)?\b/i],
+];
+
+/** Format by vocabulary, mapped to the names the reference boards use. */
+const FORMAT_WORDS: [string, RegExp][] = [
+  ['hero-desktop', /\bhero\b(?![\s\S]{0,12}mobile)|\bhomepage\b|\bhp\s*hero\b/i],
+  ['hero-mobile', /\bhero\b[\s\S]{0,12}\bmobile\b|\bmobile\b[\s\S]{0,12}\bhero\b/i],
+  ['paid-social-1x1', /\b1x1\b|\bsquare\b/i],
+  ['paid-social-4x5', /\b4x5\b|\b4:5\b/i],
+  ['paid-social-9x16', /\b9x16\b|\b9:16\b|\bstory\b|\bstories\b|\breels?\b/i],
+  ['cplp-tile', /\bcplp\b|\bcategory\s*(drop\s*down\s*)?(tile|banner|page)\b/i],
+  ['text-banner', /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b|\btb\b/i],
+  ['gt', /\bgt\b|\bguarantee\s*tile\b/i],
+  ['cb', /\bcb\b|\bcategory\s*block\b/i],
+  ['email-hero', /\bemail\b[\s\S]{0,20}\bhero\b|\bemail\s*\d*\b/i],
+  ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b/i],
+  ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
+  ['pdp-badging-mock', /\bpdp\b[\s\S]{0,12}badg/i],
+  ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
+  ['compact-mobile', /\bcompact\b/i],
+];
+
+const PHASE_WORDS: [string, RegExp][] = [
+  ['Launch', /\blaunch\b|\bday\s*1\b|\bstarts?\b/i],
+  ['Ends Tomorrow', /\bends?\s+tomorrow\b/i],
+  ['Ends Today', /\bends?\s+today\b|\blast\s+(day|chance)\b|\bfinal\s+(day|hours)\b/i],
+];
+
+/** Read a brief. Never throws and never returns nothing: what it cannot find
+ *  it fills with a placeholder and names in `placeholders`. */
+export function readBrief(text: string): Brief {
+  const t = text || '';
+  const placeholders: string[] = [];
+
+  let type = TYPE_WORDS.find(([, re]) => re.test(t))?.[0];
+  if (!type) { type = 'flash-sale'; placeholders.push('campaign type (no flash / bump / spend-save / named sale wording found) — assumed flash-sale'); }
+
+  const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i)
+           || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
+  const offer = pct
+    ? (/extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF`)
+    : (placeholders.push('offer (no percentage found) — placeholder shown'), 'UP TO XX% OFF');
+
+  const codeM = t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
+  const code = codeM ? codeM[1].toUpperCase()
+    : (placeholders.push('promo code (none named) — omitted'), '');
+
+  const dur = t.match(/\b(\d+)\s*[- ]?\s*days?\s*only\b/i) || t.match(/\b(\d+)\s*[- ]?\s*day\s+(sale|event)\b/i);
+  const duration = dur ? `${dur[1]} DAYS ONLY`
+    : (placeholders.push('duration (no "N days only" found) — omitted'), '');
+
+  const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
+  if (!phases.length) { phases.push('Launch'); placeholders.push('phases (none named) — assumed Launch'); }
+
+  const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f);
+  if (!formats.length) {
+    formats.push('hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16');
+    placeholders.push('formats (none named) — assumed hero and the three paid socials');
+  }
+
+  return { type, offer, code, duration, phases, formats, placeholders };
+}
+
+export type Match = {
+  board: Board;
+  score: number;
+  /** One line a designer can read: why this board and not another. */
+  why: string;
+  /** Formats the brief asked for that this board does not carry. */
+  missing: string[];
+  runnersUp: { campaign: string; score: number }[];
+};
+
+/** Choose the reference board nearest the brief.
+ *
+ *  Campaign type dominates, because a bump and a spend-save are different
+ *  designs rather than different copy. Format coverage comes next: a board that
+ *  carries every format asked for can ground the whole run, and one that
+ *  carries half of it leaves half the run guessing. A mismatch degrades the
+ *  result rather than blocking it -- the nearest board still grounds, and what
+ *  it cannot cover is named. */
+export function matchBoard(brief: Brief, boards: Board[] = BOARDS): Match {
+  const scored = boards.map(board => {
+    const has = new Set(board.assets.map(a => a.format));
+    const covered = brief.formats.filter(f => has.has(f));
+    const phases = new Set(board.assets.flatMap(a => a.phases ?? []));
+    const phaseHits = brief.phases.filter(p => phases.has(p)).length;
+    const score =
+      (board.type === brief.type ? 100 : 0)
+      + (brief.formats.length ? (covered.length / brief.formats.length) * 60 : 0)
+      + (brief.phases.length ? (phaseHits / brief.phases.length) * 15 : 0)
+      + Math.min(board.assets.length / 50, 5);   // a fuller board is a better template
+    return { board, score, covered, has };
+  }).sort((a, b) => b.score - a.score);
+
+  const top = scored[0];
+  const missing = brief.formats.filter(f => !top.has.has(f));
+  const sameType = top.board.type === brief.type;
+  const why =
+    `${top.board.campaign} — ${sameType ? `a ${brief.type} board, like the brief`
+      : `the nearest board, though it is a ${top.board.type} and the brief reads ${brief.type}`}`
+    + `, carrying ${top.covered.length} of the ${brief.formats.length} format(s) asked for`
+    + (missing.length ? ` (no ${missing.join(', ')})` : '')
+    + `. ${top.board.assets.length} measured assets.`;
+
+  return { board: top.board, score: Math.round(top.score), why, missing,
+           runnersUp: scored.slice(1, 4).map(s => ({ campaign: s.board.campaign, score: Math.round(s.score) })) };
+}

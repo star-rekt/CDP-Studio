@@ -25,6 +25,14 @@ function home(){
   $.append(el('h2','Rebuild this page’s artwork'),
     el('p','Reads each deliverable frame on the current page, rebuilds it from what it read, then compares the rebuild against the original and lists every difference.'),
     btn('Scan this page',()=>send({type:'scan'}),true));
+
+  // The other way in: a brief rather than whatever page happens to be open.
+  $.append(el('h2','…or build from a brief'),
+    el('p','Paste the campaign brief. The plugin reads what it can by keyword, fills anything missing with a labelled placeholder rather than stopping, and says which of the 16 reference boards it would ground in.'));
+  const ta=document.createElement('textarea');
+  (ta as HTMLTextAreaElement).rows=6;
+  (ta as HTMLTextAreaElement).placeholder='Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story…';
+  $.append(ta,btn('Read this brief',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value})));
 }
 function scanned(m: any) {
   $.innerHTML='';
@@ -82,10 +90,33 @@ function done(m: any) {
   }
   $.append(btn('Back',home));
 }
+function briefRead(m: any){
+  const b=m.brief, x=m.match;
+  $.innerHTML='';
+  $.append(el('h2','What the brief says'));
+  const row=(k: string,v: string)=>$.append(el('p',k+': '+v,'row'));
+  row('Campaign type',b.type);
+  row('Offer',b.offer);
+  if(b.code)row('Code',b.code);
+  if(b.duration)row('Duration',b.duration);
+  row('Phases',b.phases.join(', '));
+  row('Formats asked for',b.formats.join(', '));
+  if(b.placeholders.length){
+    $.append(el('h2','Filled in, not found'));
+    for(const p of b.placeholders)$.append(el('p','• '+p,'row'));
+  }
+  $.append(el('h2','Grounded in'));
+  $.append(el('p',x.why));
+  $.append(el('p',`${x.campaign} carries: ${x.formats.join(', ')}`,'row'));
+  if(x.missing.length)$.append(el('p','Not on this board: '+x.missing.join(', '),'bad'));
+  $.append(el('p','Next nearest: '+x.runnersUp.map((r: any)=>r.campaign+' ('+r.score+')').join(' · '),'row'));
+  $.append(btn('Back',home));
+}
 window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)return;
 
   if(m.type==='scanned')scanned(m);
   else if(m.type==='done')done(m);
   else if(m.type==='progress'){$.innerHTML='';$.append(el('h2','Working…'),el('p',m.message))}
+  else if(m.type==='briefRead')briefRead(m);
   else if(m.type==='error'){$.innerHTML='';$.append(el('h2','Stopped'),el('p',m.message,'bad'),btn('Back',home))}};
 home();
