@@ -1416,12 +1416,15 @@
       ["water-swim", /\bfishing\b|\bswim\b|\bwater\b|\bpaddle\b/i],
       ["product-gear", /\bproduct\s+imagery\b|\bgear\s+shot/i]
     ];
+    const skiAsked = /\bski\b|\bsnowboard\b|\bsnow\b|\bpowder\b|\bmountain\s+opens?\b/i.test(t);
     const asked = PURSUIT_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
     const avoidsWinter = /\bavoid\s+(snow|winter)|no\s+(snow|winter)\b|warm[- ]weather\b/i.test(t);
     const pursuit = (_b = asked[0]) != null ? _b : "";
+    if (skiAsked) placeholders.push("the brief asks for ski and snow imagery; the published gallery has no ski pursuit, so photography stays as the board has it unless you pick one in the panel");
     if (pursuit) placeholders.push(`imagery reads as ${asked.join(", ")}` + (avoidsWinter ? " and the brief says to avoid winter" : "") + ` \u2014 photographs drawn from ${pursuit} unless the panel says otherwise`);
-    const catBlock = t.match(/\bcplp\s+text\s+links?\s*[:\-]?\s*\n([\s\S]{0,400}?)(?:\n\s*\n|$)/i) || t.match(/^\s*categories\s*[:\-]\s*([^\n]{4,200})/im);
-    const categories = catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)) : [];
+    const LIST = "((?:[ \\t]*[^\\n:]{2,40}\\n){2,24})";
+    const catBlock = t.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, "im")) || t.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || t.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || t.match(/^[ \t]*(?:included\s+)?categories\s*:[ \t]*([^\n]{10,200})/im) || t.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im);
+    const categories = catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|:/i.test(c)) : [];
     if (categories.length) placeholders.push(`${categories.length} categories named \u2014 a CPLP tile for each: ${categories.slice(0, 4).join(", ")}${categories.length > 4 ? "\u2026" : ""}`);
     return {
       type,
@@ -1849,6 +1852,7 @@
 
   // src/store.ts
   var LINKED = links_default.boards;
+  var IDENTITY = /^(hero-|paid-social-)/;
   var carriedBy = (format) => LINKED.filter((b) => b.assets.some((a) => a.format === format)).map((b) => `${b.campaign.split(" ")[0]} (${b.type})`);
   var linkFor = (campaign, type, format) => {
     const own = LINKED.find((b) => b.campaign === campaign);
@@ -1858,6 +1862,11 @@
       if (b.type !== type) continue;
       const a = b.assets.find((x) => x.format === format);
       if (a) return { board: b, asset: a, sameType: true };
+    }
+    if (IDENTITY.test(format)) return null;
+    for (const b of LINKED) {
+      const a = b.assets.find((x) => x.format === format);
+      if (a) return { board: b, asset: a, sameType: false };
     }
     return null;
   };
@@ -2253,7 +2262,7 @@
               (await pageFor()).appendChild(inst);
               inst.x = x;
               inst.y = 0;
-              const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : ` (the matched board publishes no ${format})`)];
+              const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : link.sameType ? ` (the matched board publishes no ${format})` : ` \u2014 a ${link.board.type} board, borrowed because no ${brief.type} board publishes a ${format}. Colour and copy carry the campaign here, not layout.`)];
               if (withIterations && pursuit) notes.push(
                 `photography drawn from ${pursuit}` + (msg.pursuit ? " (chosen in the panel)" : " (read from the brief)")
               );

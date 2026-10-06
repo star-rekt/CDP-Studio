@@ -238,7 +238,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
 
           const notes = [`placed from ${link.board.campaign}`
             + (link.board.campaign === match.board.campaign ? ''
-               : ` (the matched board publishes no ${format})`)];
+               : link.sameType ? ` (the matched board publishes no ${format})`
+               : ` — a ${link.board.type} board, borrowed because no ${brief.type} board `
+                 + `publishes a ${format}. Colour and copy carry the campaign here, not layout.`)];
           if (withIterations && pursuit) notes.push(
             `photography drawn from ${pursuit}`
             + (msg.pursuit ? ' (chosen in the panel)' : ' (read from the brief)'));

@@ -227,21 +227,33 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
     ['water-swim', /\bfishing\b|\bswim\b|\bwater\b|\bpaddle\b/i],
     ['product-gear', /\bproduct\s+imagery\b|\bgear\s+shot/i],
   ];
+  const skiAsked = /\bski\b|\bsnowboard\b|\bsnow\b|\bpowder\b|\bmountain\s+opens?\b/i.test(t);
   const asked = PURSUIT_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
   const avoidsWinter = /\bavoid\s+(snow|winter)|no\s+(snow|winter)\b|warm[- ]weather\b/i.test(t);
   const pursuit = asked[0] ?? '';
+  if (skiAsked) placeholders.push('the brief asks for ski and snow imagery; the published gallery '
+    + 'has no ski pursuit, so photography stays as the board has it unless you pick one in the panel');
   if (pursuit) placeholders.push(`imagery reads as ${asked.join(', ')}`
     + (avoidsWinter ? ' and the brief says to avoid winter' : '')
     + ` — photographs drawn from ${pursuit} unless the panel says otherwise`);
 
   // 'CPLP Text Links:' followed by a list is the clearest statement of how
   // many category tiles a campaign needs. Falling back to a 'Categories:' line.
-  const catBlock = t.match(/\bcplp\s+text\s+links?\s*[:\-]?\s*\n([\s\S]{0,400}?)(?:\n\s*\n|$)/i)
-                || t.match(/^\s*categories\s*[:\-]\s*([^\n]{4,200})/im);
+  // The heading must end in a colon and be followed by a list. 'CPLP Tile'
+  // sitting in a Site Assets list is the name of an asset, not a list of
+  // categories, and matching it swallowed the email section that came after.
+  const LIST = '((?:[ \\t]*[^\\n:]{2,40}\\n){2,24})';
+  const catBlock = t.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, 'im'))
+                || t.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, 'im'))
+                || t.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, 'im'))
+                || t.match(/^[ \t]*(?:included\s+)?categories\s*:[ \t]*([^\n]{10,200})/im)
+                // Some briefs put the whole list on the heading's own line.
+                || t.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im);
   const categories = catBlock
     ? catBlock[1].split(/\n|\s*[|,]\s*/)
         .map(c => c.replace(/^[\s·\-*•]+/, '').trim())
-        .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c))
+        .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
+          && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|:/i.test(c))
     : [];
   if (categories.length) placeholders.push(`${categories.length} categories named — `
     + `a CPLP tile for each: ${categories.slice(0, 4).join(', ')}${categories.length > 4 ? '…' : ''}`);

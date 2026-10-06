@@ -27,6 +27,17 @@ export type Link = { campaign: string; type: string; fileKey: string;
  *  not work; a key is 40 characters. */
 export const LINKED: Link[] = (LINKS as { boards: Link[] }).boards;
 
+/** Formats that carry the campaign's identity.
+ *
+ *  A hero and a paid social ARE the design — a bump hero and a spend-save hero
+ *  are different compositions, not the same one with different words, and
+ *  handing a spend-save brief six frames of SC26_0060 Bump is what started
+ *  this. Everything else is chrome: a bar, a badge, a tile, a line of type on
+ *  a field. Layout is not the design decision there, colour and copy are, so
+ *  borrowing one from the nearest board costs nothing and refusing it costs
+ *  the whole asset. */
+const IDENTITY = /^(hero-|paid-social-)/;
+
 /** The linked board to take a format from.
  *
  *  The matched board first; failing that, another board OF THE SAME CAMPAIGN
@@ -48,6 +59,11 @@ export const linkFor = (campaign: string, type: string, format: string) => {
     if (b.type !== type) continue;
     const a = b.assets.find(x => x.format === format);
     if (a) return { board: b, asset: a, sameType: true };
+  }
+  if (IDENTITY.test(format)) return null;
+  for (const b of LINKED) {
+    const a = b.assets.find(x => x.format === format);
+    if (a) return { board: b, asset: a, sameType: false };
   }
   return null;
 };

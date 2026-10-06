@@ -102,9 +102,31 @@ const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC
   if (m.board.type !== 'bump') fail.push(`SC26_0065: grounded in a ${m.board.type} board`);
 }
 
+// Two more real briefs, pasted out of Wrike by the author. Between them they
+// cover a bump with a code and a spend-save without one, and both list the
+// category tiles a CPLP run has to cover.
+for (const [file, want] of [
+  ['test/brief-SC26_CHILLY20.txt', { type: 'bump', offer: 'EXTRA 20% OFF', code: 'CHILLY20',
+    name: 'CHILLY20 BUMP', noCode: false, cats: 9 }],
+  ['test/brief-SC26_SPEND300.txt', { type: 'spend-save', offer: 'SPEND $300 SAVE $75', code: '',
+    name: 'PRESEASON SKI - SPEND AND SAVE', noCode: true, cats: 10 }],
+]) {
+  const b = readBrief(await (await import('node:fs')).promises.readFile(file, 'utf8'));
+  for (const k of ['type', 'offer', 'code', 'name', 'noCode'])
+    if (b[k] !== want[k]) fail.push(`${file}: ${k} read as ${JSON.stringify(b[k])}, expected ${JSON.stringify(want[k])}`);
+  if (b.categories.length !== want.cats)
+    fail.push(`${file}: ${b.categories.length} categories, expected ${want.cats} — ${b.categories.slice(0, 3)}`);
+  if (b.categories.some(c => /section|^e\d|cta|:/i.test(c)))
+    fail.push(`${file}: a brief heading was read as a category — ${b.categories.filter(c => /section|^e\d|cta|:/i.test(c))}`);
+  for (const f of ['hero-desktop', 'cplp-tile', 'gt', 'cb'])
+    if (!b.formats.includes(f)) fail.push(`${file}: did not ask for ${f}`);
+  const m = matchBoard(b);
+  if (m.board.type !== want.type) fail.push(`${file}: grounded in a ${m.board.type} board`);
+}
+
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
 console.log(`brief-check: ${BOARDS.length} boards embedded, ${LINKS.boards.length} linked by key `
   + `(${keys.size} components across ${linked.size} formats), ${cases.length} written briefs plus `
-  + `the real SC26_0065 read by keyword `
+  + `3 real Wrike briefs read by keyword `
   + `and grounded in a board of their own type, near-empty brief still matched with `
   + `${vague.placeholders.length} placeholders`);
