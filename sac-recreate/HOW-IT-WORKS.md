@@ -154,6 +154,58 @@ more work goes in:** a faithful picture, or a working file.
 
 ---
 
+## Variations
+
+Reproduction is the hard part; variation is the easy part *because* the
+reproduction works. A variation is **the same spec with one named field
+changed, rebuilt through the same builder**. The builder is unchanged, so a
+variation can only differ from the reproduction where the change says it does.
+
+Two are proposed per frame, both derived from the frame itself:
+
+**Accent recoloured.** The colour covering most of the board is swapped for
+another colour *the campaign already uses on its own artwork*. On SC26_0021's
+hero that is `#F14222` → `#D79503`; on the paid tile, `#79AC41` → `#D79503`. No
+palette is defined anywhere in this code — a palette written here would be a
+design decision smuggled into a tool.
+
+**Hard-edged.** Every corner rounded by 4px or more goes to zero. Colour, type
+and layout untouched. Zero needs no source, so this removes a decision rather
+than inventing one. Corners under 4px are left alone: those soften an edge
+rather than state a radius.
+
+Three rules keep it from becoming chaos:
+
+1. **Nothing structural moves.** No node added, removed, re-parented or
+   re-ordered. No geometry changes except where a knob says so.
+2. **Every value comes from the board.**
+3. **Every change is counted** — "11 paints recoloured", "22 corners squared" —
+   so a frame that looks unchanged can be told from one where the knob found
+   nothing to turn.
+
+### Contrast ranks the candidates, it does not just complain
+
+The first version picked the gold of the paired marks and dropped white type
+from 3.8:1 to 2.6:1 — a legible lockup made illegible and offered as a design
+idea. Candidates are now ordered by what they do to the type sitting on that
+colour.
+
+A swap that still costs contrast is **offered with the cost stated**, not
+withheld: SAC's own white-on-orange is 3.8:1, so a rule demanding more would
+refuse the brand. The frame reports it both ways —
+
+> `#F14222` recoloured to `#D79503` — both already on this board (2 and 4
+> paints). Nothing else changes. **Type on it goes from 3.8:1 to 2.6:1.**
+
+### Text placement
+
+Not implemented. Moving type is what made the previous attempt unusable, and
+there is no way to do it that is derived from the board rather than invented
+here. If it is wanted, the safe version is a small set of named positions the
+board itself uses — which means measuring them across the eight boards first.
+
+---
+
 ## Running it
 
 Figma → Plugins → Development → Import plugin from manifest → `plugin/manifest.json`.

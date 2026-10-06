@@ -468,6 +468,143 @@
     return { node: f, issues };
   }
 
+  // src/variations.ts
+  function palette(spec, out = /* @__PURE__ */ new Map()) {
+    var _a, _b;
+    const area = (spec.w || 0) * (spec.h || 0);
+    const add = (p, onText) => {
+      var _a2;
+      for (const f of p != null ? p : []) {
+        if (f.type !== "SOLID" || !f.visible) continue;
+        const hex2 = f.color;
+        const u = (_a2 = out.get(hex2)) != null ? _a2 : { hex: hex2, paints: 0, area: 0, onText: 0 };
+        u.paints++;
+        u.area += area;
+        if (onText) u.onText++;
+        out.set(hex2, u);
+      }
+    };
+    if (spec.type !== "TEXT") add(spec.fills, false);
+    for (const s of (_a = spec.segments) != null ? _a : []) add(s.fills, true);
+    for (const c of (_b = spec.children) != null ? _b : []) palette(c, out);
+    return [...out.values()].sort((a, b) => b.area - a.area);
+  }
+  var NEUTRAL = /^#(FFFFFF|000000|F5EBDF|101010|333333|3B3E45|C4C4C4|E9E9E9|B3B3B3|676767|[0-9A-F]{2}\1\1)$/i;
+  var rgb2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  var lum = (h) => {
+    const [r, g, b] = rgb2(h).map((c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  var contrast = (a, b) => {
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  function isAccent(h) {
+    if (NEUTRAL.test(h)) return false;
+    const [r, g, b] = rgb2(h);
+    return Math.max(r, g, b) - Math.min(r, g, b) > 0.12;
+  }
+  function typeOn(spec, ground, found = /* @__PURE__ */ new Set()) {
+    var _a, _b;
+    const fills = spec.type === "TEXT" ? [] : (_a = spec.fills) != null ? _a : [];
+    const here = fills.some((f) => f.type === "SOLID" && f.visible && f.color === ground);
+    if (here) (function walk(n) {
+      var _a2, _b2;
+      for (const s of (_a2 = n.segments) != null ? _a2 : []) for (const f of s.fills)
+        if (f.type === "SOLID" && f.visible) found.add(f.color);
+      for (const c of (_b2 = n.children) != null ? _b2 : []) walk(c);
+    })(spec);
+    for (const c of (_b = spec.children) != null ? _b : []) typeOn(c, ground, found);
+    return found;
+  }
+  function propose(spec) {
+    const pal = palette(spec);
+    const accents = pal.filter((u) => isAccent(u.hex));
+    const out = [];
+    const from = accents[0];
+    if (from) {
+      const ink = [...typeOn(spec, from.hex)];
+      const before = ink.length ? Math.min(...ink.map((i) => contrast(i, from.hex))) : Infinity;
+      const ranked = accents.filter((u) => u.hex !== from.hex).map((u) => ({ u, after: ink.length ? Math.min(...ink.map((i) => contrast(i, u.hex))) : Infinity })).sort((a, b) => b.after - a.after || b.u.area - a.u.area);
+      const pick = ranked[0];
+      if (pick) {
+        const cost = isFinite(before) && pick.after < before ? ` Type on it goes from ${before.toFixed(1)}:1 to ${pick.after.toFixed(1)}:1.` : "";
+        out.push({
+          id: "colour",
+          name: "Accent recoloured",
+          explains: `${from.hex} recoloured to ${pick.u.hex} \u2014 both already on this board (${from.paints} and ${pick.u.paints} paints). Nothing else changes.${cost}`,
+          recolour: { [from.hex]: pick.u.hex }
+        });
+      }
+    }
+    const rounded = countRounded(spec);
+    if (rounded > 0) out.push({
+      id: "corners",
+      name: "Hard-edged",
+      explains: `${rounded} rounded corner${rounded === 1 ? "" : "s"} squared off. Colour, type and layout are untouched.`,
+      corners: "sharp"
+    });
+    return out.slice(0, 2);
+  }
+  function countRounded(spec) {
+    var _a, _b;
+    let n = ((_a = spec.cornerRadius) != null ? _a : 0) >= 4 ? 1 : 0;
+    if (spec.corners && spec.corners.some((v) => v >= 4)) n = 1;
+    for (const c of (_b = spec.children) != null ? _b : []) n += countRounded(c);
+    return n;
+  }
+  var clone = (v) => JSON.parse(JSON.stringify(v));
+  function apply(original, v) {
+    const spec = clone(original);
+    const changes = [];
+    const warnings = [];
+    let paints2 = 0, corners = 0;
+    if (v.recolour) for (const [from, to] of Object.entries(v.recolour)) {
+      const over = typeOn(original, from);
+      for (const ink of over) {
+        const before = contrast(ink, from), after = contrast(ink, to);
+        if (after < 3 && before >= 3) warnings.push(
+          `${ink} type sits on ${from}; against ${to} its contrast falls from ${before.toFixed(1)}:1 to ${after.toFixed(1)}:1. Readable before, not after.`
+        );
+      }
+    }
+    (function walk(n) {
+      var _a, _b, _c;
+      if (v.recolour) {
+        const swap = (list) => {
+          for (const f of list != null ? list : []) {
+            if (f.type !== "SOLID") continue;
+            const c = f;
+            const to = v.recolour[c.color];
+            if (to) {
+              c.color = to;
+              paints2++;
+            }
+          }
+        };
+        swap(n.fills);
+        swap(n.strokes);
+        if (n.type !== "TEXT") for (const s of (_a = n.segments) != null ? _a : []) swap(s.fills);
+      }
+      if (v.corners === "sharp") {
+        if (((_b = n.cornerRadius) != null ? _b : 0) >= 4) {
+          n.cornerRadius = 0;
+          corners++;
+        }
+        if (n.corners && n.corners.some((x) => x >= 4)) {
+          n.corners = [0, 0, 0, 0];
+          corners++;
+        }
+      }
+      for (const c of (_c = n.children) != null ? _c : []) walk(c);
+    })(spec);
+    if (v.recolour) changes.push(`${paints2} paint${paints2 === 1 ? "" : "s"} recoloured`);
+    if (v.corners) changes.push(`${corners} corner${corners === 1 ? "" : "s"} squared`);
+    if (!paints2 && !corners) warnings.push("This variation found nothing to change on this frame.");
+    spec.name = original.name + " \u2014 " + v.name;
+    return { spec, changes, warnings };
+  }
+
   // src/main.ts
   figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: "SAC Recreate" });
   var post = (m) => figma.ui.postMessage(m);
@@ -496,6 +633,7 @@
       }
       if (msg.type === "rebuild") {
         const ids = (_a = msg.ids) != null ? _a : [];
+        const withVariations = msg.variations !== false;
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -528,6 +666,23 @@
         for (const spec of specs) {
           post({ type: "progress", message: `Rebuilding ${spec.name}\u2026` });
           const { node, issues } = await rebuildFrame(spec, page, { x: 0, y });
+          const variants = [];
+          if (withVariations) {
+            let x = spec.w + 160;
+            for (const v of propose(spec)) {
+              post({ type: "progress", message: `${spec.name} \u2014 ${v.name}\u2026` });
+              const { spec: varied, changes, warnings } = apply(spec, v);
+              const built = await rebuildFrame(varied, page, { x, y });
+              built.node.setSharedPluginData("sacRecreate", "variation", JSON.stringify({
+                of: spec.id,
+                variation: v.id,
+                changes,
+                warnings
+              }));
+              variants.push({ name: v.name, nodeId: built.node.id, explains: v.explains, changes, warnings });
+              x += spec.w + 160;
+            }
+          }
           y += spec.h + 160;
           const after = capture(node, null);
           const diffs = compare(spec, after);
@@ -553,7 +708,9 @@
                 rebuilt: JSON.stringify((_b2 = d.rebuilt) != null ? _b2 : null).slice(0, 120)
               };
             }),
-            diffCount: diffs.length
+            diffCount: diffs.length,
+            variants,
+            palette: palette(spec).slice(0, 5).map((u) => u.hex)
           });
         }
         figma.viewport.scrollAndZoomIntoView(page.children);

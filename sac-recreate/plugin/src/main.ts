@@ -1,5 +1,6 @@
 import { capture, compare, fontsIn, countNodes, type NodeSpec, type Diff } from './spec';
 import { rebuildFrame, type Issue } from './rebuild';
+import { propose, apply, palette } from './variations';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -48,6 +49,7 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
 
     if (msg.type === 'rebuild') {
       const ids = msg.ids ?? [];
+      const withVariations = (msg as { variations?: boolean }).variations !== false;
       if (!ids.length) { post({ type: 'error', message: 'Nothing selected.' }); return; }
 
       // Capture everything first. A font that will not load must stop the run
@@ -80,6 +82,25 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
       for (const spec of specs) {
         post({ type: 'progress', message: `Rebuilding ${spec.name}…` });
         const { node, issues } = await rebuildFrame(spec, page, { x: 0, y });
+
+        // Variations go to the RIGHT of the reproduction, on the same row, so
+        // the three are read side by side against the original. They are
+        // derived from this frame's own spec, so a frame with no accent and no
+        // rounded corner simply offers fewer.
+        const variants: { name: string; nodeId: string; explains: string;
+          changes: string[]; warnings: string[] }[] = [];
+        if (withVariations) {
+          let x = spec.w + 160;
+          for (const v of propose(spec)) {
+            post({ type: 'progress', message: `${spec.name} — ${v.name}…` });
+            const { spec: varied, changes, warnings } = apply(spec, v);
+            const built = await rebuildFrame(varied, page, { x, y });
+            built.node.setSharedPluginData('sacRecreate', 'variation', JSON.stringify({
+              of: spec.id, variation: v.id, changes, warnings }));
+            variants.push({ name: v.name, nodeId: built.node.id, explains: v.explains, changes, warnings });
+            x += spec.w + 160;
+          }
+        }
         y += spec.h + 160;
         // The test: capture the rebuild the same way the original was captured
         // and diff them. Reading the output rather than trusting the input is
@@ -97,6 +118,8 @@ figma.ui.onmessage = async (msg: { type: string; ids?: string[] }) => {
             original: JSON.stringify(d.original ?? null).slice(0, 120),
             rebuilt: JSON.stringify(d.rebuilt ?? null).slice(0, 120) })),
           diffCount: diffs.length,
+          variants,
+          palette: palette(spec).slice(0, 5).map(u => u.hex),
         });
       }
       figma.viewport.scrollAndZoomIntoView(page.children);

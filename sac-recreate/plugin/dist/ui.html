@@ -36,7 +36,10 @@ function scanned(m){
     c.onchange=()=>c.checked?chosen.add(f.id):chosen.delete(f.id);
     l.append(c,el('span',` ${f.name} — ${f.type} ${f.w}×${f.h}, ${f.nodes} nodes`,'row'));$.append(l);
   }
-  $.append(btn('Rebuild selected',()=>send({type:'rebuild',ids:[...chosen]}),true),btn('Back',home));
+  const vl=el('label');const vc=document.createElement('input');vc.type='checkbox';vc.checked=true;
+  vl.append(vc,el('span',' Also build two variations of each frame','row'));
+  $.append(el('p','A variation is the same frame with one thing changed \u2014 the accent recoloured to another colour this board already uses, or every rounded corner squared off. Nothing moves, nothing is added, and each frame reports what the change touched.'),vl);
+  $.append(btn('Rebuild selected',()=>send({type:'rebuild',ids:[...chosen],variations:vc.checked}),true),btn('Back',home));
 }
 function done(m){
   $.innerHTML='';
@@ -47,6 +50,13 @@ function done(m){
     $.append(el('h2',r.name));
     $.append(el('p',`${r.nodes} nodes in the original, ${r.rebuiltNodes} in the rebuild · `+(r.diffCount===0?'no differences':r.diffCount+' difference(s)'),r.diffCount===0?'ok':'bad'));
     $.append(btn('Show the rebuild',()=>send({type:'focus',nodeId:r.nodeId})),btn('Show the original',()=>send({type:'focus',nodeId:r.sourceId})));
+    if(r.variants&&r.variants.length){
+      for(const v of r.variants){
+        $.append(el('p','\u2192 '+v.name+' \u2014 '+v.explains+(v.changes.length?' ('+v.changes.join(', ')+')':''),'row'));
+        $.append(btn('Show '+v.name,()=>send({type:'focus',nodeId:v.nodeId})));
+        for(const w of v.warnings)$.append(el('p','\u26a0 '+w,'bad'));
+      }
+    }
     if(r.issues.length){const d=el('details');d.append(el('summary',r.issues.length+' build note(s)'));for(const i of r.issues)d.append(el('p',i));$.append(d)}
     if(r.diffCount){const d=el('details');d.append(el('summary','Differences'));
       const t=document.createElement('table');
