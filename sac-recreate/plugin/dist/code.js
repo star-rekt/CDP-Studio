@@ -1519,7 +1519,7 @@
   // src/links.json
   var links_default = {
     schemaVersion: 1,
-    what: "Reference boards the plugin links to. Each asset names a PUBLISHED component in the SAC design-system file; the plugin imports it by key when it runs and never holds a copy. A full capture of one board is 5MB; a key is 40 characters.",
+    what: "Reference boards the plugin links to. Each asset names a PUBLISHED component in the SAC design-system file; the plugin imports it by key when it runs and never holds a copy. A full capture of one board is 5MB; a key is 40 characters. Each asset names the phase it is: Launch, or Ends Today where a board publishes one.",
     source: "Componentised from boards pasted into the design-system library, one component per campaign and format, the Launch phase where a board has phases.",
     boards: [
       {
@@ -1529,19 +1529,23 @@
         assets: [
           {
             format: "paid-social-1x1",
-            key: "63c66d3a9e71a5f213dbbacc331a0b8aa62b6b5b"
+            key: "63c66d3a9e71a5f213dbbacc331a0b8aa62b6b5b",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "6a43295b3758dd9b68e68ff30c0d144dad9c75ab"
+            key: "6a43295b3758dd9b68e68ff30c0d144dad9c75ab",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "85d4b908a02613cca81e9921b89eddce0c61b24c"
+            key: "85d4b908a02613cca81e9921b89eddce0c61b24c",
+            phase: "Launch"
           },
           {
             format: "hero-desktop",
-            key: "7a363ce421c170c68f0066abd1e5e6171e50caf2"
+            key: "7a363ce421c170c68f0066abd1e5e6171e50caf2",
+            phase: "Launch"
           }
         ]
       },
@@ -1552,43 +1556,68 @@
         assets: [
           {
             format: "gt",
-            key: "011619c03fd6bc71654a89eac654b4e570e6adcc"
+            key: "011619c03fd6bc71654a89eac654b4e570e6adcc",
+            phase: "Launch"
           },
           {
             format: "cb",
-            key: "b3ee9bf6f2c587c2075d5068aabb7de168a03c39"
+            key: "b3ee9bf6f2c587c2075d5068aabb7de168a03c39",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "ae2feaf79617c01766bdad191056805715d05f30"
+            key: "ae2feaf79617c01766bdad191056805715d05f30",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "bfe9a389b9b95ce675f641ac54966077cb59f12c"
+            key: "bfe9a389b9b95ce675f641ac54966077cb59f12c",
+            phase: "Launch"
           },
           {
             format: "hero-desktop",
-            key: "8d9966e55f25bef6bc811d056c6ea4c64b926291"
+            key: "8d9966e55f25bef6bc811d056c6ea4c64b926291",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "ec1a7146d98f7202235a6aa8352ac4dc8d01b3b3"
+            key: "ec1a7146d98f7202235a6aa8352ac4dc8d01b3b3",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "62bcd90cdb9039ad9f61395ad78d9bb31667eeb6"
+            key: "62bcd90cdb9039ad9f61395ad78d9bb31667eeb6",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "afe5151d0c8157d2408be1edd6f864ea25c71dc8"
+            key: "afe5151d0c8157d2408be1edd6f864ea25c71dc8",
+            phase: "Launch"
           },
           {
             format: "email-hero",
-            key: "2ab4c3d3991ef810517deaabf98cf7a0edab5752"
+            key: "2ab4c3d3991ef810517deaabf98cf7a0edab5752",
+            phase: "Launch"
           },
           {
             format: "text-link",
-            key: "2605587851b8341126b7c02940bc2bcbaaaa2313"
+            key: "2605587851b8341126b7c02940bc2bcbaaaa2313",
+            phase: "Launch"
+          },
+          {
+            format: "hero-desktop",
+            key: "92ab25d6ffff8bfed1546598c9087200794e88d9",
+            phase: "Ends Today"
+          },
+          {
+            format: "gt",
+            key: "7e3e04e89f053304998a38713426ce2db1aaa230",
+            phase: "Ends Today"
+          },
+          {
+            format: "cb",
+            key: "74453b67ef31e6b72434da283af9852958ffe0c0",
+            phase: "Ends Today"
           }
         ]
       },
@@ -1599,43 +1628,68 @@
         assets: [
           {
             format: "gt",
-            key: "869d1d820dd3f01fae28c40653aede478c872b9e"
+            key: "869d1d820dd3f01fae28c40653aede478c872b9e",
+            phase: "Launch"
           },
           {
             format: "cb",
-            key: "e5e73e72feed672ed937e248c98ad8bf6255519d"
+            key: "e5e73e72feed672ed937e248c98ad8bf6255519d",
+            phase: "Launch"
           },
           {
             format: "cplp-tile",
-            key: "18129ad6cd51e3dc32b05ffd36cd16927d495d91"
+            key: "18129ad6cd51e3dc32b05ffd36cd16927d495d91",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "37366219dede5dff5b04919e5a01905a16b31591"
+            key: "37366219dede5dff5b04919e5a01905a16b31591",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "168777e9abcd2cb2d46514c44c420eabe2fb42f1"
+            key: "168777e9abcd2cb2d46514c44c420eabe2fb42f1",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "d908a744e2359d56e65efa6f78f36531b565908f"
+            key: "d908a744e2359d56e65efa6f78f36531b565908f",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "b1d5e8b7beb8cc55921d1a81422d703088c0b68a"
+            key: "b1d5e8b7beb8cc55921d1a81422d703088c0b68a",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "e417e84f99dbef7af17a75e55aa1d3039e507480"
+            key: "e417e84f99dbef7af17a75e55aa1d3039e507480",
+            phase: "Launch"
           },
           {
             format: "hero-desktop",
-            key: "ff88ee0f7d93961f719630ccc83681c07ae3a581"
+            key: "ff88ee0f7d93961f719630ccc83681c07ae3a581",
+            phase: "Launch"
           },
           {
             format: "text-link",
-            key: "a4dd90c44f11eecefd8e3e437fef7d6ccd41e4b9"
+            key: "a4dd90c44f11eecefd8e3e437fef7d6ccd41e4b9",
+            phase: "Launch"
+          },
+          {
+            format: "hero-desktop",
+            key: "8296804b7cfeef64de012ef750c3e754dbadf1cd",
+            phase: "Ends Today"
+          },
+          {
+            format: "gt",
+            key: "09528b05bbbe0f64cba4e64d753f07caec66e467",
+            phase: "Ends Today"
+          },
+          {
+            format: "cb",
+            key: "4e0080ecb2895707be99dcefbc6b837af62597ee",
+            phase: "Ends Today"
           }
         ]
       },
@@ -1646,27 +1700,33 @@
         assets: [
           {
             format: "text-banner",
-            key: "b2651cf348d3d32da06c3547f9b4a1d149724753"
+            key: "b2651cf348d3d32da06c3547f9b4a1d149724753",
+            phase: "Launch"
           },
           {
             format: "text-banner-mobile",
-            key: "34950406d3ea94fdba34ae710236356116b328f4"
+            key: "34950406d3ea94fdba34ae710236356116b328f4",
+            phase: "Launch"
           },
           {
             format: "hero-desktop",
-            key: "82fb7be589b4b0729f6758a8b67d42c7a4fb269f"
+            key: "82fb7be589b4b0729f6758a8b67d42c7a4fb269f",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "75f599a84164c3bac2d22fe0b3ede2b5bbaa3f58"
+            key: "75f599a84164c3bac2d22fe0b3ede2b5bbaa3f58",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "f7861e14f70044d8f1ede9cfe606b1330d2b6aec"
+            key: "f7861e14f70044d8f1ede9cfe606b1330d2b6aec",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "37aa1f4ff78471355cd1c4e1613f58263ed97799"
+            key: "37aa1f4ff78471355cd1c4e1613f58263ed97799",
+            phase: "Launch"
           }
         ]
       },
@@ -1677,31 +1737,38 @@
         assets: [
           {
             format: "hero-desktop",
-            key: "994b9708037ed62b15ef11c286832179b5db66be"
+            key: "994b9708037ed62b15ef11c286832179b5db66be",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "00c377fa2c645030c3e4cce726b190bb8e3928c1"
+            key: "00c377fa2c645030c3e4cce726b190bb8e3928c1",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "a332c23d7fbf87073e29f3855d4b04f2ecd6fdce"
+            key: "a332c23d7fbf87073e29f3855d4b04f2ecd6fdce",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "d2e3ab8261e0edf9c67f5c9bb2e5664f67aa6d60"
+            key: "d2e3ab8261e0edf9c67f5c9bb2e5664f67aa6d60",
+            phase: "Launch"
           },
           {
             format: "cplp-tile",
-            key: "d9ea7d90c561ce84b10d3228bcb90b967fd8c8a5"
+            key: "d9ea7d90c561ce84b10d3228bcb90b967fd8c8a5",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "3f32bbaa7a33418fba770ff870e9862a0b901f9d"
+            key: "3f32bbaa7a33418fba770ff870e9862a0b901f9d",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "75fd017f696ec407d9481142e8adeea10023de4e"
+            key: "75fd017f696ec407d9481142e8adeea10023de4e",
+            phase: "Launch"
           }
         ]
       },
@@ -1712,47 +1779,58 @@
         assets: [
           {
             format: "hero-desktop",
-            key: "727e9da7d82a11b1cc590517e1089684e4eaac3f"
+            key: "727e9da7d82a11b1cc590517e1089684e4eaac3f",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "d866518934b9577f48ce49918c0e6a062bd66cb1"
+            key: "d866518934b9577f48ce49918c0e6a062bd66cb1",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "e91d23b8b6365ce1241509d29adbb7e5da090c1a"
+            key: "e91d23b8b6365ce1241509d29adbb7e5da090c1a",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "64901cc79ee57efb98d61544ac56223564ebd9b5"
+            key: "64901cc79ee57efb98d61544ac56223564ebd9b5",
+            phase: "Launch"
           },
           {
             format: "cb",
-            key: "98c8a89807dbaafb291e961de08d1b15729093b4"
+            key: "98c8a89807dbaafb291e961de08d1b15729093b4",
+            phase: "Launch"
           },
           {
             format: "gt",
-            key: "41cb35feb4115e5e22b7f151aa5c1884dbfbd39c"
+            key: "41cb35feb4115e5e22b7f151aa5c1884dbfbd39c",
+            phase: "Launch"
           },
           {
             format: "cplp-tile",
-            key: "14fbe4dccc7172d48b7e09f60ec6bd598f28250e"
+            key: "14fbe4dccc7172d48b7e09f60ec6bd598f28250e",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "f1596ec6ccdcd332c85776d6d7f413e6dac16640"
+            key: "f1596ec6ccdcd332c85776d6d7f413e6dac16640",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "8aca0eb84d7ceea88616ca7b59a7435e9f80fe7d"
+            key: "8aca0eb84d7ceea88616ca7b59a7435e9f80fe7d",
+            phase: "Launch"
           },
           {
             format: "email-hero",
-            key: "a901b3616615cbf1658b422445b13671c91e3ec8"
+            key: "a901b3616615cbf1658b422445b13671c91e3ec8",
+            phase: "Launch"
           },
           {
             format: "text-link",
-            key: "0959e520cc85cb0e13c04863aa28c78d561731c6"
+            key: "0959e520cc85cb0e13c04863aa28c78d561731c6",
+            phase: "Launch"
           }
         ]
       },
@@ -1763,31 +1841,38 @@
         assets: [
           {
             format: "hero-desktop",
-            key: "f2f1529f593b1228f13faee71c79e2b8611b8863"
+            key: "f2f1529f593b1228f13faee71c79e2b8611b8863",
+            phase: "Launch"
           },
           {
             format: "text-banner",
-            key: "0cdec36d565dd2d532bc36d39b503cc0a7fa1391"
+            key: "0cdec36d565dd2d532bc36d39b503cc0a7fa1391",
+            phase: "Launch"
           },
           {
             format: "text-banner-mobile",
-            key: "07d2fd37bf986c46931cb64b6f753fab6f0afa99"
+            key: "07d2fd37bf986c46931cb64b6f753fab6f0afa99",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "13b5a3e890a9f8116346b1ac2ada555ccc3b6459"
+            key: "13b5a3e890a9f8116346b1ac2ada555ccc3b6459",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "d02998e669d08d362eec8fdb0ded2438d517e8ae"
+            key: "d02998e669d08d362eec8fdb0ded2438d517e8ae",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "360298ce4e93648b4df484f0895d8d4a88173039"
+            key: "360298ce4e93648b4df484f0895d8d4a88173039",
+            phase: "Launch"
           },
           {
             format: "cplp-tile",
-            key: "bef80970a8f417b2036ffaffb96db938f7464661"
+            key: "bef80970a8f417b2036ffaffb96db938f7464661",
+            phase: "Launch"
           }
         ]
       },
@@ -1798,43 +1883,53 @@
         assets: [
           {
             format: "cplp-tile",
-            key: "7ff32ebd8291c1cecbf255d6627ae2908209b61a"
+            key: "7ff32ebd8291c1cecbf255d6627ae2908209b61a",
+            phase: "Launch"
           },
           {
             format: "text-banner",
-            key: "9bbb572ef33ed336840cb7ed1635065d54ae9b49"
+            key: "9bbb572ef33ed336840cb7ed1635065d54ae9b49",
+            phase: "Launch"
           },
           {
             format: "text-banner-mobile",
-            key: "a38f974e5b409cfa426ac8b26cfcfd174b736d6a"
+            key: "a38f974e5b409cfa426ac8b26cfcfd174b736d6a",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "db2d4f1b44e98f6174b0c9f4d8c871b90b9ac23a"
+            key: "db2d4f1b44e98f6174b0c9f4d8c871b90b9ac23a",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "63f6679acb8103fae4fa89b96533762ae32f6ab5"
+            key: "63f6679acb8103fae4fa89b96533762ae32f6ab5",
+            phase: "Launch"
           },
           {
             format: "hero-desktop",
-            key: "fb9a62ebe9dc6539b9378a296133c76495abce53"
+            key: "fb9a62ebe9dc6539b9378a296133c76495abce53",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "6454f9e9420657301aa20be05e01ebf270f4cc88"
+            key: "6454f9e9420657301aa20be05e01ebf270f4cc88",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "981711c5a399dd61902442390ea77a3cbdb5caae"
+            key: "981711c5a399dd61902442390ea77a3cbdb5caae",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "f0674e1e7be9e8debb58426232412f036a16902b"
+            key: "f0674e1e7be9e8debb58426232412f036a16902b",
+            phase: "Launch"
           },
           {
             format: "email-hero",
-            key: "c720e5adac99595d6a2cb3d9bf87bdec5c303d3c"
+            key: "c720e5adac99595d6a2cb3d9bf87bdec5c303d3c",
+            phase: "Launch"
           }
         ]
       },
@@ -1845,27 +1940,33 @@
         assets: [
           {
             format: "hero-desktop",
-            key: "365f35cce840b5d1306d3720bb70edc79fbf4719"
+            key: "365f35cce840b5d1306d3720bb70edc79fbf4719",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "15ef11bad80d8c8b9d92efccb7026acd84aa4d91"
+            key: "15ef11bad80d8c8b9d92efccb7026acd84aa4d91",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "0b61cb0174fd982e3abcbc0a82a75a843478ac49"
+            key: "0b61cb0174fd982e3abcbc0a82a75a843478ac49",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "e49ba302329e6715e7a020e38cd0d3ca549ecf37"
+            key: "e49ba302329e6715e7a020e38cd0d3ca549ecf37",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "d88ed0d66675ea296064a0a0f8fb9241b8c6676f"
+            key: "d88ed0d66675ea296064a0a0f8fb9241b8c6676f",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "91124844d3e94f82afebb2b8deae3b0ae3468bbb"
+            key: "91124844d3e94f82afebb2b8deae3b0ae3468bbb",
+            phase: "Launch"
           }
         ]
       },
@@ -1876,35 +1977,43 @@
         assets: [
           {
             format: "hero-desktop",
-            key: "d46b26a44570acbc06d71dfd3018120d947ea80f"
+            key: "d46b26a44570acbc06d71dfd3018120d947ea80f",
+            phase: "Launch"
           },
           {
             format: "pdp-badging-mock",
-            key: "a0ba7e4f4c511f2bc5f1670cadde78cb49d9e6dd"
+            key: "a0ba7e4f4c511f2bc5f1670cadde78cb49d9e6dd",
+            phase: "Launch"
           },
           {
             format: "plp-badging-mock",
-            key: "822d03f7b7e4c68a9c1b6917c3a9c8248544b26a"
+            key: "822d03f7b7e4c68a9c1b6917c3a9c8248544b26a",
+            phase: "Launch"
           },
           {
             format: "text-banner",
-            key: "41372dfe99b09bb4113785a7503cc049ed576028"
+            key: "41372dfe99b09bb4113785a7503cc049ed576028",
+            phase: "Launch"
           },
           {
             format: "text-banner-mobile",
-            key: "203ec8a7d368230aca5970a39d2f754800aff201"
+            key: "203ec8a7d368230aca5970a39d2f754800aff201",
+            phase: "Launch"
           },
           {
             format: "paid-social-1x1",
-            key: "bcaddeccf39f6b87463299b30620d5d872e4a4ef"
+            key: "bcaddeccf39f6b87463299b30620d5d872e4a4ef",
+            phase: "Launch"
           },
           {
             format: "paid-social-4x5",
-            key: "bedc3a7c9e2be68bc239094878a33a52c1562cd9"
+            key: "bedc3a7c9e2be68bc239094878a33a52c1562cd9",
+            phase: "Launch"
           },
           {
             format: "paid-social-9x16",
-            key: "640143bd995212707f5825d684e3b8cde79fbe27"
+            key: "640143bd995212707f5825d684e3b8cde79fbe27",
+            phase: "Launch"
           }
         ]
       }
@@ -1915,22 +2024,27 @@
   var LINKED = links_default.boards;
   var IDENTITY = /^(hero-|paid-social-)/;
   var carriedBy = (format) => LINKED.filter((b) => b.assets.some((a) => a.format === format)).map((b) => `${b.campaign.split(" ")[0]} (${b.type})`);
-  var linkFor = (campaign, type, format) => {
+  var linkFor = (campaign, type, format, phase = "Launch") => {
+    const pick = (b) => b.assets.find((a) => {
+      var _a;
+      return a.format === format && ((_a = a.phase) != null ? _a : "Launch") === phase;
+    });
     const own = LINKED.find((b) => b.campaign === campaign);
-    const here = own == null ? void 0 : own.assets.find((a) => a.format === format);
+    const here = own && pick(own);
     if (here) return { board: own, asset: here, sameType: true };
     for (const b of LINKED) {
       if (b.type !== type) continue;
-      const a = b.assets.find((x) => x.format === format);
+      const a = pick(b);
       if (a) return { board: b, asset: a, sameType: true };
     }
     if (IDENTITY.test(format)) return null;
     for (const b of LINKED) {
-      const a = b.assets.find((x) => x.format === format);
+      const a = pick(b);
       if (a) return { board: b, asset: a, sameType: false };
     }
     return null;
   };
+  var phasesFor = (campaign, type, format, want) => want.filter((ph) => linkFor(campaign, type, format, ph));
   var INDEX = "sac.index.v1";
   var keyFor = (campaign, format) => `sac.asset.v1.${campaign}|${format}`;
   var SIZES = (() => {
@@ -2350,124 +2464,129 @@
           return next === current ? void 0 : next;
         };
         for (const format of brief.formats) {
-          const link = linkFor(match.board.campaign, brief.type, format);
-          if (!link) {
-            const elsewhere = carriedBy(format);
-            skipped.push(elsewhere.length ? `${format}: carried by ${elsewhere.join(", ")} \u2014 none of them a ${brief.type} board` : `${format}: no linked board carries it. Add it to the library to use it.`);
-            continue;
-          }
-          const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
-            suffix: ` \xB7 ${sd.id} ${sd.label}`,
-            extra: {
-              Urgency: sd.label.toUpperCase(),
-              EndDate: `Ends ${sd.date}`
+          const phases = phasesFor(match.board.campaign, brief.type, format, brief.phases);
+          for (const phase of phases.length ? phases : ["Launch"]) {
+            const link = linkFor(match.board.campaign, brief.type, format, phase);
+            if (!link) {
+              const elsewhere = carriedBy(format);
+              skipped.push(elsewhere.length ? `${format}: carried by ${elsewhere.join(", ")} \u2014 none of them a ${brief.type} board` : `${format}: no linked board carries it. Add it to the library to use it.`);
+              continue;
             }
-          })) : [{ suffix: "", extra: {} }];
-          if (copies.length > 1)
-            post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
-          for (const copy of copies) {
-            post({ type: "progress", message: `Placing ${format}${copy.suffix}\u2026` });
-            try {
-              const comp = await figma.importComponentByKeyAsync(link.asset.key);
-              const inst = comp.createInstance();
-              (await pageFor()).appendChild(inst);
-              inst.x = x;
-              inst.y = 0;
-              const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : link.sameType ? ` (the matched board publishes no ${format})` : ` \u2014 a ${link.board.type} board, borrowed because no ${brief.type} board publishes a ${format}. Colour and copy carry the campaign here, not layout.`)];
-              if (withIterations && pursuit) notes.push(
-                `photography drawn from ${pursuit}` + (msg.pursuit ? " (chosen in the panel)" : " (read from the brief)")
-              );
-              let appliedSet = {};
-              const defs = inst.componentProperties;
-              const slots = Object.entries(defs).filter(([, d]) => d.type === "TEXT");
-              if (!slots.length) notes.push("this board declares no text slots yet, so it is placed as it is");
-              if (withText && slots.length) {
-                const fonts = /* @__PURE__ */ new Map();
-                for (const t of inst.findAllWithCriteria({ types: ["TEXT"] }))
-                  for (const sg of t.getStyledTextSegments(["fontName"]))
-                    fonts.set(sg.fontName.family + "\0" + sg.fontName.style, sg.fontName);
-                const unloadable = [];
-                for (const f of fonts.values()) {
-                  try {
-                    await figma.loadFontAsync(f);
-                  } catch (e) {
-                    unloadable.push(`${f.family} ${f.style}`);
-                  }
-                }
-                if (unloadable.length) {
-                  notes.push(`left as it is: ${unloadable.join(", ")} would not load, and Figma refuses a text change on a face it has not loaded`);
-                } else {
-                  const set = {};
-                  const changed = [];
-                  for (const [key, def] of slots) {
-                    const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
-                    const current = String(def.value);
-                    const want = (_f = copy.extra[slot]) != null ? _f : slotValue(slot, current);
-                    if (want === void 0) continue;
-                    if (want === current) continue;
-                    set[key] = want;
-                    changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} \u2192 ${JSON.stringify(want.slice(0, 20))}`);
-                  }
-                  appliedSet = set;
-                  if (Object.keys(set).length) {
-                    try {
-                      inst.setProperties(set);
-                      notes.push(...changed);
-                    } catch (e) {
-                      notes.push(`text unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`);
-                    }
-                  } else notes.push("the brief changes nothing this board declares");
-                  const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl in set));
-                  if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
-                }
+            const phaseSuffix = phases.length > 1 ? ` \xB7 ${phase}` : "";
+            const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
+              suffix: ` \xB7 ${sd.id} ${sd.label}`,
+              extra: {
+                Urgency: sd.label.toUpperCase(),
+                EndDate: `Ends ${sd.date}`
               }
-              inst.name = `${brief.name || brief.type} \xB7 ${format}${copy.suffix} \xB7 ${link.board.campaign}`;
-              inst.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
-                board: link.board.campaign,
-                format,
-                type: brief.type,
-                offer: brief.offer,
-                code: brief.code,
-                textApplied: withText
-              }));
-              built.push({ name: inst.name, nodeId: inst.id, format, notes });
-              if (withIterations && copies.length === 1) {
-                const kinds = [
-                  ["Accent recoloured", (n) => recolour(n, format + inst.id)],
-                  [
-                    choose(format, ["Hard-edged", "Fully rounded"]),
-                    (n) => corners(n, choose(format, ["sharp", "round"]))
-                  ],
-                  ["Photography changed", (n) => photos(n, pursuit, format + inst.id)]
-                ];
-                let vy = inst.height + 120;
-                for (const [vname, run] of kinds) {
-                  post({ type: "progress", message: `${format} \u2014 ${vname}\u2026` });
-                  const vi = comp.createInstance();
-                  (await pageFor()).appendChild(vi);
-                  vi.x = x;
-                  vi.y = vy;
-                  if (withText && Object.keys(vi.componentProperties).length) {
+            })) : [{ suffix: "", extra: {} }];
+            if (copies.length > 1)
+              post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
+            for (const copy of copies) {
+              post({ type: "progress", message: `Placing ${format}${copy.suffix}\u2026` });
+              try {
+                const comp = await figma.importComponentByKeyAsync(link.asset.key);
+                const inst = comp.createInstance();
+                (await pageFor()).appendChild(inst);
+                inst.x = x;
+                inst.y = 0;
+                const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : link.sameType ? ` (the matched board publishes no ${format})` : ` \u2014 a ${link.board.type} board, borrowed because no ${brief.type} board publishes a ${format}. Colour and copy carry the campaign here, not layout.`)];
+                if (withIterations && pursuit) notes.push(
+                  `photography drawn from ${pursuit}` + (msg.pursuit ? " (chosen in the panel)" : " (read from the brief)")
+                );
+                let appliedSet = {};
+                const defs = inst.componentProperties;
+                const slots = Object.entries(defs).filter(([, d]) => d.type === "TEXT");
+                if (!slots.length) notes.push("this board declares no text slots yet, so it is placed as it is");
+                if (withText && slots.length) {
+                  const fonts = /* @__PURE__ */ new Map();
+                  for (const t of inst.findAllWithCriteria({ types: ["TEXT"] }))
+                    for (const sg of t.getStyledTextSegments(["fontName"]))
+                      fonts.set(sg.fontName.family + "\0" + sg.fontName.style, sg.fontName);
+                  const unloadable = [];
+                  for (const f of fonts.values()) {
                     try {
-                      vi.setProperties(appliedSet);
+                      await figma.loadFontAsync(f);
                     } catch (e) {
+                      unloadable.push(`${f.family} ${f.style}`);
                     }
                   }
-                  let vnotes = [];
-                  try {
-                    vnotes = await run(vi);
-                  } catch (e) {
-                    vnotes = [`could not apply: ${e instanceof Error ? e.message : String(e)}`];
+                  if (unloadable.length) {
+                    notes.push(`left as it is: ${unloadable.join(", ")} would not load, and Figma refuses a text change on a face it has not loaded`);
+                  } else {
+                    const set = {};
+                    const changed = [];
+                    for (const [key, def] of slots) {
+                      const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
+                      const current = String(def.value);
+                      const want = (_f = copy.extra[slot]) != null ? _f : slotValue(slot, current);
+                      if (want === void 0) continue;
+                      if (want === current) continue;
+                      set[key] = want;
+                      changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} \u2192 ${JSON.stringify(want.slice(0, 20))}`);
+                    }
+                    appliedSet = set;
+                    if (Object.keys(set).length) {
+                      try {
+                        inst.setProperties(set);
+                        notes.push(...changed);
+                      } catch (e) {
+                        notes.push(`text unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`);
+                      }
+                    } else notes.push("the brief changes nothing this board declares");
+                    const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl in set));
+                    if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
                   }
-                  vi.name = `${inst.name} \u2014 ${vname}`;
-                  built.push({ name: vi.name, nodeId: vi.id, format: `${format} \xB7 ${vname}`, notes: vnotes });
-                  vy += inst.height + 120;
                 }
+                inst.name = `${brief.name || brief.type} \xB7 ${format}${phaseSuffix}${copy.suffix} \xB7 ${link.board.campaign}`;
+                inst.setSharedPluginData("sacRecreate", "fromBrief", JSON.stringify({
+                  board: link.board.campaign,
+                  format,
+                  phase,
+                  type: brief.type,
+                  offer: brief.offer,
+                  code: brief.code,
+                  textApplied: withText
+                }));
+                built.push({ name: inst.name, nodeId: inst.id, format: format + phaseSuffix, notes });
+                if (withIterations && copies.length === 1) {
+                  const kinds = [
+                    ["Accent recoloured", (n) => recolour(n, format + inst.id)],
+                    [
+                      choose(format, ["Hard-edged", "Fully rounded"]),
+                      (n) => corners(n, choose(format, ["sharp", "round"]))
+                    ],
+                    ["Photography changed", (n) => photos(n, pursuit, format + inst.id)]
+                  ];
+                  let vy = inst.height + 120;
+                  for (const [vname, run] of kinds) {
+                    post({ type: "progress", message: `${format} \u2014 ${vname}\u2026` });
+                    const vi = comp.createInstance();
+                    (await pageFor()).appendChild(vi);
+                    vi.x = x;
+                    vi.y = vy;
+                    if (withText && Object.keys(vi.componentProperties).length) {
+                      try {
+                        vi.setProperties(appliedSet);
+                      } catch (e) {
+                      }
+                    }
+                    let vnotes = [];
+                    try {
+                      vnotes = await run(vi);
+                    } catch (e) {
+                      vnotes = [`could not apply: ${e instanceof Error ? e.message : String(e)}`];
+                    }
+                    vi.name = `${inst.name} \u2014 ${vname}`;
+                    built.push({ name: vi.name, nodeId: vi.id, format: `${format} \xB7 ${vname}`, notes: vnotes });
+                    vy += inst.height + 120;
+                  }
+                }
+                x += inst.width + 120;
+              } catch (e) {
+                importFailures++;
+                skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
               }
-              x += inst.width + 120;
-            } catch (e) {
-              importFailures++;
-              skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
             }
           }
         }

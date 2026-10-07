@@ -15,7 +15,7 @@ import REFS from './references.json';
 import LINKS from './links.json';
 
 export type Link = { campaign: string; type: string; fileKey: string;
-                     assets: { format: string; key: string }[] };
+                     assets: { format: string; key: string; phase?: string }[] };
 
 /** Boards the plugin links to rather than copies.
  *
@@ -51,22 +51,27 @@ export const carriedBy = (format: string) =>
   LINKED.filter(b => b.assets.some(a => a.format === format))
     .map(b => `${b.campaign.split(' ')[0]} (${b.type})`);
 
-export const linkFor = (campaign: string, type: string, format: string) => {
+export const linkFor = (campaign: string, type: string, format: string, phase = 'Launch') => {
+  const pick = (b: Link) => b.assets.find(a => a.format === format && (a.phase ?? 'Launch') === phase);
   const own = LINKED.find(b => b.campaign === campaign);
-  const here = own?.assets.find(a => a.format === format);
+  const here = own && pick(own);
   if (here) return { board: own!, asset: here, sameType: true };
   for (const b of LINKED) {
     if (b.type !== type) continue;
-    const a = b.assets.find(x => x.format === format);
+    const a = pick(b);
     if (a) return { board: b, asset: a, sameType: true };
   }
   if (IDENTITY.test(format)) return null;
   for (const b of LINKED) {
-    const a = b.assets.find(x => x.format === format);
+    const a = pick(b);
     if (a) return { board: b, asset: a, sameType: false };
   }
   return null;
 };
+
+/** The phases a format can actually be placed in, for this campaign type. */
+export const phasesFor = (campaign: string, type: string, format: string, want: string[]) =>
+  want.filter(ph => linkFor(campaign, type, format, ph));
 
 const INDEX = 'sac.index.v1';
 const keyFor = (campaign: string, format: string) => `sac.asset.v1.${campaign}|${format}`;

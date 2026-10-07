@@ -149,6 +149,31 @@ for (const [file, want] of [
     if (/[<>]|&[a-z]+;/i.test(v)) fail.push(`wrike html: markup leaked into ${JSON.stringify(v)}`);
 }
 
+// Phases: a brief asking for a hero at Launch and at Ends Today must be able
+// to place both, not one. The two bump boards publish both.
+{
+  const LINKS2 = JSON.parse(await (await import('node:fs')).promises.readFile('src/links.json', 'utf8'));
+  const phaseOf = (a) => a.phase || 'Launch';
+  for (const b of LINKS2.boards)
+    for (const a of b.assets)
+      if (!['Launch', 'Ends Today'].includes(phaseOf(a)))
+        fail.push(`${b.campaign}/${a.format}: unknown phase ${JSON.stringify(a.phase)}`);
+  const ends = LINKS2.boards.flatMap(b => b.assets.filter(a => a.phase === 'Ends Today')
+    .map(a => `${b.campaign.split(' ')[0]}/${a.format}`));
+  for (const want of ['SC26_0060/hero-desktop', 'SC26_0060/gt', 'SC26_0060/cb',
+                      'SC26_0058/hero-desktop', 'SC26_0058/gt', 'SC26_0058/cb'])
+    if (!ends.includes(want)) fail.push(`no Ends Today component linked for ${want}`);
+  // A key must never serve two phases of the same format.
+  for (const b of LINKS2.boards) {
+    const seen = new Map();
+    for (const a of b.assets) {
+      const k = `${a.format}|${phaseOf(a)}`;
+      if (seen.has(k)) fail.push(`${b.campaign}: two components for ${k}`);
+      seen.set(k, a.key);
+    }
+  }
+}
+
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
 console.log(`brief-check: ${BOARDS.length} boards embedded, ${LINKS.boards.length} linked by key `
   + `(${keys.size} components across ${linked.size} formats), ${cases.length} written briefs plus `

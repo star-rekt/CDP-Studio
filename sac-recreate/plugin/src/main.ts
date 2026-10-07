@@ -220,7 +220,11 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       };
 
       for (const format of brief.formats) {
-        const link = store.linkFor(match.board.campaign, brief.type, format);
+        // Which phases this format can be placed in. 'Hero x2: Launch, Ends
+        // Today' is two heroes, and one component per format gave one.
+        const phases = store.phasesFor(match.board.campaign, brief.type, format, brief.phases);
+        for (const phase of (phases.length ? phases : ['Launch'])) {
+        const link = store.linkFor(match.board.campaign, brief.type, format, phase);
         if (!link) {
           // Say which of the two it is: nothing in the library has this format,
           // or something does but not for this kind of campaign.
@@ -234,6 +238,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         // How many of this format the brief asks for. A CPLP run is one tile
         // per category link, not one tile: SC26_0065 lists nine and the brief
         // before it listed nine more. Everything else is one.
+        const phaseSuffix = phases.length > 1 ? ` · ${phase}` : '';
         const copies = (format === 'cplp-tile' && brief.categories.length)
           ? brief.categories.map(c => ({ suffix: ` · ${c}`, extra: { Category: c } as Record<string, string> }))
           // An email run is one hero per send, each carrying its own angle.
@@ -315,11 +320,11 @@ figma.ui.onmessage = async (msg: UiMsg) => {
             }
           }
 
-          inst.name = `${brief.name || brief.type} · ${format}${copy.suffix} · ${link.board.campaign}`;
+          inst.name = `${brief.name || brief.type} · ${format}${phaseSuffix}${copy.suffix} · ${link.board.campaign}`;
           inst.setSharedPluginData('sacRecreate', 'fromBrief', JSON.stringify({
-            board: link.board.campaign, format, type: brief.type,
+            board: link.board.campaign, format, phase, type: brief.type,
             offer: brief.offer, code: brief.code, textApplied: withText }));
-          built.push({ name: inst.name, nodeId: inst.id, format, notes });
+          built.push({ name: inst.name, nodeId: inst.id, format: format + phaseSuffix, notes });
 
           // The iterations, beneath the board rather than beside it, so the
           // formats stay in a row. Each is an override on its own instance of
@@ -353,6 +358,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         } catch (e) {
           importFailures++;
           skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
+        }
         }
         }
       }
