@@ -1329,7 +1329,12 @@
     // tried. The window was 40 characters, which a brief like 'Spend $300 and
     // save $75 on full-price gear' overruns -- and that brief came back a bump,
     // which then linked bump boards and shipped their own CHILLY20 code.
-    ["spend-save", /\bspend\b[\s\S]{0,120}?\bsave\b|\bspend\s*&\s*save\b|\bspend\s*\$?\d/i],
+    // A spend-save is a threshold and a saving. 'Spend' and 'save' merely near
+    // each other is prose -- 'spend less, save more' is any sale's copy -- so it
+    // takes money or the mechanic's own name.
+    ["spend-save", /\bspend\s*\$?\s*\d|\bspend\s*(&|and)\s*save\b|\bsave\s*\$\s*\d{2,4}\b[\s\S]{0,40}?\bspend\b/i],
+    // A bundle promotion is a bump: an extra percentage off, applied in cart.
+    ["bump", /\bbuy\s*\d\+?\b[\s\S]{0,40}?\bsave\b|\bbundle\s*(&|and)\s*save\b/i],
     ["bump", /\bbump\b|\bextra\s+\d+%|\bcode\s*[:\-]?\s*[A-Z0-9]{4,}\b[\s\S]{0,60}\bextra\b/i],
     ["flash-sale", /\bflash\s*sale\b|\bflash\b/i],
     ["named-sale", /\b(memorial|labor|labour|presidents?|black\s*friday|cyber|christmas|holiday|anniversary)\b[\s\S]{0,20}\b(day|weekend|sale)?\b/i]
@@ -1414,8 +1419,8 @@
     const saidType = said("sale type", "campaign type").toLowerCase();
     const fromLabel = /spend\s*(&|and)?\s*save/.test(saidType) ? "spend-save" : /bump/.test(saidType) ? "bump" : /flash/.test(saidType) ? "flash-sale" : /named|holiday|memorial|labor/.test(saidType) ? "named-sale" : "";
     let type = override || fromErp || fromLabel || ((_a = TYPE_WORDS.find(([, re]) => re.test(t))) == null ? void 0 : _a[0]) || "flash-sale";
-    if (!override && fromErp) placeholders.push(`campaign type read from the ERP code (${erp[0].slice(0, 46)})`);
-    else if (!override && fromLabel) placeholders.push(`campaign type taken from the brief's own 'Sale Type'`);
+    const typeWhy = override ? "set in the panel" : fromErp ? `read from the ERP code ${erp[0].slice(0, 44)}` : fromLabel ? "taken from the brief's own 'Sale Type'" : TYPE_WORDS.some(([, re]) => re.test(t)) ? "read from the wording" : "not stated anywhere, so assumed";
+    placeholders.unshift(`campaign type is ${type} \u2014 ${typeWhy}`);
     if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
     else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
@@ -1464,11 +1469,26 @@
     const afterEmail = emailAt >= 0 ? t.slice(emailAt + 1).search(/^[ \t]*(affiliates?|paid\s*social|site\s*assets?)\b/im) : -1;
     const siteText = emailAt < 0 ? t : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : "");
     const hasEmail = /\bemail\b/i.test(t);
-    const formats = FORMAT_WORDS.filter(([f, re]) => f.startsWith("email-") ? hasEmail : re.test(siteText)).map(([f]) => f).sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
-    if (!formats.length) {
-      formats.push("hero-desktop", "paid-social-1x1", "paid-social-4x5", "paid-social-9x16");
-      placeholders.push("formats (none named) \u2014 assumed hero and the three paid socials");
-    }
+    const ALWAYS = [
+      "hero-desktop",
+      "paid-social-1x1",
+      "paid-social-4x5",
+      "paid-social-9x16",
+      "cplp-tile",
+      "gt",
+      "cb",
+      "plp-badging-mock",
+      "pdp-badging-mock",
+      "text-link",
+      "email-hero",
+      "email-body"
+    ];
+    const askedFor = FORMAT_WORDS.filter(([f, re]) => f.startsWith("email-") ? hasEmail : re.test(siteText)).map(([f]) => f);
+    const formats = [.../* @__PURE__ */ new Set([...ALWAYS, ...askedFor])].sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
+    const extra = askedFor.filter((f) => !ALWAYS.includes(f));
+    const assumed = ALWAYS.filter((f) => !askedFor.includes(f));
+    if (extra.length) placeholders.push(`asked for beyond the standard set: ${extra.join(", ")}`);
+    if (assumed.length) placeholders.push(`not named in the brief but built anyway, as every campaign has one: ${assumed.join(", ")}`);
     const PURSUIT_WORDS = [
       ["hike", /\bhiking\b|\bhike\b|\btrail\b/i],
       ["camp", /\bcamping\b|\bcamp\b/i],

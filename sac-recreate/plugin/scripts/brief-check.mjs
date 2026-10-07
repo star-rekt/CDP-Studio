@@ -204,6 +204,23 @@ for (const [label, text, want] of [
     fail.push(`sends/${label}: a label swallowed the next send — ${JSON.stringify(got.map(s => s.label))}`);
 }
 
+// Coverage is the first rule: every campaign gets the standard deliverables
+// whether or not the brief names them, including a brief that says almost
+// nothing. Chasing each brief's phrasing is how a run came back with seven
+// formats out of eleven.
+{
+  const STANDARD = ['hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
+                    'cplp-tile', 'gt', 'cb', 'plp-badging-mock', 'pdp-badging-mock',
+                    'text-link', 'email-hero', 'email-body'];
+  for (const text of ['Summer sale. 20% off.', '', 'Bump. Code CHILLY20.',
+                      await (await import('node:fs')).promises.readFile('test/brief-SC26_0065.txt', 'utf8')]) {
+    const got = readBrief(text).formats;
+    const absent = STANDARD.filter(f => !got.includes(f));
+    if (absent.length)
+      fail.push(`"${text.slice(0, 24)}…" did not request ${absent.join(', ')}`);
+  }
+}
+
 // An email's sections are not site assets. All three briefs describe brand
 // tiles and category tiles inside their sends; none of them asks for a brand
 // tile as a deliverable, and reading one produced a row of identical ones.
