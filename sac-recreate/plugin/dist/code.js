@@ -3672,15 +3672,25 @@
                 }));
                 built.push({ name: inst.name, nodeId: inst.id, format: format + phaseSuffix, notes });
                 const iterates = /^(hero-|paid-social-)/.test(format);
-                if (withIterations && iterates && copies.length === 1) {
+                if (withIterations && iterates) {
                   const look = brief.name || brief.type;
+                  const at = copies.indexOf(copy);
+                  const shift2 = at + copies.length;
                   const kinds = [
                     ["Accent recoloured", (n) => recolour(n, look + "/1")],
                     [
                       choose(look, ["Hard-edged", "Fully rounded"]),
                       (n) => corners(n, choose(look, ["sharp", "round"]))
                     ],
-                    ["Photography changed", (n) => photos(n, pursuit, look + "/3")]
+                    [
+                      "Photography changed",
+                      (n) => photos(
+                        n,
+                        copy.pursuit || pursuit,
+                        `${look}/${format}`,
+                        shift2
+                      )
+                    ]
                   ];
                   let vy = inst.height + 120;
                   for (const [vname, run] of kinds) {

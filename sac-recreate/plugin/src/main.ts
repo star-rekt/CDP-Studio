@@ -515,19 +515,37 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           //   page of 104 frames nobody reads, and a recoloured accent on a
           //   phone mock says nothing. The hero and the paid socials are what
           //   a campaign is judged on, so they are what iterates.
+          //   The gate used to be 'and only one copy of it', which was aimed
+          //   at the nine CPLP tiles -- but those are not a hero or a social
+          //   and were never going to iterate anyway. What it actually did was
+          //   switch the social iterations OFF on exactly the briefs that name
+          //   two concepts, so the format a campaign is most judged on got
+          //   three design directions when the brief said nothing and none
+          //   when it named them.
           const iterates = /^(hero-|paid-social-)/.test(format);
-          if (withIterations && iterates && copies.length === 1) {
+          if (withIterations && iterates) {
             // One seed for the whole campaign, so iteration 1 is the SAME
             // change on every asset: the same accent, the same corner style,
             // the same pursuit. Seeding per asset gave a hero recoloured one
             // way and a square recoloured another, which is three incoherent
             // pages rather than three design directions.
             const look = brief.name || brief.type;
+            // 'Photography changed' has to be a different photograph from the
+            // one its own base is carrying, and from the other concept's. That
+            // is only provable if they share a seed and differ by offset:
+            // base i takes element i, and its variant takes element
+            // i + (however many copies there are), so nothing lands twice
+            // while the cluster is bigger than twice the run. A separate seed
+            // per variant left it to chance.
+            const at = copies.indexOf(copy);
+            const shift = at + copies.length;
             const kinds: [string, (n: SceneNode) => Promise<string[]> | string[]][] = [
               ['Accent recoloured', (n) => iterate.recolour(n, look + '/1')],
               [choose(look, ['Hard-edged', 'Fully rounded']),
                (n) => iterate.corners(n, choose(look, ['sharp', 'round'] as const))],
-              ['Photography changed', (n) => iterate.photos(n, pursuit, look + '/3')],
+              ['Photography changed',
+               (n) => iterate.photos(n, copy.pursuit || pursuit,
+                                     `${look}/${format}`, shift)],
             ];
             let vy = inst.height + 120;
             for (const [vname, run] of kinds) {

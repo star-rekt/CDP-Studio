@@ -157,6 +157,27 @@ if (!tallNotes.some(n => n.startsWith('copy not moved:')))
       if (pool.length > 1 && seen[i] === seen[i - 1])
         fail.push(`${pursuit || 'any'}: copies ${i} and ${i + 1} drew the same photograph`);
   }
+
+  // 'Photography changed' is one of the three design iterations, and on a
+  // brief naming two social concepts it has to be a different photograph from
+  // the one its own concept is already carrying -- otherwise the iteration
+  // that exists to change the picture changes nothing. Base i takes element i,
+  // its variant takes element i + copies.
+  for (const pursuit of ['hike', 'camp', '']) {
+    const pool = ZONE_LIST.filter(z => !pursuit || pursuitOf(z.id) === pursuit);
+    const pick = (off) => {
+      const t = ((off % pool.length) + pool.length) % pool.length;
+      const use = t ? [...pool.slice(t), ...pool.slice(0, t)] : pool;
+      return choose('SALE/paid-social-1x1' + 'node', use).id;
+    };
+    const copies = 2;
+    for (let i = 0; i < copies; i++) {
+      if (pool.length <= copies) continue;   // too small to promise anything
+      if (pick(i) === pick(i + copies))
+        fail.push(`${pursuit || 'any'}: concept ${i + 1}'s photography iteration drew the same `
+          + 'picture its base is already carrying');
+    }
+  }
   const PHONE = 694 * 1420, HERO = 1418 * 906;
   const cases = [
     // [path, w, h, frameArea, isRoot, shouldSwap, why]
