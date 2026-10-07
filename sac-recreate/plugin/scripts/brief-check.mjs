@@ -110,7 +110,9 @@ const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC
     fail.push('SC26_0065: the ERP code was not used to settle the campaign type');
   if (b.concepts.length !== 2)
     fail.push(`SC26_0065: ${b.concepts.length} paid-social concepts, expected 2`);
-  if (!b.formats.includes('plp-card')) fail.push('SC26_0065: PLP Card was not requested');
+  // 'PLP Card' is the PLP badging mock; there is no separate asset for it.
+  if (!b.formats.includes('plp-badging-mock'))
+    fail.push('SC26_0065: PLP Card did not resolve to the PLP badging mock');
 }
 
 // Two more real briefs, pasted out of Wrike by the author. Between them they

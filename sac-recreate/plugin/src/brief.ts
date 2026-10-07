@@ -140,14 +140,15 @@ const FORMAT_WORDS: [string, RegExp][] = [
   // Briefs number their sends 'E1:', 'E2:' as often as 'Email 1'.
   ['email-hero', /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b|^\s*E\d\s*[:\-]/im],
   ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
-  ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
+  // 'PLP Card' is served by the PLP badging mock, which is the card in its
+  // page. There is no separate asset for it on any board.
+  ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b|\bplp\s*card\b/i],
   ['pdp-badging-mock', /\bpdp\b[\s\S]{0,12}badg/i],
   ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b|\bbrand\s*tiles?\b/i],
   // Named so the run reports them as missing rather than passing over them in
   // silence. Both briefs ask for an affiliate text link and brand tiles, and
   // no board in the library publishes either.
   ['text-link', /\baffiliate\s*(text\s*)?link\b|\btext\s*link\b/i],
-  ['plp-card', /\bplp\s*card\b/i],
   ['compact-mobile', /\bcompact\b/i],
 ];
 
@@ -163,7 +164,7 @@ const FORMAT_ORDER = [
   'hero-desktop', 'hero-mobile',
   'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
   'cplp-tile', 'gt', 'cb', 'text-banner', 'text-banner-mobile',
-  'plp-card', 'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
+  'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
   'email-hero', 'email-body', 'text-link', 'logo-strip',
 ];
 
