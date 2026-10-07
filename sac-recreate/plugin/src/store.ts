@@ -27,17 +27,6 @@ export type Link = { campaign: string; type: string; fileKey: string;
  *  not work; a key is 40 characters. */
 export const LINKED: Link[] = (LINKS as { boards: Link[] }).boards;
 
-/** Formats that carry the campaign's identity.
- *
- *  A hero and a paid social ARE the design — a bump hero and a spend-save hero
- *  are different compositions, not the same one with different words, and
- *  handing a spend-save brief six frames of SC26_0060 Bump is what started
- *  this. Everything else is chrome: a bar, a badge, a tile, a line of type on
- *  a field. Layout is not the design decision there, colour and copy are, so
- *  borrowing one from the nearest board costs nothing and refusing it costs
- *  the whole asset. */
-const IDENTITY = /^(hero-|paid-social-)/;
-
 /** The linked board to take a format from.
  *
  *  The matched board first; failing that, another board OF THE SAME CAMPAIGN
@@ -51,7 +40,9 @@ export const carriedBy = (format: string) =>
   LINKED.filter(b => b.assets.some(a => a.format === format))
     .map(b => `${b.campaign.split(' ')[0]} (${b.type})`);
 
-export const linkFor = (campaign: string, type: string, format: string, phase = 'Launch') => {
+export const linkFor = (campaign: string, type: string, format: string, phase = 'Launch'):
+  { board: Link; asset: { format: string; key: string; phase?: string };
+    sameType: boolean; samePhase?: boolean } | null => {
   const pick = (b: Link) => b.assets.find(a => a.format === format && (a.phase ?? 'Launch') === phase);
   const own = LINKED.find(b => b.campaign === campaign);
   const here = own && pick(own);
@@ -61,13 +52,33 @@ export const linkFor = (campaign: string, type: string, format: string, phase = 
     const a = pick(b);
     if (a) return { board: b, asset: a, sameType: true };
   }
-  if (IDENTITY.test(format)) return null;
+  // Coverage comes first. A board of another campaign type is a worse
+  // starting point than one of the right type -- a bump hero and a spend-save
+  // hero are different compositions -- but it is a far better one than nothing
+  // at all, and the frame says plainly where it came from. Order: this
+  // campaign, then this campaign type, then anything that has the format.
   for (const b of LINKED) {
     const a = pick(b);
     if (a) return { board: b, asset: a, sameType: false };
   }
+  // Failing the phase asked for, the Launch cut of the same format, so an
+  // 'Ends Today' request is never the reason an asset is absent.
+  if (phase !== 'Launch') {
+    const fallback = linkFor(campaign, type, format, 'Launch');
+    if (fallback) return { ...fallback, sameType: false, samePhase: false };
+  }
   return null;
 };
+
+/** Formats a brief asked for that nothing in the library can serve, with where
+ *  the frame exists on the reference boards so it can be added. */
+export const unservable = (formats: string[]) => formats
+  .filter(f => !LINKED.some(b => b.assets.some(a => a.format === f)))
+  .map(f => {
+    const has = (REFS as unknown as { boards: { campaign: string; assets: { format: string }[] }[] })
+      .boards.filter(b => b.assets.some(a => a.format === f)).map(b => b.campaign.split(' ')[0]);
+    return { format: f, onBoards: has };
+  });
 
 /** The phases a format can actually be placed in, for this campaign type. */
 export const phasesFor = (campaign: string, type: string, format: string, want: string[]) =>

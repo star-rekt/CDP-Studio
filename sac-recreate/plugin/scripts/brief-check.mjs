@@ -173,15 +173,16 @@ for (const [file, want] of [
   for (const want of ['SC26_0060/hero-desktop', 'SC26_0060/gt', 'SC26_0060/cb',
                       'SC26_0058/hero-desktop', 'SC26_0058/gt', 'SC26_0058/cb'])
     if (!ends.includes(want)) fail.push(`no Ends Today component linked for ${want}`);
-  // A key must never serve two phases of the same format.
-  for (const b of LINKS2.boards) {
-    const seen = new Map();
+  // Several components may serve one format and phase -- nine category tiles,
+  // five emails, two social concepts are the point. What must not repeat is a
+  // key: the same component listed twice would place the same frame twice.
+  const keys = new Set();
+  for (const b of LINKS2.boards)
     for (const a of b.assets) {
-      const k = `${a.format}|${phaseOf(a)}`;
-      if (seen.has(k)) fail.push(`${b.campaign}: two components for ${k}`);
-      seen.set(k, a.key);
+      if (keys.has(a.key)) fail.push(`${a.key.slice(0, 8)} is listed more than once`);
+      keys.add(a.key);
     }
-  }
+  if (keys.size < 240) fail.push(`only ${keys.size} components linked; the library holds far more`);
 }
 
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
