@@ -15,6 +15,8 @@ if (!m) { console.error('ui-check: no script in dist/ui.html'); process.exit(1);
 
 const sent = [];
 const mk = (tag) => ({ tag, children: [], style: {}, value: '', checked: false,
+  attrs: {}, contentEditable: 'inherit',
+  setAttribute(k, v) { this.attrs[k] = v }, getAttribute(k) { return this.attrs[k] },
   classList: { add() {} },
   set textContent(v) { this._t = v }, get textContent() { return this._t },
   set className(v) { this._c = v }, get className() { return this._c },

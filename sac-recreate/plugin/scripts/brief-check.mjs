@@ -12,7 +12,7 @@ import { rmSync } from 'node:fs';
 const out = '/tmp/brief-check.mjs';
 execFileSync('npx', ['esbuild', 'src/brief.ts', '--bundle', '--format=esm',
   '--outfile=' + out, '--log-level=warning'], { stdio: 'inherit' });
-const { readBrief, matchBoard, BOARDS } = await import(out);
+const { readBrief, matchBoard, BOARDS, labelled } = await import(out);
 rmSync(out, { force: true });
 
 const fail = [];
@@ -128,6 +128,25 @@ for (const [file, want] of [
     if (!b.formats.includes(f)) fail.push(`${file}: did not ask for ${f}`);
   const m = matchBoard(b);
   if (m.board.type !== want.type) fail.push(`${file}: grounded in a ${m.board.type} board`);
+}
+
+// A brief pasted with its formatting intact. Every label in a Wrike brief is
+// bold, and reading them is structure the author gave rather than inferred.
+{
+  const html = await (await import('node:fs')).promises.readFile('test/brief-wrike-html.txt', 'utf8');
+  const marks = labelled(html);
+  for (const l of ['sale type', 'offer', 'code', 'sale name', 'dates'])
+    if (!marks[l]) fail.push(`wrike html: no '${l}' label was read`);
+  const b = readBrief(html);
+  if (b.type !== 'spend-save') fail.push(`wrike html: type read as ${b.type} from a 'Spend & Save' label`);
+  if (b.name !== 'PRESEASON SKI - SPEND AND SAVE') fail.push(`wrike html: name read as ${JSON.stringify(b.name)}`);
+  if (!b.noCode) fail.push('wrike html: "No coupon code - auto applies at cart" did not read as no-code');
+  if (b.categories.length !== 3)
+    fail.push(`wrike html: ${b.categories.length} categories from a 3-item list — ${b.categories}`);
+  if (!b.sends.length) fail.push('wrike html: the E1 send was not read');
+  // Markup must not leak into any value.
+  for (const v of [b.name, b.offer, b.code, b.duration, ...b.categories])
+    if (/[<>]|&[a-z]+;/i.test(v)) fail.push(`wrike html: markup leaked into ${JSON.stringify(v)}`);
 }
 
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }

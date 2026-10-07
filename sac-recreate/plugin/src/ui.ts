@@ -18,6 +18,12 @@ const send = (m: Msg) => parent.postMessage({ pluginMessage: m }, '*');
 let found: any[] = [];
 let pursuits: { id: string; label: string; count: number }[] = [];
 let lastPursuits: { id: string; label: string; count: number }[] = [];
+/** What the brief field holds: its markup where there is any, its text where
+ *  there is not, so a typed brief and a pasted one both work. */
+function briefOf(el: HTMLElement): string {
+  const html = el.innerHTML || '';
+  return /<(b|strong)\b/i.test(html) ? html : (el.textContent || '');
+}
 let pending = false;
 function el(t: string, txt?: string | null, cls?: string): HTMLElement {const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
 function btn(txt: string, fn: () => void, primary?: boolean): HTMLElement {const b=el('button',txt);if(primary)b.className='primary';b.onclick=fn;return b}
@@ -30,9 +36,18 @@ function home(){
   // The other way in: a brief rather than whatever page happens to be open.
   $.append(el('h2','…or build from a brief'),
     el('p','Paste the campaign brief. The plugin picks the nearest reference board and places its published frames — the artwork itself, instanced from the library, not a copy of it. Tick the box below to also write the brief’s offer, dates and code into the slots each board declares.'));
-  const ta=document.createElement('textarea');
-  (ta as HTMLTextAreaElement).rows=6;
-  (ta as HTMLTextAreaElement).placeholder='Spring Flash Sale. Up To 70% Off. 3 days only. Hero, square, 4:5 and story…';
+  // An editable div, not a textarea.
+  //
+  //   A textarea holds plain text, so pasting a brief out of Wrike throws away
+  //   the one thing that makes it readable: every label in it is bold. 'Sale
+  //   Name', 'Offer', 'Code', 'Dates', every section heading. A contenteditable
+  //   field keeps the markup the clipboard carries, and the parser then reads
+  //   structure the author gave rather than guessing which line is a label.
+  const ta=document.createElement('div');
+  ta.className='brief';
+  (ta as HTMLElement).contentEditable='true';
+  (ta as HTMLElement).setAttribute('data-placeholder',
+    'Paste the brief here — keep its formatting; the bold labels are read.');
   // What kind of campaign this is. Read from the brief unless stated here --
   // a brief that says 'extra 65% off' and never puts spend and save together
   // reads as a bump, and then the whole run is grounded in the wrong design.
@@ -64,10 +79,10 @@ function home(){
   ivl.append(ivc,el('span',' Also build 3 iterations of each board','row'));
 
   $.append(tl,pl,bvl,ivl,ta,
-    btn('Build from this brief',()=>send({type:'build',text:(ta as HTMLTextAreaElement).value,
+    btn('Build from this brief',()=>send({type:'build',text:briefOf(ta),
       pursuit:sel.value,campaignType:tsel.value,text2:(bvc as HTMLInputElement).checked,
       variations:(ivc as HTMLInputElement).checked}),true),
-    btn('Just read it, don’t build',()=>send({type:'brief',text:(ta as HTMLTextAreaElement).value,
+    btn('Just read it, don’t build',()=>send({type:'brief',text:briefOf(ta),
       campaignType:tsel.value})));
 
   // Storing a board. A brief reproduces a real capture, so the eight boards

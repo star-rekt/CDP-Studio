@@ -1,5 +1,5 @@
 /** Re-exports for the offline checks, which bundle one entry point. */
-export { readBrief, matchBoard, BOARDS } from './brief';
+export { readBrief, matchBoard, BOARDS, labelled, plainText } from './brief';
 export { generate } from './generate';
 export { refill } from './fill';
 export { formatOf } from './store';

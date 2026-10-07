@@ -15,6 +15,48 @@ import REFS from './references.json';
 
 export type CampaignType = 'flash-sale' | 'bump' | 'spend-save' | 'named-sale';
 
+/** What a brief says under each of its own bold labels.
+ *
+ *  Pasted as plain text a brief is a wall of lines and every rule here has to
+ *  guess which line is a label and which is a value. Pasted with its markup
+ *  intact -- which a contenteditable field keeps and a textarea throws away --
+ *  the author has already marked them: 'Sale Name', 'Offer', 'Code', 'Dates'
+ *  and every section heading arrive in bold. That is structure given rather
+ *  than inferred, and it is used in preference to any pattern below. */
+export function labelled(html: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!html || !/<(b|strong)\b/i.test(html)) return out;
+  const re = /<(b|strong)\b[^>]*>([\s\S]*?)<\/\1>([\s\S]*?)(?=<(?:b|strong)\b|$)/gi;
+  const strip = (x: string) => x
+    .replace(/<br\s*\/?>|<\/li>|<\/p>|<\/div>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
+    .replace(/&gt;/gi, '>').replace(/&lt;/gi, '<').replace(/&#39;|&rsquo;/gi, "'")
+    .replace(/&quot;|&ldquo;|&rdquo;/gi, '"');
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    const label = strip(m[2]).replace(/[\s:·•\-]+$/, '').trim().toLowerCase();
+    const value = strip(m[3]).split('\n').map(l => l.trim()).filter(Boolean).join('\n').trim();
+    if (!label || label.length > 40) continue;
+    if (!out[label]) out[label] = value;
+  }
+  return out;
+}
+
+/** A brief's markup reduced to the plain text every keyword rule reads. */
+export function plainText(html: string): string {
+  if (!/<[a-z][\s\S]*>/i.test(html)) return html;
+  return html
+    .replace(/<\/(?:p|div|li|tr|h\d)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
+    .replace(/&gt;/gi, '>').replace(/&lt;/gi, '<')
+    .replace(/&#39;|&rsquo;/gi, "'").replace(/&quot;|&ldquo;|&rdquo;/gi, '"')
+    .replace(/\n{3,}/g, '\n\n');
+}
+
 export type Brief = {
   type: CampaignType;
   /** The offer as numbers, for rewriting a board whatever shape it is set in:
@@ -130,8 +172,20 @@ const PHASE_WORDS: [string, RegExp][] = [
 /** Read a brief. Never throws and never returns nothing: what it cannot find
  *  it fills with a placeholder and names in `placeholders`. */
 export function readBrief(text: string, override?: CampaignType | ''): Brief {
-  const t = text || '';
+  const raw = text || '';
+  const marks = labelled(raw);
+  const t = plainText(raw);
   const placeholders: string[] = [];
+  if (Object.keys(marks).length) placeholders.push(
+    `${Object.keys(marks).length} labelled field(s) read from the brief's own formatting`);
+  /** What the author wrote under a bold label, where they used one. */
+  const said = (...labels: string[]) => {
+    for (const l of labels) {
+      const v = marks[l];
+      if (v) return v.split('\n')[0].trim();
+    }
+    return '';
+  };
 
   // A stated type wins over anything read from the words.
   //
@@ -140,7 +194,16 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   //   reads as a bump -- which then grounds the whole run in the wrong design.
   //   Rather than keep widening rules against briefs nobody has seen, the
   //   panel can simply say which it is.
-  let type: CampaignType = override || TYPE_WORDS.find(([, re]) => re.test(t))?.[0] || 'flash-sale';
+  // 'Sale Type' is the author stating it outright.
+  const saidType = said('sale type', 'category', 'campaign type').toLowerCase();
+  const fromLabel: CampaignType | '' =
+    /spend\s*(&|and)?\s*save/.test(saidType) ? 'spend-save'
+    : /bump/.test(saidType) ? 'bump'
+    : /flash/.test(saidType) ? 'flash-sale'
+    : /named|holiday|memorial|labor/.test(saidType) ? 'named-sale' : '';
+  let type: CampaignType = override || fromLabel
+    || TYPE_WORDS.find(([, re]) => re.test(t))?.[0] || 'flash-sale';
+  if (!override && fromLabel) placeholders.push(`campaign type taken from the brief's own 'Sale Type'`);
   if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
   else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
     placeholders.push('campaign type (no flash / bump / spend-save / named sale wording found) — assumed flash-sale');
@@ -161,7 +224,9 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   // Briefs write it both ways: 'Sale Name: X' and 'Sale Name' with X on the
   // next line. Missing the second form let 'More On Sale Secondary Tiles',
   // buried in an email section, become the name of the whole campaign.
-  const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i)
+  const fromMark = said('sale name', 'campaign name');
+  const stated = (fromMark ? [fromMark, fromMark] as RegExpMatchArray : null)
+              || t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i)
               || t.match(/^[ \t]*sale\s*name[ \t]*\n[ \t]*([^\n]{2,40})/im);
   const overlay = stated
                || t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i)
@@ -197,7 +262,9 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
     : pct ? (/extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF`)
     : (placeholders.push('offer (no percentage or amount found) — placeholder shown'), 'UP TO XX% OFF');
 
-  const codeM = t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
+  const saidCode = said('code', 'promo code', 'coupon code');
+  const codeM = (/^[A-Z][A-Z0-9]{3,}$/.test(saidCode) ? [saidCode, saidCode] as RegExpMatchArray : null)
+             || t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
   // A board carries its own code in its artwork. If the brief names none, the
   // line cannot simply be left alone -- that ships CHILLY20 on someone else's
   // campaign -- so it becomes a visible blank for the author to fill.
@@ -260,7 +327,13 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
                 || t.match(/^[ \t]*(?:included\s+)?categories\s*:[ \t]*([^\n]{10,200})/im)
                 // Some briefs put the whole list on the heading's own line.
                 || t.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im);
-  const categories = catBlock
+  // A labelled list keeps every line, not just the first.
+  const markedCats = (marks['cplp tiles'] || marks['cplp text links']
+    || marks['product categories to include'] || marks['categories to include'] || '')
+    .split('\n').map(c => c.replace(/^[\s·\-*•]+/, '').trim())
+    .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
+      && !/^section\b|^e\d\b|^cta\b|^tb\b|:/i.test(c));
+  const categories = markedCats.length ? markedCats : catBlock
     ? catBlock[1].split(/\n|\s*[|,]\s*/)
         .map(c => c.replace(/^[\s·\-*•]+/, '').trim())
         .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
