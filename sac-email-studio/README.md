@@ -30,15 +30,21 @@ Nothing here is a number somebody typed in because it looked right.
 
 | | from |
 |---|---|
-| Colour | `design-system/tokens.json` — `#F14222` orange, `#F5EBDF` cream, `#79AC41` green, ink |
+| Layout | **Blake's reference emails**, read off the design-system file |
+| Colour | `design-system/tokens.json` — `#F14222` orange, `#79AC41` green, ink |
 | Type | `design-system/typography.json` — Quiet Sans / Sofia Pro, the full scale |
-| Hero geometry | `references.json`, measured off the published board of this campaign's **own type** |
 | Words | the brief |
 | Photography | the 31 catalogued zones, chosen by each send's own Design line |
 
-The hero's copy and photo rects are fractions off `SC26_0060 Wk35-36 Bump`, so
-they hold at any width. Taking the tallest email hero in the corpus instead gave
-a Memorial Day board for a bump brief — the campaign type has to lead.
+The two references, both in `ioB3sP8LwBiTUPQN7jlF81`:
+
+| node | what it gave |
+|---|---|
+| `284:6172` SAC Email Basic Layout | the shell — metadata block, nav with `Shop All` in green, orange teaser bar, body copy over a charcoal pill, orange section bands, the 2×2 product grid with brand / product / struck price / Shop Now, and the footer |
+| `290:6620` Email Hero | the hero — the urgency line as a marquee cropped by the frame, the orange ticket tilted with a hole punched out of its corner, and the brand strip along the bottom |
+
+**The ticket is solid orange.** It read as rose in the plugin's output because a
+photograph was being swapped into it — the bug fixed in `54370c6`.
 
 ## What it reads out of the brief
 
