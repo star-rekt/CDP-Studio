@@ -5,3 +5,4 @@ export { refill, rewrite } from './fill';
 export { formatOf } from './store';
 export { linkFor, phasesFor, carriedBy, LINKED } from './store';
 export { isPhotography } from './iterate';
+export { ZONE_LIST, choose, pursuitOf } from './relocate';

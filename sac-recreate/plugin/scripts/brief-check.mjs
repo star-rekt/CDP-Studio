@@ -259,6 +259,31 @@ for (const file of ['test/brief-SC26_0065.txt', 'test/brief-SC26_CHILLY20.txt',
       + `${b.sendsMissing.join(', ')}`);
   if (b.sendsDeclared !== b.sends.length)
     fail.push(`${file}: declares E1-E${b.sendsDeclared} but parsed ${b.sends.length}`);
+  // Each send's own Design: line is what tells seven emails apart. Losing it
+  // is how seven sends came out as seven copies of one board. Not every send
+  // carries one -- SC26_0065's E2 lists only its sections -- so what is
+  // checked is that the block under a send is being read at all, and that
+  // nothing is read for a send whose block says nothing.
+  const withDirection = b.sends.filter(sd => sd.design || sd.tb).length;
+  if (b.sends.length && !withDirection)
+    fail.push(`${file}: ${b.sends.length} send(s) and not one design direction or teaser bar `
+      + 'between them — the block under each send is not being read');
+}
+
+// SC26_0065 angles its sends by hand: E1 asks for hiking imagery, E4 for fall
+// camping. Those have to reach the build or every email draws from the same
+// cluster.
+{
+  const b = readBrief(await (await import('node:fs')).promises.readFile(
+    'test/brief-SC26_0065.txt', 'utf8'));
+  const by = Object.fromEntries(b.sends.map(sd => [sd.id, sd.pursuit]));
+  if (by.E1 !== 'hike') fail.push(`SC26_0065: E1 asks for hiking imagery, read as ${JSON.stringify(by.E1)}`);
+  if (by.E4 !== 'camp') fail.push(`SC26_0065: E4 asks for fall camping, read as ${JSON.stringify(by.E4)}`);
+  // A send that says 'same build as the launch' states no pursuit of its own
+  // and must fall back rather than guess one.
+  if (by.E6) fail.push(`SC26_0065: E6 says 'same build as the launch' and was given ${by.E6}`);
+  const tb = b.sends.find(sd => sd.id === 'E7');
+  if (!/ends today/i.test(tb.tb)) fail.push(`SC26_0065: E7's teaser bar read as ${JSON.stringify(tb.tb)}`);
 }
 
 // The paste path. `textContent` on the panel's field concatenates the text

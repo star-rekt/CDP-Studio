@@ -131,8 +131,32 @@ if (!tallNotes.some(n => n.startsWith('copy not moved:')))
   const { rmSync } = await import('node:fs');
   execFileSync('npx', ['esbuild', 'src/entry-check.ts', '--bundle', '--format=esm',
     '--outfile=' + mod, '--log-level=warning'], { stdio: 'inherit' });
-  const { isPhotography } = await import(mod);
+  const { isPhotography, ZONE_LIST, choose, pursuitOf } = await import(mod);
   rmSync(mod, { force: true });
+
+  // Seven emails off one component must not be seven copies of one
+  // photograph. The pool is rotated by the copy's index and the seed is held
+  // still, so copy i takes element i of the cluster; varying both re-randomised
+  // the choice and gave three distinct pictures out of seven on hike and one
+  // out of seven on camp. A cluster cannot yield more pictures than it holds,
+  // so the bar is that ceiling, not a fixed number.
+  for (const [pursuit, runs] of [['hike', 7], ['camp', 7], ['climb', 7], ['', 9]]) {
+    const pool = ZONE_LIST.filter(z => !pursuit || pursuitOf(z.id) === pursuit);
+    const seen = [];
+    for (let i = 0; i < runs; i++) {
+      const turn = ((i % pool.length) + pool.length) % pool.length;
+      const use = turn ? [...pool.slice(turn), ...pool.slice(0, turn)] : pool;
+      seen.push(choose('CAMPAIGN/email-hero' + 'node', use).id);
+    }
+    const want = Math.min(pool.length, runs);
+    if (new Set(seen).size !== want)
+      fail.push(`${pursuit || 'any'}: ${runs} copies over ${pool.length} photograph(s) gave `
+        + `${new Set(seen).size} distinct, and the cluster allows ${want}`);
+    // And consecutive copies must never land on the same picture.
+    for (let i = 1; i < seen.length; i++)
+      if (pool.length > 1 && seen[i] === seen[i - 1])
+        fail.push(`${pursuit || 'any'}: copies ${i} and ${i + 1} drew the same photograph`);
+  }
   const PHONE = 694 * 1420, HERO = 1418 * 906;
   const cases = [
     // [path, w, h, frameArea, isRoot, shouldSwap, why]

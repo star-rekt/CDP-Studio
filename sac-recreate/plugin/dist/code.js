@@ -1513,11 +1513,25 @@
     const categories = markedCats.length ? markedCats : catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").replace(/\s*up\s*to\s*\d{1,2}\s*%\s*off\s*$/i, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|^merch\b|:/i.test(c)) : [];
     if (categories.length) placeholders.push(`${categories.length} categories named \u2014 a CPLP tile for each: ${categories.slice(0, 4).join(", ")}${categories.length > 4 ? "\u2026" : ""}`);
     const sends = [];
+    const blockOf = (at) => {
+      var _a2;
+      const rest = t.slice(at);
+      const nextAt = rest.slice(1).search(/\bE\d{1,2}\s*[:\-\u2013\u2014]\s*(?:\d{1,2}\/|[A-Z])/);
+      const block = nextAt > 0 ? rest.slice(0, nextAt + 1) : rest;
+      const design = (block.match(/^[ \t]*design\s*[:\-]\s*([^\n]{3,300})/im) || [, ""])[1].trim();
+      const tb = (block.match(/^[ \t]*TB\s*[:\-]\s*([^\n]{2,80})/im) || [, ""])[1].trim();
+      const here = PURSUIT_WORDS.filter(([, re]) => re.test(design)).map(([x]) => x);
+      return { design, tb, pursuit: (_a2 = here[0]) != null ? _a2 : "" };
+    };
     const sendRe = /\b(E\d{1,2})\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]?\s*([^\n]{2,40}?)(?=\s*(?:TB\b|Section\b|CTA\b|Copy\b|Design\b|Headline\b|E\d{1,2}\s*[:\-–—]\s*\d{1,2}\/)|\n|$)/gi;
     for (let m = sendRe.exec(t); m; m = sendRe.exec(t)) {
       const label = m[3].replace(/\s*[:\-–—]\s*$/, "").trim();
       const short = label.includes(":") ? label.slice(label.lastIndexOf(":") + 1).trim() : label;
-      sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
+      sends.push(__spreadValues({
+        id: m[1].toUpperCase(),
+        date: m[2],
+        label: short
+      }, blockOf(m.index)));
     }
     const declared = /* @__PURE__ */ new Set();
     const decRe = /\bE(\d{1,2})\s*[:\-–—]/gi;
@@ -1531,7 +1545,7 @@
       const label = hit[1].replace(/\s*[:\-\u2013\u2014]\s*$/, "").trim();
       const short = label.includes(":") ? label.slice(label.lastIndexOf(":") + 1).trim() : label;
       if (!short) continue;
-      sends.push({ id, date: "", label: short });
+      sends.push(__spreadValues({ id, date: "", label: short }, blockOf(hit.index)));
       got.add(id);
     }
     sends.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
@@ -3177,10 +3191,12 @@
     }
     return [`${n} rounded corner${n === 1 ? "" : "s"} taken ${mode === "sharp" ? "to zero" : "to a pill"}`];
   }
-  async function photos(root, pursuit, seed) {
+  async function photos(root, pursuit, seed, offset = 0) {
     var _a;
     const pool = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
-    const use = pool.length ? pool : ZONE_LIST;
+    const picked = pool.length ? pool : ZONE_LIST;
+    const turn = (offset % picked.length + picked.length) % picked.length;
+    const use = turn ? [...picked.slice(turn), ...picked.slice(0, turn)] : picked;
     const notes = [];
     if (pursuit && !pool.length) notes.push(`no ${pursuit} photographs; the whole pool was used`);
     const frameArea = Math.max(1, (root.width || 1) * (root.height || 1));
@@ -3311,6 +3327,36 @@
     }
     zoneSizes = sizes;
     return sizes;
+  }
+  var URGENCY = new RegExp("^[\\s\\W]*(?:" + [
+    "\\d+\\s*days?\\s*only",
+    "ends\\s+(?:today|tonight|tomorrow|soon|sunday|monday|tuesday|wednesday|thursday|friday|saturday)",
+    "last\\s+chance",
+    "final\\s+(?:hours?|day)",
+    "ends\\s+in\\s+\\d",
+    "now\\s+live",
+    "starts?\\s+(?:today|now)",
+    "this\\s+week(?:end)?\\s+only",
+    "hurry"
+  ].join("|") + ")[\\s\\W]*$", "i");
+  function writeAngle(inst, angle) {
+    if (!angle) return [];
+    for (const t of inst.findAllWithCriteria({ types: ["TEXT"] })) {
+      const ref = t.componentPropertyReferences;
+      if (ref && ref.characters) continue;
+      const was = t.characters;
+      if (!URGENCY.test(was)) continue;
+      const next = was === was.toUpperCase() ? angle.toUpperCase() : angle;
+      if (next === was) return [];
+      try {
+        t.deleteCharacters(0, was.length);
+        t.insertCharacters(0, next);
+        return [`urgency: "${was.slice(0, 24)}" \u2192 "${next.slice(0, 24)}"`];
+      } catch (e) {
+        return [`urgency unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`];
+      }
+    }
+    return [];
   }
   function rewriteInPlace(inst, brief) {
     const notes = [];
@@ -3509,13 +3555,22 @@
               continue;
             }
             const phaseSuffix = phases.length > 1 ? ` \xB7 ${phase}` : "";
-            const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : format.startsWith("paid-social-") && brief.concepts.length > 1 ? brief.concepts.map((c) => ({
+            const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({
+              suffix: ` \xB7 ${c}`,
+              seed: c,
+              extra: { Category: c }
+            })) : format.startsWith("paid-social-") && brief.concepts.length > 1 ? brief.concepts.map((c) => ({
               suffix: ` \xB7 ${c.name}`,
+              seed: c.name,
               extra: { SaleName: c.headline.toUpperCase() }
             })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
               suffix: ` \xB7 ${sd.id} ${sd.label}`,
-              extra: sd.date ? { Urgency: sd.label.toUpperCase(), EndDate: `Ends ${sd.date}` } : { Urgency: sd.label.toUpperCase() }
-            })) : [{ suffix: "", extra: {} }];
+              seed: sd.id,
+              pursuit: sd.pursuit,
+              extra: __spreadValues(__spreadValues({
+                Urgency: sd.label.toUpperCase()
+              }, sd.date ? { EndDate: `Ends ${sd.date}` } : {}), sd.tb ? { TB: sd.tb, TeaserBar: sd.tb } : {})
+            })) : [{ suffix: "", extra: {}, seed: "" }];
             if (copies.length > 1)
               post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
             for (const copy of copies) {
@@ -3584,9 +3639,25 @@
                     } else notes.push("the brief changes nothing this board declares");
                     const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl in set));
                     if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
+                    if (copy.extra.Urgency) notes.push(...writeAngle(inst, copy.extra.Urgency));
                     const inPlace = rewriteInPlace(inst, brief);
                     notes.push(...inPlace.notes);
                     if (!inPlace.count && !slots.length) notes.push("this board declares no text slots, and nothing in it carries a number, code or name the brief restates \u2014 so it is placed as it is");
+                  }
+                }
+                if (copies.length > 1) {
+                  const pool = copy.pursuit || pursuit;
+                  try {
+                    const pnotes = await photos(
+                      inst,
+                      pool,
+                      `${brief.name || brief.type}/${format}`,
+                      copies.indexOf(copy)
+                    );
+                    notes.push(...pnotes);
+                    if (copy.pursuit) notes.push(`photography drawn from ${copy.pursuit}, which this send asks for`);
+                  } catch (e) {
+                    notes.push(`photography unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`);
                   }
                 }
                 inst.name = `${brief.name || brief.type} \xB7 ${format}${phaseSuffix}${copy.suffix} \xB7 ${link.board.campaign}`;

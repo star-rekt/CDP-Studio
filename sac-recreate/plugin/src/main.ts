@@ -70,6 +70,43 @@ async function copyZoneSizes(say: (m: string) => void) {
   return sizes;
 }
 
+/** The one run of type that says WHEN, replaced with this send's own angle.
+ *
+ *  Seven emails off one component share its urgency line, so all seven read
+ *  'ENDS SUNDAY' however the brief angled them. The brief angles each send by
+ *  name -- Launch, Summer Apparel Spotlight, Ends Tmr, Ends Tdy -- and where
+ *  the component declares an Urgency property that name goes straight in. Most
+ *  do not declare one, so the run is found by what it SAYS rather than by
+ *  where it sits: a countdown, a day, a last-chance line. Nothing else is
+ *  touched, and a component with no such run is left alone rather than having
+ *  the angle written somewhere arbitrary. */
+const URGENCY = new RegExp('^[\\s\\W]*(?:' + [
+  '\\d+\\s*days?\\s*only',
+  'ends\\s+(?:today|tonight|tomorrow|soon|sunday|monday|tuesday|wednesday|thursday|friday|saturday)',
+  'last\\s+chance', 'final\\s+(?:hours?|day)', 'ends\\s+in\\s+\\d',
+  'now\\s+live', 'starts?\\s+(?:today|now)', 'this\\s+week(?:end)?\\s+only', 'hurry',
+].join('|') + ')[\\s\\W]*$', 'i');
+
+function writeAngle(inst: InstanceNode, angle: string): string[] {
+  if (!angle) return [];
+  for (const t of inst.findAllWithCriteria({ types: ['TEXT'] }) as TextNode[]) {
+    const ref = t.componentPropertyReferences;
+    if (ref && ref.characters) continue;          // the property owns this run
+    const was = t.characters;
+    if (!URGENCY.test(was)) continue;
+    const next = was === was.toUpperCase() ? angle.toUpperCase() : angle;
+    if (next === was) return [];
+    try {
+      t.deleteCharacters(0, was.length);
+      t.insertCharacters(0, next);
+      return [`urgency: "${was.slice(0, 24)}" \u2192 "${next.slice(0, 24)}"`];
+    } catch (e) {
+      return [`urgency unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`];
+    }
+  }
+  return [];
+}
+
 /** The brief's numbers written into every run of type the component
  *  properties do not reach.
  *
@@ -297,23 +334,39 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         // per category link, not one tile: SC26_0065 lists nine and the brief
         // before it listed nine more. Everything else is one.
         const phaseSuffix = phases.length > 1 ? ` · ${phase}` : '';
-        const copies = (format === 'cplp-tile' && brief.categories.length)
-          ? brief.categories.map(c => ({ suffix: ` · ${c}`, extra: { Category: c } as Record<string, string> }))
+        //
+        // `seed` is what tells the copies apart. Seven emails placed from one
+        // component are seven identical boards -- same photograph, same
+        // headline -- which is not seven emails. Each copy carries its own
+        // seed so the photograph it draws differs, and its own pursuit where
+        // the brief states one: E1 says hiking imagery, E4 says fall camping.
+        const copies: { suffix: string; extra: Record<string, string>;
+                        seed: string; pursuit?: string }[] =
+          (format === 'cplp-tile' && brief.categories.length)
+          ? brief.categories.map(c => ({ suffix: ` · ${c}`, seed: c,
+              extra: { Category: c } as Record<string, string> }))
           // An email run is one hero per send, each carrying its own angle.
           // A brief asking for E1 to E7 was getting a single hero.
           // Two named concepts is two sets of every ratio, with its own
           // headline on each, not one set.
           : (format.startsWith('paid-social-') && brief.concepts.length > 1)
-          ? brief.concepts.map(c => ({ suffix: ` · ${c.name}`,
+          ? brief.concepts.map(c => ({ suffix: ` · ${c.name}`, seed: c.name,
               extra: { SaleName: c.headline.toUpperCase() } as Record<string, string> }))
           : (format.startsWith('email-') && brief.sends.length)
           ? brief.sends.map(sd => ({ suffix: ` · ${sd.id} ${sd.label}`,
-              extra: (sd.date
-                ? { Urgency: sd.label.toUpperCase(), EndDate: `Ends ${sd.date}` }
+              seed: sd.id, pursuit: sd.pursuit,
+              extra: {
+                Urgency: sd.label.toUpperCase(),
                 // A send the brief dated nowhere leaves the board's own date
                 // alone rather than writing 'Ends ' into it.
-                : { Urgency: sd.label.toUpperCase() }) as Record<string, string> }))
-          : [{ suffix: '', extra: {} as Record<string, string> }];
+                ...(sd.date ? { EndDate: `Ends ${sd.date}` } : {}),
+                // The teaser bar, where a component declares a slot for it.
+                // There is no shape that identifies one reliably, so it is not
+                // guessed at -- writing the brief's words over a headline is
+                // worse than leaving the bar as published.
+                ...(sd.tb ? { TB: sd.tb, TeaserBar: sd.tb } : {}),
+              } as Record<string, string> }))
+          : [{ suffix: '', extra: {} as Record<string, string>, seed: '' }];
         if (copies.length > 1)
           post({ type: 'progress', message: `Placing ${copies.length} ${format}s…` });
 
@@ -397,12 +450,53 @@ figma.ui.onmessage = async (msg: UiMsg) => {
                 .filter(sl => !(sl in set));
               if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(', ')}`);
 
+              // This send's angle, before the rewrite below turns the
+              // board's '4 DAYS ONLY' into the campaign's date range and
+              // leaves nothing shaped like an urgency line to find.
+              if (copy.extra.Urgency) notes.push(...writeAngle(inst, copy.extra.Urgency));
+
               // Everything the slots do not reach is written directly.
               const inPlace = rewriteInPlace(inst, brief);
               notes.push(...inPlace.notes);
               if (!inPlace.count && !slots.length) notes.push('this board declares no text slots, '
                 + 'and nothing in it carries a number, code or name the brief restates \u2014 so it '
                 + 'is placed as it is');
+            }
+          }
+
+          // Where one brief asks for the same format many times, the copies
+          // have to differ or there is no point placing them.
+          //
+          //   Seven emails, nine CPLP tiles and two social concepts were all
+          //   coming off one published component, so they arrived as seven,
+          //   nine and two identical boards. The photograph is what carries
+          //   most of that difference, and the brief states it per send: E1
+          //   asks for hiking imagery, E4 for fall camping. Where a send says
+          //   nothing -- 'same build as the launch' -- it falls back to the
+          //   campaign's own pursuit and only the seed differs, so it draws a
+          //   different photograph from the right cluster rather than the same
+          //   one seven times.
+          //
+          //   A single copy is left exactly as published. One hero is the
+          //   board, and swapping its photography for no reason is a change
+          //   nobody asked for.
+          if (copies.length > 1) {
+            const pool = copy.pursuit || pursuit;
+            try {
+              // The seed is the SAME for every copy of a format and only the
+              // offset moves. Varying both re-randomised the choice and undid
+              // the rotation -- seven sends over the six-photograph hike
+              // cluster came out as three distinct pictures, and the
+              // four-photograph camp cluster as one. Held still, copy i takes
+              // element i of the cluster and they cannot collide until the run
+              // is longer than the cluster.
+              const pnotes = await iterate.photos(inst, pool,
+                `${brief.name || brief.type}/${format}`, copies.indexOf(copy));
+              notes.push(...pnotes);
+              if (copy.pursuit) notes.push(`photography drawn from ${copy.pursuit}, `
+                + 'which this send asks for');
+            } catch (e) {
+              notes.push(`photography unchanged — ${e instanceof Error ? e.message : String(e)}`);
             }
           }
 

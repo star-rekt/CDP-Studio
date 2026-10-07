@@ -80,7 +80,14 @@ export type Brief = {
   categories: string[];
   /** The email sends, in order. A brief asking for E1 to E6 wants six heroes,
    *  each carrying its own send's urgency, not one hero. */
-  sends: { id: string; date: string; label: string }[];
+  sends: {
+    id: string; date: string; label: string;
+    /** The send's own Design: line, and the pursuit read out of it. Seven
+     *  emails placed from one component are seven identical boards unless
+     *  something tells them apart, and the brief says what: E1 is hiking, E4
+     *  is camping, E3 is a brand spotlight. */
+    design: string; tb: string; pursuit: string;
+  }[];
   /** How many sends the brief DECLARES, counted from its own E-numbers. The
    *  parse is checked against this: if the brief says E1..E7 and seven did not
    *  come out, `sendsMissing` names the ones that did not. */
@@ -459,7 +466,7 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   // The sends. Briefs number them E1..En and write the date and the angle on
   // the same line, in every punctuation anyone has ever used:
   //   'E1: 10/10 — Launch'   'E2 - 10/3: Sustain'   'E4 - 10/5: Final Hrs'
-  const sends: { id: string; date: string; label: string }[] = [];
+  const sends: Brief['sends'] = [];
   // Not anchored to the start of a line. The shape -- E, a number, a
   // separator, a date, a separator -- is distinctive enough on its own, and
   // anchoring meant a paste that lost its line breaks lost every send with
@@ -467,12 +474,28 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   //   The angle ends where the next thing begins: a TB line, a Section, a CTA,
   //   or the next send. Without naming the next send by its full shape, 'E2 -
   //   10/3: Sustain E3 - 10/4: Ends Tmr' ran all three into one label.
+  /** What the brief writes under one send, up to where the next one begins.
+   *  The Design: line is the imagery direction for that email specifically,
+   *  and TB: is its teaser bar. Both were being read past. */
+  const blockOf = (at: number) => {
+    const rest = t.slice(at);
+    const nextAt = rest.slice(1).search(/\bE\d{1,2}\s*[:\-\u2013\u2014]\s*(?:\d{1,2}\/|[A-Z])/);
+    const block = nextAt > 0 ? rest.slice(0, nextAt + 1) : rest;
+    const design = (block.match(/^[ \t]*design\s*[:\-]\s*([^\n]{3,300})/im) || [, ''])[1].trim();
+    const tb = (block.match(/^[ \t]*TB\s*[:\-]\s*([^\n]{2,80})/im) || [, ''])[1].trim();
+    // The send's own words decide its photography; the brief's overall
+    // direction is the fallback, and 'same build as the launch' inherits.
+    const here = PURSUIT_WORDS.filter(([, re]) => re.test(design)).map(([x]) => x);
+    return { design, tb, pursuit: here[0] ?? '' };
+  };
+
   const sendRe = /\b(E\d{1,2})\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]?\s*([^\n]{2,40}?)(?=\s*(?:TB\b|Section\b|CTA\b|Copy\b|Design\b|Headline\b|E\d{1,2}\s*[:\-–—]\s*\d{1,2}\/)|\n|$)/gi;
   for (let m = sendRe.exec(t); m; m = sendRe.exec(t)) {
     const label = m[3].replace(/\s*[:\-–—]\s*$/, '').trim();
     // 'Preseason Ski: Ends Tmr' -- the angle is after the last colon.
     const short = label.includes(':') ? label.slice(label.lastIndexOf(':') + 1).trim() : label;
-    sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
+    sends.push({ id: m[1].toUpperCase(), date: m[2], label: short,
+                 ...blockOf(m.index) });
   }
   // The brief states its own total, so the parse can be checked against it
   // rather than trusted. Every E-number written as a heading -- 'E1:', 'E4 —'
@@ -500,7 +523,7 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
     const label = hit[1].replace(/\s*[:\-\u2013\u2014]\s*$/, '').trim();
     const short = label.includes(':') ? label.slice(label.lastIndexOf(':') + 1).trim() : label;
     if (!short) continue;
-    sends.push({ id, date: '', label: short });
+    sends.push({ id, date: '', label: short, ...blockOf(hit.index) });
     got.add(id);
   }
   sends.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));

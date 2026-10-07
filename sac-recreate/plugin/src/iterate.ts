@@ -113,9 +113,17 @@ export function corners(root: SceneNode, mode: 'sharp' | 'round'): string[] {
 }
 
 /** Change the photography to another pursuit from the published gallery. */
-export async function photos(root: SceneNode, pursuit: string, seed: string): Promise<string[]> {
+/** @param offset  which copy of the same format this is. Hashing a seed gives
+ *    collisions -- seven sends over a six-photograph cluster came out as five
+ *    distinct pictures and two repeats -- so the pool is ROTATED by the copy's
+ *    index instead. Consecutive copies then differ by construction, and only a
+ *    run longer than the cluster repeats at all. */
+export async function photos(root: SceneNode, pursuit: string, seed: string,
+                             offset = 0): Promise<string[]> {
   const pool = ZONE_LIST.filter(z => !pursuit || pursuitOf(z.id) === pursuit);
-  const use = pool.length ? pool : ZONE_LIST;
+  const picked = pool.length ? pool : ZONE_LIST;
+  const turn = ((offset % picked.length) + picked.length) % picked.length;
+  const use = turn ? [...picked.slice(turn), ...picked.slice(0, turn)] : picked;
   const notes: string[] = [];
   if (pursuit && !pool.length) notes.push(`no ${pursuit} photographs; the whole pool was used`);
 
