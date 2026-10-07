@@ -1360,6 +1360,7 @@
     // silence. Both briefs ask for an affiliate text link and brand tiles, and
     // no board in the library publishes either.
     ["text-link", /\baffiliate\s*(text\s*)?link\b|\btext\s*link\b/i],
+    ["plp-card", /\bplp\s*card\b/i],
     ["compact-mobile", /\bcompact\b/i]
   ];
   var FORMAT_ORDER = [
@@ -1373,6 +1374,7 @@
     "cb",
     "text-banner",
     "text-banner-mobile",
+    "plp-card",
     "plp-badging-mock",
     "pdp-badging-mock",
     "compact-mobile",
@@ -1482,6 +1484,17 @@
       sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
     }
     if (sends.length) placeholders.push(`${sends.length} email send(s) named (${sends.map((x) => `${x.id} ${x.label}`).join(", ")}) \u2014 a hero for each; the sections beneath them are not in the library`);
+    const concepts = [];
+    const conRe = /^[ \t]*concept\s*(\d)\s*[:\-–—]\s*([^\n]{2,60})/gim;
+    for (let m = conRe.exec(t); m; m = conRe.exec(t)) {
+      const after = t.slice(m.index, m.index + 400);
+      const head = after.match(/\bheadline\s*[:\-]\s*([^\n]{2,60})/i);
+      concepts.push({
+        name: m[2].replace(/\s*\(.*$/, "").trim(),
+        headline: (head ? head[1] : m[2]).trim()
+      });
+    }
+    if (concepts.length > 1) placeholders.push(`${concepts.length} paid-social concepts named (${concepts.map((c) => c.name).join(", ")}) \u2014 each ratio is built once per concept`);
     return {
       type,
       percent,
@@ -1493,6 +1506,7 @@
       pursuit,
       categories,
       sends,
+      concepts,
       duration,
       phases,
       formats,
@@ -2481,7 +2495,10 @@
               continue;
             }
             const phaseSuffix = phases.length > 1 ? ` \xB7 ${phase}` : "";
-            const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
+            const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : format.startsWith("paid-social-") && brief.concepts.length > 1 ? brief.concepts.map((c) => ({
+              suffix: ` \xB7 ${c.name}`,
+              extra: { SaleName: c.headline.toUpperCase() }
+            })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
               suffix: ` \xB7 ${sd.id} ${sd.label}`,
               extra: {
                 Urgency: sd.label.toUpperCase(),

@@ -81,6 +81,9 @@ export type Brief = {
   /** The email sends, in order. A brief asking for E1 to E6 wants six heroes,
    *  each carrying its own send's urgency, not one hero. */
   sends: { id: string; date: string; label: string }[];
+  /** Paid-social concepts. '2 sets + copy' with a headline each is two sets of
+   *  every ratio, not one. */
+  concepts: { name: string; headline: string }[];
   /** How long it runs, e.g. '3 DAYS ONLY'. */
   duration: string;
   /** Phases the brief asks for, e.g. Launch, Ends Today. */
@@ -144,6 +147,7 @@ const FORMAT_WORDS: [string, RegExp][] = [
   // silence. Both briefs ask for an affiliate text link and brand tiles, and
   // no board in the library publishes either.
   ['text-link', /\baffiliate\s*(text\s*)?link\b|\btext\s*link\b/i],
+  ['plp-card', /\bplp\s*card\b/i],
   ['compact-mobile', /\bcompact\b/i],
 ];
 
@@ -159,7 +163,7 @@ const FORMAT_ORDER = [
   'hero-desktop', 'hero-mobile',
   'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
   'cplp-tile', 'gt', 'cb', 'text-banner', 'text-banner-mobile',
-  'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
+  'plp-card', 'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
   'email-hero', 'email-body', 'text-link', 'logo-strip',
 ];
 
@@ -379,7 +383,19 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
     + `(${sends.map(x => `${x.id} ${x.label}`).join(', ')}) — a hero for each; `
     + 'the sections beneath them are not in the library');
 
-  return { type, percent, amounts, name, offer, code, noCode, pursuit, categories, sends,
+  // Paid-social concepts, where the brief names them.
+  const concepts: { name: string; headline: string }[] = [];
+  const conRe = /^[ \t]*concept\s*(\d)\s*[:\-–—]\s*([^\n]{2,60})/gim;
+  for (let m = conRe.exec(t); m; m = conRe.exec(t)) {
+    const after = t.slice(m.index, m.index + 400);
+    const head = after.match(/\bheadline\s*[:\-]\s*([^\n]{2,60})/i);
+    concepts.push({ name: m[2].replace(/\s*\(.*$/, '').trim(),
+                    headline: (head ? head[1] : m[2]).trim() });
+  }
+  if (concepts.length > 1) placeholders.push(`${concepts.length} paid-social concepts named `
+    + `(${concepts.map(c => c.name).join(', ')}) — each ratio is built once per concept`);
+
+  return { type, percent, amounts, name, offer, code, noCode, pursuit, categories, sends, concepts,
            duration, phases, formats, placeholders };
 }
 

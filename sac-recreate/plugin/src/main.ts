@@ -243,6 +243,11 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           ? brief.categories.map(c => ({ suffix: ` · ${c}`, extra: { Category: c } as Record<string, string> }))
           // An email run is one hero per send, each carrying its own angle.
           // A brief asking for E1 to E7 was getting a single hero.
+          // Two named concepts is two sets of every ratio, with its own
+          // headline on each, not one set.
+          : (format.startsWith('paid-social-') && brief.concepts.length > 1)
+          ? brief.concepts.map(c => ({ suffix: ` · ${c.name}`,
+              extra: { SaleName: c.headline.toUpperCase() } as Record<string, string> }))
           : (format.startsWith('email-') && brief.sends.length)
           ? brief.sends.map(sd => ({ suffix: ` · ${sd.id} ${sd.label}`,
               extra: { Urgency: sd.label.toUpperCase(),

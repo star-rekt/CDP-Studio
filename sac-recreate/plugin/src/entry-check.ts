@@ -3,3 +3,4 @@ export { readBrief, matchBoard, BOARDS, labelled, plainText } from './brief';
 export { generate } from './generate';
 export { refill } from './fill';
 export { formatOf } from './store';
+export { linkFor, phasesFor, carriedBy, LINKED } from './store';

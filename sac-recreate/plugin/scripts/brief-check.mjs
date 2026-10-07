@@ -108,6 +108,9 @@ const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC
       + 'per-category maximum, not the headline');
   if (!b.placeholders.some(p => /ERP code/i.test(p)))
     fail.push('SC26_0065: the ERP code was not used to settle the campaign type');
+  if (b.concepts.length !== 2)
+    fail.push(`SC26_0065: ${b.concepts.length} paid-social concepts, expected 2`);
+  if (!b.formats.includes('plp-card')) fail.push('SC26_0065: PLP Card was not requested');
 }
 
 // Two more real briefs, pasted out of Wrike by the author. Between them they
