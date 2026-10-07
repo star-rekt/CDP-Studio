@@ -204,6 +204,21 @@ for (const [label, text, want] of [
     fail.push(`sends/${label}: a label swallowed the next send — ${JSON.stringify(got.map(s => s.label))}`);
 }
 
+// An email's sections are not site assets. All three briefs describe brand
+// tiles and category tiles inside their sends; none of them asks for a brand
+// tile as a deliverable, and reading one produced a row of identical ones.
+for (const file of ['test/brief-SC26_0065.txt', 'test/brief-SC26_CHILLY20.txt',
+                    'test/brief-SC26_SPEND300.txt']) {
+  const b = readBrief(await (await import('node:fs')).promises.readFile(file, 'utf8'));
+  for (const f of b.formats)
+    if (f.startsWith('brand-'))
+      fail.push(`${file}: asked for ${f}, which is only ever an email section here`);
+  // And cutting the email plan must not take the site assets listed with it.
+  for (const f of ['hero-desktop', 'cplp-tile', 'email-hero'])
+    if (!b.formats.includes(f)) fail.push(`${file}: lost ${f} when the email plan was removed`);
+  if (!b.sends.length) fail.push(`${file}: no sends after the email plan was identified`);
+}
+
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
 console.log(`brief-check: ${BOARDS.length} boards embedded, ${LINKS.boards.length} linked by key `
   + `(${keys.size} components across ${linked.size} formats), ${cases.length} written briefs plus `

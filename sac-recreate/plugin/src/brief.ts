@@ -320,7 +320,29 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
   if (!phases.length) { phases.push('Launch'); placeholders.push('phases (none named) — assumed Launch'); }
 
-  const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f)
+  // Site assets are read from the site-asset part of the brief, not from the
+  // email plan.
+  //
+  //   The email block describes what sits INSIDE each send -- 'Section 2 -
+  //   Lifestyle Category Tiles', 'Section 3 - 4 Simple Brand Tiles' -- and
+  //   those are not deliverables in their own right; the email itself is, and
+  //   it already contains them. Reading them as site assets produced a row of
+  //   identical brand tiles nobody asked for.
+  //   The plan is the heading followed by the sends themselves. A bare 'Email'
+  //   in a 'Channels Assets Requested' list is a channel, not the plan, and
+  //   cutting from there threw away the GT, CB and CPLP tiles listed below it.
+  const planRe = /^[ \t]*emails?\s*:?[ \t]*$[\s\S]{0,200}?\bE\d{1,2}\s*[:\-–—]/im;
+  const plan = t.match(planRe);
+  const emailAt = plan ? (plan.index ?? -1) : -1;
+  const afterEmail = emailAt >= 0
+    ? t.slice(emailAt + 1).search(/^[ \t]*(affiliates?|paid\s*social|site\s*assets?)\b/im) : -1;
+  const siteText = emailAt < 0 ? t
+    : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : '');
+  const hasEmail = /\bemail\b/i.test(t);
+
+  const formats = FORMAT_WORDS
+    .filter(([f, re]) => f.startsWith('email-') ? hasEmail : re.test(siteText))
+    .map(([f]) => f)
     .sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
   if (!formats.length) {
     formats.push('hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16');

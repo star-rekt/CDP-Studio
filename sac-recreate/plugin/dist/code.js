@@ -1394,7 +1394,7 @@
     ["Ends Today", /\bends?\s+today\b|\blast\s+(day|chance)\b|\bfinal\s+(day|hours)\b/i]
   ];
   function readBrief(text, override) {
-    var _a, _b;
+    var _a, _b, _c;
     const raw = text || "";
     const marks = labelled(raw);
     const t = plainText(raw);
@@ -1458,7 +1458,13 @@
       phases.push("Launch");
       placeholders.push("phases (none named) \u2014 assumed Launch");
     }
-    const formats = FORMAT_WORDS.filter(([, re]) => re.test(t)).map(([f]) => f).sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
+    const planRe = /^[ \t]*emails?\s*:?[ \t]*$[\s\S]{0,200}?\bE\d{1,2}\s*[:\-–—]/im;
+    const plan = t.match(planRe);
+    const emailAt = plan ? (_b = plan.index) != null ? _b : -1 : -1;
+    const afterEmail = emailAt >= 0 ? t.slice(emailAt + 1).search(/^[ \t]*(affiliates?|paid\s*social|site\s*assets?)\b/im) : -1;
+    const siteText = emailAt < 0 ? t : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : "");
+    const hasEmail = /\bemail\b/i.test(t);
+    const formats = FORMAT_WORDS.filter(([f, re]) => f.startsWith("email-") ? hasEmail : re.test(siteText)).map(([f]) => f).sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
     if (!formats.length) {
       formats.push("hero-desktop", "paid-social-1x1", "paid-social-4x5", "paid-social-9x16");
       placeholders.push("formats (none named) \u2014 assumed hero and the three paid socials");
@@ -1473,7 +1479,7 @@
     const skiAsked = /\bski\b|\bsnowboard\b|\bsnow\b|\bpowder\b|\bmountain\s+opens?\b/i.test(t);
     const asked = PURSUIT_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
     const avoidsWinter = /\bavoid\s+(snow|winter)|no\s+(snow|winter)\b|warm[- ]weather\b/i.test(t);
-    const pursuit = (_b = asked[0]) != null ? _b : "";
+    const pursuit = (_c = asked[0]) != null ? _c : "";
     if (skiAsked) placeholders.push("the brief asks for ski and snow imagery; the published gallery has no ski pursuit, so photography stays as the board has it unless you pick one in the panel");
     if (pursuit) placeholders.push(`imagery reads as ${asked.join(", ")}` + (avoidsWinter ? " and the brief says to avoid winter" : "") + ` \u2014 photographs drawn from ${pursuit} unless the panel says otherwise`);
     const LIST = "((?:[ \\t]*[^\\n:]{2,40}\\n){2,24})";
