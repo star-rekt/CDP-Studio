@@ -480,7 +480,15 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           //   A single copy is left exactly as published. One hero is the
           //   board, and swapping its photography for no reason is a change
           //   nobody asked for.
-          if (copies.length > 1) {
+          //
+          //   A CPLP tile is the exception, and it is not about variety. The
+          //   tile's picture IS its category -- the Hiking Shoes tile shows
+          //   hiking shoes -- so drawing a different one from the cluster
+          //   makes the tile say the wrong thing. Nine tiles that look alike
+          //   are nine tiles waiting for nine photographs; nine tiles showing
+          //   the wrong categories are wrong. Its words change, its picture
+          //   stays as published.
+          if (copies.length > 1 && format !== 'cplp-tile') {
             const pool = copy.pursuit || pursuit;
             try {
               // The seed is the SAME for every copy of a format and only the

@@ -3645,7 +3645,7 @@
                     if (!inPlace.count && !slots.length) notes.push("this board declares no text slots, and nothing in it carries a number, code or name the brief restates \u2014 so it is placed as it is");
                   }
                 }
-                if (copies.length > 1) {
+                if (copies.length > 1 && format !== "cplp-tile") {
                   const pool = copy.pursuit || pursuit;
                   try {
                     const pnotes = await photos(
