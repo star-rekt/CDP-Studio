@@ -36,6 +36,9 @@ export type Brief = {
   /** The categories a CPLP run covers. A brief listing nine text links wants
    *  nine tiles, not one. */
   categories: string[];
+  /** The email sends, in order. A brief asking for E1 to E6 wants six heroes,
+   *  each carrying its own send's urgency, not one hero. */
+  sends: { id: string; date: string; label: string }[];
   /** How long it runs, e.g. '3 DAYS ONLY'. */
   duration: string;
   /** Phases the brief asks for, e.g. Launch, Ends Today. */
@@ -94,7 +97,11 @@ const FORMAT_WORDS: [string, RegExp][] = [
   ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
   ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
   ['pdp-badging-mock', /\bpdp\b[\s\S]{0,12}badg/i],
-  ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
+  ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b|\bbrand\s*tiles?\b/i],
+  // Named so the run reports them as missing rather than passing over them in
+  // silence. Both briefs ask for an affiliate text link and brand tiles, and
+  // no board in the library publishes either.
+  ['text-link', /\baffiliate\s*(text\s*)?link\b|\btext\s*link\b/i],
   ['compact-mobile', /\bcompact\b/i],
 ];
 
@@ -111,7 +118,7 @@ const FORMAT_ORDER = [
   'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
   'cplp-tile', 'gt', 'cb', 'text-banner', 'text-banner-mobile',
   'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
-  'email-hero', 'email-body', 'logo-strip',
+  'email-hero', 'email-body', 'text-link', 'logo-strip',
 ];
 
 const PHASE_WORDS: [string, RegExp][] = [
@@ -262,7 +269,22 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   if (categories.length) placeholders.push(`${categories.length} categories named — `
     + `a CPLP tile for each: ${categories.slice(0, 4).join(', ')}${categories.length > 4 ? '…' : ''}`);
 
-  return { type, percent, amounts, name, offer, code, noCode, pursuit, categories,
+  // The sends. Briefs number them E1..En and write the date and the angle on
+  // the same line, in every punctuation anyone has ever used:
+  //   'E1: 10/10 — Launch'   'E2 - 10/3: Sustain'   'E4 - 10/5: Final Hrs'
+  const sends: { id: string; date: string; label: string }[] = [];
+  const sendRe = /^[ \t]*(E\d+)\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]\s*([^\n]{2,48})/gim;
+  for (let m = sendRe.exec(t); m; m = sendRe.exec(t)) {
+    const label = m[3].replace(/\s*[:\-–—]\s*$/, '').trim();
+    // 'Preseason Ski: Ends Tmr' -- the angle is after the last colon.
+    const short = label.includes(':') ? label.slice(label.lastIndexOf(':') + 1).trim() : label;
+    sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
+  }
+  if (sends.length) placeholders.push(`${sends.length} email send(s) named `
+    + `(${sends.map(x => `${x.id} ${x.label}`).join(', ')}) — a hero for each; `
+    + 'the sections beneath them are not in the library');
+
+  return { type, percent, amounts, name, offer, code, noCode, pursuit, categories, sends,
            duration, phases, formats, placeholders };
 }
 

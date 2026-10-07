@@ -1338,7 +1338,11 @@
     ["email-body", /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
     ["plp-badging-mock", /\bplp\b[\s\S]{0,12}badg|\bbadging\b/i],
     ["pdp-badging-mock", /\bpdp\b[\s\S]{0,12}badg/i],
-    ["logo-strip", /\bbrand\s*logos?\b|\blogo\s*strip\b/i],
+    ["logo-strip", /\bbrand\s*logos?\b|\blogo\s*strip\b|\bbrand\s*tiles?\b/i],
+    // Named so the run reports them as missing rather than passing over them in
+    // silence. Both briefs ask for an affiliate text link and brand tiles, and
+    // no board in the library publishes either.
+    ["text-link", /\baffiliate\s*(text\s*)?link\b|\btext\s*link\b/i],
     ["compact-mobile", /\bcompact\b/i]
   ];
   var FORMAT_ORDER = [
@@ -1357,6 +1361,7 @@
     "compact-mobile",
     "email-hero",
     "email-body",
+    "text-link",
     "logo-strip"
   ];
   var PHASE_WORDS = [
@@ -1426,6 +1431,14 @@
     const catBlock = t.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, "im")) || t.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || t.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || t.match(/^[ \t]*(?:included\s+)?categories\s*:[ \t]*([^\n]{10,200})/im) || t.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im);
     const categories = catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|:/i.test(c)) : [];
     if (categories.length) placeholders.push(`${categories.length} categories named \u2014 a CPLP tile for each: ${categories.slice(0, 4).join(", ")}${categories.length > 4 ? "\u2026" : ""}`);
+    const sends = [];
+    const sendRe = /^[ \t]*(E\d+)\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]\s*([^\n]{2,48})/gim;
+    for (let m = sendRe.exec(t); m; m = sendRe.exec(t)) {
+      const label = m[3].replace(/\s*[:\-–—]\s*$/, "").trim();
+      const short = label.includes(":") ? label.slice(label.lastIndexOf(":") + 1).trim() : label;
+      sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
+    }
+    if (sends.length) placeholders.push(`${sends.length} email send(s) named (${sends.map((x) => `${x.id} ${x.label}`).join(", ")}) \u2014 a hero for each; the sections beneath them are not in the library`);
     return {
       type,
       percent,
@@ -1436,6 +1449,7 @@
       noCode,
       pursuit,
       categories,
+      sends,
       duration,
       phases,
       formats,
@@ -1536,6 +1550,10 @@
           {
             format: "email-hero",
             key: "2ab4c3d3991ef810517deaabf98cf7a0edab5752"
+          },
+          {
+            format: "text-link",
+            key: "2605587851b8341126b7c02940bc2bcbaaaa2313"
           }
         ]
       },
@@ -1579,6 +1597,10 @@
           {
             format: "hero-desktop",
             key: "ff88ee0f7d93961f719630ccc83681c07ae3a581"
+          },
+          {
+            format: "text-link",
+            key: "a4dd90c44f11eecefd8e3e437fef7d6ccd41e4b9"
           }
         ]
       },
@@ -1692,6 +1714,10 @@
           {
             format: "email-hero",
             key: "a901b3616615cbf1658b422445b13671c91e3ec8"
+          },
+          {
+            format: "text-link",
+            key: "0959e520cc85cb0e13c04863aa28c78d561731c6"
           }
         ]
       },
@@ -2280,8 +2306,10 @@
         const slotValue = (slot, current) => {
           if (slot === "SaleName") return brief.name || void 0;
           if (slot === "Code") {
-            if (brief.noCode) return "";
-            return brief.code ? rewrite(current, brief) : void 0;
+            const justCode = /^[\s\W]*(code\s*:?\s*)?[A-Za-z][A-Za-z0-9]{3,}[\s\W]*$/i.test(current) && current.length < 24;
+            if (brief.noCode && justCode) return "";
+            const next2 = rewrite(current, brief);
+            return next2 === current ? void 0 : next2;
           }
           const next = rewrite(current, brief);
           return next === current ? void 0 : next;
@@ -2293,7 +2321,13 @@
             skipped.push(elsewhere.length ? `${format}: carried by ${elsewhere.join(", ")} \u2014 none of them a ${brief.type} board` : `${format}: no linked board carries it. Add it to the library to use it.`);
             continue;
           }
-          const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : [{ suffix: "", extra: {} }];
+          const copies = format === "cplp-tile" && brief.categories.length ? brief.categories.map((c) => ({ suffix: ` \xB7 ${c}`, extra: { Category: c } })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
+            suffix: ` \xB7 ${sd.id} ${sd.label}`,
+            extra: {
+              Urgency: sd.label.toUpperCase(),
+              EndDate: `Ends ${sd.date}`
+            }
+          })) : [{ suffix: "", extra: {} }];
           if (copies.length > 1)
             post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
           for (const copy of copies) {

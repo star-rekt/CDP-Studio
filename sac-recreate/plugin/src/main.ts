@@ -205,8 +205,15 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       const slotValue = (slot: string, current: string): string | undefined => {
         if (slot === 'SaleName') return brief.name || undefined;
         if (slot === 'Code') {
-          if (brief.noCode) return '';
-          return brief.code ? rewrite(current, brief) : undefined;
+          // Emptying is right for a run that IS the code, and wrong for a
+          // sentence that mentions one. SC26_0060's GT is a single run reading
+          // 'Extra 20% Off Select Fall Gear Use Code CHILLY20'; blanking that
+          // on a no-code brief would delete the whole banner.
+          const justCode = /^[\s\W]*(code\s*:?\s*)?[A-Za-z][A-Za-z0-9]{3,}[\s\W]*$/i.test(current)
+            && current.length < 24;
+          if (brief.noCode && justCode) return '';
+          const next = rewrite(current, brief);
+          return next === current ? undefined : next;
         }
         const next = rewrite(current, brief);
         return next === current ? undefined : next;
@@ -229,6 +236,12 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         // before it listed nine more. Everything else is one.
         const copies = (format === 'cplp-tile' && brief.categories.length)
           ? brief.categories.map(c => ({ suffix: ` · ${c}`, extra: { Category: c } as Record<string, string> }))
+          // An email run is one hero per send, each carrying its own angle.
+          // A brief asking for E1 to E7 was getting a single hero.
+          : (format.startsWith('email-') && brief.sends.length)
+          ? brief.sends.map(sd => ({ suffix: ` · ${sd.id} ${sd.label}`,
+              extra: { Urgency: sd.label.toUpperCase(),
+                       EndDate: `Ends ${sd.date}` } as Record<string, string> }))
           : [{ suffix: '', extra: {} as Record<string, string> }];
         if (copies.length > 1)
           post({ type: 'progress', message: `Placing ${copies.length} ${format}s…` });

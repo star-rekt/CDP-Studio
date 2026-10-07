@@ -66,6 +66,10 @@
     {
      "format": "email-hero",
      "key": "2ab4c3d3991ef810517deaabf98cf7a0edab5752"
+    },
+    {
+     "format": "text-link",
+     "key": "2605587851b8341126b7c02940bc2bcbaaaa2313"
     }
    ]
   },
@@ -109,6 +113,10 @@
     {
      "format": "hero-desktop",
      "key": "ff88ee0f7d93961f719630ccc83681c07ae3a581"
+    },
+    {
+     "format": "text-link",
+     "key": "a4dd90c44f11eecefd8e3e437fef7d6ccd41e4b9"
     }
    ]
   },
@@ -222,6 +230,10 @@
     {
      "format": "email-hero",
      "key": "a901b3616615cbf1658b422445b13671c91e3ec8"
+    },
+    {
+     "format": "text-link",
+     "key": "0959e520cc85cb0e13c04863aa28c78d561731c6"
     }
    ]
   },

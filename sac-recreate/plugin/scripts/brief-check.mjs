@@ -98,6 +98,7 @@ const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC
     if (!b.formats.includes(f)) fail.push(`SC26_0065: did not ask for ${f}, which the brief lists`);
   for (const p of ['Launch', 'Ends Today'])
     if (!b.phases.includes(p)) fail.push(`SC26_0065: missed the ${p} phase`);
+  if (b.sends.length !== 7) fail.push(`SC26_0065: ${b.sends.length} sends, expected E1-E7`);
   const m = matchBoard(b);
   if (m.board.type !== 'bump') fail.push(`SC26_0065: grounded in a ${m.board.type} board`);
 }
@@ -107,13 +108,18 @@ const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC
 // category tiles a CPLP run has to cover.
 for (const [file, want] of [
   ['test/brief-SC26_CHILLY20.txt', { type: 'bump', offer: 'EXTRA 20% OFF', code: 'CHILLY20',
-    name: 'CHILLY20 BUMP', noCode: false, cats: 9 }],
+    name: 'CHILLY20 BUMP', noCode: false, cats: 9, sends: 4 }],
   ['test/brief-SC26_SPEND300.txt', { type: 'spend-save', offer: 'SPEND $300 SAVE $75', code: '',
-    name: 'PRESEASON SKI - SPEND AND SAVE', noCode: true, cats: 10 }],
+    name: 'PRESEASON SKI - SPEND AND SAVE', noCode: true, cats: 10, sends: 5 }],
 ]) {
   const b = readBrief(await (await import('node:fs')).promises.readFile(file, 'utf8'));
   for (const k of ['type', 'offer', 'code', 'name', 'noCode'])
     if (b[k] !== want[k]) fail.push(`${file}: ${k} read as ${JSON.stringify(b[k])}, expected ${JSON.stringify(want[k])}`);
+  if (want.sends !== undefined && b.sends.length !== want.sends)
+    fail.push(`${file}: ${b.sends.length} email sends, expected ${want.sends} — `
+      + b.sends.map(x => x.id).join(','));
+  if (b.sends.some(x => /section|^tb\b|^cta\b/i.test(x.label)))
+    fail.push(`${file}: a section heading was read as a send — ${b.sends.map(x => x.label)}`);
   if (b.categories.length !== want.cats)
     fail.push(`${file}: ${b.categories.length} categories, expected ${want.cats} — ${b.categories.slice(0, 3)}`);
   if (b.categories.some(c => /section|^e\d|cta|:/i.test(c)))
