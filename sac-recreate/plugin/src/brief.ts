@@ -343,8 +343,13 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   const planRe = /^[ \t]*emails?\s*:?[ \t]*$[\s\S]{0,200}?\bE\d{1,2}\s*[:\-–—]/im;
   const plan = t.match(planRe);
   const emailAt = plan ? (plan.index ?? -1) : -1;
+  //   The plan ends at the next heading of any kind. Listing only three of
+  //   them meant a brief that puts its CPLP tiles after the email plan lost
+  //   them with it, and came back with one category tile instead of ten.
   const afterEmail = emailAt >= 0
-    ? t.slice(emailAt + 1).search(/^[ \t]*(affiliates?|paid\s*social|site\s*assets?)\b/im) : -1;
+    ? t.slice(emailAt + 1).search(
+        /^[ \t]*(affiliates?|paid\s*social|site\s*assets?|site\s*experience|cplp\b|creative\s*direction|merch\s*direction|campaign\s*(details|synopsis)|key\s*messages|brands?\s*to|product\s*categories|additional\s*info|coupon\s*code|channels?\b|claude\s*info)\b/im)
+    : -1;
   const siteText = emailAt < 0 ? t
     : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : '');
   const hasEmail = /\bemail\b/i.test(t);
@@ -398,23 +403,31 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   // sitting in a Site Assets list is the name of an asset, not a list of
   // categories, and matching it swallowed the email section that came after.
   const LIST = '((?:[ \\t]*[^\\n:]{2,40}\\n){2,24})';
-  const catBlock = t.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, 'im'))
-                || t.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, 'im'))
-                || t.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, 'im'))
-                || t.match(/^[ \t]*(?:included\s+)?categories\s*:[ \t]*([^\n]{10,200})/im)
-                // Some briefs put the whole list on the heading's own line.
-                || t.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im);
+  // CPLP first, and only from the site-asset text.
+  //
+  //   A generic 'Categories:' rule matched 'Included Categories: Men's Apparel
+  //   up to 65% off | ...' inside an email section and took four category
+  //   tiles where the brief's own CPLP list has nine. The CPLP heading is the
+  //   statement of what tiles are needed; everything else is a fallback.
+  const catBlock = siteText.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, 'im'))
+                || siteText.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im)
+                || siteText.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, 'im'))
+                || siteText.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, 'im'))
+                || siteText.match(/^[ \t]*(?:included|featured)\s+categories\s*:[ \t]*([^\n]{20,300})/im)
+                || siteText.match(/^[ \t]*categories\s*:[ \t]*([^\n]{10,200})/im);
   // A labelled list keeps every line, not just the first.
-  const markedCats = (marks['cplp tiles'] || marks['cplp text links']
-    || marks['product categories to include'] || marks['categories to include'] || '')
+  const markedCats = (marks['cplp tiles'] || marks['cplp text links'] || marks['cplp tile']
+    || marks['product categories to include'] || marks['categories to include']
+    || marks['included categories'] || marks['featured categories'] || marks['categories']
+    || marks['cplp rules page'] || '')
     .split('\n').map(c => c.replace(/^[\s·\-*•]+/, '').trim())
     .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
       && !/^section\b|^e\d\b|^cta\b|^tb\b|:/i.test(c));
   const categories = markedCats.length ? markedCats : catBlock
     ? catBlock[1].split(/\n|\s*[|,]\s*/)
-        .map(c => c.replace(/^[\s·\-*•]+/, '').trim())
+        .map(c => c.replace(/^[\s·\-*•]+/, '').replace(/\s*up\s*to\s*\d{1,2}\s*%\s*off\s*$/i, '').trim())
         .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
-          && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|:/i.test(c))
+          && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|^merch\b|:/i.test(c))
     : [];
   if (categories.length) placeholders.push(`${categories.length} categories named — `
     + `a CPLP tile for each: ${categories.slice(0, 4).join(', ')}${categories.length > 4 ? '…' : ''}`);

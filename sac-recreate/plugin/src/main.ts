@@ -405,6 +405,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         return;
       }
       post({ type: 'builtFromBrief', brief, font: 'the board\u2019s own',
+             read: { type: brief.type, categories: brief.categories.length,
+                     sends: brief.sends.length, concepts: brief.concepts.length,
+                     phases: brief.phases, formats: brief.formats.length },
              match: { campaign: match.board.campaign, why: match.why },
              built, skipped, pageId: (page as PageNode | null)?.id ?? null });
       return;

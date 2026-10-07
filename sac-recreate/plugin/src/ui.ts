@@ -178,6 +178,10 @@ function builtFromBrief(m: any){
   $.innerHTML='';
   $.append(el('h2',`Built ${m.built.length} asset(s)`));
   $.append(el('p',m.match.why));
+  if(m.read)$.append(el('p',
+    `Read as ${m.read.type} · ${m.read.formats} formats · ${m.read.categories} categories · `
+    +`${m.read.sends} email send(s) · ${m.read.concepts} social concept(s) · `
+    +`phases ${m.read.phases.join(', ')}`,'row'));
   $.append(el('p',`Set in ${m.font}. The brief said: ${m.brief.offer}`
     +(m.brief.code?` · code ${m.brief.code}`:'')+(m.brief.duration?` · ${m.brief.duration}`:'')+'.','row'));
   if(m.brief.placeholders.length){

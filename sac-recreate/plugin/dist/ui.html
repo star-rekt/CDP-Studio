@@ -240,6 +240,11 @@
     $.innerHTML = "";
     $.append(el("h2", `Built ${m.built.length} asset(s)`));
     $.append(el("p", m.match.why));
+    if (m.read) $.append(el(
+      "p",
+      `Read as ${m.read.type} \xB7 ${m.read.formats} formats \xB7 ${m.read.categories} categories \xB7 ${m.read.sends} email send(s) \xB7 ${m.read.concepts} social concept(s) \xB7 phases ${m.read.phases.join(", ")}`,
+      "row"
+    ));
     $.append(el("p", `Set in ${m.font}. The brief said: ${m.brief.offer}` + (m.brief.code ? ` \xB7 code ${m.brief.code}` : "") + (m.brief.duration ? ` \xB7 ${m.brief.duration}` : "") + ".", "row"));
     if (m.brief.placeholders.length) {
       $.append(el("h2", "Filled in, not found"));

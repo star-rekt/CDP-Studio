@@ -1466,7 +1466,9 @@
     const planRe = /^[ \t]*emails?\s*:?[ \t]*$[\s\S]{0,200}?\bE\d{1,2}\s*[:\-–—]/im;
     const plan = t.match(planRe);
     const emailAt = plan ? (_b = plan.index) != null ? _b : -1 : -1;
-    const afterEmail = emailAt >= 0 ? t.slice(emailAt + 1).search(/^[ \t]*(affiliates?|paid\s*social|site\s*assets?)\b/im) : -1;
+    const afterEmail = emailAt >= 0 ? t.slice(emailAt + 1).search(
+      /^[ \t]*(affiliates?|paid\s*social|site\s*assets?|site\s*experience|cplp\b|creative\s*direction|merch\s*direction|campaign\s*(details|synopsis)|key\s*messages|brands?\s*to|product\s*categories|additional\s*info|coupon\s*code|channels?\b|claude\s*info)\b/im
+    ) : -1;
     const siteText = emailAt < 0 ? t : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : "");
     const hasEmail = /\bemail\b/i.test(t);
     const ALWAYS = [
@@ -1503,9 +1505,9 @@
     if (skiAsked) placeholders.push("the brief asks for ski and snow imagery; the published gallery has no ski pursuit, so photography stays as the board has it unless you pick one in the panel");
     if (pursuit) placeholders.push(`imagery reads as ${asked.join(", ")}` + (avoidsWinter ? " and the brief says to avoid winter" : "") + ` \u2014 photographs drawn from ${pursuit} unless the panel says otherwise`);
     const LIST = "((?:[ \\t]*[^\\n:]{2,40}\\n){2,24})";
-    const catBlock = t.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, "im")) || t.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || t.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || t.match(/^[ \t]*(?:included\s+)?categories\s*:[ \t]*([^\n]{10,200})/im) || t.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im);
-    const markedCats = (marks["cplp tiles"] || marks["cplp text links"] || marks["product categories to include"] || marks["categories to include"] || "").split("\n").map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|:/i.test(c));
-    const categories = markedCats.length ? markedCats : catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|:/i.test(c)) : [];
+    const catBlock = siteText.match(new RegExp(`^[ \\t]*cplp\\s+(?:text\\s+links?|tiles?)\\s*:[ \\t]*\\n${LIST}`, "im")) || siteText.match(/^[ \t]*cplp\s+tiles?\s*:[ \t]*([^\n]{20,300})/im) || siteText.match(new RegExp(`^[ \\t]*product\\s+categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || siteText.match(new RegExp(`^[ \\t]*(?:featured\\s+)?categories\\s+to\\s+include\\s*:?[ \\t]*\\n${LIST}`, "im")) || siteText.match(/^[ \t]*(?:included|featured)\s+categories\s*:[ \t]*([^\n]{20,300})/im) || siteText.match(/^[ \t]*categories\s*:[ \t]*([^\n]{10,200})/im);
+    const markedCats = (marks["cplp tiles"] || marks["cplp text links"] || marks["cplp tile"] || marks["product categories to include"] || marks["categories to include"] || marks["included categories"] || marks["featured categories"] || marks["categories"] || marks["cplp rules page"] || "").split("\n").map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|:/i.test(c));
+    const categories = markedCats.length ? markedCats : catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").replace(/\s*up\s*to\s*\d{1,2}\s*%\s*off\s*$/i, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|^merch\b|:/i.test(c)) : [];
     if (categories.length) placeholders.push(`${categories.length} categories named \u2014 a CPLP tile for each: ${categories.slice(0, 4).join(", ")}${categories.length > 4 ? "\u2026" : ""}`);
     const sends = [];
     const sendRe = /\b(E\d{1,2})\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]?\s*([^\n]{2,40}?)(?=\s*(?:TB\b|Section\b|CTA\b|Copy\b|Design\b|Headline\b|E\d{1,2}\s*[:\-–—]\s*\d{1,2}\/)|\n|$)/gi;
@@ -3586,6 +3588,14 @@
           type: "builtFromBrief",
           brief,
           font: "the board\u2019s own",
+          read: {
+            type: brief.type,
+            categories: brief.categories.length,
+            sends: brief.sends.length,
+            concepts: brief.concepts.length,
+            phases: brief.phases,
+            formats: brief.formats.length
+          },
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,

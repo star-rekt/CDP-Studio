@@ -221,6 +221,23 @@ for (const [label, text, want] of [
   }
 }
 
+// Parsing decides how MANY, and the standard set only guarantees that a format
+// is present at all. These counts are what the briefs actually ask for.
+for (const [file, cats, sends, concepts] of [
+  ['test/brief-SC26_0065.txt', 9, 7, 2],
+  ['test/brief-SC26_CHILLY20.txt', 9, 4, 0],
+  ['test/brief-SC26_SPEND300.txt', 10, 5, 0],
+]) {
+  const b = readBrief(await (await import('node:fs')).promises.readFile(file, 'utf8'));
+  if (b.categories.length !== cats)
+    fail.push(`${file}: ${b.categories.length} categories, expected ${cats} — ${b.categories.slice(0, 3)}`);
+  if (b.sends.length !== sends) fail.push(`${file}: ${b.sends.length} sends, expected ${sends}`);
+  if (b.concepts.length !== concepts) fail.push(`${file}: ${b.concepts.length} concepts, expected ${concepts}`);
+  // A category is a category, not a line of a brief.
+  for (const c of b.categories)
+    if (/%|up to|section|merch|^e\d/i.test(c)) fail.push(`${file}: "${c}" is not a category`);
+}
+
 // An email's sections are not site assets. All three briefs describe brand
 // tiles and category tiles inside their sends; none of them asks for a brand
 // tile as a deliverable, and reading one produced a row of identical ones.
