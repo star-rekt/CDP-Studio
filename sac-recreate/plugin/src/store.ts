@@ -1,16 +1,15 @@
-/** Keeping captured boards so a brief can reproduce them.
+/** Which published component serves a given campaign, format and phase.
  *
- *  The plugin already reproduces a board faithfully -- that path is measured
- *  and works. What it could not do was reproduce one it was not currently
- *  looking at. This keeps the captures, so the eight boards are scanned once,
- *  in their own files, and are then available to every later run.
+ *  The boards are LINKED, not copied. A published component is imported by key
+ *  from any file, so a brief places the artwork itself rather than a rebuild of
+ *  it -- forty characters per asset instead of the five megabytes one captured
+ *  board came to.
  *
- *  figma.clientStorage is per user and per plugin and survives across files,
- *  which is exactly the lifetime wanted. It is finite, so each asset is stored
- *  under its own key and the index is kept separately: a board with forty
- *  frames does not have to be read back to find out what is there.
+ *  This used to keep captures in figma.clientStorage as well, so a board
+ *  scanned in its own file could be reproduced elsewhere. Linking made that
+ *  unnecessary: there is nothing to scan, nothing to store and nothing to go
+ *  stale, so the storage half and the panel that drove it are gone.
  */
-import type { NodeSpec } from './spec';
 import REFS from './references.json';
 import LINKS from './links.json';
 
@@ -103,12 +102,6 @@ export const unservable = (formats: string[]) => formats
 export const phasesFor = (campaign: string, type: string, format: string, want: string[]) =>
   want.filter(ph => linkFor(campaign, type, format, ph));
 
-const INDEX = 'sac.index.v1';
-const keyFor = (campaign: string, format: string) => `sac.asset.v1.${campaign}|${format}`;
-
-export type StoredRef = { campaign: string; format: string; w: number; h: number;
-                          nodes: number; bytes: number; storedAt: string };
-
 /** Every size the reference boards record, so a captured frame can be told
  *  what format it is by its dimensions rather than by its name -- SC26_0021
  *  names none of its 122 text nodes and its frames are called 'image'. */
@@ -132,49 +125,4 @@ export function formatOf(w: number, h: number): string | null {
     if (off < 0.02 && (!best || off < best.off)) best = { format: s.format, off };
   }
   return best ? best.format : null;
-}
-
-/** The label a frame is stored under.
- *
- *  Matching a reference size exactly was too strict: a board whose hero is
- *  1418x906 where the reference recorded 1440x920 is the same hero, and 24 of
- *  one board's frames were dropped on that basis. A frame that looks like a
- *  deliverable is kept whatever its size -- under a format name when the
- *  references know one, and under its own dimensions when they do not, which
- *  is still a key a brief can ask for by aspect. */
-export function labelFor(w: number, h: number): string {
-  return formatOf(w, h) ?? `${Math.round(w)}x${Math.round(h)}`;
-}
-
-/** Is this top-level node a deliverable, or page furniture?
- *
- *  Furniture is what sits loose on these pages: section headings, the pasted
- *  brief, single rectangles and stray vectors. A deliverable is a container
- *  with something in it, big enough to be an asset. */
-export function isDeliverable(n: SceneNode): boolean {
-  if (!('children' in n) || !(n as ChildrenMixin).children.length) return false;
-  return n.width >= 120 && n.height >= 40;
-}
-
-export async function index(): Promise<StoredRef[]> {
-  return (await figma.clientStorage.getAsync(INDEX)) as StoredRef[] ?? [];
-}
-
-export async function put(campaign: string, format: string, spec: NodeSpec, nodes: number) {
-  const bytes = JSON.stringify(spec).length;
-  await figma.clientStorage.setAsync(keyFor(campaign, format), spec);
-  const rest = (await index()).filter(r => !(r.campaign === campaign && r.format === format));
-  rest.push({ campaign, format, w: Math.round(spec.w), h: Math.round(spec.h),
-              nodes, bytes, storedAt: new Date().toISOString().slice(0, 10) });
-  await figma.clientStorage.setAsync(INDEX, rest);
-  return bytes;
-}
-
-export async function get(campaign: string, format: string): Promise<NodeSpec | null> {
-  return (await figma.clientStorage.getAsync(keyFor(campaign, format))) as NodeSpec ?? null;
-}
-
-export async function clear() {
-  for (const r of await index()) await figma.clientStorage.deleteAsync(keyFor(r.campaign, r.format));
-  await figma.clientStorage.setAsync(INDEX, []);
 }

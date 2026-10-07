@@ -184,54 +184,6 @@ figma.ui.onmessage = async (msg: UiMsg) => {
     // the match; it does not draw yet. Seeing what the plugin understood, and
     // which board it chose, is the thing worth checking before anything is
     // built on top of it.
-    // Keep this board, so a brief can reproduce it from any file later.
-    if (msg.type === 'store') {
-      const page = figma.currentPage;
-      const campaign = (msg.campaign ?? '').trim() || page.name;
-      const kept: { format: string; nodes: number; bytes: number }[] = [];
-      const skipped: string[] = [];
-      for (const f of topLevel(page)) {
-        if (!store.isDeliverable(f)) {
-          skipped.push(`${f.name.slice(0, 40)} — ${f.type.toLowerCase()} ${Math.round(f.width)}x${Math.round(f.height)}`);
-          continue;
-        }
-        const format = store.labelFor(f.width, f.height);
-        post({ type: 'progress', message: `Capturing ${format}…` });
-        const spec = capture(f, null);
-        const nodes = countNodes(spec);
-        try {
-          const bytes = await store.put(campaign, format, spec, nodes);
-          kept.push({ format, nodes, bytes });
-        } catch (e) {
-          // Running out of room is the one failure worth stopping for: every
-          // later frame would fail the same way and the report would be a wall
-          // of the same message.
-          const why = e instanceof Error ? e.message : String(e);
-          skipped.push(`${format}: ${why}`);
-          if (/quota|storage|exceed/i.test(why)) {
-            post({ type: 'stored', campaign, kept, skipped: skipped.slice(0, 12),
-                   skippedTotal: skipped.length, index: await store.index(),
-                   full: `Storage filled up after ${kept.length} frame(s). `
-                     + 'Forget the boards you do not need, or store fewer formats per board.' });
-            return;
-          }
-        }
-      }
-      post({ type: 'stored', campaign, kept,
-             skipped: skipped.slice(0, 12), skippedTotal: skipped.length,
-             index: await store.index() });
-      return;
-    }
-
-    if (msg.type === 'stored?') {
-      post({ type: 'stored', campaign: '', kept: [], skipped: [], skippedTotal: 0,
-             index: await store.index() });
-      return;
-    }
-
-    if (msg.type === 'forget') { await store.clear(); post({ type: 'stored', campaign: '',
-      kept: [], skipped: [], skippedTotal: 0, index: [] }); return; }
-
     if (msg.type === 'brief') {
       const text = (msg.text ?? '').trim();
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
@@ -264,11 +216,9 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       // arriving on a campaign about mountain trails and fall foliage.
       const pursuit = (msg.pursuit || brief.pursuit || '');
 
-      const stored = await store.index();
-      if (!stored.length && !store.LINKED.length) {
-        post({ type: 'error', message: 'No reference boards are available. Either link them — '
-          + 'publish each board\u2019s deliverable frames as components and record their keys in '
-          + 'links.json — or open a board and use Store this board for briefs.' });
+      if (!store.LINKED.length) {
+        post({ type: 'error', message: 'No reference boards are linked. Publish each board\u2019s '
+          + 'deliverable frames as components and record their keys in links.json.' });
         return;
       }
 

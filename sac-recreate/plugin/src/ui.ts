@@ -40,13 +40,8 @@ function el(t: string, txt?: string | null, cls?: string): HTMLElement {const n=
 function btn(txt: string, fn: () => void, primary?: boolean): HTMLElement {const b=el('button',txt);if(primary)b.className='primary';b.onclick=fn;return b}
 function home(){
   $.innerHTML='';
-  $.append(el('h2','Rebuild this page’s artwork'),
-    el('p','Reads each deliverable frame on the current page, rebuilds it from what it read, then compares the rebuild against the original and lists every difference.'),
-    btn('Scan this page',()=>send({type:'scan'}),true));
-
-  // The other way in: a brief rather than whatever page happens to be open.
-  $.append(el('h2','…or build from a brief'),
-    el('p','Paste the campaign brief. The plugin picks the nearest reference board and places its published frames — the artwork itself, instanced from the library, not a copy of it. Tick the box below to also write the brief’s offer, dates and code into the slots each board declares.'));
+  $.append(el('h2','Build from a brief'),
+    el('p','Paste the campaign brief. The plugin picks the nearest reference board and places its published frames — the artwork itself, instanced from the library, not a copy of it.'));
   // An editable div, not a textarea.
   //
   //   A textarea holds plain text, so pasting a brief out of Wrike throws away
@@ -99,16 +94,12 @@ function home(){
     btn('Just read it, don’t build',()=>send({type:'brief',...briefOf(ta),
       campaignType:tsel.value})));
 
-  // Storing a board. A brief reproduces a real capture, so the eight boards
-  // are scanned once, each in its own file, and kept from then on.
-  $.append(el('h2','Reference boards stored'),
-    el('p','A brief does not draw a layout — it reproduces one of these and changes the words and the photographs. Open each reference board in its own file and store it once.'));
-  const name=document.createElement('input');
-  (name as HTMLInputElement).placeholder='Campaign name (defaults to the page name)';
-  $.append(name,
-    btn('Store this board for briefs',()=>send({type:'store',campaign:(name as HTMLInputElement).value})),
-    btn('Forget all stored boards',()=>send({type:'forget'})));
-  $.append(btn('What is stored?',()=>send({type:'stored?'})));
+  // The older way in, kept and put last. It reads whatever page is open rather
+  // than a brief, which is useful for checking a board against its rebuild and
+  // is not how a campaign gets made.
+  $.append(el('h2','…or rebuild this page’s artwork'),
+    el('p','Reads each deliverable frame on the current page, rebuilds it from what it read, then compares the rebuild against the original and lists every difference.'),
+    btn('Scan this page',()=>send({type:'scan'})));
 }
 function scanned(m: any) {
   $.innerHTML='';
@@ -221,24 +212,6 @@ function builtFromBrief(m: any){
   }
   $.append(btn('Back',home));
 }
-function stored(m: any){
-  $.innerHTML='';
-  $.append(el('h2',m.kept.length?`Stored ${m.kept.length} asset(s) from ${m.campaign}`:'Stored boards'));
-  for(const k of m.kept)
-    $.append(el('p',`• ${k.format} — ${k.nodes} nodes, ${Math.round(k.bytes/1024)} KB`,'row'));
-  if(m.full)$.append(el('p',m.full,'bad'));
-  if(m.skippedTotal){
-    $.append(el('h2',`${m.skippedTotal} item(s) skipped`));
-    $.append(el('p','Page furniture: headings, the pasted brief, loose rectangles and stray vectors. Every frame with something in it was stored, whatever its size.','row'));
-    for(const s2 of m.skipped)$.append(el('p','• '+s2,'row'));
-  }
-  $.append(el('h2','Everything stored'));
-  if(!m.index.length)$.append(el('p','Nothing yet.','bad'));
-  const by: Record<string,string[]>={};
-  for(const r of m.index){(by[r.campaign]=by[r.campaign]||[]).push(r.format)}
-  for(const c of Object.keys(by))$.append(el('p',`${c}: ${by[c].join(', ')}`,'row'));
-  $.append(btn('Back',home));
-}
 window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)return;
 
   if(m.type==='scanned')scanned(m);
@@ -246,7 +219,6 @@ window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)retu
   else if(m.type==='progress'){$.innerHTML='';$.append(el('h2','Working…'),el('p',m.message))}
   else if(m.type==='briefRead')briefRead(m);
   else if(m.type==='builtFromBrief')builtFromBrief(m);
-  else if(m.type==='stored')stored(m);
   else if(m.type==='pursuits'){lastPursuits=m.pursuits||[];home()}
   else if(m.type==='error'){$.innerHTML='';$.append(el('h2','Stopped'),el('p',m.message,'bad'),btn('Back',home))}};
 home();

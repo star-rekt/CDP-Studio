@@ -3048,8 +3048,6 @@
     return null;
   };
   var phasesFor = (campaign, type, format, want) => want.filter((ph) => linkFor(campaign, type, format, ph));
-  var INDEX = "sac.index.v1";
-  var keyFor = (campaign, format) => `sac.asset.v1.${campaign}|${format}`;
   var SIZES = (() => {
     const seen = /* @__PURE__ */ new Set();
     const out = [];
@@ -3063,46 +3061,6 @@
       }
     return out;
   })();
-  function formatOf(w, h) {
-    let best = null;
-    for (const s of SIZES) {
-      const off = Math.abs(s.w - w) / Math.max(s.w, 1) + Math.abs(s.h - h) / Math.max(s.h, 1);
-      if (off < 0.02 && (!best || off < best.off)) best = { format: s.format, off };
-    }
-    return best ? best.format : null;
-  }
-  function labelFor(w, h) {
-    var _a;
-    return (_a = formatOf(w, h)) != null ? _a : `${Math.round(w)}x${Math.round(h)}`;
-  }
-  function isDeliverable(n) {
-    if (!("children" in n) || !n.children.length) return false;
-    return n.width >= 120 && n.height >= 40;
-  }
-  async function index() {
-    var _a;
-    return (_a = await figma.clientStorage.getAsync(INDEX)) != null ? _a : [];
-  }
-  async function put(campaign, format, spec, nodes) {
-    const bytes = JSON.stringify(spec).length;
-    await figma.clientStorage.setAsync(keyFor(campaign, format), spec);
-    const rest = (await index()).filter((r) => !(r.campaign === campaign && r.format === format));
-    rest.push({
-      campaign,
-      format,
-      w: Math.round(spec.w),
-      h: Math.round(spec.h),
-      nodes,
-      bytes,
-      storedAt: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
-    });
-    await figma.clientStorage.setAsync(INDEX, rest);
-    return bytes;
-  }
-  async function clear() {
-    for (const r of await index()) await figma.clientStorage.deleteAsync(keyFor(r.campaign, r.format));
-    await figma.clientStorage.setAsync(INDEX, []);
-  }
 
   // src/iterate.ts
   var CHROME = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star|header|footer|\bnav\b|icon|avatar/i;
@@ -3390,7 +3348,7 @@
     return { count, notes };
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -3409,83 +3367,16 @@
         post({ type: "scanned", page: page.name, found, pursuits: PURSUITS });
         return;
       }
-      if (msg.type === "store") {
-        const page = figma.currentPage;
-        const campaign = ((_a = msg.campaign) != null ? _a : "").trim() || page.name;
-        const kept = [];
-        const skipped = [];
-        for (const f of topLevel(page)) {
-          if (!isDeliverable(f)) {
-            skipped.push(`${f.name.slice(0, 40)} \u2014 ${f.type.toLowerCase()} ${Math.round(f.width)}x${Math.round(f.height)}`);
-            continue;
-          }
-          const format = labelFor(f.width, f.height);
-          post({ type: "progress", message: `Capturing ${format}\u2026` });
-          const spec = capture(f, null);
-          const nodes = countNodes(spec);
-          try {
-            const bytes = await put(campaign, format, spec, nodes);
-            kept.push({ format, nodes, bytes });
-          } catch (e) {
-            const why = e instanceof Error ? e.message : String(e);
-            skipped.push(`${format}: ${why}`);
-            if (/quota|storage|exceed/i.test(why)) {
-              post({
-                type: "stored",
-                campaign,
-                kept,
-                skipped: skipped.slice(0, 12),
-                skippedTotal: skipped.length,
-                index: await index(),
-                full: `Storage filled up after ${kept.length} frame(s). Forget the boards you do not need, or store fewer formats per board.`
-              });
-              return;
-            }
-          }
-        }
-        post({
-          type: "stored",
-          campaign,
-          kept,
-          skipped: skipped.slice(0, 12),
-          skippedTotal: skipped.length,
-          index: await index()
-        });
-        return;
-      }
-      if (msg.type === "stored?") {
-        post({
-          type: "stored",
-          campaign: "",
-          kept: [],
-          skipped: [],
-          skippedTotal: 0,
-          index: await index()
-        });
-        return;
-      }
-      if (msg.type === "forget") {
-        await clear();
-        post({
-          type: "stored",
-          campaign: "",
-          kept: [],
-          skipped: [],
-          skippedTotal: 0,
-          index: []
-        });
-        return;
-      }
       if (msg.type === "brief") {
-        const text = ((_b = msg.text) != null ? _b : "").trim();
+        const text = ((_a = msg.text) != null ? _a : "").trim();
         if (!text) {
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
         const brief = readBrief(
           text,
-          (_c = msg.campaignType) != null ? _c : "",
-          (_d = msg.plain) != null ? _d : ""
+          (_b = msg.campaignType) != null ? _b : "",
+          (_c = msg.plain) != null ? _c : ""
         );
         const match = matchBoard(brief);
         post({ type: "briefRead", brief, match: {
@@ -3502,23 +3393,22 @@
         return;
       }
       if (msg.type === "build") {
-        const text = ((_e = msg.text) != null ? _e : "").trim();
+        const text = ((_d = msg.text) != null ? _d : "").trim();
         if (!text) {
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
         const brief = readBrief(
           text,
-          (_f = msg.campaignType) != null ? _f : "",
-          (_g = msg.plain) != null ? _g : ""
+          (_e = msg.campaignType) != null ? _e : "",
+          (_f = msg.plain) != null ? _f : ""
         );
         const match = matchBoard(brief);
         const withText = msg.text2 === true;
         const withIterations = msg.variations === true;
         const pursuit = msg.pursuit || brief.pursuit || "";
-        const stored = await index();
-        if (!stored.length && !LINKED.length) {
-          post({ type: "error", message: "No reference boards are available. Either link them \u2014 publish each board\u2019s deliverable frames as components and record their keys in links.json \u2014 or open a board and use Store this board for briefs." });
+        if (!LINKED.length) {
+          post({ type: "error", message: "No reference boards are linked. Publish each board\u2019s deliverable frames as components and record their keys in links.json." });
           return;
         }
         let page = null;
@@ -3622,7 +3512,7 @@
                     for (const [key, def] of slots) {
                       const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
                       const current = String(def.value);
-                      const want = (_h = copy.extra[slot]) != null ? _h : slotValue(slot, current);
+                      const want = (_g = copy.extra[slot]) != null ? _g : slotValue(slot, current);
                       if (want === void 0) continue;
                       if (want === current) continue;
                       set[key] = want;
@@ -3763,14 +3653,14 @@
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,
-          pageId: (_i = page == null ? void 0 : page.id) != null ? _i : null
+          pageId: (_h = page == null ? void 0 : page.id) != null ? _h : null
         });
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_j = msg.ids) != null ? _j : [];
+        const ids = (_i = msg.ids) != null ? _i : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_k = msg.pursuit) != null ? _k : "";
+        const pursuit = (_j = msg.pursuit) != null ? _j : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -3796,7 +3686,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_m = (_l = specs[0]) == null ? void 0 : _l.name) != null ? _m : "board");
+        page.name = "REBUILT \xB7 " + ((_l = (_k = specs[0]) == null ? void 0 : _k.name) != null ? _l : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -3865,7 +3755,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_n = msg.nodeId) != null ? _n : "");
+        const n = await figma.getNodeByIdAsync((_m = msg.nodeId) != null ? _m : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;
