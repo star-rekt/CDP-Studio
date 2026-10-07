@@ -1,0 +1,42 @@
+/** Every change a person makes, kept apart from the composed document.
+ *
+ *  The document is what the brief says. The edits are what the designer did on
+ *  top of it. Keeping them separate means re-reading the brief never discards
+ *  the work, and every edit can be shown, undone and exported as a diff
+ *  against what the brief asked for. */
+import { createContext, useContext } from 'react';
+
+export type Move = { dx: number; dy: number };
+export type Pic = { zone?: string; url?: string; x: number; y: number;
+                    scale: number; brightness: number; contrast: number; saturate: number };
+
+export const FRESH_PIC: Pic =
+  { x: 50, y: 50, scale: 1, brightness: 1, contrast: 1, saturate: 1 };
+
+export type Edits = {
+  text: Record<string, string>;
+  move: Record<string, Move>;
+  pic: Record<string, Pic>;
+};
+
+export const EMPTY: Edits = { text: {}, move: {}, pic: {} };
+
+export type Api = {
+  edits: Edits;
+  mode: 'preview' | 'edit';
+  selected: string | null;
+  select: (id: string | null) => void;
+  setText: (id: string, v: string) => void;
+  nudge: (id: string, dx: number, dy: number) => void;
+  setPic: (id: string, p: Partial<Pic>) => void;
+  reset: (id: string) => void;
+  resetAll: () => void;
+};
+
+export const Ctx = createContext<Api>(null as unknown as Api);
+export const useEdits = () => useContext(Ctx);
+
+export const textOf = (e: Edits, id: string, fallback: string) =>
+  e.text[id] !== undefined ? e.text[id] : fallback;
+export const moveOf = (e: Edits, id: string): Move => e.move[id] ?? { dx: 0, dy: 0 };
+export const picOf = (e: Edits, id: string): Pic => e.pic[id] ?? FRESH_PIC;

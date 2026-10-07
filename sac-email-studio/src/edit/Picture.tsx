@@ -1,0 +1,97 @@
+/** A photograph slot: replace it, crop it by dragging, zoom it, adjust it.
+ *
+ *  The crop is a pan-and-zoom over object-fit: cover, which is the same thing
+ *  Figma's crop does and the same thing an <img> in an email does. Keeping to
+ *  that means what is seen here is what the exported asset is, rather than a
+ *  preview that has to be reproduced somewhere else. */
+import { useRef, useState } from 'react';
+import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
+import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
+
+const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
+
+export function Picture({ id, zone, style, label }: {
+  id: string; zone: Zone; style?: React.CSSProperties; label?: string;
+}) {
+  const api = useEdits();
+  const p = picOf(api.edits, id);
+  const box = useRef<HTMLDivElement>(null);
+  const [missing, setMissing] = useState(false);
+  const z = (p.zone && byId.get(p.zone)) || zone;
+  const src = p.url || photoUrl(z.id);
+  const on = api.mode === 'edit';
+
+  const drag = (e: React.MouseEvent) => {
+    if (!on) return;
+    e.preventDefault(); e.stopPropagation();
+    api.select(id);
+    const w = box.current?.clientWidth || 1, h = box.current?.clientHeight || 1;
+    const x0 = e.clientX, y0 = e.clientY, px = p.x, py = p.y;
+    const move = (m: MouseEvent) => api.setPic(id, {
+      x: Math.max(0, Math.min(100, px - ((m.clientX - x0) / w) * 100)),
+      y: Math.max(0, Math.min(100, py - ((m.clientY - y0) / h) * 100)) });
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  };
+
+  const wheel = (e: React.WheelEvent) => {
+    if (!on) return;
+    api.setPic(id, { scale: Math.max(1, Math.min(3, p.scale - e.deltaY * 0.002)) });
+  };
+
+  const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
+
+  return (
+    <div ref={box} className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
+         style={{ ...style, background: standIn(z) }}
+         onMouseDown={drag} onWheel={wheel}
+         title={on ? 'Drag to crop · scroll to zoom' : undefined}>
+      {!missing && (
+        <img src={src} alt={label ?? z.id} draggable={false} onError={() => setMissing(true)}
+             style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${p.scale})`, filter }} />
+      )}
+      {missing && (
+        <div className="standin">
+          <b>{z.id}</b>
+          <span>{z.surface ?? 'photograph'}</span>
+          <em>npm run photos</em>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The controls for whichever picture is selected. */
+export function PicturePanel({ id }: { id: string }) {
+  const api = useEdits();
+  const p = picOf(api.edits, id);
+  const file = useRef<HTMLInputElement>(null);
+  const row = (k: keyof Pic, lo: number, hi: number, step: number, name: string) => (
+    <label key={k}>
+      <span>{name}<b>{(p[k] as number).toFixed(2)}</b></span>
+      <input type="range" min={lo} max={hi} step={step} value={p[k] as number}
+             onChange={e => api.setPic(id, { [k]: Number(e.target.value) } as Partial<Pic>)} />
+    </label>
+  );
+  return (
+    <>
+      <h4>Photograph</h4>
+      <select value={p.zone ?? ''} onChange={e => api.setPic(id, { zone: e.target.value || undefined, url: undefined })}>
+        <option value="">As the brief chose it</option>
+        {ZONE_LIST.map(z => <option key={z.id} value={z.id}>{z.id} — {z.surface}</option>)}
+      </select>
+      <button onClick={() => file.current?.click()}>Replace with a file…</button>
+      <input ref={file} type="file" accept="image/*" hidden onChange={e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        api.setPic(id, { url: URL.createObjectURL(f), zone: undefined });
+      }} />
+      {row('scale', 1, 3, 0.01, 'Zoom')}
+      {row('x', 0, 100, 1, 'Pan X')}
+      {row('y', 0, 100, 1, 'Pan Y')}
+      {row('brightness', 0.4, 1.6, 0.01, 'Brightness')}
+      {row('contrast', 0.4, 1.6, 0.01, 'Contrast')}
+      {row('saturate', 0, 2, 0.01, 'Saturation')}
+      <button onClick={() => api.setPic(id, FRESH_PIC)}>Reset this photograph</button>
+    </>
+  );
+}
