@@ -1402,10 +1402,13 @@
       }
       return "";
     };
-    const saidType = said("sale type", "category", "campaign type").toLowerCase();
+    const erp = t.match(/\bSAC_{1,2}[A-Za-z0-9_%$]{10,}/);
+    const fromErp = erp ? /_Bump_/i.test(erp[0]) ? "bump" : /_Cart_|SPEND\d+SAVE/i.test(erp[0]) ? "spend-save" : /_Flash_/i.test(erp[0]) ? "flash-sale" : "" : "";
+    const saidType = said("sale type", "campaign type").toLowerCase();
     const fromLabel = /spend\s*(&|and)?\s*save/.test(saidType) ? "spend-save" : /bump/.test(saidType) ? "bump" : /flash/.test(saidType) ? "flash-sale" : /named|holiday|memorial|labor/.test(saidType) ? "named-sale" : "";
-    let type = override || fromLabel || ((_a = TYPE_WORDS.find(([, re]) => re.test(t))) == null ? void 0 : _a[0]) || "flash-sale";
-    if (!override && fromLabel) placeholders.push(`campaign type taken from the brief's own 'Sale Type'`);
+    let type = override || fromErp || fromLabel || ((_a = TYPE_WORDS.find(([, re]) => re.test(t))) == null ? void 0 : _a[0]) || "flash-sale";
+    if (!override && fromErp) placeholders.push(`campaign type read from the ERP code (${erp[0].slice(0, 46)})`);
+    else if (!override && fromLabel) placeholders.push(`campaign type taken from the brief's own 'Sale Type'`);
     if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
     else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
@@ -1424,10 +1427,15 @@
     if (!nameM && DEFAULTS[type]) placeholders.push(`sale name (none found) \u2014 used "${DEFAULTS[type]}"`);
     const spend = t.match(/\bspend\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bsave\s*\$?\s*(\d{2,4})/i) || t.match(/\bsave\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bwhen you spend\s*\$?\s*(\d{2,4})/i);
     const money = t.match(/\bextra\s*\$\s*(\d{2,4})\s*off/i) || t.match(/\b\$\s*(\d{2,4})\s*off\b/i);
-    const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i) || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
+    const saidOffer = said("offer", "promo", "discount");
+    const pctAll = [...(saidOffer || t).matchAll(/\b(up\s*to|extra)?\s*(\d{1,2})\s*%/gi)].sort((a, b) => {
+      var _a2, _b2;
+      return ((_a2 = a.index) != null ? _a2 : 0) - ((_b2 = b.index) != null ? _b2 : 0);
+    });
+    const pct = pctAll.length ? [pctAll[0][0], pctAll[0][2]] : null;
     const amounts = spend ? { threshold: spend[1], saving: spend[2] } : money ? { threshold: "", saving: money[1] } : null;
     const percent = pct ? pct[1] : "";
-    const offer = spend ? `SPEND $${spend[1]} SAVE $${spend[2]}` : money ? `EXTRA $${money[1]} OFF` : pct ? /extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF` : (placeholders.push("offer (no percentage or amount found) \u2014 placeholder shown"), "UP TO XX% OFF");
+    const offer = spend ? `SPEND $${spend[1]} SAVE $${spend[2]}` : money ? `EXTRA $${money[1]} OFF` : pct ? /extra/i.test(pct[0]) || type === "bump" ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF` : (placeholders.push("offer (no percentage or amount found) \u2014 placeholder shown"), "UP TO XX% OFF");
     const saidCode = said("code", "promo code", "coupon code");
     const codeM = (/^[A-Z][A-Z0-9]{3,}$/.test(saidCode) ? [saidCode, saidCode] : null) || t.match(/\bcode\s*[:\-]?\s*([A-Z][A-Z0-9]{3,})\b/) || t.match(/\b([A-Z]{4,}\d{2})\b/);
     const noCode = /\bno\s+(promo\s+)?code\b|\bwithout\s+a\s+code\b|\bautomatically\s+in\s+cart\b/i.test(t);

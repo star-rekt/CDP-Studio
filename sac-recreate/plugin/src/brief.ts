@@ -194,16 +194,29 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   //   reads as a bump -- which then grounds the whole run in the wrong design.
   //   Rather than keep widening rules against briefs nobody has seen, the
   //   panel can simply say which it is.
+  // The ERP code is the campaign type in writing, and every brief carries one:
+  //   SAC__Q3_All_All_20%_All_Bump_BUY3SAVE20SUMMER      -> bump
+  //   SAC_2026_Q4_All_All_$75_All_Cart_SPEND300SAVE75OCT -> cart, a spend-save
+  // It is a system identifier rather than prose, so it cannot be thrown off by
+  // an email section or a turn of phrase, and it beats every other signal.
+  const erp = t.match(/\bSAC_{1,2}[A-Za-z0-9_%$]{10,}/);
+  const fromErp: CampaignType | '' = erp
+    ? (/_Bump_/i.test(erp[0]) ? 'bump'
+      : /_Cart_|SPEND\d+SAVE/i.test(erp[0]) ? 'spend-save'
+      : /_Flash_/i.test(erp[0]) ? 'flash-sale' : '')
+    : '';
+
   // 'Sale Type' is the author stating it outright.
-  const saidType = said('sale type', 'category', 'campaign type').toLowerCase();
+  const saidType = said('sale type', 'campaign type').toLowerCase();
   const fromLabel: CampaignType | '' =
     /spend\s*(&|and)?\s*save/.test(saidType) ? 'spend-save'
     : /bump/.test(saidType) ? 'bump'
     : /flash/.test(saidType) ? 'flash-sale'
     : /named|holiday|memorial|labor/.test(saidType) ? 'named-sale' : '';
-  let type: CampaignType = override || fromLabel
+  let type: CampaignType = override || fromErp || fromLabel
     || TYPE_WORDS.find(([, re]) => re.test(t))?.[0] || 'flash-sale';
-  if (!override && fromLabel) placeholders.push(`campaign type taken from the brief's own 'Sale Type'`);
+  if (!override && fromErp) placeholders.push(`campaign type read from the ERP code (${erp![0].slice(0, 46)})`);
+  else if (!override && fromLabel) placeholders.push(`campaign type taken from the brief's own 'Sale Type'`);
   if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
   else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
     placeholders.push('campaign type (no flash / bump / spend-save / named sale wording found) — assumed flash-sale');
@@ -248,8 +261,16 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   const spend = t.match(/\bspend\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bsave\s*\$?\s*(\d{2,4})/i)
              || t.match(/\bsave\s*\$?\s*(\d{2,4})[\s\S]{0,40}?\bwhen you spend\s*\$?\s*(\d{2,4})/i);
   const money = t.match(/\bextra\s*\$\s*(\d{2,4})\s*off/i) || t.match(/\b\$\s*(\d{2,4})\s*off\b/i);
-  const pct = t.match(/\bup\s*to\s*(\d{1,2})\s*%/i) || t.match(/\bextra\s*(\d{1,2})\s*%/i)
-           || t.match(/\b(\d{1,2})\s*%\s*off\b/i);
+  // The headline offer is the FIRST percentage the brief states, not the first
+  // pattern this file happens to try. SC26_0065 says 'Save an Extra 20%' at
+  // character 399 and 'Men's Apparel up to 65% off' at 1473, in an email
+  // section listing per-category maximums -- and the run came back 65% because
+  // 'up to' was tested before 'extra'.
+  const saidOffer = said('offer', 'promo', 'discount');
+  const pctAll = [...(saidOffer || t).matchAll(/\b(up\s*to|extra)?\s*(\d{1,2})\s*%/gi)]
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  const pct = pctAll.length
+    ? ([pctAll[0][0], pctAll[0][2]] as unknown as RegExpMatchArray) : null;
 
   /** The amounts the offer is made of, for rewriting a board set in money. */
   const amounts = spend ? { threshold: spend[1], saving: spend[2] }
@@ -259,7 +280,8 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
 
   const offer = spend ? `SPEND $${spend[1]} SAVE $${spend[2]}`
     : money ? `EXTRA $${money[1]} OFF`
-    : pct ? (/extra/i.test(pct[0]) ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF`)
+    : pct ? (/extra/i.test(pct[0]) || type === 'bump'
+               ? `EXTRA ${pct[1]}% OFF` : `UP TO ${pct[1]}% OFF`)
     : (placeholders.push('offer (no percentage or amount found) — placeholder shown'), 'UP TO XX% OFF');
 
   const saidCode = said('code', 'promo code', 'coupon code');

@@ -101,6 +101,13 @@ const REAL065 = await (await import('node:fs')).promises.readFile('test/brief-SC
   if (b.sends.length !== 7) fail.push(`SC26_0065: ${b.sends.length} sends, expected E1-E7`);
   const m = matchBoard(b);
   if (m.board.type !== 'bump') fail.push(`SC26_0065: grounded in a ${m.board.type} board`);
+  // Its ERP code reads _Bump_, and its email section lists per-category
+  // maximums up to 70% — neither of which is the headline offer.
+  if (b.offer !== 'EXTRA 20% OFF')
+    fail.push(`SC26_0065: offer read as ${JSON.stringify(b.offer)} — an email section's `
+      + 'per-category maximum, not the headline');
+  if (!b.placeholders.some(p => /ERP code/i.test(p)))
+    fail.push('SC26_0065: the ERP code was not used to settle the campaign type');
 }
 
 // Two more real briefs, pasted out of Wrike by the author. Between them they
