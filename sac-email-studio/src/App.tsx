@@ -13,9 +13,14 @@ export default function App() {
   const [selected, select] = useState<string | null>(null);
   const [view, setView] = useState<View>('headers');
   const [zoom, setZoom] = useState(0.34);
+  // The panel is opened, not always there. Fixed to the right it sat over the
+  // board, and the board scrolls sideways, so it covered whichever email you
+  // scrolled under it.
+  const [panel, setPanel] = useState(false);
 
   const api = {
-    edits, mode, selected, select,
+    edits, mode, selected,
+    select: useCallback((id: string | null) => { select(id); if (id) setPanel(true); }, []),
     setText: useCallback((id: string, v: string) =>
       setEdits(e => ({ ...e, text: { ...e.text, [id]: v } })), []),
     nudge: useCallback((id: string, dx: number, dy: number) =>
@@ -53,9 +58,12 @@ export default function App() {
         </label>
         <span className="muted">{count} edit(s)</span>
         <button onClick={api.resetAll} disabled={!count}>Reset all</button>
+        <button className={panel ? 'on' : ''} onClick={() => setPanel(v => !v)}>
+          {panel ? 'Close editor' : 'Open editor'}
+        </button>
       </header>
 
-      <main>
+      <main className={panel ? 'with-panel' : ''}>
         <div className="board" style={{ ['--z' as string]: zoom }}>
           {doc.sends.map((s, i) => (
             <section key={s.id} className="col">
@@ -69,7 +77,9 @@ export default function App() {
         </div>
       </main>
 
+      {panel && (
       <aside className="panel">
+        <button className="shut" onClick={() => setPanel(false)} aria-label="Close">&times;</button>
         {selected ? (
           <>
             <h4>Selected</h4>
@@ -96,6 +106,7 @@ export default function App() {
           </>
         )}
       </aside>
+      )}
     </Ctx.Provider>
   );
 }

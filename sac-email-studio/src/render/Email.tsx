@@ -14,8 +14,9 @@
  *  The ticket is solid orange. It read as rose in the plugin's output because
  *  a photograph was being swapped into it, which is the bug fixed in 54370c6.
  */
-import { BRAND, type as ts, stack, photoFor, offerOf,
+import { BRAND, type as ts, stack, photoFor,
          type Doc, type Section } from '../model/compose';
+import { copyFor } from '../model/copy';
 import { Picture } from '../edit/Picture';
 import { Editable, Movable } from '../edit/Editable';
 import { useEdits } from '../edit/store';
@@ -32,6 +33,17 @@ const font = (n: string, over: Partial<React.CSSProperties> = {}) => {
   return { fontFamily: stack(s.family), fontSize: s.size, lineHeight: s.lineHeight + 'px',
     fontWeight: /ExtraBold|Black/.test(s.style) ? 800 : /Bold/.test(s.style) ? 700 : 400,
     ...over } as React.CSSProperties;
+};
+
+/** Display type set to the length it actually has.
+ *
+ *  'EXTRA / 20% OFF' and 'UP TO 60% OFF / PLUS EXTRA 20% IN CART' are not the
+ *  same amount of copy, and a fixed size either overflows the ticket or leaves
+ *  it half empty. The size falls as the longest line grows, within the bounds
+ *  the display scale allows. */
+const fit = (lines: string[], max: number, min: number, per = 11) => {
+  const longest = Math.max(...lines.map(l => l.length), 1);
+  return Math.round(Math.max(min, Math.min(max, max - (longest - per) * (max / per) * 0.55)));
 };
 
 /** The reference uses one button: a charcoal pill with white bold type. */
@@ -63,14 +75,11 @@ const Nav = () => (
   <div style={{ width: W, background: BRAND.white, padding: `18px ${GUT}px 22px`,
                 boxSizing: 'border-box', display: 'flex', alignItems: 'center',
                 justifyContent: 'space-between' }}>
-    <div style={{ textAlign: 'left' }}>
-      <div style={font('Display/L', { fontSize: 30, lineHeight: '32px', color: BRAND.ink })}>
-        steep<span style={{ color: GREEN }}>&amp;</span>cheap
-      </div>
-      <div style={font('Documentation/Label', { fontSize: 12, color: BRAND.ink, opacity: .75 })}>
-        powered by <b>Backcountry</b>
-      </div>
-    </div>
+    {/* the published wordmark. Set as type it got the ampersand wrong -- it is
+        navy, not green -- and lost the rule and the Backcountry line. Green
+        belongs to 'Shop All' and to nothing else here. */}
+    <img src="/logos/sac-logo.png" alt="Steep &amp; Cheap, powered by Backcountry"
+         style={{ width: 172, display: 'block' }} />
     <div style={{ display: 'flex', gap: 38, ...font('Documentation/Heading', { fontSize: 19 }) }}>
       {['Men', 'Women', 'New Arrivals'].map(n => <span key={n} style={{ color: BRAND.ink }}>{n}</span>)}
       <span style={{ color: GREEN }}>Shop All</span>
@@ -102,20 +111,18 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
   const s = doc.sends[i], b = doc.brief;
   const H = 826;                                   // 290:6620, measured
   const k = `${s.id}/header`;
+  const c = copyFor(s, b);
+  const t = c.ticket;
 
-  const offer = offerOf(b);
-  const cut = offer.search(/[\d$]/);
-  const lead = cut > 0 ? offer.slice(0, cut).trim() : 'EXTRA';
-  const rest = cut > 0 ? offer.slice(cut).trim() : offer;
-  const urgency = (s.label.toUpperCase().includes('END') ? s.label : b.duration || s.label)
-    .toUpperCase();
-  const code = b.noCode ? 'NO CODE NEEDED' : `CODE ${b.code || 'XXXXXX'}`;
+  // The ticket is as wide as its copy needs and no wider.
+  const big = t.kind === 'stacked'
+    ? fit([t.markdown], 104, 62)
+    : fit([t.lead, t.offer], 104, 68);
 
   return (
     <div className="sheet" style={{ width: W, height: H, background: BRAND.ink }}>
       <Picture id={`${k}/photo`} zone={s.photo} label={s.label}
                style={{ position: 'absolute', inset: 0 }} />
-      {/* the scrim the reference lays under the brand strip */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none',
         background: 'linear-gradient(180deg,#00000040 0%,#0000 26%,#0000 58%,#0000007A 100%)' }} />
 
@@ -124,8 +131,8 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
                     whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none' }}>
         <div style={font('Display/L', { fontSize: 66, lineHeight: '74px', color: BRAND.white,
               letterSpacing: -1, marginLeft: -40, textShadow: '0 2px 12px #0005' })}>
-          {Array.from({ length: 4 }, () => urgency).map((t, n) => (
-            <span key={n}>{t}<span style={{ opacity: .6, margin: '0 26px' }}>|</span></span>
+          {Array.from({ length: 4 }, () => c.marquee).map((x, n) => (
+            <span key={n}>{x}<span style={{ opacity: .6, margin: '0 26px' }}>|</span></span>
           ))}
         </div>
       </div>
@@ -136,15 +143,36 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
           transform: 'rotate(-2.2deg)', boxShadow: '0 18px 44px #0000003D',
           WebkitMaskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)',
           maskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)' }}>
-          <Editable id={`${k}/lead`} style={font('Display/XL', { fontSize: 104, lineHeight: '98px',
-                      color: BRAND.white, letterSpacing: -2 })}>{lead}</Editable>
-          <Editable id={`${k}/offer`} as="h1" style={font('Display/XL', { fontSize: 104,
-                      lineHeight: '98px', color: BRAND.white, letterSpacing: -2, margin: '0 0 14px' })}>
-            {rest}
-          </Editable>
+
+          {t.kind === 'stacked' ? (
+            <>
+              {/* the bundle sits ON the markdown, which is what the brief asks
+                  for: 'so the extra 20% reads as sitting on top of the
+                  existing markdown rather than replacing it' */}
+              <Editable id={`${k}/stack`} style={font('CTA', { fontSize: 27, lineHeight: 'normal',
+                display: 'inline-block', background: BRAND.white, color: ORANGE,
+                padding: '9px 20px', borderRadius: 6, marginBottom: 12, letterSpacing: .6 })}>
+                {`+ ${t.lead} ${t.offer}`}
+              </Editable>
+              <Editable id={`${k}/offer`} as="h1" style={font('Display/XL', { fontSize: big,
+                lineHeight: big * 0.94 + 'px', color: BRAND.white, letterSpacing: -2,
+                margin: '0 0 14px' })}>{t.markdown}</Editable>
+            </>
+          ) : (
+            <>
+              <Editable id={`${k}/lead`} style={font('Display/XL', { fontSize: big,
+                lineHeight: big * 0.94 + 'px', color: BRAND.white, letterSpacing: -2 })}>
+                {t.lead}
+              </Editable>
+              <Editable id={`${k}/offer`} as="h1" style={font('Display/XL', { fontSize: big,
+                lineHeight: big * 0.94 + 'px', color: BRAND.white, letterSpacing: -2,
+                margin: '0 0 14px' })}>{t.offer}</Editable>
+            </>
+          )}
+
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap' }}>
             <Editable id={`${k}/code`} style={font('CTA', { fontSize: 27, lineHeight: 'normal',
-                        color: BRAND.white, letterSpacing: 1.2 })}>{code}</Editable>
+                        color: BRAND.white, letterSpacing: 1.2 })}>{t.foot}</Editable>
             <span style={{ color: '#FFFFFFAA', fontSize: 28 }}>|</span>
             <Editable id={`${k}/cta`} style={font('CTA', { fontSize: 27, lineHeight: 'normal',
                         color: BRAND.white, letterSpacing: 1.2 })}>SHOP NOW &gt;</Editable>
@@ -156,14 +184,11 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
       {!bare && (
         <div style={{ position: 'absolute', left: GUT, right: GUT, bottom: 44, zIndex: 2,
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          {[['THE NORTH FACE', ''], ['patagonia', 'Past season styles'],
-            ['MOUNTAIN HARD WEAR', '']].map(([n, sub], x) => (
-            <div key={x} style={{ textAlign: 'center' }}>
-              <Editable id={`${k}/logo/${x}`} style={font('Display/L', { fontSize: 28,
-                lineHeight: '30px', color: BRAND.white, letterSpacing: 1,
-                textShadow: '0 2px 10px #0007' })}>{n}</Editable>
-              {sub && <div style={font('Documentation/Label', { fontSize: 13, color: '#FFFFFFCC' })}>{sub}</div>}
-            </div>
+          {[['brand-the-north-face', 'The North Face', 84],
+            ['brand-patagonia', 'Patagonia', 60],
+            ['brand-mountain-hardwear', 'Mountain Hardwear', 78]].map(([f, alt, h], x) => (
+            <img key={x} src={`/logos/${f}.png`} alt={alt as string}
+                 style={{ height: h as number, filter: 'drop-shadow(0 2px 10px #0007)' }} />
           ))}
           <Editable id={`${k}/more`} style={font('Display/L', { fontSize: 28, lineHeight: '30px',
             color: BRAND.white, textShadow: '0 2px 10px #0007' })}>&amp; More</Editable>
@@ -245,18 +270,22 @@ function Tile({ k, name, percent, cta, zone, h = 320 }: {
   );
 }
 
-function SectionView({ sec, k, pursuit }: { sec: Section; k: string; pursuit: string }) {
-  if (sec.kind === 'hero')
+function SectionView({ sec, k, pursuit, body }: {
+  sec: Section; k: string; pursuit: string; body: string;
+}) {
+  if (sec.kind === 'hero') {
+    // Longer copy is set smaller rather than allowed to run on, so a send with
+    // more to say does not change the shape of the band it sits in.
+    const size = body.length > 190 ? 21 : body.length > 150 ? 23 : 25;
     return (
       <White pad={46}>
-        <Editable id={`${k}/body`} style={font('Body/Email', { fontSize: 24, lineHeight: '36px',
-          color: BRAND.ink, maxWidth: 820, margin: '0 auto 28px' })}>
-          {'A little extra goes a long way. Buy 3 or more summer items and an extra 20% comes off '
-           + 'automatically in cart — no code needed. October 20–26 only.'}
-        </Editable>
+        <Editable id={`${k}/body`} style={font('Body/Email', { fontSize: size,
+          lineHeight: Math.round(size * 1.5) + 'px', color: BRAND.ink,
+          maxWidth: 840, margin: '0 auto 28px' })}>{body}</Editable>
         <Pill id={`${k}/cta2`}>{sec.cta || 'Shop Now'}</Pill>
       </White>
     );
+  }
 
   if (sec.kind === 'productRecs')
     return (
@@ -321,19 +350,11 @@ function SectionView({ sec, k, pursuit }: { sec: Section; k: string; pursuit: st
 const Footer = () => (
   <div style={{ width: W, background: PAPER, padding: `34px ${GUT}px 28px`, boxSizing: 'border-box' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-      <div style={{ textAlign: 'left' }}>
-        <div style={font('Display/L', { fontSize: 34, lineHeight: '36px', color: BRAND.ink })}>
-          steep<span style={{ color: GREEN }}>&amp;</span>cheap
-        </div>
-        <div style={{ borderTop: '1px solid #00000022', margin: '6px 0 5px', width: 190 }} />
-        <div style={font('Documentation/Label', { fontSize: 14, color: BRAND.ink })}>
-          powered by <b>Backcountry</b>
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: 12 }}>
-        {['f', '▣'].map((g, n) => (
-          <div key={n} style={{ width: 30, height: 30, borderRadius: 999, background: BRAND.ink,
-            color: BRAND.white, display: 'grid', placeItems: 'center', fontSize: 15 }}>{g}</div>
+      <img src="/logos/sac-logo.png" alt="Steep &amp; Cheap, powered by Backcountry"
+           style={{ width: 210, display: 'block' }} />
+      <div style={{ display: 'flex', gap: 14 }}>
+        {['social-facebook', 'social-instagram'].map((f, n) => (
+          <img key={n} src={`/logos/${f}.png`} alt={f.replace('social-', '')} style={{ height: 30 }} />
         ))}
       </div>
     </div>
@@ -360,7 +381,8 @@ export function EmailBody({ doc, i }: { doc: Doc; i: number }) {
       {s.tb && <TeaserBar id={`${s.id}/tb`} text={s.tb} />}
       <EmailHeader doc={doc} i={i} />
       {s.sections.map((sec, n) => (
-        <SectionView key={n} sec={sec} k={`${s.id}/s${n}`} pursuit={s.pursuit} />
+        <SectionView key={n} sec={sec} k={`${s.id}/s${n}`} pursuit={s.pursuit}
+                     body={copyFor(s, doc.brief).body} />
       ))}
       <Footer />
     </div>
@@ -371,6 +393,7 @@ export function Direction({ doc, i }: { doc: Doc; i: number }) {
   const { mode } = useEdits();
   const s = doc.sends[i];
   const hero = s.sections.find(x => x.kind === 'hero');
+  const c = copyFor(s, doc.brief);
   if (mode !== 'edit' || !hero || hero.kind !== 'hero') return null;
   return (
     <div className="direction">
@@ -378,6 +401,7 @@ export function Direction({ doc, i }: { doc: Doc; i: number }) {
       {hero.design && <p><b>Design</b> {hero.design}</p>}
       {hero.copy && <p><b>Copy</b> {hero.copy}</p>}
       <p><b>Photography</b> {s.pursuit || 'any'} → {s.photo.id} ({s.photo.surface})</p>
+      <p><b>Read as</b> {c.angle} · {c.ticket.kind} offer — {c.because}</p>
     </div>
   );
 }

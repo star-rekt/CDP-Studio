@@ -4,7 +4,7 @@
  *  Figma's crop does and the same thing an <img> in an email does. Keeping to
  *  that means what is seen here is what the exported asset is, rather than a
  *  preview that has to be reproduced somewhere else. */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 
@@ -20,6 +20,16 @@ export function Picture({ id, zone, style, label }: {
   const z = (p.zone && byId.get(p.zone)) || zone;
   const src = p.url || photoUrl(z.id);
   const on = api.mode === 'edit';
+
+  // A failed load must not be permanent.
+  //
+  //   This used to unmount the <img> on error and render the stand-in in its
+  //   place. Anyone who opened the page before the photographs were fetched
+  //   then had no <img> left to point anywhere: picking another photograph
+  //   from the panel changed the src of an element that was no longer on the
+  //   page, so nothing appeared and the dropdown looked broken. The image now
+  //   stays mounted and simply hides, and a new src is a fresh attempt.
+  useEffect(() => { setMissing(false); }, [src]);
 
   const drag = (e: React.MouseEvent) => {
     if (!on) return;
@@ -46,15 +56,15 @@ export function Picture({ id, zone, style, label }: {
          style={{ ...style, background: standIn(z) }}
          onMouseDown={drag} onWheel={wheel}
          title={on ? 'Drag to crop · scroll to zoom' : undefined}>
-      {!missing && (
-        <img src={src} alt={label ?? z.id} draggable={false} onError={() => setMissing(true)}
-             style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${p.scale})`, filter }} />
-      )}
+      <img src={src} alt={label ?? z.id} draggable={false}
+           onError={() => setMissing(true)} onLoad={() => setMissing(false)}
+           style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${p.scale})`, filter,
+                    opacity: missing ? 0 : 1 }} />
       {missing && (
         <div className="standin">
           <b>{z.id}</b>
           <span>{z.surface ?? 'photograph'}</span>
-          <em>npm run photos</em>
+          <em>FIGMA_TOKEN=… npm run photos</em>
         </div>
       )}
     </div>

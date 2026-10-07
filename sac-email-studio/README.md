@@ -33,7 +33,7 @@ Nothing here is a number somebody typed in because it looked right.
 | Layout | **Blake's reference emails**, read off the design-system file |
 | Colour | `design-system/tokens.json` — `#F14222` orange, `#79AC41` green, ink |
 | Type | `design-system/typography.json` — Quiet Sans / Sofia Pro, the full scale |
-| Words | the brief |
+| Words | the brief — **read as a direction, not printed** (see below) |
 | Photography | the 31 catalogued zones, chosen by each send's own Design line |
 
 The two references, both in `ioB3sP8LwBiTUPQN7jlF81`:
@@ -69,6 +69,34 @@ camping — and falls back to the campaign's pursuit where a send says *"same bu
 as the launch"*. Copy *i* takes element *i* of the cluster, the rule the plugin
 settled on, because hashing a seed collides.
 
+## The copy is not one paragraph seven times
+
+The brief writes a Copy and a Design direction for every send, and they differ.
+`src/model/copy.ts` reads them rather than printing them: the direction is an
+instruction to a copywriter — *"Lead summer apparel on sale up to 60% off"* —
+and what comes out is the copy that instruction asks for, in the campaign's own
+numbers.
+
+```
+E1  launch         EXTRA 20% OFF              marquee OCTOBER 20–26
+E2  category       UP TO 60% OFF + EXTRA 20%  marquee UP TO 60% OFF      stacked
+E3  brand          EXTRA 20% OFF              marquee EXTRA 20% OFF
+E4  category       UP TO 60% OFF + EXTRA 20%  marquee UP TO 60% OFF      stacked
+E5  curated        EXTRA 20% OFF              marquee TOP PICKS OF THE SUMMER
+E6  ends-tomorrow  EXTRA 20% OFF              marquee ENDS TOMORROW
+E7  ends-today     EXTRA 20% OFF              marquee ENDS TODAY
+```
+
+It also decides the **shape** of the offer. E2 and E4 say *"show the stack
+visually so the extra 20% reads as sitting on top of the existing markdown
+rather than replacing it"* — that is not a wording change, it is a different
+lockup, so those two get the stacked ticket: the markdown large with the bundle
+sitting on it. The panel shows what decided each one.
+
+Type fits the copy rather than the copy fitting the type: the ticket's display
+size falls as its longest line grows, and a longer body paragraph sets smaller
+so the band keeps its shape.
+
 ## Editing
 
 Edits are kept apart from the composed document, in `src/edit/store.ts`. Re-reading
@@ -77,6 +105,7 @@ exported as a diff against what the brief asked for.
 
 | | |
 |---|---|
+| **Open editor** | the panel is opened from the bar, not always on screen |
 | **Edit text** | click any run and type — 135 of them |
 | **Move text** | hold <kbd>Alt</kbd> and drag |
 | **Replace a photograph** | pick from the 31 zones, or upload a file |
@@ -86,13 +115,23 @@ exported as a diff against what the brief asked for.
 Alt-drag rather than plain drag, because a plain drag inside a contenteditable is
 how you select text.
 
-## Photographs
+## Photographs and logos
 
-The app runs without them: a missing photograph draws as a stand-in carrying its
-own id and surface, so layout and type are judgeable immediately and a missing
-picture **looks** missing rather than looking like a decision. `npm run photos`
-fills them in — it resolves each zone's published component key through
-`/v1/components/:key`, then renders them in one batched call.
+`FIGMA_TOKEN=figd_... npm run photos` fetches all 31 catalogued photographs: it
+resolves each zone's published component key through `/v1/components/:key`, then
+renders them in one batched call. They are gitignored — run it once per clone.
+Downscale afterwards (`sips -Z 1600`), or 31 of them come to 173MB.
+
+The logos in `public/logos/` are the published marks, not type. Setting the
+wordmark as type got the ampersand wrong — it is navy, not green — and lost the
+rule and the Backcountry line. Green belongs to `Shop All` and nothing else.
+Mountain Hardwear needs the hero-strip version (`290:6692`); the one at
+`284:3667` is the dark mark and vanishes on a photograph.
+
+A photograph that fails to load hides and shows a stand-in carrying its id and
+surface — but the image stays mounted, so picking another from the panel is a
+fresh attempt. Unmounting it meant anyone who opened the page before the fetch
+had no image left to point anywhere, and the dropdown looked broken.
 
 ## Known gaps
 
