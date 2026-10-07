@@ -4,7 +4,7 @@
  *  inside a contenteditable is how you select text, and taking that away makes
  *  the field useless for the thing it is mainly for. */
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import { useEdits, textOf, moveOf } from './store';
+import { useEdits, textOf, moveOf, sizeOf } from './store';
 
 export function Editable({ id, children, style, as = 'div' }: {
   id: string; children: string; style?: CSSProperties; as?: 'div' | 'span' | 'h1' | 'h2' | 'p';
@@ -12,9 +12,19 @@ export function Editable({ id, children, style, as = 'div' }: {
   const api = useEdits();
   const ref = useRef<HTMLElement>(null);
   const mv = moveOf(api.edits, id);
+  const sc = sizeOf(api.edits, id);
   const value = textOf(api.edits, id, children);
   const on = api.mode === 'edit';
   const picked = api.selected === id;
+
+  // The run's own size, scaled. Line height travels with it or a resized
+  // headline overlaps the line under it.
+  const st: CSSProperties = { ...style };
+  if (sc !== 1) {
+    if (typeof st.fontSize === 'number') st.fontSize = Math.round(st.fontSize * sc);
+    if (typeof st.lineHeight === 'string' && st.lineHeight.endsWith('px'))
+      st.lineHeight = Math.round(parseFloat(st.lineHeight) * sc) + 'px';
+  }
 
   const drag = (e: React.MouseEvent) => {
     if (!on || !(e.altKey || e.shiftKey || e.metaKey)) return;
@@ -30,14 +40,15 @@ export function Editable({ id, children, style, as = 'div' }: {
     <Tag
       ref={ref as never}
       className={'ed' + (on ? ' on' : '') + (picked ? ' picked' : '')}
-      style={{ ...style, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
+      style={{ ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
       contentEditable={on}
       suppressContentEditableWarning
       spellCheck={false}
       onMouseDown={drag}
       onFocus={() => api.select(id)}
       onBlur={(e) => api.setText(id, (e.target as HTMLElement).innerText)}
-      title={on ? 'Type to edit · hold Alt and drag to move' : undefined}
+      onClick={() => on && api.select(id)}
+      title={on ? 'Type to edit · Alt-drag to move · size in the editor panel' : undefined}
     >{value}</Tag>
   );
 }
@@ -51,6 +62,14 @@ export function Movable({ id, children, style }: {
   const on = api.mode === 'edit';
   const drag = (e: React.MouseEvent) => {
     if (!on) return;
+    // Only move the block when the press did NOT land on a run of type.
+    //
+    //   preventDefault on every mousedown is what stopped the ticket being
+    //   editable at all: it cancels focus, so the contenteditable inside
+    //   never took the caret and 'EXTRA 20% OFF' could not be typed into.
+    //   A press on a run belongs to that run; Alt still moves the block.
+    const onRun = (e.target as HTMLElement).closest?.('.ed');
+    if (onRun && !e.altKey) return;
     e.preventDefault();
     const x0 = e.clientX, y0 = e.clientY, { dx, dy } = mv;
     const move = (m: MouseEvent) => api.nudge(id, dx + (m.clientX - x0), dy + (m.clientY - y0));

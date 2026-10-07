@@ -16,10 +16,13 @@ export const FRESH_PIC: Pic =
 export type Edits = {
   text: Record<string, string>;
   move: Record<string, Move>;
+  /** A multiplier on the run's own size, so the design keeps its scale and
+   *  the designer still gets the last word on any one line. */
+  size: Record<string, number>;
   pic: Record<string, Pic>;
 };
 
-export const EMPTY: Edits = { text: {}, move: {}, pic: {} };
+export const EMPTY: Edits = { text: {}, move: {}, size: {}, pic: {} };
 
 export type Api = {
   edits: Edits;
@@ -28,6 +31,7 @@ export type Api = {
   select: (id: string | null) => void;
   setText: (id: string, v: string) => void;
   nudge: (id: string, dx: number, dy: number) => void;
+  resize: (id: string, scale: number) => void;
   setPic: (id: string, p: Partial<Pic>) => void;
   reset: (id: string) => void;
   resetAll: () => void;
@@ -39,4 +43,5 @@ export const useEdits = () => useContext(Ctx);
 export const textOf = (e: Edits, id: string, fallback: string) =>
   e.text[id] !== undefined ? e.text[id] : fallback;
 export const moveOf = (e: Edits, id: string): Move => e.move[id] ?? { dx: 0, dy: 0 };
+export const sizeOf = (e: Edits, id: string): number => e.size[id] ?? 1;
 export const picOf = (e: Edits, id: string): Pic => e.pic[id] ?? FRESH_PIC;

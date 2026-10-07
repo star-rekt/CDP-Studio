@@ -107,6 +107,7 @@ exported as a diff against what the brief asked for.
 |---|---|
 | **Open editor** | the panel is opened from the bar, not always on screen |
 | **Edit text** | click any run and type — 135 of them |
+| **Resize a run** | select it, then the Scale slider or the ±0.02 / ±0.1 steps |
 | **Move text** | hold <kbd>Alt</kbd> and drag |
 | **Replace a photograph** | pick from the 31 zones, or upload a file |
 | **Crop** | drag the image; scroll to zoom |

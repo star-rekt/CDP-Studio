@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback } from 'react';
 import { compose } from './model/compose';
 import { EmailHeader, EmailBody, Direction } from './render/Email';
-import { Ctx, EMPTY, FRESH_PIC, type Edits, type Pic } from './edit/store';
+import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
 import { PicturePanel } from './edit/Picture';
 
 type View = 'headers' | 'bodies';
@@ -25,18 +25,20 @@ export default function App() {
       setEdits(e => ({ ...e, text: { ...e.text, [id]: v } })), []),
     nudge: useCallback((id: string, dx: number, dy: number) =>
       setEdits(e => ({ ...e, move: { ...e.move, [id]: { dx, dy } } })), []),
+    resize: useCallback((id: string, scale: number) =>
+      setEdits(e => ({ ...e, size: { ...e.size, [id]: scale } })), []),
     setPic: useCallback((id: string, p: Partial<Pic>) =>
       setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })), []),
     reset: useCallback((id: string) => setEdits(e => {
-      const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic };
-      delete t[id]; delete m[id]; delete p[id];
-      return { text: t, move: m, pic: p };
+      const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic }, z = { ...e.size };
+      delete t[id]; delete m[id]; delete p[id]; delete z[id];
+      return { text: t, move: m, pic: p, size: z };
     }), []),
     resetAll: useCallback(() => setEdits(EMPTY), []),
   };
 
   const count = Object.keys(edits.text).length + Object.keys(edits.move).length
-              + Object.keys(edits.pic).length;
+              + Object.keys(edits.pic).length + Object.keys(edits.size).length;
 
   return (
     <Ctx.Provider value={api}>
@@ -86,7 +88,25 @@ export default function App() {
             <code>{selected}</code>
             {selected.includes('/pic') || selected.endsWith('/photo')
               ? <PicturePanel id={selected} />
-              : <p className="muted">Type to edit this run. Hold Alt and drag to move it.</p>}
+              : <>
+                  <p className="muted">Click and type to edit. Hold <kbd>Alt</kbd> and drag to move it.</p>
+                  <h4>Size</h4>
+                  <label>
+                    <span>Scale<b>{sizeOf(edits, selected).toFixed(2)}×</b></span>
+                    <input type="range" min={0.4} max={2.5} step={0.01}
+                           value={sizeOf(edits, selected)}
+                           onChange={e => api.resize(selected, Number(e.target.value))} />
+                  </label>
+                  <div className="nudge">
+                    {[-0.1, -0.02, +0.02, +0.1].map(d => (
+                      <button key={d} onClick={() =>
+                        api.resize(selected, Math.max(0.4, Math.min(2.5,
+                          Math.round((sizeOf(edits, selected) + d) * 100) / 100)))}>
+                        {d > 0 ? '+' : ''}{d}
+                      </button>
+                    ))}
+                  </div>
+                </>}
             <button onClick={() => api.reset(selected)}>Reset this</button>
           </>
         ) : (
