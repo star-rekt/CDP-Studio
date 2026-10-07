@@ -348,12 +348,25 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           // The iterations, beneath the board rather than beside it, so the
           // formats stay in a row. Each is an override on its own instance of
           // the same published component -- nothing is detached or rebuilt.
-          if (withIterations && copies.length === 1) {
+          // Iterations belong on the assets that carry the campaign's look.
+          //
+          //   Three variants of every badging mock, bar and email body is a
+          //   page of 104 frames nobody reads, and a recoloured accent on a
+          //   phone mock says nothing. The hero and the paid socials are what
+          //   a campaign is judged on, so they are what iterates.
+          const iterates = /^(hero-|paid-social-)/.test(format);
+          if (withIterations && iterates && copies.length === 1) {
+            // One seed for the whole campaign, so iteration 1 is the SAME
+            // change on every asset: the same accent, the same corner style,
+            // the same pursuit. Seeding per asset gave a hero recoloured one
+            // way and a square recoloured another, which is three incoherent
+            // pages rather than three design directions.
+            const look = brief.name || brief.type;
             const kinds: [string, (n: SceneNode) => Promise<string[]> | string[]][] = [
-              ['Accent recoloured', (n) => iterate.recolour(n, format + inst.id)],
-              [choose(format, ['Hard-edged', 'Fully rounded']),
-               (n) => iterate.corners(n, choose(format, ['sharp', 'round'] as const))],
-              ['Photography changed', (n) => iterate.photos(n, pursuit, format + inst.id)],
+              ['Accent recoloured', (n) => iterate.recolour(n, look + '/1')],
+              [choose(look, ['Hard-edged', 'Fully rounded']),
+               (n) => iterate.corners(n, choose(look, ['sharp', 'round'] as const))],
+              ['Photography changed', (n) => iterate.photos(n, pursuit, look + '/3')],
             ];
             let vy = inst.height + 120;
             for (const [vname, run] of kinds) {

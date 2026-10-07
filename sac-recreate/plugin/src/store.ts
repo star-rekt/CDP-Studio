@@ -80,12 +80,6 @@ export const linkFor = (campaign: string, type: string, format: string, phase = 
     const a = pick(b);
     if (a) return { board: b, asset: a, sameType: false };
   }
-  // Failing the phase asked for, the Launch cut of the same format, so an
-  // 'Ends Today' request is never the reason an asset is absent.
-  if (phase !== 'Launch') {
-    const fallback = linkFor(campaign, type, format, 'Launch');
-    if (fallback) return { ...fallback, sameType: false, samePhase: false };
-  }
   return null;
 };
 
@@ -99,7 +93,13 @@ export const unservable = (formats: string[]) => formats
     return { format: f, onBoards: has };
   });
 
-/** The phases a format can actually be placed in, for this campaign type. */
+/** The phases a format can actually be placed in, for this campaign type.
+ *
+ *  Only phases a board publishes a distinct component for. Falling back to the
+ *  Launch cut made every phase resolve, so a brief naming three phases placed
+ *  every format three times -- the same badging mock, the same email hero,
+ *  three times over, with nothing to tell them apart but a label. A format with
+ *  no 'Ends Today' cut is placed once, which is the truth about that board. */
 export const phasesFor = (campaign: string, type: string, format: string, want: string[]) =>
   want.filter(ph => linkFor(campaign, type, format, ph));
 

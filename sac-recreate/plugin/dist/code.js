@@ -2976,10 +2976,6 @@
       const a = pick(b);
       if (a) return { board: b, asset: a, sameType: false };
     }
-    if (phase !== "Launch") {
-      const fallback = linkFor(campaign, type, format, "Launch");
-      if (fallback) return __spreadProps(__spreadValues({}, fallback), { sameType: false, samePhase: false });
-    }
     return null;
   };
   var phasesFor = (campaign, type, format, want) => want.filter((ph) => linkFor(campaign, type, format, ph));
@@ -3503,14 +3499,16 @@
                   textApplied: withText
                 }));
                 built.push({ name: inst.name, nodeId: inst.id, format: format + phaseSuffix, notes });
-                if (withIterations && copies.length === 1) {
+                const iterates = /^(hero-|paid-social-)/.test(format);
+                if (withIterations && iterates && copies.length === 1) {
+                  const look = brief.name || brief.type;
                   const kinds = [
-                    ["Accent recoloured", (n) => recolour(n, format + inst.id)],
+                    ["Accent recoloured", (n) => recolour(n, look + "/1")],
                     [
-                      choose(format, ["Hard-edged", "Fully rounded"]),
-                      (n) => corners(n, choose(format, ["sharp", "round"]))
+                      choose(look, ["Hard-edged", "Fully rounded"]),
+                      (n) => corners(n, choose(look, ["sharp", "round"]))
                     ],
-                    ["Photography changed", (n) => photos(n, pursuit, format + inst.id)]
+                    ["Photography changed", (n) => photos(n, pursuit, look + "/3")]
                   ];
                   let vy = inst.height + 120;
                   for (const [vname, run] of kinds) {
