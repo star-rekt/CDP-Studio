@@ -78,11 +78,14 @@ function home(){
     o.textContent=p.label+' ('+p.count+')';sel.append(o);}
   pl.append(el('span','Photographs: ','row'),sel);
 
-  // Off by default: place the board first, change its words second.
+  // On by default. It was off while the boards themselves were still coming
+  // out wrong -- place it correctly first, change its words second -- and that
+  // step is done, so a build that leaves the previous campaign's numbers on the
+  // artwork is not the useful default any more.
   const bvl=el('label');
   const bvc=document.createElement('input'); (bvc as HTMLInputElement).type='checkbox';
-  (bvc as HTMLInputElement).checked=false;
-  bvl.append(bvc,el('span',' Also change the text to match the brief','row'));
+  (bvc as HTMLInputElement).checked=true;
+  bvl.append(bvc,el('span',' Change the text to match the brief','row'));
 
   const ivl=el('label');
   const ivc=document.createElement('input'); (ivc as HTMLInputElement).type='checkbox';

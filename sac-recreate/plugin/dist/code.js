@@ -3259,7 +3259,7 @@
     else if (brief.duration && /\b\d+\s*[- ]?\s*days?\s*only\b/i.test(out))
       out = out.replace(/\b\d+\s*[- ]?\s*days?\s*only\b/i, brief.duration);
     if (brief.noCode) {
-      const stripped = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, "");
+      const stripped = out.replace(/\s*[,;·|—–-]?\s*\b(?:use|with|enter|apply)?\s*\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}[.!]?/gi, "").replace(/\s{2,}/g, " ");
       out = stripped === out ? out : stripped.trim();
       if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = "";
     } else {
@@ -3311,6 +3311,37 @@
     }
     zoneSizes = sizes;
     return sizes;
+  }
+  function rewriteInPlace(inst, brief) {
+    const notes = [];
+    const texts = inst.findAllWithCriteria({ types: ["TEXT"] });
+    const bound = /* @__PURE__ */ new Set();
+    for (const t of texts) {
+      const ref = t.componentPropertyReferences;
+      if (ref && ref.characters) bound.add(t.id);
+    }
+    let count = 0;
+    const shown = [];
+    for (const t of texts) {
+      if (bound.has(t.id)) continue;
+      const segs = t.getStyledTextSegments(["fontName"]);
+      const next = segs.map((sg) => rewrite(sg.characters, brief));
+      if (!next.some((c, i) => c !== segs[i].characters)) continue;
+      const was = t.characters;
+      for (let i = segs.length - 1; i >= 0; i--) {
+        if (next[i] === segs[i].characters) continue;
+        try {
+          t.deleteCharacters(segs[i].start, segs[i].end);
+          t.insertCharacters(segs[i].start, next[i]);
+        } catch (e) {
+          notes.push(`could not rewrite "${segs[i].characters.slice(0, 20)}" \u2014 ` + (e instanceof Error ? e.message : String(e)));
+        }
+      }
+      count++;
+      if (shown.length < 6) shown.push(`"${was.slice(0, 26)}" \u2192 "${t.characters.slice(0, 26)}"`);
+    }
+    if (count) notes.push(`${count} run(s) of type rewritten in place: ` + shown.join(", ") + (count > shown.length ? ", \u2026" : ""));
+    return { count, notes };
   }
   figma.ui.onmessage = async (msg) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
@@ -3515,8 +3546,7 @@
                 let appliedSet = {};
                 const defs = inst.componentProperties;
                 const slots = Object.entries(defs).filter(([, d]) => d.type === "TEXT");
-                if (!slots.length) notes.push("this board declares no text slots yet, so it is placed as it is");
-                if (withText && slots.length) {
+                if (withText) {
                   const fonts = /* @__PURE__ */ new Map();
                   for (const t of inst.findAllWithCriteria({ types: ["TEXT"] }))
                     for (const sg of t.getStyledTextSegments(["fontName"]))
@@ -3554,6 +3584,9 @@
                     } else notes.push("the brief changes nothing this board declares");
                     const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl in set));
                     if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
+                    const inPlace = rewriteInPlace(inst, brief);
+                    notes.push(...inPlace.notes);
+                    if (!inPlace.count && !slots.length) notes.push("this board declares no text slots, and nothing in it carries a number, code or name the brief restates \u2014 so it is placed as it is");
                   }
                 }
                 inst.name = `${brief.name || brief.type} \xB7 ${format}${phaseSuffix}${copy.suffix} \xB7 ${link.board.campaign}`;
@@ -3585,11 +3618,14 @@
                     (await pageFor()).appendChild(vi);
                     vi.x = x;
                     vi.y = vy;
-                    if (withText && Object.keys(vi.componentProperties).length) {
-                      try {
-                        vi.setProperties(appliedSet);
-                      } catch (e) {
+                    if (withText) {
+                      if (Object.keys(appliedSet).length) {
+                        try {
+                          vi.setProperties(appliedSet);
+                        } catch (e) {
+                        }
                       }
+                      rewriteInPlace(vi, brief);
                     }
                     let vnotes = [];
                     try {

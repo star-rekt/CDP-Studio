@@ -11,7 +11,7 @@ import { rmSync } from 'node:fs';
 const out = '/tmp/refill-check.mjs';
 execFileSync('npx', ['esbuild', 'src/entry-check.ts', '--bundle', '--format=esm',
   '--outfile=' + out, '--log-level=warning'], { stdio: 'inherit' });
-const { readBrief, refill, formatOf } = await import(out);
+const { readBrief, refill, rewrite, formatOf } = await import(out);
 rmSync(out, { force: true });
 
 const fail = [];
@@ -119,6 +119,30 @@ const ngot = Object.fromEntries(nocode.children.filter(c => c.type === 'TEXT').m
 if (/CHILLY20/.test(ngot.d) || /CHILLY20/.test(ngot.i))
   fail.push(`a brief with no code left the board's own: "${ngot.d}" / "${ngot.i}"`);
 if (!/XXXXXX/.test(ngot.d)) fail.push(`an unsupplied code should be a visible blank, got "${ngot.d}"`);
+
+// Removing the code takes the clause, not just the word. 'Extra 20% Off Select
+// Fall Gear Use Code CHILLY20' was coming out as '...Select Fall Gear Use',
+// which is a banner with a dangling verb on it.
+{
+  const noCode = readBrief('Bundle and save. Extra 20% off, applied in cart, no promo code required. Hero.');
+  if (!noCode.noCode) fail.push('a brief saying no promo code required did not read as codeless');
+  for (const [before, after] of [
+    ['Extra 20% Off Select Fall Gear Use Code CHILLY20', 'Extra 20% Off Select Fall Gear'],
+    ['Shop with code WINTER30 today', 'Shop today'],
+    ['Extra 20% off, code CHILLY20', 'Extra 20% off'],
+    ['CODE CHILLY20', ''],
+  ]) {
+    const got = rewrite(before, noCode);
+    if (got !== after)
+      fail.push(`codeless: ${JSON.stringify(before)} became ${JSON.stringify(got)}, `
+        + `wanted ${JSON.stringify(after)}`);
+  }
+  // And a run with no code in it is left exactly as the board set it.
+  for (const same of ['Shop Now', 'EXTRA 20% OFF', 'Free shipping over $200'])
+    if (rewrite(same, noCode) !== same)
+      fail.push(`codeless: ${JSON.stringify(same)} was changed to `
+        + `${JSON.stringify(rewrite(same, noCode))} and holds no code`);
+}
 
 // A brief that says nothing about the numbers must not invent new ones.
 const quiet = refill(board(), readBrief('Flash sale. Hero.'), '', 's');

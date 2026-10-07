@@ -3,7 +3,7 @@ import { rebuildFrame, resolveSwaps, type Issue } from './rebuild';
 import { ZONE_LIST, choose } from './relocate';
 import { propose, apply, palette } from './variations';
 import { PURSUITS } from './relocate';
-import { readBrief, matchBoard, type CampaignType } from './brief';
+import { readBrief, matchBoard, type CampaignType, type Brief } from './brief';
 import * as store from './store';
 import * as iterate from './iterate';
 import { rewrite } from './fill';
@@ -68,6 +68,58 @@ async function copyZoneSizes(say: (m: string) => void) {
   }
   zoneSizes = sizes;
   return sizes;
+}
+
+/** The brief's numbers written into every run of type the component
+ *  properties do not reach.
+ *
+ *  A component property is the clean way to say 'this run is the offer', and 32
+ *  of the 264 published components declare one. The other 232 declare nothing,
+ *  and they were placed with the previous campaign's words still in them --
+ *  which is the whole of 'everything is the same'. Authoring a property for
+ *  every run of type on every board is a thousand of them by hand and it will
+ *  not happen.
+ *
+ *  A text node inside an instance can be written to directly; that is an
+ *  override, and it is what a designer does when they drop a board in and
+ *  retype the number. So the same rewrite the slots use is applied to whatever
+ *  the slots did not reach. It only ever changes what the brief actually
+ *  states -- the percentage, the amounts, the code, the duration, the sale
+ *  name -- and keeps the board's own wording, case and spacing around them.
+ *  Nothing is reworded, nothing is moved, and a run bound to a property is
+ *  left to the property. */
+function rewriteInPlace(inst: InstanceNode, brief: Brief): { count: number; notes: string[] } {
+  const notes: string[] = [];
+  const texts = inst.findAllWithCriteria({ types: ['TEXT'] }) as TextNode[];
+  const bound = new Set<string>();
+  for (const t of texts) {
+    const ref = t.componentPropertyReferences;
+    if (ref && ref.characters) bound.add(t.id);
+  }
+  let count = 0; const shown: string[] = [];
+  for (const t of texts) {
+    if (bound.has(t.id)) continue;
+    const segs = t.getStyledTextSegments(['fontName']);
+    const next = segs.map(sg => rewrite(sg.characters, brief));
+    if (!next.some((c, i) => c !== segs[i].characters)) continue;
+    const was = t.characters;
+    // Back to front, so an edit never moves the range of the next one.
+    for (let i = segs.length - 1; i >= 0; i--) {
+      if (next[i] === segs[i].characters) continue;
+      try {
+        t.deleteCharacters(segs[i].start, segs[i].end);
+        t.insertCharacters(segs[i].start, next[i]);
+      } catch (e) {
+        notes.push(`could not rewrite "${segs[i].characters.slice(0, 20)}" \u2014 `
+          + (e instanceof Error ? e.message : String(e)));
+      }
+    }
+    count++;
+    if (shown.length < 6) shown.push(`"${was.slice(0, 26)}" \u2192 "${t.characters.slice(0, 26)}"`);
+  }
+  if (count) notes.push(`${count} run(s) of type rewritten in place: `
+    + shown.join(', ') + (count > shown.length ? ', \u2026' : ''));
+  return { count, notes };
 }
 
 type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
@@ -308,9 +360,8 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           let appliedSet: Record<string, string> = {};
           const defs = inst.componentProperties;
           const slots = Object.entries(defs).filter(([, d]) => d.type === 'TEXT');
-          if (!slots.length) notes.push('this board declares no text slots yet, so it is placed as it is');
 
-          if (withText && slots.length) {
+          if (withText) {
             // Every face the instance uses has to be loaded before a property
             // write, whatever is installed.
             const fonts = new Map<string, FontName>();
@@ -345,6 +396,13 @@ figma.ui.onmessage = async (msg: UiMsg) => {
               const untouched = slots.map(([k]) => k.replace(/#.*$/, ''))
                 .filter(sl => !(sl in set));
               if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(', ')}`);
+
+              // Everything the slots do not reach is written directly.
+              const inPlace = rewriteInPlace(inst, brief);
+              notes.push(...inPlace.notes);
+              if (!inPlace.count && !slots.length) notes.push('this board declares no text slots, '
+                + 'and nothing in it carries a number, code or name the brief restates \u2014 so it '
+                + 'is placed as it is');
             }
           }
 
@@ -383,8 +441,14 @@ figma.ui.onmessage = async (msg: UiMsg) => {
               const vi = comp.createInstance();
               (await pageFor()).appendChild(vi);
               vi.x = x; vi.y = vy;
-              if (withText && Object.keys(vi.componentProperties).length) {
-                try { vi.setProperties(appliedSet); } catch { /* reported on the base */ }
+              if (withText) {
+                if (Object.keys(appliedSet).length) {
+                  try { vi.setProperties(appliedSet); } catch { /* reported on the base */ }
+                }
+                // The variant is its own instance, so the base's overrides are
+                // not on it. Without this the three iterations carried the
+                // previous campaign's words while the base carried the brief's.
+                rewriteInPlace(vi, brief);
               }
               let vnotes: string[] = [];
               try { vnotes = await run(vi); }

@@ -138,7 +138,13 @@ export function rewrite(s: string, brief: Brief): string {
     // blank: SC26_0065 applies its discount in cart and says so four times.
     // Trim only what the removal left behind. A blanket trim took the trailing
     // space off 'EXTRA ', which is the board's own spacing, not whitespace.
-    const stripped = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, '');
+    //   The verb in front of it goes too. Stripping only 'Code CHILLY20' out
+    //   of 'Extra 20% Off Select Fall Gear Use Code CHILLY20' left the banner
+    //   reading '...Select Fall Gear Use', and any separator that was holding
+    //   the clause on goes with it.
+    const stripped = out
+      .replace(/\s*[,;·|—–-]?\s*\b(?:use|with|enter|apply)?\s*\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}[.!]?/gi, '')
+      .replace(/\s{2,}/g, ' ');
     out = stripped === out ? out : stripped.trim();
     if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = '';
   } else {
