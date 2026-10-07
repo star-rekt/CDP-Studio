@@ -179,6 +179,25 @@ if (!tallNotes.some(n => n.startsWith('copy not moved:')))
     }
   }
   const PHONE = 694 * 1420, HERO = 1418 * 906;
+
+  // The real case that drove the structural rule, measured off SC26_0058's
+  // email hero: the ticket behind 'EXTRA 20% OFF' is a boolean operation
+  // called 'Subtract', 774x372 in a 1200x826 frame. Every size rule passes it
+  // and its name says nothing, so only its grouping tells you what it is.
+  {
+    const EMAIL = 1200 * 826;
+    if (isPhotography('Subtract / Group 2920', 774, 372, EMAIL, false, true))
+      fail.push('the ticket behind the email headline was taken for a photograph');
+    // ...and the same shape with no type grouped alongside it still is one.
+    if (!isPhotography('Subtract / Group 2920', 774, 372, EMAIL, false, false))
+      fail.push('a large shape with no type beside it should still be a photograph');
+    // A photo tile sitting straight on the root is a picture, and the root
+    // holds type somewhere on every board -- so the rule must look at the
+    // node's own group, not the frame.
+    if (!isPhotography('photo-tile / hero', 431, 446, HERO, false, false))
+      fail.push('a photo tile on the root was taken for a copy plate');
+  }
+
   const cases = [
     // [path, w, h, frameArea, isRoot, shouldSwap, why]
     ['hero / (root)', 1418, 906, HERO, true, true, 'the bleed photograph'],

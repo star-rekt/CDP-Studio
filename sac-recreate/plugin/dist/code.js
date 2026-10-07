@@ -3064,9 +3064,10 @@
 
   // src/iterate.ts
   var CHROME = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star|header|footer|\bnav\b|icon|avatar/i;
-  function isPhotography(path, w, h, frameArea, isRoot) {
+  function isPhotography(path, w, h, frameArea, isRoot, backsType = false) {
     if (CHROME.test(path)) return false;
     if (isRoot) return true;
+    if (backsType) return false;
     const share = w * h / Math.max(1, frameArea);
     const aspect = Math.max(w / Math.max(1, h), h / Math.max(1, w));
     return share >= 0.06 && aspect <= 5;
@@ -3149,6 +3150,12 @@
     }
     return [`${n} rounded corner${n === 1 ? "" : "s"} taken ${mode === "sharp" ? "to zero" : "to a pill"}`];
   }
+  function holdsText(n) {
+    if (n.type === "TEXT") return true;
+    if (!("children" in n)) return false;
+    for (const c of n.children) if (holdsText(c)) return true;
+    return false;
+  }
   async function photos(root, pursuit, seed, offset = 0) {
     var _a;
     const pool = ZONE_LIST.filter((z) => !pursuit || pursuitOf(z.id) === pursuit);
@@ -3169,7 +3176,9 @@
         path += " / " + p.name;
         p = p.parent;
       }
-      if (!isPhotography(path, node.width, node.height, frameArea, node === root)) {
+      const par = node.parent;
+      const backsType = !!par && par !== root && par.type !== "PAGE" && holdsText(par);
+      if (!isPhotography(path, node.width, node.height, frameArea, node === root, backsType)) {
         skipped++;
         continue;
       }
@@ -3465,6 +3474,7 @@
               post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
             for (const copy of copies) {
               post({ type: "progress", message: `Placing ${format}${copy.suffix}\u2026` });
+              let placed = null;
               try {
                 const notesExtra = [];
                 const candidates = linksFor(match.board.campaign, brief.type, format, phase);
@@ -3480,6 +3490,7 @@
                 if (!comp) throw Error(`none of the ${candidates.length || 1} component(s) for this format could be imported \u2014 they exist in the library but have not been published`);
                 if (unpublished) notesExtra.push(`${unpublished} component(s) for this format are in the library but not published; the next one was used`);
                 const inst = comp.createInstance();
+                placed = inst;
                 (await pageFor()).appendChild(inst);
                 inst.x = x;
                 inst.y = 0;
@@ -3613,6 +3624,12 @@
               } catch (e) {
                 importFailures++;
                 skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
+                if (placed) {
+                  try {
+                    placed.remove();
+                  } catch (e2) {
+                  }
+                }
               }
             }
           }

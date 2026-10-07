@@ -322,6 +322,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
 
         for (const copy of copies) {
         post({ type: 'progress', message: `Placing ${format}${copy.suffix}…` });
+        let placed: InstanceNode | null = null;
         try {
           // The board arrives as an instance of the published component and is
           // left that way.
@@ -347,6 +348,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           if (unpublished) notesExtra.push(`${unpublished} component(s) for this format are in the `
             + 'library but not published; the next one was used');
           const inst = comp.createInstance();
+          placed = inst;
           (await pageFor()).appendChild(inst);
           inst.x = x; inst.y = 0;
 
@@ -533,6 +535,13 @@ figma.ui.onmessage = async (msg: UiMsg) => {
         } catch (e) {
           importFailures++;
           skipped.push(`${format}${copy.suffix}: ${e instanceof Error ? e.message : String(e)}`);
+          // A failure after the instance was made used to leave it on the
+          // page: unnamed, unplaced and reported as not built. One run ended
+          // with 'SC/v1/Board/SC26_0015 Spend And Save March/plp-badging-mock'
+          // sitting at x=-904 under its raw component name while the panel
+          // said it had been skipped. Half-placed is worse than absent --
+          // the report is then wrong about what is on the board.
+          if (placed) { try { placed.remove(); } catch { /* already gone */ } }
         }
         }
         }

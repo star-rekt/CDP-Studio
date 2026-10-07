@@ -10,9 +10,28 @@ const CHROME = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|produc
  *  mark or a sliver. The frame's own fill is the bleed photograph however thin
  *  the frame itself happens to be. */
 export function isPhotography(path: string, w: number, h: number,
-                              frameArea: number, isRoot: boolean): boolean {
+                              frameArea: number, isRoot: boolean,
+                              backsType = false): boolean {
   if (CHROME.test(path)) return false;
   if (isRoot) return true;
+  // A shape grouped WITH the type it sits behind is a copy plate, not a
+  // picture.
+  //
+  //   SC26_0058's email hero puts its headline on a ticket, and the ticket is
+  //   a boolean operation named 'Subtract' -- 774x372, 29% of the frame,
+  //   aspect 2.1. It clears every size rule there is and its name says
+  //   nothing, so a photograph was being swapped into the plate behind
+  //   'EXTRA 20% OFF' and the CTA ended up over somebody's legs.
+  //
+  //   Shape could not tell them apart, and no list of names would have: the
+  //   structure is what says it. The plate and its type are grouped together
+  //   --
+  //       Group 2920 -> Subtract (the plate)
+  //                  -> Group 2916 -> 'EXTRA 20% OFF'
+  //   -- so a node whose own group also holds text is backing that text. The
+  //   root is excluded because every board has type SOMEWHERE inside it, and
+  //   a photo tile sitting directly on the root is a picture, not a plate.
+  if (backsType) return false;
   const share = (w * h) / Math.max(1, frameArea);
   const aspect = Math.max(w / Math.max(1, h), h / Math.max(1, w));
   return share >= 0.06 && aspect <= 5;
@@ -118,6 +137,14 @@ export function corners(root: SceneNode, mode: 'sharp' | 'round'): string[] {
  *    distinct pictures and two repeats -- so the pool is ROTATED by the copy's
  *    index instead. Consecutive copies then differ by construction, and only a
  *    run longer than the cluster repeats at all. */
+/** Is there any type inside this node? */
+function holdsText(n: BaseNode): boolean {
+  if (n.type === 'TEXT') return true;
+  if (!('children' in n)) return false;
+  for (const c of (n as ChildrenMixin).children) if (holdsText(c)) return true;
+  return false;
+}
+
 export async function photos(root: SceneNode, pursuit: string, seed: string,
                              offset = 0): Promise<string[]> {
   const pool = ZONE_LIST.filter(z => !pursuit || pursuitOf(z.id) === pursuit);
@@ -144,7 +171,13 @@ export async function photos(root: SceneNode, pursuit: string, seed: string,
 
     let path = node.name, p: BaseNode | null = node.parent;
     for (let i = 0; i < 4 && p; i++) { path += ' / ' + p.name; p = p.parent; }
-    if (!isPhotography(path, node.width, node.height, frameArea, node === root)) { skipped++; continue; }
+    // Does this node's own group also hold type? The root does not count --
+    // every board has text somewhere in it.
+    const par = node.parent;
+    const backsType = !!par && par !== root && par.type !== 'PAGE' && holdsText(par);
+    if (!isPhotography(path, node.width, node.height, frameArea, node === root, backsType)) {
+      skipped++; continue;
+    }
 
     const zone = choose(seed + node.id + n, use);
     if (!cache.has(zone.key)) {
