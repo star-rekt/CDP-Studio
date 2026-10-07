@@ -1,3 +1,23 @@
+/** Names that are never a photograph, whatever shape they are. */
+const CHROME = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star|header|footer|\bnav\b|icon|avatar/i;
+
+/** Whether an image fill on this node is photography worth replacing.
+ *
+ *  Names catch most of it, but not all: a page header carried an exported
+ *  asset named 23D8BDEF-41C9-41 and took a landscape photograph into a 634x85
+ *  strip. So shape decides too. A photograph on these boards is a reasonable
+ *  share of its frame and roughly rectangular; chrome is a thin bar, a small
+ *  mark or a sliver. The frame's own fill is the bleed photograph however thin
+ *  the frame itself happens to be. */
+export function isPhotography(path: string, w: number, h: number,
+                              frameArea: number, isRoot: boolean): boolean {
+  if (CHROME.test(path)) return false;
+  if (isRoot) return true;
+  const share = (w * h) / Math.max(1, frameArea);
+  const aspect = Math.max(w / Math.max(1, h), h / Math.max(1, w));
+  return share >= 0.06 && aspect <= 5;
+}
+
 /** Design iterations, applied to a placed instance.
  *
  *  An instance of a published board can be overridden without detaching: a
@@ -99,9 +119,14 @@ export async function photos(root: SceneNode, pursuit: string, seed: string): Pr
   const notes: string[] = [];
   if (pursuit && !pool.length) notes.push(`no ${pursuit} photographs; the whole pool was used`);
 
-  // Device chrome, product tiles and brand marks are not photography. A hiking
-  // picture dropped into an iPhone frame is what this is here to prevent.
-  const KEEP = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star/i;
+  // What counts as photography, and what does not.
+  //
+  //   Names catch most of it -- iPhone, Browser, the 1:1 product tiles -- but
+  //   not all: a page header carried an exported asset named 23D8BDEF-41C9-41
+  //   and took a landscape photograph into a 634x85 strip. So shape decides
+  //   too. A photograph on these boards is a reasonable share of its frame and
+  //   roughly rectangular; chrome is a thin bar, a small mark or a sliver.
+  const frameArea = Math.max(1, (root.width || 1) * (root.height || 1));
   const cache = new Map<string, string | null>();
   let n = 0, skipped = 0;
   for (const node of descendants(root)) {
@@ -111,7 +136,7 @@ export async function photos(root: SceneNode, pursuit: string, seed: string): Pr
 
     let path = node.name, p: BaseNode | null = node.parent;
     for (let i = 0; i < 4 && p; i++) { path += ' / ' + p.name; p = p.parent; }
-    if (KEEP.test(path)) { skipped++; continue; }
+    if (!isPhotography(path, node.width, node.height, frameArea, node === root)) { skipped++; continue; }
 
     const zone = choose(seed + node.id + n, use);
     if (!cache.has(zone.key)) {

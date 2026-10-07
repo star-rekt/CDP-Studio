@@ -122,8 +122,39 @@ propose(tall, board, size, '', tallNotes);
 if (!tallNotes.some(n => n.startsWith('copy not moved:')))
   fail.push('a frame that got no placement variation gave no reason for it');
 
+// What the photography iteration may replace. Every case here is a node seen
+// on a real board, and every SKIP is something that took a hiking photograph
+// at some point in this build's history.
+{
+  const mod = '/tmp/variations-photo.mjs';
+  const { execFileSync } = await import('node:child_process');
+  const { rmSync } = await import('node:fs');
+  execFileSync('npx', ['esbuild', 'src/entry-check.ts', '--bundle', '--format=esm',
+    '--outfile=' + mod, '--log-level=warning'], { stdio: 'inherit' });
+  const { isPhotography } = await import(mod);
+  rmSync(mod, { force: true });
+  const PHONE = 694 * 1420, HERO = 1418 * 906;
+  const cases = [
+    // [path, w, h, frameArea, isRoot, shouldSwap, why]
+    ['hero / (root)', 1418, 906, HERO, true, true, 'the bleed photograph'],
+    ['Image 1 (hero) / Group 3498', 431, 446, HERO, false, true, 'a hero photo tile'],
+    ['iPhone 12 Pro / Device Frame', 694, 1420, PHONE, false, false, 'device chrome'],
+    ['Browser / (root)', 634, 89, PHONE, false, false, 'browser chrome'],
+    ['1:1 / PLI Container', 282, 282, PHONE, false, false, 'a product tile'],
+    ['23D8BDEF-41C9-41 / Header', 634, 85, PHONE, false, false, 'a header asset, named nothing'],
+    ['Rectangle 3540 / Frame', 634, 85, PHONE, false, false, 'a bar by shape, unnamed'],
+    ['SAC_Powered By_Logo_Dark / Group', 188, 86, HERO, false, false, 'a brand mark'],
+  ];
+  for (const [path, w, h, area, isRoot, want, why] of cases) {
+    const got = isPhotography(path, w, h, area, isRoot);
+    if (got !== want)
+      fail.push(`photography: ${JSON.stringify(path)} ${w}x${h} came back ${got ? 'swappable' : 'skipped'} — it is ${why}`);
+  }
+}
+
 if (fail.length) { for (const f of fail) console.error('variations-check: ' + f); process.exit(1); }
 console.log(`variations-check: 3 variations each, accent spread over ${Object.keys(picked).length} `
   + `colours (${Object.entries(picked).map(([k, v]) => k + '×' + v).join(' ')}), `
   + `${PALE.length} unreadable refused, corners both ways, 4 pursuits stayed in cluster, `
-  + `brand bar excluded from the lockup, skips explained`);
+  + `brand bar excluded from the lockup, skips explained, `
+  + `photography told from chrome by name and by shape`);

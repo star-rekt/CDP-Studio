@@ -1482,7 +1482,7 @@
     const categories = markedCats.length ? markedCats : catBlock ? catBlock[1].split(/\n|\s*[|,]\s*/).map((c) => c.replace(/^[\s·\-*•]+/, "").trim()).filter((c) => c.length > 2 && c.length < 34 && /[a-z]/i.test(c) && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|:/i.test(c)) : [];
     if (categories.length) placeholders.push(`${categories.length} categories named \u2014 a CPLP tile for each: ${categories.slice(0, 4).join(", ")}${categories.length > 4 ? "\u2026" : ""}`);
     const sends = [];
-    const sendRe = /^[ \t]*(E\d+)\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]\s*([^\n]{2,48})/gim;
+    const sendRe = /\b(E\d{1,2})\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]?\s*([^\n]{2,40}?)(?=\s*(?:TB\b|Section\b|CTA\b|Copy\b|Design\b|Headline\b|E\d{1,2}\s*[:\-–—]\s*\d{1,2}\/)|\n|$)/gi;
     for (let m = sendRe.exec(t); m; m = sendRe.exec(t)) {
       const label = m[3].replace(/\s*[:\-–—]\s*$/, "").trim();
       const short = label.includes(":") ? label.slice(label.lastIndexOf(":") + 1).trim() : label;
@@ -3036,6 +3036,14 @@
   }
 
   // src/iterate.ts
+  var CHROME = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star|header|footer|\bnav\b|icon|avatar/i;
+  function isPhotography(path, w, h, frameArea, isRoot) {
+    if (CHROME.test(path)) return false;
+    if (isRoot) return true;
+    const share = w * h / Math.max(1, frameArea);
+    const aspect = Math.max(w / Math.max(1, h), h / Math.max(1, w));
+    return share >= 0.06 && aspect <= 5;
+  }
   var hex2 = (c) => "#" + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
   var rgb3 = (h) => ({
     r: parseInt(h.slice(1, 3), 16) / 255,
@@ -3120,7 +3128,7 @@
     const use = pool.length ? pool : ZONE_LIST;
     const notes = [];
     if (pursuit && !pool.length) notes.push(`no ${pursuit} photographs; the whole pool was used`);
-    const KEEP = /iphone|browser|device|screen|mock|logo|powered by|\b1:1\b|product|pli\b|badge|star/i;
+    const frameArea = Math.max(1, (root.width || 1) * (root.height || 1));
     const cache = /* @__PURE__ */ new Map();
     let n = 0, skipped = 0;
     for (const node of descendants(root)) {
@@ -3132,7 +3140,7 @@
         path += " / " + p.name;
         p = p.parent;
       }
-      if (KEEP.test(path)) {
+      if (!isPhotography(path, node.width, node.height, frameArea, node === root)) {
         skipped++;
         continue;
       }

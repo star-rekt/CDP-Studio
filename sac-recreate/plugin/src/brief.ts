@@ -377,7 +377,14 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   // the same line, in every punctuation anyone has ever used:
   //   'E1: 10/10 — Launch'   'E2 - 10/3: Sustain'   'E4 - 10/5: Final Hrs'
   const sends: { id: string; date: string; label: string }[] = [];
-  const sendRe = /^[ \t]*(E\d+)\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]\s*([^\n]{2,48})/gim;
+  // Not anchored to the start of a line. The shape -- E, a number, a
+  // separator, a date, a separator -- is distinctive enough on its own, and
+  // anchoring meant a paste that lost its line breaks lost every send with
+  // them. A brief asking for E1 to E7 came back with one email.
+  //   The angle ends where the next thing begins: a TB line, a Section, a CTA,
+  //   or the next send. Without naming the next send by its full shape, 'E2 -
+  //   10/3: Sustain E3 - 10/4: Ends Tmr' ran all three into one label.
+  const sendRe = /\b(E\d{1,2})\s*[:\-–—]\s*(\d{1,2}\/\d{1,2})\s*[:\-–—]?\s*([^\n]{2,40}?)(?=\s*(?:TB\b|Section\b|CTA\b|Copy\b|Design\b|Headline\b|E\d{1,2}\s*[:\-–—]\s*\d{1,2}\/)|\n|$)/gi;
   for (let m = sendRe.exec(t); m; m = sendRe.exec(t)) {
     const label = m[3].replace(/\s*[:\-–—]\s*$/, '').trim();
     // 'Preseason Ski: Ends Tmr' -- the angle is after the last colon.

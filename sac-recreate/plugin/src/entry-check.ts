@@ -4,3 +4,4 @@ export { generate } from './generate';
 export { refill } from './fill';
 export { formatOf } from './store';
 export { linkFor, phasesFor, carriedBy, LINKED } from './store';
+export { isPhotography } from './iterate';

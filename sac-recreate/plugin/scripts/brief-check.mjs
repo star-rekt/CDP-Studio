@@ -187,6 +187,23 @@ for (const [file, want] of [
   if (keys.size < 240) fail.push(`only ${keys.size} components linked; the library holds far more`);
 }
 
+// Sends must survive a paste that loses its line breaks, which is how a brief
+// asking for E1 to E7 came back with one email hero.
+for (const [label, text, want] of [
+  ['line breaks', 'E1: 10/20 — Launch\nE2: 10/21 — Spotlight\nE7: 10/26 — Ends Tdy', ['E1', 'E2', 'E7']],
+  ['run together', 'Email E1: 10/20 — Launch TB: Free Shipping Section 1 - Hero '
+    + 'E2: 10/21 — Spotlight Section 1 - Hero E7: 10/26 — Ends Tdy', ['E1', 'E2', 'E7']],
+  ['dash form', 'E1 - 10/2: Launch TB: 4 Days Only E2 - 10/3: Sustain E3 - 10/4: Ends Tmr '
+    + 'E4 - 10/5: Final Hrs', ['E1', 'E2', 'E3', 'E4']],
+  ['none', 'Hero x2 Launch Ends Today. CPLP Tiles: Skis, Snowboards.', []],
+]) {
+  const got = readBrief(text).sends;
+  if (got.map(s => s.id).join(',') !== want.join(','))
+    fail.push(`sends/${label}: got ${got.map(s => s.id).join(',') || 'none'}, expected ${want.join(',') || 'none'}`);
+  if (got.some(s => s.label.length > 40 || /\bE\d{1,2}\s*[:\-–—]/.test(s.label)))
+    fail.push(`sends/${label}: a label swallowed the next send — ${JSON.stringify(got.map(s => s.label))}`);
+}
+
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
 console.log(`brief-check: ${BOARDS.length} boards embedded, ${LINKS.boards.length} linked by key `
   + `(${keys.size} components across ${linked.size} formats), ${cases.length} written briefs plus `
