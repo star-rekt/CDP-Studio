@@ -20,7 +20,11 @@ const mk = (tag) => ({ tag, children: [], style: {}, value: '', checked: false,
   classList: { add() {} },
   set textContent(v) { this._t = v }, get textContent() { return this._t },
   set className(v) { this._c = v }, get className() { return this._c },
-  set innerHTML(v) { this.children = [] }, get innerHTML() { return '' },
+  set innerHTML(v) { this._h = v; this.children = [] }, get innerHTML() { return this._h || '' },
+  // The brief field is read through both of these and they are not
+  // interchangeable: innerText keeps the line breaks the rendered text has,
+  // textContent does not. The panel used to read textContent.
+  set innerText(v) { this._i = v }, get innerText() { return this._i },
   append(...k) { this.children.push(...k) }, prepend(...k) { this.children.unshift(...k) },
   appendChild(k) { this.children.push(k) }, onclick: null, onchange: null });
 const win = { onmessage: null };
@@ -37,6 +41,33 @@ try {
 
 const all = [];
 (function walk(n) { all.push(n); (n.children || []).forEach(walk); })(root);
+
+// The paste path, which is where a brief asking for seven emails became one.
+// The field is a contenteditable; a pasted brief has markup (Wrike bolds every
+// label) AND line breaks, and the rules need both. Reading one or the other
+// loses whichever is not read, so the panel must send both.
+{
+  const field = all.find(n => n.contentEditable === 'true');
+  if (!field) { console.error('ui-check: no brief field on the brief screen'); process.exit(1); }
+  field.innerHTML = '<b>CPLP Tiles:</b><div>E1: 10/20 \u2014 Launch</div><div>E2: 10/21 \u2014 Sustain</div>';
+  field.innerText = "CPLP Tiles:\nE1: 10/20 \u2014 Launch\nE2: 10/21 \u2014 Sustain";
+  field.textContent = 'CPLP Tiles:E1: 10/20 \u2014 LaunchE2: 10/21 \u2014 Sustain';
+  const build = all.find(n => n.tag === 'button' && /^Build from this brief$/.test(n.textContent));
+  if (!build) { console.error('ui-check: no Build button'); process.exit(1); }
+  sent.length = 0;
+  build.onclick();
+  const bm = sent.length && sent[sent.length - 1].pluginMessage;
+  const bad = [];
+  if (!bm || bm.type !== 'build') bad.push('Build sent ' + JSON.stringify(bm));
+  else {
+    if (!/<b>/i.test(bm.text || '')) bad.push('the markup was not sent, so the bold labels are lost');
+    if (!/\n/.test(bm.plain || '')) bad.push('the rendered text was not sent with its line breaks, '
+      + 'so every list rule reads one line');
+    if ((bm.plain || '').split('\n').length < 3) bad.push('the rendered text arrived as '
+      + `${(bm.plain || '').split('\n').length} line(s), expected 3`);
+  }
+  if (bad.length) { for (const b of bad) console.error('ui-check: ' + b); process.exit(1); }
+}
 const buttons = all.filter(n => n.tag === 'button' && typeof n.onclick === 'function');
 if (!buttons.length) { console.error('ui-check: the panel rendered no buttons'); process.exit(1); }
 

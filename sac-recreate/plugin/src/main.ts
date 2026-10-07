@@ -72,6 +72,10 @@ async function copyZoneSizes(say: (m: string) => void) {
 
 type UiMsg = { type: string; ids?: string[]; variations?: boolean; nodeId?: string;
                pursuit?: string; text?: string; campaign?: string;
+               /** The brief as rendered text. `text` carries the markup, for
+                *  the bold labels; this carries the line breaks, which the
+                *  list rules are anchored to. */
+               plain?: string;
                campaignType?: string; text2?: boolean };
 figma.ui.onmessage = async (msg: UiMsg) => {
   try {
@@ -142,7 +146,8 @@ figma.ui.onmessage = async (msg: UiMsg) => {
     if (msg.type === 'brief') {
       const text = (msg.text ?? '').trim();
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
-      const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '');
+      const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '',
+        (msg.plain ?? '') as string);
       const match = matchBoard(brief);
       post({ type: 'briefRead', brief, match: {
         campaign: match.board.campaign, fileKey: match.board.fileKey,
@@ -158,7 +163,8 @@ figma.ui.onmessage = async (msg: UiMsg) => {
     if (msg.type === 'build') {
       const text = (msg.text ?? '').trim();
       if (!text) { post({ type: 'error', message: 'Paste a brief first.' }); return; }
-      const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '');
+      const brief = readBrief(text, (msg.campaignType ?? '') as CampaignType | '',
+        (msg.plain ?? '') as string);
       const match = matchBoard(brief);
       // Off by default. The board must look like the board before anything is
       // written into it; text is the step after that.
@@ -250,8 +256,11 @@ figma.ui.onmessage = async (msg: UiMsg) => {
               extra: { SaleName: c.headline.toUpperCase() } as Record<string, string> }))
           : (format.startsWith('email-') && brief.sends.length)
           ? brief.sends.map(sd => ({ suffix: ` · ${sd.id} ${sd.label}`,
-              extra: { Urgency: sd.label.toUpperCase(),
-                       EndDate: `Ends ${sd.date}` } as Record<string, string> }))
+              extra: (sd.date
+                ? { Urgency: sd.label.toUpperCase(), EndDate: `Ends ${sd.date}` }
+                // A send the brief dated nowhere leaves the board's own date
+                // alone rather than writing 'Ends ' into it.
+                : { Urgency: sd.label.toUpperCase() }) as Record<string, string> }))
           : [{ suffix: '', extra: {} as Record<string, string> }];
         if (copies.length > 1)
           post({ type: 'progress', message: `Placing ${copies.length} ${format}s…` });
@@ -404,10 +413,23 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           : 'Nothing could be built: ' + (skipped.join('; ') || 'no linked board carries these formats.') });
         return;
       }
+      // Reconcile what was placed against what the brief declared. The brief
+      // numbers its own sends, so 'E1 to E7' is a count to check the run
+      // against rather than a thing to hope for -- and an email hero that did
+      // not appear is now named here instead of being noticed on the board.
+      const heroes = built.filter(b => /^email-hero/.test(b.format));
+      const placedIds = new Set(built.flatMap(b => {
+        const hit = / \u00b7 (E\d{1,2}) /.exec(b.name); return hit ? [hit[1]] : []; }));
+      const emails = {
+        declared: brief.sendsDeclared, parsed: brief.sends.length, placed: heroes.length,
+        missing: [...new Set([...brief.sendsMissing,
+          ...brief.sends.map(sd => sd.id).filter(id => !placedIds.has(id))])]
+          .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
+      };
       post({ type: 'builtFromBrief', brief, font: 'the board\u2019s own',
              read: { type: brief.type, categories: brief.categories.length,
                      sends: brief.sends.length, concepts: brief.concepts.length,
-                     phases: brief.phases, formats: brief.formats.length },
+                     phases: brief.phases, formats: brief.formats.length, emails },
              match: { campaign: match.board.campaign, why: match.why },
              built, skipped, pageId: (page as PageNode | null)?.id ?? null });
       return;

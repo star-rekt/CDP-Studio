@@ -81,6 +81,11 @@ export type Brief = {
   /** The email sends, in order. A brief asking for E1 to E6 wants six heroes,
    *  each carrying its own send's urgency, not one hero. */
   sends: { id: string; date: string; label: string }[];
+  /** How many sends the brief DECLARES, counted from its own E-numbers. The
+   *  parse is checked against this: if the brief says E1..E7 and seven did not
+   *  come out, `sendsMissing` names the ones that did not. */
+  sendsDeclared: number;
+  sendsMissing: string[];
   /** Paid-social concepts. '2 sets + copy' with a headline each is two sets of
    *  every ratio, not one. */
   concepts: { name: string; headline: string }[];
@@ -185,11 +190,30 @@ const PHASE_WORDS: [string, RegExp][] = [
 
 /** Read a brief. Never throws and never returns nothing: what it cannot find
  *  it fills with a placeholder and names in `placeholders`. */
-export function readBrief(text: string, override?: CampaignType | ''): Brief {
+/** @param text  the brief's markup, which carries its bold labels.
+ *  @param plain  the same brief as rendered text, which carries its line
+ *    breaks. Supplied by the panel; derived from the markup when a caller has
+ *    only the one string. The two are kept apart deliberately: stripping tags
+ *    out of markup recovers breaks only where the markup used a tag this knows
+ *    about, and a flattened brief silently reads zero sends and zero
+ *    categories rather than failing. */
+export function readBrief(text: string, override?: CampaignType | '', plain?: string): Brief {
   const raw = text || '';
   const marks = labelled(raw);
-  const t = plainText(raw);
+  const t = (plain || '').trim() ? (plain as string) : plainText(raw);
   const placeholders: string[] = [];
+
+  // A brief arrives as lines. Nearly every list rule here is anchored to one --
+  // the sends, the category lists, the named concepts -- so a paste that lost
+  // its line breaks does not fail, it quietly reads fewer of everything, and
+  // the run then builds one email where the brief asked for seven. This is
+  // structural and catches it whatever the brief says: a real brief is
+  // hundreds of characters over many lines, and one long line is not a brief.
+  const breaks = (t.match(/\n/g) || []).length;
+  if (t.length > 400 && breaks < Math.max(3, t.length / 600))
+    placeholders.push(`this brief arrived as ${breaks + 1} line(s) over ${t.length} characters — `
+      + 'its line breaks were lost in the paste, and the email sends, category lists and '
+      + 'concepts are read line by line. Expect fewer assets than the brief asks for.');
   if (Object.keys(marks).length) placeholders.push(
     `${Object.keys(marks).length} labelled field(s) read from the brief's own formatting`);
   /** What the author wrote under a bold label, where they used one. */
@@ -450,9 +474,49 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
     const short = label.includes(':') ? label.slice(label.lastIndexOf(':') + 1).trim() : label;
     sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
   }
+  // The brief states its own total, so the parse can be checked against it
+  // rather than trusted. Every E-number written as a heading -- 'E1:', 'E4 —'
+  // -- is a send the author declared, whether or not the line that follows is
+  // in a shape the rule above understands. If a declared send did not come
+  // out, something was missed, and saying which one is the difference between
+  // 'a lot of assets are missing' and a one-line fix.
+  const declared = new Set<string>();
+  const decRe = /\bE(\d{1,2})\s*[:\-–—]/gi;
+  for (let m = decRe.exec(t); m; m = decRe.exec(t)) declared.add('E' + Number(m[1]));
+  const got = new Set(sends.map(x => x.id));
+
+  // A declared send the rule above did not read is still an email somebody
+  // expects to see. The rule wants a date because that is what tells 'E2 -
+  // 10/3: Sustain' from a stray 'E3' in prose; a send written without one --
+  // 'E3 - Brand Spotlight' -- is a real shape and was simply lost. So the
+  // leftovers get a second, looser pass, applied ONLY to the numbers the brief
+  // declared and the first pass missed. Reporting the gap is not the same as
+  // covering it, and coverage is the point.
+  for (const id of declared) {
+    if (got.has(id)) continue;
+    const loose = new RegExp('\\b' + id + '\\s*[:\\-\u2013\u2014]\\s*([^\\n]{2,60})', 'i');
+    const hit = loose.exec(t);
+    if (!hit) continue;
+    const label = hit[1].replace(/\s*[:\-\u2013\u2014]\s*$/, '').trim();
+    const short = label.includes(':') ? label.slice(label.lastIndexOf(':') + 1).trim() : label;
+    if (!short) continue;
+    sends.push({ id, date: '', label: short });
+    got.add(id);
+  }
+  sends.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+
+  const sendsMissing = [...declared].filter(id => !got.has(id))
+    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+
   if (sends.length) placeholders.push(`${sends.length} email send(s) named `
     + `(${sends.map(x => `${x.id} ${x.label}`).join(', ')}) — a hero for each; `
     + 'the sections beneath them are not in the library');
+  if (sendsMissing.length) placeholders.unshift(
+    `${sendsMissing.join(', ')} named in the brief but not read — expected `
+    + `${declared.size} email send(s), parsed ${sends.length}. Those emails will not be built.`);
+  else if (!sends.length && /\bemails?\b/i.test(t) && declared.size === 0)
+    placeholders.push('no email sends found. If the brief lists E1, E2\u2026 and this says none, '
+      + 'the paste lost its line breaks.');
 
   // Paid-social concepts, where the brief names them.
   const concepts: { name: string; headline: string }[] = [];
@@ -467,6 +531,7 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
     + `(${concepts.map(c => c.name).join(', ')}) — each ratio is built once per concept`);
 
   return { type, percent, amounts, name, offer, code, noCode, pursuit, categories, sends, concepts,
+           sendsDeclared: declared.size, sendsMissing,
            duration, phases, formats, placeholders };
 }
 

@@ -21,6 +21,26 @@
 <div id="app"></div>
 <script>"use strict";
 (() => {
+  var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+
   // src/ui.ts
   var $ = document.getElementById("app");
   var send = (m) => parent.postMessage({ pluginMessage: m }, "*");
@@ -28,8 +48,7 @@
   var pursuits = [];
   var lastPursuits = [];
   function briefOf(el2) {
-    const html = el2.innerHTML || "";
-    return /<(b|strong)\b/i.test(html) ? html : el2.textContent || "";
+    return { text: el2.innerHTML || "", plain: el2.innerText || el2.textContent || "" };
   }
   function el(t, txt, cls) {
     const n = document.createElement(t);
@@ -105,19 +124,19 @@
       bvl,
       ivl,
       ta,
-      btn("Build from this brief", () => send({
-        type: "build",
-        text: briefOf(ta),
+      btn("Build from this brief", () => send(__spreadProps(__spreadValues({
+        type: "build"
+      }, briefOf(ta)), {
         pursuit: sel.value,
         campaignType: tsel.value,
         text2: bvc.checked,
         variations: ivc.checked
-      }), true),
-      btn("Just read it, don\u2019t build", () => send({
-        type: "brief",
-        text: briefOf(ta),
+      })), true),
+      btn("Just read it, don\u2019t build", () => send(__spreadProps(__spreadValues({
+        type: "brief"
+      }, briefOf(ta)), {
         campaignType: tsel.value
-      }))
+      })))
     );
     $.append(
       el("h2", "Reference boards stored"),
@@ -244,6 +263,12 @@
       "p",
       `Read as ${m.read.type} \xB7 ${m.read.formats} formats \xB7 ${m.read.categories} categories \xB7 ${m.read.sends} email send(s) \xB7 ${m.read.concepts} social concept(s) \xB7 phases ${m.read.phases.join(", ")}`,
       "row"
+    ));
+    const e = m.read && m.read.emails;
+    if (e && e.declared) $.append(el(
+      "p",
+      e.missing.length ? `Emails: brief declares ${e.declared} (E1\u2013E${e.declared}), ${e.placed} built \u2014 ${e.missing.join(", ")} missing. Something was not read.` : `Emails: brief declares ${e.declared}, ${e.placed} built \u2014 all accounted for.`,
+      e.missing.length ? "bad" : "ok"
     ));
     $.append(el("p", `Set in ${m.font}. The brief said: ${m.brief.offer}` + (m.brief.code ? ` \xB7 code ${m.brief.code}` : "") + (m.brief.duration ? ` \xB7 ${m.brief.duration}` : "") + ".", "row"));
     if (m.brief.placeholders.length) {

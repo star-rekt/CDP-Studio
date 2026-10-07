@@ -1398,12 +1398,15 @@
     ["Ends Tomorrow", /\bends?\s+tomorrow\b/i],
     ["Ends Today", /\bends?\s+today\b|\blast\s+(day|chance)\b|\bfinal\s+(day|hours)\b/i]
   ];
-  function readBrief(text, override) {
+  function readBrief(text, override, plain) {
     var _a, _b, _c;
     const raw = text || "";
     const marks = labelled(raw);
-    const t = plainText(raw);
+    const t = (plain || "").trim() ? plain : plainText(raw);
     const placeholders = [];
+    const breaks = (t.match(/\n/g) || []).length;
+    if (t.length > 400 && breaks < Math.max(3, t.length / 600))
+      placeholders.push(`this brief arrived as ${breaks + 1} line(s) over ${t.length} characters \u2014 its line breaks were lost in the paste, and the email sends, category lists and concepts are read line by line. Expect fewer assets than the brief asks for.`);
     if (Object.keys(marks).length) placeholders.push(
       `${Object.keys(marks).length} labelled field(s) read from the brief's own formatting`
     );
@@ -1516,7 +1519,29 @@
       const short = label.includes(":") ? label.slice(label.lastIndexOf(":") + 1).trim() : label;
       sends.push({ id: m[1].toUpperCase(), date: m[2], label: short });
     }
+    const declared = /* @__PURE__ */ new Set();
+    const decRe = /\bE(\d{1,2})\s*[:\-–—]/gi;
+    for (let m = decRe.exec(t); m; m = decRe.exec(t)) declared.add("E" + Number(m[1]));
+    const got = new Set(sends.map((x) => x.id));
+    for (const id of declared) {
+      if (got.has(id)) continue;
+      const loose = new RegExp("\\b" + id + "\\s*[:\\-\u2013\u2014]\\s*([^\\n]{2,60})", "i");
+      const hit = loose.exec(t);
+      if (!hit) continue;
+      const label = hit[1].replace(/\s*[:\-\u2013\u2014]\s*$/, "").trim();
+      const short = label.includes(":") ? label.slice(label.lastIndexOf(":") + 1).trim() : label;
+      if (!short) continue;
+      sends.push({ id, date: "", label: short });
+      got.add(id);
+    }
+    sends.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+    const sendsMissing = [...declared].filter((id) => !got.has(id)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
     if (sends.length) placeholders.push(`${sends.length} email send(s) named (${sends.map((x) => `${x.id} ${x.label}`).join(", ")}) \u2014 a hero for each; the sections beneath them are not in the library`);
+    if (sendsMissing.length) placeholders.unshift(
+      `${sendsMissing.join(", ")} named in the brief but not read \u2014 expected ${declared.size} email send(s), parsed ${sends.length}. Those emails will not be built.`
+    );
+    else if (!sends.length && /\bemails?\b/i.test(t) && declared.size === 0)
+      placeholders.push("no email sends found. If the brief lists E1, E2\u2026 and this says none, the paste lost its line breaks.");
     const concepts = [];
     const conRe = /^[ \t]*concept\s*(\d)\s*[:\-–—]\s*([^\n]{2,60})/gim;
     for (let m = conRe.exec(t); m; m = conRe.exec(t)) {
@@ -1540,6 +1565,8 @@
       categories,
       sends,
       concepts,
+      sendsDeclared: declared.size,
+      sendsMissing,
       duration,
       phases,
       formats,
@@ -3286,7 +3313,7 @@
     return sizes;
   }
   figma.ui.onmessage = async (msg) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     try {
       if (msg.type === "scan") {
         const page = figma.currentPage;
@@ -3378,7 +3405,11 @@
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
-        const brief = readBrief(text, (_c = msg.campaignType) != null ? _c : "");
+        const brief = readBrief(
+          text,
+          (_c = msg.campaignType) != null ? _c : "",
+          (_d = msg.plain) != null ? _d : ""
+        );
         const match = matchBoard(brief);
         post({ type: "briefRead", brief, match: {
           campaign: match.board.campaign,
@@ -3394,12 +3425,16 @@
         return;
       }
       if (msg.type === "build") {
-        const text = ((_d = msg.text) != null ? _d : "").trim();
+        const text = ((_e = msg.text) != null ? _e : "").trim();
         if (!text) {
           post({ type: "error", message: "Paste a brief first." });
           return;
         }
-        const brief = readBrief(text, (_e = msg.campaignType) != null ? _e : "");
+        const brief = readBrief(
+          text,
+          (_f = msg.campaignType) != null ? _f : "",
+          (_g = msg.plain) != null ? _g : ""
+        );
         const match = matchBoard(brief);
         const withText = msg.text2 === true;
         const withIterations = msg.variations === true;
@@ -3448,10 +3483,7 @@
               extra: { SaleName: c.headline.toUpperCase() }
             })) : format.startsWith("email-") && brief.sends.length ? brief.sends.map((sd) => ({
               suffix: ` \xB7 ${sd.id} ${sd.label}`,
-              extra: {
-                Urgency: sd.label.toUpperCase(),
-                EndDate: `Ends ${sd.date}`
-              }
+              extra: sd.date ? { Urgency: sd.label.toUpperCase(), EndDate: `Ends ${sd.date}` } : { Urgency: sd.label.toUpperCase() }
             })) : [{ suffix: "", extra: {} }];
             if (copies.length > 1)
               post({ type: "progress", message: `Placing ${copies.length} ${format}s\u2026` });
@@ -3505,7 +3537,7 @@
                     for (const [key, def] of slots) {
                       const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
                       const current = String(def.value);
-                      const want = (_f = copy.extra[slot]) != null ? _f : slotValue(slot, current);
+                      const want = (_h = copy.extra[slot]) != null ? _h : slotValue(slot, current);
                       if (want === void 0) continue;
                       if (want === current) continue;
                       set[key] = want;
@@ -3584,6 +3616,20 @@
           post({ type: "error", message: allImports ? `None of the ${importFailures} linked board(s) could be imported. Publish the library, then run this again.` : "Nothing could be built: " + (skipped.join("; ") || "no linked board carries these formats.") });
           return;
         }
+        const heroes = built.filter((b) => /^email-hero/.test(b.format));
+        const placedIds = new Set(built.flatMap((b) => {
+          const hit = / \u00b7 (E\d{1,2}) /.exec(b.name);
+          return hit ? [hit[1]] : [];
+        }));
+        const emails = {
+          declared: brief.sendsDeclared,
+          parsed: brief.sends.length,
+          placed: heroes.length,
+          missing: [.../* @__PURE__ */ new Set([
+            ...brief.sendsMissing,
+            ...brief.sends.map((sd) => sd.id).filter((id) => !placedIds.has(id))
+          ])].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+        };
         post({
           type: "builtFromBrief",
           brief,
@@ -3594,19 +3640,20 @@
             sends: brief.sends.length,
             concepts: brief.concepts.length,
             phases: brief.phases,
-            formats: brief.formats.length
+            formats: brief.formats.length,
+            emails
           },
           match: { campaign: match.board.campaign, why: match.why },
           built,
           skipped,
-          pageId: (_g = page == null ? void 0 : page.id) != null ? _g : null
+          pageId: (_i = page == null ? void 0 : page.id) != null ? _i : null
         });
         return;
       }
       if (msg.type === "rebuild") {
-        const ids = (_h = msg.ids) != null ? _h : [];
+        const ids = (_j = msg.ids) != null ? _j : [];
         const withVariations = msg.variations !== false;
-        const pursuit = (_i = msg.pursuit) != null ? _i : "";
+        const pursuit = (_k = msg.pursuit) != null ? _k : "";
         if (!ids.length) {
           post({ type: "error", message: "Nothing selected." });
           return;
@@ -3632,7 +3679,7 @@
           `These faces are used by the board and did not load: ${missing.join(", ")}. Having a font installed is not enough \u2014 the plugin has to load it, and that is what failed. Nothing has been drawn.`
         );
         const page = figma.createPage();
-        page.name = "REBUILT \xB7 " + ((_k = (_j = specs[0]) == null ? void 0 : _j.name) != null ? _k : "board");
+        page.name = "REBUILT \xB7 " + ((_m = (_l = specs[0]) == null ? void 0 : _l.name) != null ? _m : "board");
         await figma.setCurrentPageAsync(page);
         const board = /* @__PURE__ */ new Map();
         for (const s of specs) palette(s, board);
@@ -3701,7 +3748,7 @@
         return;
       }
       if (msg.type === "focus") {
-        const n = await figma.getNodeByIdAsync((_l = msg.nodeId) != null ? _l : "");
+        const n = await figma.getNodeByIdAsync((_n = msg.nodeId) != null ? _n : "");
         if (n && "visible" in n) {
           let p = n;
           while (p && p.type !== "PAGE") p = p.parent;

@@ -18,11 +18,22 @@ const send = (m: Msg) => parent.postMessage({ pluginMessage: m }, '*');
 let found: any[] = [];
 let pursuits: { id: string; label: string; count: number }[] = [];
 let lastPursuits: { id: string; label: string; count: number }[] = [];
-/** What the brief field holds: its markup where there is any, its text where
- *  there is not, so a typed brief and a pasted one both work. */
-function briefOf(el: HTMLElement): string {
-  const html = el.innerHTML || '';
-  return /<(b|strong)\b/i.test(html) ? html : (el.textContent || '');
+/** What the brief field holds, as BOTH readings, because the two rules need
+ *  different things and picking one destroys the other.
+ *
+ *  The markup carries the bold labels -- Wrike marks every field name in <b>,
+ *  and that is how 'CPLP Tiles:' is told from a sentence mentioning one. The
+ *  text carries the line breaks, and nearly every list rule is anchored to a
+ *  line: E1..E7, the category lists, the named concepts.
+ *
+ *  Sending one or the other was the bug. A paste with no bold fell to
+ *  `textContent`, which concatenates the text nodes with NOTHING between them
+ *  -- the whole brief arrives as a single line. Measured on a real Wrike
+ *  paste: 7 email sends, 9 CPLP categories and 2 social concepts all read as
+ *  zero, and the build then places one of each instead of seven and nine.
+ *  `innerText` is computed from the rendered layout, so it keeps the breaks. */
+function briefOf(el: HTMLElement): { text: string; plain: string } {
+  return { text: el.innerHTML || '', plain: el.innerText || el.textContent || '' };
 }
 let pending = false;
 function el(t: string, txt?: string | null, cls?: string): HTMLElement {const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
@@ -79,10 +90,10 @@ function home(){
   ivl.append(ivc,el('span',' Also build 3 iterations of each board','row'));
 
   $.append(tl,pl,bvl,ivl,ta,
-    btn('Build from this brief',()=>send({type:'build',text:briefOf(ta),
+    btn('Build from this brief',()=>send({type:'build',...briefOf(ta),
       pursuit:sel.value,campaignType:tsel.value,text2:(bvc as HTMLInputElement).checked,
       variations:(ivc as HTMLInputElement).checked}),true),
-    btn('Just read it, don’t build',()=>send({type:'brief',text:briefOf(ta),
+    btn('Just read it, don’t build',()=>send({type:'brief',...briefOf(ta),
       campaignType:tsel.value})));
 
   // Storing a board. A brief reproduces a real capture, so the eight boards
@@ -182,6 +193,14 @@ function builtFromBrief(m: any){
     `Read as ${m.read.type} · ${m.read.formats} formats · ${m.read.categories} categories · `
     +`${m.read.sends} email send(s) · ${m.read.concepts} social concept(s) · `
     +`phases ${m.read.phases.join(', ')}`,'row'));
+  // The brief numbers its own sends, so the run can be marked against them.
+  const e=m.read&&m.read.emails;
+  if(e&&e.declared)$.append(el('p',
+    e.missing.length
+      ?`Emails: brief declares ${e.declared} (E1–E${e.declared}), ${e.placed} built — `
+        +`${e.missing.join(', ')} missing. Something was not read.`
+      :`Emails: brief declares ${e.declared}, ${e.placed} built — all accounted for.`,
+    e.missing.length?'bad':'ok'));
   $.append(el('p',`Set in ${m.font}. The brief said: ${m.brief.offer}`
     +(m.brief.code?` · code ${m.brief.code}`:'')+(m.brief.duration?` · ${m.brief.duration}`:'')+'.','row'));
   if(m.brief.placeholders.length){

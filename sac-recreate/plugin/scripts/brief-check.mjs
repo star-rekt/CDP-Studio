@@ -251,6 +251,38 @@ for (const file of ['test/brief-SC26_0065.txt', 'test/brief-SC26_CHILLY20.txt',
   for (const f of ['hero-desktop', 'cplp-tile', 'email-hero'])
     if (!b.formats.includes(f)) fail.push(`${file}: lost ${f} when the email plan was removed`);
   if (!b.sends.length) fail.push(`${file}: no sends after the email plan was identified`);
+  // The brief numbers its own sends, so the parse is marked against them
+  // rather than against a number written here. E1..Ex declared must be E1..Ex
+  // read -- if it is not, an email somebody asked for will not be built.
+  if (b.sendsMissing.length)
+    fail.push(`${file}: declares ${b.sendsDeclared} send(s) but did not read `
+      + `${b.sendsMissing.join(', ')}`);
+  if (b.sendsDeclared !== b.sends.length)
+    fail.push(`${file}: declares E1-E${b.sendsDeclared} but parsed ${b.sends.length}`);
+}
+
+// The paste path. `textContent` on the panel's field concatenates the text
+// nodes with nothing between them, so the whole brief arrives as one line and
+// every rule anchored to a line reads nothing: this is how a brief asking for
+// seven emails and nine CPLP tiles built one of each. The panel now sends the
+// rendered text alongside the markup; this is the net under that.
+for (const file of ['test/brief-SC26_0065.txt', 'test/brief-SC26_CHILLY20.txt',
+                    'test/brief-SC26_SPEND300.txt']) {
+  const raw = await (await import('node:fs')).promises.readFile(file, 'utf8');
+  const flat = readBrief(raw.replace(/\n/g, ''));
+  const kept = readBrief(raw);
+  // It must not read a flattened brief as a complete one...
+  if (flat.sends.length && flat.sends.length < kept.sends.length
+      && !flat.placeholders.some(p => /not read|line breaks/i.test(p)))
+    fail.push(`${file}: a flattened paste lost sends without saying so`);
+  if (!flat.sends.length && !flat.placeholders.some(p => /line breaks/i.test(p)))
+    fail.push(`${file}: a flattened paste read zero sends and did not name the cause`);
+  // ...and the markup path must reach the same counts as the rendered text,
+  // since the panel sends both and the rules read the rendered one.
+  const viaBoth = readBrief('<div>x</div>', '', raw);
+  if (viaBoth.sends.length !== kept.sends.length)
+    fail.push(`${file}: ${viaBoth.sends.length} sends when the text is passed as `
+      + `the rendered reading, ${kept.sends.length} when it is the only argument`);
 }
 
 if (fail.length) { for (const f of fail) console.error('brief-check: ' + f); process.exit(1); }
