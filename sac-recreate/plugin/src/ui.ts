@@ -206,5 +206,6 @@ window.onmessage = (e: MessageEvent) => {const m=e.data.pluginMessage;if(!m)retu
   else if(m.type==='briefRead')briefRead(m);
   else if(m.type==='builtFromBrief')builtFromBrief(m);
   else if(m.type==='stored')stored(m);
+  else if(m.type==='pursuits'){lastPursuits=m.pursuits||[];home()}
   else if(m.type==='error'){$.innerHTML='';$.append(el('h2','Stopped'),el('p',m.message,'bad'),btn('Back',home))}};
 home();

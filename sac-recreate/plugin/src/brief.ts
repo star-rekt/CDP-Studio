@@ -151,7 +151,11 @@ export function readBrief(text: string, override?: CampaignType | ''): Brief {
   // Many briefs simply state it: 'Sale Name: CHILLY20 Bump'. That beats both
   // the quoted overlay and the phrase-ending-in-sale rule, because it is the
   // author saying what the campaign is called rather than being inferred.
-  const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i);
+  // Briefs write it both ways: 'Sale Name: X' and 'Sale Name' with X on the
+  // next line. Missing the second form let 'More On Sale Secondary Tiles',
+  // buried in an email section, become the name of the whole campaign.
+  const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i)
+              || t.match(/^[ \t]*sale\s*name[ \t]*\n[ \t]*([^\n]{2,40})/im);
   const overlay = stated
                || t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i)
                || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);

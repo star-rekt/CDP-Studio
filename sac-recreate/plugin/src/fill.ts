@@ -98,7 +98,7 @@ async function hashFor(key: string): Promise<string | null> {
 
 /** Rewrite one run of text. Only what the brief actually decides is touched;
  *  everything else is left exactly as the board had it. */
-function rewrite(s: string, brief: Brief): string {
+export function rewrite(s: string, brief: Brief): string {
   let out = s;
 
   // The offer percentage. The board's own wording and case are kept -- 'UP TO',
@@ -112,7 +112,9 @@ function rewrite(s: string, brief: Brief): string {
   // a spend or a minimum is the threshold, anything else is the saving.
   if (brief.amounts) {
     const { threshold, saving } = brief.amounts;
-    out = out.replace(/(\b(?:orders?\s+of|spend|minimum|min\.?)\b[^$\d]{0,12})?\$\s*(\d{2,4})/gi,
+    // 'valid on orders $300+' writes no 'of', and without it the threshold was
+    // read as the saving and a $300 minimum came back as $75.
+    out = out.replace(/(\b(?:orders?(?:\s+of)?|spend|minimum|min\.?|cart)\b[^$\d]{0,12})?\$\s*(\d{2,4})/gi,
       (_m: string, lead: string | undefined) => {
         const n = lead && threshold ? threshold : saving;
         return `${lead ?? ''}$${n}`;
@@ -134,7 +136,10 @@ function rewrite(s: string, brief: Brief): string {
   if (brief.noCode) {
     // The campaign has no code at all, so the line goes rather than becoming a
     // blank: SC26_0065 applies its discount in cart and says so four times.
-    out = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, '').trim();
+    // Trim only what the removal left behind. A blanket trim took the trailing
+    // space off 'EXTRA ', which is the board's own spacing, not whitespace.
+    const stripped = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, '');
+    out = stripped === out ? out : stripped.trim();
     if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = '';
   } else {
     const code = brief.code || 'XXXXXX';

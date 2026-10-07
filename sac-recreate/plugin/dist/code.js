@@ -1372,7 +1372,7 @@
     if (override) placeholders.push(`campaign type set to ${override} in the panel, not read from the brief`);
     else if (!TYPE_WORDS.some(([, re]) => re.test(t)))
       placeholders.push("campaign type (no flash / bump / spend-save / named sale wording found) \u2014 assumed flash-sale");
-    const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i);
+    const stated = t.match(/\bsale\s*name\s*[:\-]\s*([^\n]{2,40})/i) || t.match(/^[ \t]*sale\s*name[ \t]*\n[ \t]*([^\n]{2,40})/im);
     const overlay = stated || t.match(/(?:overlays?|key\s+cop(?:y|ies)|headline)\s*[:\-]?[^"“]{0,40}["“]([^"”]{3,40})["”]/i) || t.match(/["“]([^"”]{3,40})["”]\s*(?:\+|and)\s*["“]/);
     const nameM = overlay || t.match(/\b((?:[A-Za-z']+[^\S\n]+){0,3}sale)\b/i);
     const DEFAULTS = {
@@ -2068,8 +2068,47 @@
     return notes;
   }
 
+  // src/fill.ts
+  function rewrite(s, brief) {
+    let out = s;
+    if (brief.percent) out = out.replace(/\d{1,2}(\s*)%/g, `${brief.percent}$1%`);
+    if (brief.amounts) {
+      const { threshold, saving } = brief.amounts;
+      out = out.replace(
+        /(\b(?:orders?(?:\s+of)?|spend|minimum|min\.?|cart)\b[^$\d]{0,12})?\$\s*(\d{2,4})/gi,
+        (_m, lead) => {
+          const n = lead && threshold ? threshold : saving;
+          return `${lead != null ? lead : ""}$${n}`;
+        }
+      );
+    }
+    const dayCount = brief.duration.match(/^(\d+)\s+DAYS?\s+ONLY$/i);
+    if (dayCount) out = out.replace(/\b\d+(\s*[- ]?\s*days?\b)/gi, `${dayCount[1]}$1`);
+    else if (brief.duration && /\b\d+\s*[- ]?\s*days?\s*only\b/i.test(out))
+      out = out.replace(/\b\d+\s*[- ]?\s*days?\s*only\b/i, brief.duration);
+    if (brief.noCode) {
+      const stripped = out.replace(/\bcode\s*:?\s*[A-Za-z][A-Za-z0-9]{3,}/gi, "");
+      out = stripped === out ? out : stripped.trim();
+      if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = "";
+    } else {
+      const code = brief.code || "XXXXXX";
+      out = out.replace(
+        /\b(code\s*:?\s*)([A-Za-z][A-Za-z0-9]{3,})/gi,
+        (_m, lead) => lead + code
+      );
+      if (/^[\s\W]*[A-Z]{3,}\d{2}[\s\W]*$/.test(s)) out = s.replace(/[A-Z]{3,}\d{2}/, code);
+    }
+    if (brief.name && /^[\s\W]*[\w'&\s-]*\bsale\b[\s\W]*$/i.test(s) && !/shop/i.test(s)) {
+      const name = s === s.toUpperCase() ? brief.name : titleCase(brief.name);
+      out = s.replace(/[\w'&\s-]*\bsale\b/i, name);
+    }
+    return out;
+  }
+  var titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
   // src/main.ts
   figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: "SAC Recreate" });
+  figma.ui.postMessage({ type: "pursuits", pursuits: PURSUITS });
   var post = (m) => figma.ui.postMessage(m);
   function topLevel(page) {
     return page.children.slice();
@@ -2238,12 +2277,15 @@
         const skipped = [];
         let importFailures = 0;
         let x = 0;
-        const values = {};
-        if (brief.offer) values.Offer = brief.offer;
-        if (brief.duration) values.Urgency = brief.duration;
-        if (brief.name) values.SaleName = brief.name;
-        if (brief.code) values.Code = `CODE ${brief.code}`;
-        else if (brief.noCode) values.Code = "";
+        const slotValue = (slot, current) => {
+          if (slot === "SaleName") return brief.name || void 0;
+          if (slot === "Code") {
+            if (brief.noCode) return "";
+            return brief.code ? rewrite(current, brief) : void 0;
+          }
+          const next = rewrite(current, brief);
+          return next === current ? void 0 : next;
+        };
         for (const format of brief.formats) {
           const link = linkFor(match.board.campaign, brief.type, format);
           if (!link) {
@@ -2290,9 +2332,10 @@
                   const changed = [];
                   for (const [key, def] of slots) {
                     const slot = key.replace(/#.*$/, "").replace(/ \d+$/, "");
-                    const want = (_f = copy.extra[slot]) != null ? _f : values[slot];
+                    const current = String(def.value);
+                    const want = (_f = copy.extra[slot]) != null ? _f : slotValue(slot, current);
                     if (want === void 0) continue;
-                    if (want === String(def.value)) continue;
+                    if (want === current) continue;
                     set[key] = want;
                     changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} \u2192 ${JSON.stringify(want.slice(0, 20))}`);
                   }
@@ -2305,7 +2348,7 @@
                       notes.push(`text unchanged \u2014 ${e instanceof Error ? e.message : String(e)}`);
                     }
                   } else notes.push("the brief changes nothing this board declares");
-                  const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl.replace(/ \d+$/, "") in values));
+                  const untouched = slots.map(([k]) => k.replace(/#.*$/, "")).filter((sl) => !(sl in set));
                   if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(", ")}`);
                 }
               }

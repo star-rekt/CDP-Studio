@@ -6,6 +6,7 @@ import { PURSUITS } from './relocate';
 import { readBrief, matchBoard, type CampaignType } from './brief';
 import * as store from './store';
 import * as iterate from './iterate';
+import { rewrite } from './fill';
 
 /** SAC Recreate -- the plugin entry point.
  *
@@ -23,6 +24,9 @@ import * as iterate from './iterate';
  */
 
 figma.showUI(__html__, { width: 480, height: 640, themeColors: true, title: 'SAC Recreate' });
+// The panel builds its pursuit list from this. It used to arrive only with a
+// scan, so the brief screen -- which never scans -- offered nothing but 'Any'.
+figma.ui.postMessage({ type: 'pursuits', pursuits: PURSUITS });
 
 type Found = { id: string; name: string; type: string; w: number; h: number; nodes: number };
 const post = (m: unknown) => figma.ui.postMessage(m);
@@ -189,14 +193,24 @@ figma.ui.onmessage = async (msg: UiMsg) => {
       let importFailures = 0;
       let x = 0;
 
-      // What the brief decides, by slot. Anything the brief does not decide is
-      // left at the board's own value rather than blanked.
-      const values: Record<string, string> = {};
-      if (brief.offer) values.Offer = brief.offer;
-      if (brief.duration) values.Urgency = brief.duration;
-      if (brief.name) values.SaleName = brief.name;
-      if (brief.code) values.Code = `CODE ${brief.code}`;
-      else if (brief.noCode) values.Code = '';
+      // What a slot becomes, given what the board already says in it.
+      //
+      //   Pushing the brief's own phrasing into a slot is wrong. SC26_0015's
+      //   hero is set 'EXTRA' over '$75 OFF' with 'valid on orders $300+'
+      //   beneath; writing 'SPEND $300 SAVE $75' into the offer slot gave
+      //   'EXTRA / SPEND $300 SAVE $75 / orders $300+', which is not English.
+      //   The board's wording is the design. The brief supplies the numbers,
+      //   and they go into that wording -- the same rewriting that was built
+      //   for this, now told exactly which runs to touch instead of guessing.
+      const slotValue = (slot: string, current: string): string | undefined => {
+        if (slot === 'SaleName') return brief.name || undefined;
+        if (slot === 'Code') {
+          if (brief.noCode) return '';
+          return brief.code ? rewrite(current, brief) : undefined;
+        }
+        const next = rewrite(current, brief);
+        return next === current ? undefined : next;
+      };
 
       for (const format of brief.formats) {
         const link = store.linkFor(match.board.campaign, brief.type, format);
@@ -269,9 +283,10 @@ figma.ui.onmessage = async (msg: UiMsg) => {
               const changed: string[] = [];
               for (const [key, def] of slots) {
                 const slot = key.replace(/#.*$/, '').replace(/ \d+$/, '');
-                const want = copy.extra[slot] ?? values[slot];
+                const current = String(def.value);
+                const want = copy.extra[slot] ?? slotValue(slot, current);
                 if (want === undefined) continue;
-                if (want === String(def.value)) continue;
+                if (want === current) continue;
                 set[key] = want;
                 changed.push(`${slot}: ${JSON.stringify(String(def.value).slice(0, 20))} → `
                   + `${JSON.stringify(want.slice(0, 20))}`);
@@ -282,7 +297,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
                 catch (e) { notes.push(`text unchanged — ${e instanceof Error ? e.message : String(e)}`); }
               } else notes.push('the brief changes nothing this board declares');
               const untouched = slots.map(([k]) => k.replace(/#.*$/, ''))
-                .filter(sl => !(sl.replace(/ \d+$/, '') in values));
+                .filter(sl => !(sl in set));
               if (untouched.length) notes.push(`left at the board's own value: ${untouched.join(', ')}`);
             }
           }
