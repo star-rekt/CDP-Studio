@@ -1357,7 +1357,11 @@
     // page. There is no separate asset for it on any board.
     ["plp-badging-mock", /\bplp\b[\s\S]{0,12}badg|\bbadging\b|\bplp\s*card\b/i],
     ["pdp-badging-mock", /\bpdp\b[\s\S]{0,12}badg/i],
-    ["logo-strip", /\bbrand\s*logos?\b|\blogo\s*strip\b|\bbrand\s*tiles?\b/i],
+    // A brief asking for brand tiles means the brand artwork the boards carry:
+    // square brand tiles and the tall brand banners. 'logo-strip' is a name from
+    // the old dissection that no board publishes.
+    ["brand-tile", /\bbrand\s*tiles?\b|\bbrand\s*logos?\b|\blogo\s*strip\b/i],
+    ["brand-banner", /\bbrand\s*(spotlight|banners?)\b|\bsimple\s+square\s+brand\b/i],
     // Named so the run reports them as missing rather than passing over them in
     // silence. Both briefs ask for an affiliate text link and brand tiles, and
     // no board in the library publishes either.
@@ -1381,7 +1385,8 @@
     "email-hero",
     "email-body",
     "text-link",
-    "logo-strip"
+    "brand-tile",
+    "brand-banner"
   ];
   var PHASE_WORDS = [
     ["Launch", /\blaunch\b|\bday\s*1\b|\bstarts?\b/i],
@@ -1548,11 +1553,6 @@
         type: "bump",
         fileKey: "ioB3sP8LwBiTUPQN7jlF81",
         assets: [
-          {
-            format: "email-hero",
-            key: "23164b2c003b3de0f5c578555a5e9388c619c8ab",
-            phase: "Launch"
-          },
           {
             format: "hero-desktop",
             key: "ba3b20552cfbdf1977f3b31eea3cc2fad3a14afc",
@@ -2908,11 +2908,6 @@
           },
           {
             format: "plp-badging-mock",
-            key: "6d31a30296669f07c73717486420aa36674a83f5",
-            phase: "Launch"
-          },
-          {
-            format: "plp-badging-mock",
             key: "822d03f7b7e4c68a9c1b6917c3a9c8248544b26a",
             phase: "Launch"
           },
@@ -2949,6 +2944,21 @@
   // src/store.ts
   var LINKED = links_default.boards;
   var carriedBy = (format) => LINKED.filter((b) => b.assets.some((a) => a.format === format)).map((b) => `${b.campaign.split(" ")[0]} (${b.type})`);
+  var linksFor = (campaign, type, format, phase = "Launch") => {
+    const match = (b) => b.assets.filter((a) => {
+      var _a;
+      return a.format === format && ((_a = a.phase) != null ? _a : "Launch") === phase;
+    });
+    const out = [];
+    const push = (b, sameType) => {
+      for (const a of match(b)) if (!out.some((o) => o.asset.key === a.key)) out.push({ board: b, asset: a, sameType });
+    };
+    const own = LINKED.find((b) => b.campaign === campaign);
+    if (own) push(own, true);
+    for (const b of LINKED) if (b.type === type) push(b, true);
+    for (const b of LINKED) push(b, false);
+    return out;
+  };
   var linkFor = (campaign, type, format, phase = "Launch") => {
     const pick = (b) => b.assets.find((a) => {
       var _a;
@@ -3416,12 +3426,25 @@
             for (const copy of copies) {
               post({ type: "progress", message: `Placing ${format}${copy.suffix}\u2026` });
               try {
-                const comp = await figma.importComponentByKeyAsync(link.asset.key);
+                const notesExtra = [];
+                const candidates = linksFor(match.board.campaign, brief.type, format, phase);
+                let comp = null, unpublished = 0;
+                for (const c of candidates.length ? candidates : [link]) {
+                  try {
+                    comp = await figma.importComponentByKeyAsync(c.asset.key);
+                    break;
+                  } catch (e) {
+                    unpublished++;
+                  }
+                }
+                if (!comp) throw Error(`none of the ${candidates.length || 1} component(s) for this format could be imported \u2014 they exist in the library but have not been published`);
+                if (unpublished) notesExtra.push(`${unpublished} component(s) for this format are in the library but not published; the next one was used`);
                 const inst = comp.createInstance();
                 (await pageFor()).appendChild(inst);
                 inst.x = x;
                 inst.y = 0;
                 const notes = [`placed from ${link.board.campaign}` + (link.board.campaign === match.board.campaign ? "" : link.sameType ? ` (the matched board publishes no ${format})` : ` \u2014 a ${link.board.type} board, borrowed because no ${brief.type} board publishes a ${format}. Colour and copy carry the campaign here, not layout.`)];
+                notes.push(...notesExtra);
                 if (withIterations && pursuit) notes.push(
                   `photography drawn from ${pursuit}` + (msg.pursuit ? " (chosen in the panel)" : " (read from the brief)")
                 );

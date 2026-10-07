@@ -40,6 +40,25 @@ export const carriedBy = (format: string) =>
   LINKED.filter(b => b.assets.some(a => a.format === format))
     .map(b => `${b.campaign.split(' ')[0]} (${b.type})`);
 
+/** Every component that could serve this format, best first.
+ *
+ *  A single answer is one publish gap away from losing the asset: three keys
+ *  existed in the library, were listed here, and could not be imported because
+ *  they had not been published, and each one cost its format outright. With a
+ *  list the run tries the next one. */
+export const linksFor = (campaign: string, type: string, format: string, phase = 'Launch') => {
+  const match = (b: Link) => b.assets.filter(a => a.format === format && (a.phase ?? 'Launch') === phase);
+  const out: { board: Link; asset: Link['assets'][number]; sameType: boolean }[] = [];
+  const push = (b: Link, sameType: boolean) => {
+    for (const a of match(b)) if (!out.some(o => o.asset.key === a.key)) out.push({ board: b, asset: a, sameType });
+  };
+  const own = LINKED.find(b => b.campaign === campaign);
+  if (own) push(own, true);
+  for (const b of LINKED) if (b.type === type) push(b, true);
+  for (const b of LINKED) push(b, false);
+  return out;
+};
+
 export const linkFor = (campaign: string, type: string, format: string, phase = 'Launch'):
   { board: Link; asset: { format: string; key: string; phase?: string };
     sameType: boolean; samePhase?: boolean } | null => {

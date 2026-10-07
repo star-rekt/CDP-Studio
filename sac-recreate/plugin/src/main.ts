@@ -268,7 +268,20 @@ figma.ui.onmessage = async (msg: UiMsg) => {
           //   logo, and all of them did. An instance is the published artwork
           //   itself. Nothing is reconstructed, so nothing can be damaged, and
           //   the board stays linked to the library.
-          const comp = await figma.importComponentByKeyAsync(link.asset.key);
+          const notesExtra: string[] = [];
+          // Try every component that could serve this format. A key that was
+          // never published is a gap in the library, not a reason to drop the
+          // asset.
+          const candidates = store.linksFor(match.board.campaign, brief.type, format, phase);
+          let comp = null, unpublished = 0;
+          for (const c of candidates.length ? candidates : [link]) {
+            try { comp = await figma.importComponentByKeyAsync(c.asset.key); break; }
+            catch { unpublished++; }
+          }
+          if (!comp) throw Error(`none of the ${candidates.length || 1} component(s) for this format `
+            + 'could be imported — they exist in the library but have not been published');
+          if (unpublished) notesExtra.push(`${unpublished} component(s) for this format are in the `
+            + 'library but not published; the next one was used');
           const inst = comp.createInstance();
           (await pageFor()).appendChild(inst);
           inst.x = x; inst.y = 0;
@@ -278,6 +291,7 @@ figma.ui.onmessage = async (msg: UiMsg) => {
                : link.sameType ? ` (the matched board publishes no ${format})`
                : ` — a ${link.board.type} board, borrowed because no ${brief.type} board `
                  + `publishes a ${format}. Colour and copy carry the campaign here, not layout.`)];
+          notes.push(...notesExtra);
           if (withIterations && pursuit) notes.push(
             `photography drawn from ${pursuit}`
             + (msg.pursuit ? ' (chosen in the panel)' : ' (read from the brief)'));

@@ -8,11 +8,6 @@
    "fileKey": "ioB3sP8LwBiTUPQN7jlF81",
    "assets": [
     {
-     "format": "email-hero",
-     "key": "23164b2c003b3de0f5c578555a5e9388c619c8ab",
-     "phase": "Launch"
-    },
-    {
      "format": "hero-desktop",
      "key": "ba3b20552cfbdf1977f3b31eea3cc2fad3a14afc",
      "phase": "Launch"
@@ -1363,11 +1358,6 @@
     {
      "format": "pdp-badging-mock",
      "key": "a0ba7e4f4c511f2bc5f1670cadde78cb49d9e6dd",
-     "phase": "Launch"
-    },
-    {
-     "format": "plp-badging-mock",
-     "key": "6d31a30296669f07c73717486420aa36674a83f5",
      "phase": "Launch"
     },
     {

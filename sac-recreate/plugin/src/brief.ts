@@ -144,7 +144,11 @@ const FORMAT_WORDS: [string, RegExp][] = [
   // page. There is no separate asset for it on any board.
   ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b|\bplp\s*card\b/i],
   ['pdp-badging-mock', /\bpdp\b[\s\S]{0,12}badg/i],
-  ['logo-strip', /\bbrand\s*logos?\b|\blogo\s*strip\b|\bbrand\s*tiles?\b/i],
+  // A brief asking for brand tiles means the brand artwork the boards carry:
+  // square brand tiles and the tall brand banners. 'logo-strip' is a name from
+  // the old dissection that no board publishes.
+  ['brand-tile', /\bbrand\s*tiles?\b|\bbrand\s*logos?\b|\blogo\s*strip\b/i],
+  ['brand-banner', /\bbrand\s*(spotlight|banners?)\b|\bsimple\s+square\s+brand\b/i],
   // Named so the run reports them as missing rather than passing over them in
   // silence. Both briefs ask for an affiliate text link and brand tiles, and
   // no board in the library publishes either.
@@ -165,7 +169,7 @@ const FORMAT_ORDER = [
   'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
   'cplp-tile', 'gt', 'cb', 'text-banner', 'text-banner-mobile',
   'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
-  'email-hero', 'email-body', 'text-link', 'logo-strip',
+  'email-hero', 'email-body', 'text-link', 'brand-tile', 'brand-banner',
 ];
 
 const PHASE_WORDS: [string, RegExp][] = [
