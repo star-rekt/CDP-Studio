@@ -13,7 +13,8 @@ import { moveOf, sizeOf, picOf, FRESH_PIC, type Edits } from '../edit/store';
 import type { Op } from './types';
 
 export function applyOps(e: Edits, ops: Op[]): Edits {
-  const text = { ...e.text }, move = { ...e.move }, size = { ...e.size }, pic = { ...e.pic };
+  const text = { ...e.text }, move = { ...e.move }, size = { ...e.size },
+        pic = { ...e.pic }, paint = { ...(e.paint ?? {}) };
   for (const op of ops) {
     if (op.move) {
       const was = moveOf(e, op.id);
@@ -24,6 +25,10 @@ export function applyOps(e: Edits, ops: Op[]): Edits {
     if (op.size !== undefined)
       size[op.id] = Math.max(0.4, Math.min(2.5, sizeOf(e, op.id) * op.size));
     if (op.text !== undefined) text[op.id] = op.text;
+    // Contrast is the rule assets fail most often and it used to have no
+    // remedy here at all: every contrast note went to cannotFix as 'needs a
+    // scrim'. Recolouring the type or the block behind it is a real answer.
+    if (op.colour) paint[op.id] = { ...(e.paint?.[op.id] ?? {}), ...op.colour };
     // A pan is absolute, not compounded: x and y name the point of the image
     // that sits at the middle of the box, so adding them would be meaningless.
     // Clamped to the same range dragging and scrolling the photograph allow.
@@ -35,7 +40,7 @@ export function applyOps(e: Edits, ops: Op[]): Edits {
         scale: Math.max(1, Math.min(3, op.pic.scale)) };
     }
   }
-  return { text, move, size, pic };
+  return { text, move, size, pic, paint };
 }
 
 /** What an op will do, in words, for the list the designer approves. */
@@ -46,4 +51,6 @@ export const describe = (op: Op): string => [
   op.text !== undefined && `set to "${op.text}"`,
   op.pic && `reframe the photograph to ${op.pic.x}/${op.pic.y}`
           + (op.pic.scale > 1 ? ` at ${op.pic.scale}× zoom` : ''),
+  op.colour && [op.colour.fg && `type ${op.colour.fg}`,
+                op.colour.bg && `fill ${op.colour.bg}`].filter(Boolean).join(', '),
 ].filter(Boolean).join(', ') || 'no change';

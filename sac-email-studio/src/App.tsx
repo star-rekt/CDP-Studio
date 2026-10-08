@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
-import { compose } from './model/compose';
+import { compose, BRAND } from './model/compose';
 import { buildSheet, sendsOf } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
@@ -8,7 +8,7 @@ import { Direction } from './render/Email';
 import { One } from './render/One';
 import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
 import { applyOps } from './ai/apply';
-import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
+import { Ctx, EMPTY, FRESH_PIC, sizeOf, paintOf, useEdits, type Edits, type Pic, type Paint } from './edit/store';
 import { PicturePanel } from './edit/Picture';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
@@ -17,6 +17,35 @@ import { readBriefWithAi } from './ai/client';
 import { OpenDialog, NewDialog } from './session/Dialogs';
 import TYPE from './data/typography.json';
 import BRIEF_TEXT from './data/brief.txt?raw';
+
+/** The campaign palette, from the design system's own tokens.
+ *
+ *  Free colour on a brand asset is a way to get off brand quickly, so the
+ *  choices are the colours the boards already use, plus the two neutrals every
+ *  lockup needs. 'None' puts it back to whatever the template said. */
+const PALETTE: [string, string][] = [
+  ['orange', BRAND.orange], ['cream', BRAND.cream], ['green', BRAND.green],
+  ['ink', BRAND.ink], ['white', BRAND.white], ['charcoal', '#333333'],
+];
+
+function Swatches({ id }: { id: string }) {
+  const api = useEdits();
+  const p = paintOf(api.edits, id);
+  const row = (kind: 'fg' | 'bg', label: string) => (
+    <div className="swatches">
+      <span>{label}</span>
+      {PALETTE.map(([name, hex]) => (
+        <button key={name} title={`${label} ${name}`}
+                className={p[kind] === hex ? 'on' : ''}
+                style={{ background: hex }}
+                onClick={() => api.setPaint(id, { [kind]: hex })} />
+      ))}
+      <button className={'clear' + (p[kind] ? '' : ' on')} title="Back to the template's own"
+              onClick={() => api.setPaint(id, { [kind]: undefined })}>&times;</button>
+    </div>
+  );
+  return <>{row('fg', 'Type')}{row('bg', 'Fill')}</>;
+}
 
 /** Formats whose order in the tab bar follows how a campaign is actually
  *  reviewed: the things it is judged on first, the plumbing last. */
@@ -156,10 +185,13 @@ export default function App() {
       setEdits(e => ({ ...e, size: { ...e.size, [id]: scale } })), [setEdits]),
     setPic: useCallback((id: string, p: Partial<Pic>) =>
       setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })), [setEdits]),
+    setPaint: useCallback((id: string, p: Paint) =>
+      setEdits(e => ({ ...e, paint: { ...e.paint, [id]: { ...(e.paint?.[id] ?? {}), ...p } } })), [setEdits]),
     reset: useCallback((id: string) => setEdits(e => {
-      const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic }, z = { ...e.size };
-      delete t[id]; delete m[id]; delete p[id]; delete z[id];
-      return { text: t, move: m, pic: p, size: z };
+      const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic }, z = { ...e.size },
+            c = { ...(e.paint ?? {}) };
+      delete t[id]; delete m[id]; delete p[id]; delete z[id]; delete c[id];
+      return { text: t, move: m, pic: p, size: z, paint: c };
     }), [setEdits]),
     resetAll: useCallback(() => setEdits(() => EMPTY), [setEdits]),
   };
@@ -170,7 +202,8 @@ export default function App() {
     setEdits(e => applyOps(e, ops)), [setEdits]);
 
   const count = Object.keys(edits.text).length + Object.keys(edits.move).length
-              + Object.keys(edits.pic).length + Object.keys(edits.size).length;
+              + Object.keys(edits.pic).length + Object.keys(edits.size).length
+              + Object.keys(edits.paint ?? {}).length;
 
   const formats = useMemo(() => {
     const seen = new Map<string, number>();
@@ -302,6 +335,8 @@ export default function App() {
               ? <PicturePanel id={selected} />
               : <>
                   <p className="muted">Click and type to edit. Hold <kbd>Alt</kbd> and drag to move it.</p>
+                  <h4>Colour</h4>
+                  <Swatches id={selected} />
                   <h4>Size</h4>
                   <label>
                     <span>Scale<b>{sizeOf(edits, selected).toFixed(2)}×</b></span>

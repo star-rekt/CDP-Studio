@@ -4,7 +4,7 @@
  *  inside a contenteditable is how you select text, and taking that away makes
  *  the field useless for the thing it is mainly for. */
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import { useEdits, textOf, moveOf, sizeOf } from './store';
+import { useEdits, textOf, moveOf, sizeOf, paintOf } from './store';
 
 export function Editable({ id, children, style, as = 'div' }: {
   id: string; children: string; style?: CSSProperties; as?: 'div' | 'span' | 'h1' | 'h2' | 'p';
@@ -20,6 +20,10 @@ export function Editable({ id, children, style, as = 'div' }: {
   // The run's own size, scaled. Line height travels with it or a resized
   // headline overlaps the line under it.
   const st: CSSProperties = { ...style };
+  // A colour set by hand or by a fix wins over the template's own.
+  const paint = paintOf(api.edits, id);
+  if (paint.fg) st.color = paint.fg;
+  if (paint.bg) st.background = paint.bg;
   if (sc !== 1) {
     if (typeof st.fontSize === 'number') st.fontSize = Math.round(st.fontSize * sc);
     if (typeof st.lineHeight === 'string' && st.lineHeight.endsWith('px'))
@@ -60,6 +64,7 @@ export function Movable({ id, children, style }: {
 }) {
   const api = useEdits();
   const mv = moveOf(api.edits, id);
+  const paint = paintOf(api.edits, id);
   const on = api.mode === 'edit';
   const drag = (e: React.MouseEvent) => {
     if (!on) return;
@@ -77,6 +82,8 @@ export function Movable({ id, children, style }: {
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
-  return <div className={'mv' + (on ? ' on' : '')} data-id={id} style={{ ...style,
-      transform: `translate(${mv.dx}px, ${mv.dy}px)` }} onMouseDown={drag}>{children}</div>;
+  return <div className={'mv' + (on ? ' on' : '')} data-id={id}
+      style={{ ...style, ...(paint.bg ? { background: paint.bg } : null),
+               transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
+      onMouseDown={drag}>{children}</div>;
 }

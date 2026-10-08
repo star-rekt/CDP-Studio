@@ -52,6 +52,8 @@ export type Op = {
   /** Pictures only: pan and zoom within the same box. Rule 7 -- moving the
    *  subject is often easier than moving everything else. */
   pic?: { x: number; y: number; scale: number };
+  /** Type colour, fill colour, or both. The answer to a contrast failure. */
+  colour?: { fg?: string; bg?: string };
   why: string;
 };
 

@@ -13,8 +13,16 @@ export type Pic = { zone?: string; url?: string; x: number; y: number;
 export const FRESH_PIC: Pic =
   { x: 50, y: 50, scale: 1, brightness: 1, contrast: 1, saturate: 1 };
 
+/** The colour on one element: its type, its fill, or both.
+ *
+ *  Without this a charcoal pill on a charcoal panel cannot be separated by
+ *  anyone -- not the designer and not a proposed fix -- and contrast, which is
+ *  the rule assets fail most often, has no remedy at all inside the studio. */
+export type Paint = { fg?: string; bg?: string };
+
 export type Edits = {
   text: Record<string, string>;
+  paint: Record<string, Paint>;
   move: Record<string, Move>;
   /** A multiplier on the run's own size, so the design keeps its scale and
    *  the designer still gets the last word on any one line. */
@@ -22,7 +30,7 @@ export type Edits = {
   pic: Record<string, Pic>;
 };
 
-export const EMPTY: Edits = { text: {}, move: {}, size: {}, pic: {} };
+export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {} };
 
 export type Api = {
   edits: Edits;
@@ -33,6 +41,7 @@ export type Api = {
   nudge: (id: string, dx: number, dy: number) => void;
   resize: (id: string, scale: number) => void;
   setPic: (id: string, p: Partial<Pic>) => void;
+  setPaint: (id: string, p: Paint) => void;
   reset: (id: string) => void;
   resetAll: () => void;
 };
@@ -45,3 +54,4 @@ export const textOf = (e: Edits, id: string, fallback: string) =>
 export const moveOf = (e: Edits, id: string): Move => e.move[id] ?? { dx: 0, dy: 0 };
 export const sizeOf = (e: Edits, id: string): number => e.size[id] ?? 1;
 export const picOf = (e: Edits, id: string): Pic => e.pic[id] ?? FRESH_PIC;
+export const paintOf = (e: Edits, id: string): Paint => e.paint?.[id] ?? {};

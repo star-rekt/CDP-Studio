@@ -235,3 +235,11 @@ body.shot #root{display:inline-block}
 .counts span{display:block;font-size:10.5px;color:#00000077;margin-bottom:3px}
 .counts input{width:100%;padding:5px 7px;font:inherit;font-size:12px;
   border:1px solid var(--line);border-radius:5px}
+
+/* ---- colour ---- */
+.swatches{display:flex;align-items:center;gap:5px;margin:0 0 7px}
+.swatches > span{font-size:10.5px;color:#00000077;width:30px}
+.swatches button{width:20px;height:20px;padding:0;margin:0;border:1px solid #00000022;
+  border-radius:4px;cursor:pointer;flex:none}
+.swatches button.on{outline:2px solid var(--ink);outline-offset:1px}
+.swatches .clear{background:#fff;color:#00000066;font-size:13px;line-height:1}

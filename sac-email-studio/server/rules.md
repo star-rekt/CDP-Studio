@@ -84,10 +84,14 @@ Every line must hold against what is behind it.
 on shadow fails. Type over busy texture fails even at even brightness, because
 the texture breaks the letterforms.
 
-**Fix:** none available. Contrast is solved with a scrim, a panel or a colour
-change, and none of those is an edit — report it in `cannotFix` and say a scrim
-or a solid band is what it needs. Do not attempt to solve contrast by moving
-type somewhere else unless there is a genuinely calmer area in the same third.
+**Fix:** recolour, where that solves it. White type on pale sky becomes ink;
+type on a block whose fill is too close to it gets a different fill. Only from
+the campaign palette — orange, cream, green, ink, white, charcoal — never an
+invented colour, and never at the cost of the brand reading as itself.
+
+A scrim or a gradient behind a logo row is still not an edit, so that case
+stays in `cannotFix`. Moving type to escape a bad background is a last resort
+and only when there is a genuinely calmer area in the same third.
 
 ## 6. Type and graphic size
 

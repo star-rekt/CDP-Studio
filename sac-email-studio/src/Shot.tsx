@@ -24,7 +24,7 @@ import type { Sheet } from './sheet/types';
 const NOOP = {
   mode: 'preview' as const, selected: null,
   select: () => {}, setText: () => {}, nudge: () => {}, resize: () => {},
-  setPic: () => {}, reset: () => {}, resetAll: () => {},
+  setPic: () => {}, setPaint: () => {}, reset: () => {}, resetAll: () => {},
 };
 
 const Say = ({ children }: { children: string }) =>

@@ -173,6 +173,7 @@ Return ONLY a JSON object. No prose, no markdown fence.
       "size": number,            // optional, a MULTIPLIER on its current size: 1.4 is 40% bigger
       "text": string,            // optional, replacement words
       "pic": {"x": number, "y": number, "scale": number},  // optional, pictures only: see rule 7. All three are required together.
+      "colour": {"fg": string, "bg": string},  // optional, hex. fg is the type, bg is the block behind it. Either or both.
       "why": string }            // which rule and which problem this answers, e.g. "rule 3: moves the copy off the hiker"
   ],
   "cannotFix": [
@@ -183,7 +184,8 @@ Return ONLY a JSON object. No prose, no markdown fence.
 }
 
 Rules for the operations themselves:
-- Move, resize, retype and repositioning a photograph are the ONLY things available. You cannot add a scrim, a gradient, a panel or a shape; you cannot recolour anything; you cannot change a typeface; you cannot replace a photograph. A problem needing any of those goes in cannotFix, never in ops.
+- Move, resize, retype, recolour and repositioning a photograph are the ONLY things available. You cannot add a scrim, a gradient, a panel or a shape; you cannot change a typeface; you cannot replace a photograph. A problem needing any of those goes in cannotFix, never in ops.
+- Recolour only from this palette, which is the campaign's own: #F14222 orange, #F5EBDF cream, #79AC41 green, #101010 ink, #FFFFFF white, #333333 charcoal. Never invent a colour. Recolouring the TYPE is usually enough; recolour the block behind it only when the type must stay the colour it is.
 - Every id must appear in the list above, copied exactly. Never invent one.
 - Give one op per element. Combine move, size, text and pic on that single op where more than one applies.
 - "inside X" means the element sits within X and MOVES WITH IT. To shift a tag and everything on it, move the tag alone -- moving its contents too would shift them twice as far. Only move something inside X when you want it to move relative to X.
