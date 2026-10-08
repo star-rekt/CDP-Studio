@@ -474,11 +474,15 @@ export default function App() {
               time — roughly {Math.ceil(sheet.assets.length / 4) * 2}s.</p>}
             {sent && (sent.files > 0 ? (
               <>
-                <p className="muted">{sent.files} PNGs in <code>{sent.dir.split('/').slice(-1)[0]}</code>,
-                  with the photographs and a manifest. A zip beside it for sending on.</p>
-                <p className="muted">In Figma, select everything inside <b>assets</b> and drag
-                  it onto the canvas — each layer arrives named after its file. Dragging the
-                  folder itself does nothing.</p>
+                <p className="muted">{sent.files} assets in <code>{sent.dir.split('/').slice(-1)[0]}</code>
+                  — an SVG each in <b>editable</b>, the same as PNG in <b>reference</b>,
+                  plus the photographs and a manifest.</p>
+                <p className="muted"><b>Unzip first</b> if you are sending the zip — Figma
+                  cannot read an archive. Then open <b>editable</b>, select the files inside
+                  and drag those onto the canvas. Dragging the folder does nothing.</p>
+                <p className="muted">SVG arrives as layers, so the type is still type. A mask
+                  cannot survive the trip: the punched hole comes through as a solid corner,
+                  and the PNG in <b>reference</b> is what it should look like.</p>
                 {sent.failed.length > 0 &&
                   <p className="aierr">{sent.failed.length} did not render: {
                     sent.failed.slice(0, 3).map(f => f.id).join(', ')}</p>}

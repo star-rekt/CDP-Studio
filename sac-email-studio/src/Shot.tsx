@@ -19,6 +19,8 @@ import { One } from './render/One';
 import { Ctx, EMPTY } from './edit/store';
 import { ZONE_LIST } from './model/compose';
 import { placeOn, safeBox } from './model/safe';
+import { toSvg } from './render/toSvg';
+import { toLayers } from './render/toLayers';
 import type { Sheet } from './sheet/types';
 
 const NOOP = {
@@ -55,6 +57,19 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   const template = sheet ? templateById(sheet.templateId) : null;
   const outlook = sheet ? specById(sheet.templateId) : null;
   const drawable = !!(sheet && doc && asset && template && outlook);
+
+  // The screenshotter asks for this when it wants layers rather than pixels.
+  // It lives on window because the page is the only place that knows what was
+  // actually drawn, which is the same reason the photograph is taken here.
+  useLayoutEffect(() => {
+    const w = window as unknown as { __svg?: () => string; __layers?: () => unknown };
+    const el = () => document.getElementById('root')?.firstElementChild as HTMLElement;
+    w.__svg = () => {
+      const b = el().getBoundingClientRect();
+      return toSvg(el(), Math.ceil(b.width), Math.ceil(b.height));
+    };
+    w.__layers = () => toLayers(el());
+  }, []);
 
   // After paint, not during it, or the shutter can beat the pixels.
   useLayoutEffect(() => {

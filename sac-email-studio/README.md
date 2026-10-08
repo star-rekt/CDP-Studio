@@ -478,36 +478,78 @@ shown a half-loaded page and never reports contrast problems nobody has.
 
 ## Taking it to Figma
 
-**Export a folder for Figma** renders every asset and writes a folder beside
-the campaign, with a zip next to it for sending on.
+**The studio does not write a Figma file.** It says what each asset is — a
+frame this size, a photograph here, a rounded orange rectangle tilted two
+degrees there, this string in Quiet Sans 800 at 58px at these coordinates —
+and Claude builds that with Figma's own tools. What comes out is a native
+frame: text that can be retyped, rectangles that can be recoloured, a real
+mask where there is a mask.
+
+That shape is borrowed from `Social_Static`'s `illustrator_brief`, which hands
+Illustrator an artboard spec and a locked reference image rather than trying to
+produce an `.ai` file.
+
+**Export a folder for Figma** writes:
 
 ```
-assets/         one PNG per asset, at its own size
-photographs/    the source photographs this campaign uses
-manifest.json   file -> exact assetId, format, label, rendered size
+figma-brief.json  every frame and layer, for Claude to build natively
+reference/        what each frame should look like, as PNG
+editable/         the same assets as SVG, for dragging in without Claude
+photographs/      every photograph the brief places
+logos/            every brand mark the brief places
+manifest.json     file -> exact assetId, format, label, rendered size
 HOW TO USE.txt
 ```
 
-No plugin, no manifest change, no network permission. **Figma names each
-layer after the file it was dropped from**, so selecting the contents of
-`assets/` and dragging gives thirty-seven layers already named
-`03-cplp-tile-men-s-apparel`. That is the whole trick, and it is why the files
-are named the way they are. `manifest.json` carries the exact `assetId`
-beside each, because a file name cannot hold `cplp-tile/men-s-apparel/base`
-losslessly.
+A layer in the brief:
 
-Dragging the *folder* does nothing — Figma takes files, not folders. The
-instructions in the bundle say so, because that is the thing everyone tries
-first.
+```json
+{"n":7,"name":"block","type":"rect","fill":"#F14222",
+ "radius":26,"rotation":-2.2,"x":134.8,"y":122.1,"width":530.3,"height":298.5}
+{"n":8,"name":"header/lead","type":"text","text":"EXTRA","font":"Quiet Sans",
+ "weight":800,"size":104,"lineHeight":98,"letterSpacing":-2,
+ "colour":"#FFFFFF","align":"left","x":176,"y":153.6,"width":443.4,"height":114.6}
+```
 
-The photographs ship too, so a crop can be redone in Figma against the source
-rather than against a flattened render.
+Back-to-front ordered, with `fontsNeeded` at the top and the reference PNG
+named per frame so Claude can check what it built and fix what differs.
 
-**One way.** The bundle says so itself rather than relying on whoever sends it
-to pass that on: changes made in Figma stay in Figma, and exporting again
-overwrites the files without picking anything up from the board.
+The brief says what it **cannot** carry rather than pretending to be complete:
+the punched hole in the offer tag is a mask and the scrims over photographs are
+gradients, and it asks for those to be added in Figma where the reference shows
+them.
 
-About 70s for 37 assets, four browsers at a time.
+### The quick way, without Claude
+
+Unzip first — Figma cannot read an archive. Then open `editable`, select the
+files inside and drag those. Dragging the *folder* does nothing: Figma takes
+files.
+
+The SVGs import as layers and the type stays type, but it is an import rather
+than something built. Masks flatten, and the fonts must be installed under the
+names in `fontsNeeded`. A PNG from `reference` drags in too and is a flat
+picture — fine for showing someone, useless for editing.
+
+### One way
+
+Changes made in Figma stay in Figma. Exporting again overwrites the files and
+picks nothing up from the board. The bundle says so itself rather than relying
+on whoever forwards it.
+
+22 assets in about 25 seconds, four browsers at a time.
+
+### What the renderer had to learn to do this
+
+Three things were wrong the first time and each hid the next.
+
+Every text element emitted a rectangle underneath itself, so a headline was two
+layers. The marquee's repeats were listed as layers to build, including one at
+`x1455` on a 1200-wide frame. And the brief named images by their web path —
+`/photos/hike-07.jpg` — which does not exist in the folder, while the logos
+were not copied at all: a brief that read as complete and pointed at nothing.
+
+The export now fails loudly if a layer names a file it cannot bundle, rather
+than shipping a brief that breaks on the first image.
 
 ## Campaigns
 

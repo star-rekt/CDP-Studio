@@ -57,7 +57,8 @@ export type Part = {
 
 export type Shot =
   | { ok: true; file: string; small: string; w: number; h: number; parts: Part[];
-      band?: { box: [number, number, number, number]; why: string }; ms: number }
+      band?: { box: [number, number, number, number]; why: string };
+      svg?: string; layers?: unknown; ms: number }
   | { ok: false; error: string; ms: number };
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -180,7 +181,7 @@ const deadline = <T,>(work: Promise<T>, ms: number, what: string) =>
  *  in an export folder it doubles the file count and a designer drags in
  *  thirty-seven low-resolution duplicates alongside the real thing. */
 export async function shoot(url: string, w: number, h: number, file: string,
-                            opts: { small?: boolean } = {}): Promise<Shot> {
+                            opts: { small?: boolean; svg?: boolean; layers?: boolean } = {}): Promise<Shot> {
   const started = Date.now();
   const bin = chrome();
   if (!bin) return { ok: false, error: 'no Chrome on this machine', ms: 0 };
@@ -194,7 +195,12 @@ export async function shoot(url: string, w: number, h: number, file: string,
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
     '--no-default-browser-check', '--disable-extensions', '--mute-audio',
     `--user-data-dir=${profile}`, '--remote-debugging-port=0',
-    `--window-size=${Math.round(w)},${Math.min(Math.round(h), 2000)}`,
+    // Never a window shorter than this. The capture clips to the asset and
+    // reaches beyond the viewport anyway, so the window size is free -- and a
+    // ~100px-tall browser stalls under load. The only two assets that ever
+    // failed an export were the two shortest: a 1400x109 banner and a 375x83
+    // card, both fine on their own and both timing out with four running.
+    `--window-size=${Math.round(w)},${Math.max(600, Math.min(Math.round(h), 2000))}`,
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
@@ -212,7 +218,7 @@ export async function shoot(url: string, w: number, h: number, file: string,
     cdp = await Cdp.connect(page.webSocketDebuggerUrl, until);
     await cdp.send('Page.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride',
-      { width: Math.round(w), height: Math.min(Math.round(h), 2000),
+      { width: Math.round(w), height: Math.max(600, Math.min(Math.round(h), 2000)),
         deviceScaleFactor: 1, mobile: false });
 
     const loaded = cdp.once('Page.loadEventFired', 20_000);
@@ -245,8 +251,29 @@ export async function shoot(url: string, w: number, h: number, file: string,
     // on someone's face, and the image is re-sent on every turn, so its size
     // is paid for several times over. Measured: 46s on the PNG, 37s on this.
     // Chrome does the reduction, so there is no image tool to install.
+    // Layers, not pixels. Taken from the same paint as the photograph so the
+    // two cannot disagree about what was on the page.
+    let svg: string | undefined;
+    if (opts.svg) {
+      const got = await deadline(
+        cdp.send('Runtime.evaluate', { expression: 'window.__svg && window.__svg()',
+                                       awaitPromise: true, returnByValue: true }),
+        30_000, 'the page did not produce SVG');
+      const v = got?.result?.value;
+      if (typeof v === 'string' && v.startsWith('<svg')) svg = v;
+    }
+
+    let layers: unknown;
+    if (opts.layers) {
+      const got = await deadline(
+        cdp.send('Runtime.evaluate', { expression: 'window.__layers && window.__layers()',
+                                       awaitPromise: true, returnByValue: true }),
+        30_000, 'the page did not produce layers');
+      layers = got?.result?.value ?? undefined;
+    }
+
     if (opts.small === false)
-      return { ok: true, file, small: file, w: W, h: H,
+      return { ok: true, file, small: file, w: W, h: H, svg, layers,
                parts: box?.parts ?? [], band: box?.band ?? undefined,
                ms: Date.now() - started };
 
@@ -259,7 +286,7 @@ export async function shoot(url: string, w: number, h: number, file: string,
     if (jpg?.data) writeFileSync(small, Buffer.from(jpg.data, 'base64'));
 
     return { ok: true, file, small: jpg?.data ? small : file,
-             w: W, h: H, parts: box?.parts ?? [], band: box?.band ?? undefined,
+             w: W, h: H, parts: box?.parts ?? [], band: box?.band ?? undefined, svg, layers,
              ms: Date.now() - started };
   } catch (e) {
     return { ok: false, ms: Date.now() - started,
