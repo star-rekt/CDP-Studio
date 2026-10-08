@@ -83,3 +83,34 @@ export const Wordmark = ({ w, onDark }: { w: number; onDark?: boolean }) => (
        style={{ width: w, display: 'block',
                 filter: onDark ? 'brightness(0) invert(1)' : undefined }} />
 );
+
+/** The brush strip the flash-sale boards set their urgency line on: white
+ *  caps knocked out of a rough orange mark. The shape is the published SVG,
+ *  recoloured through a mask so the same asset serves any accent. */
+export function BrushLabel({ id, children, px, fill = '#F14222' }: {
+  id: string; children: string; px: number; fill?: string;
+}) {
+  const padX = px * 0.72, padY = px * 0.42;
+  return (
+    <div style={{ position: 'relative', display: 'inline-block',
+                  padding: `${padY}px ${padX}px` }}>
+      <div style={{ position: 'absolute', inset: 0, background: fill,
+        WebkitMaskImage: 'url(/graphics/brush-strip.svg)', maskImage: 'url(/graphics/brush-strip.svg)',
+        WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
+        WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat' }} />
+      <Editable id={id} style={{ position: 'relative', fontFamily: stack('Quiet Sans'),
+        fontWeight: 800, fontSize: px, lineHeight: 1, color: '#FFFFFF',
+        letterSpacing: 1.5, whiteSpace: 'nowrap' }}>{children}</Editable>
+    </div>
+  );
+}
+
+/** 'UP TO' set small and stacked beside a large number, which is how the
+ *  flash-sale boards lead with a percentage. */
+export function UpTo({ id, px, color = INK }: { id: string; px: number; color?: string }) {
+  return (
+    <Editable id={id} style={{ fontFamily: stack('Quiet Sans'), fontWeight: 800,
+      fontSize: px * 0.33, lineHeight: 0.92, letterSpacing: -0.5, color,
+      display: 'inline-block', textAlign: 'left', whiteSpace: 'pre-line' }}>{'UP\nTO'}</Editable>
+  );
+}

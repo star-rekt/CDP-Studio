@@ -22,7 +22,7 @@ import type { FormatSpec, Element, Rect } from '../templates/registry';
 import type { SheetAsset } from '../sheet/types';
 import { Picture } from '../edit/Picture';
 import { Editable } from '../edit/Editable';
-import { AUTHORED } from './formats';
+import { AUTHORED, AUTHORED_BY_TEMPLATE } from './formats';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 
@@ -110,10 +110,13 @@ function Layer({ el, id, zone }: { el: Element; id: string; zone?: string }) {
   return <div style={{ ...base, background: BRAND.cream }} />;
 }
 
-export function AssetView({ spec, asset }: { spec: FormatSpec; asset: SheetAsset }) {
-  // A format authored against its published reference wins over anything
-  // derived from its bounding boxes.
-  const Authored = AUTHORED[asset.format];
+export function AssetView({ spec, asset, templateId }: {
+  spec: FormatSpec; asset: SheetAsset; templateId: string;
+}) {
+  // Authored for THIS template first -- the bump board and the flash board
+  // draw a hero completely differently -- then the format-wide one, then the
+  // geometry-derived fallback.
+  const Authored = AUTHORED_BY_TEMPLATE[templateId]?.[asset.format] ?? AUTHORED[asset.format];
   if (Authored) return <Authored spec={spec} asset={asset} />;
   return <Derived spec={spec} asset={asset} />;
 }

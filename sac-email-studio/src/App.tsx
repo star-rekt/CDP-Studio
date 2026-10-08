@@ -147,7 +147,7 @@ export default function App() {
                     : a.format === 'email-body' && sendIndex >= 0
                     ? <EmailBody doc={doc} i={sendIndex} />
                     : spec
-                    ? <AssetView spec={spec} asset={a} />
+                    ? <AssetView spec={spec} asset={a} templateId={sheet.templateId} />
                     : <div className="gap">no measured geometry for {a.format}</div>}
                 </div>
               </section>
