@@ -476,6 +476,39 @@ network idle that never comes. Driving it also lets the shutter wait on
 `document.fonts.ready` and `img.decode()` specifically, so the judge is never
 shown a half-loaded page and never reports contrast problems nobody has.
 
+## Taking it to Figma
+
+**Export a folder for Figma** renders every asset and writes a folder beside
+the campaign, with a zip next to it for sending on.
+
+```
+assets/         one PNG per asset, at its own size
+photographs/    the source photographs this campaign uses
+manifest.json   file -> exact assetId, format, label, rendered size
+HOW TO USE.txt
+```
+
+No plugin, no manifest change, no network permission. **Figma names each
+layer after the file it was dropped from**, so selecting the contents of
+`assets/` and dragging gives thirty-seven layers already named
+`03-cplp-tile-men-s-apparel`. That is the whole trick, and it is why the files
+are named the way they are. `manifest.json` carries the exact `assetId`
+beside each, because a file name cannot hold `cplp-tile/men-s-apparel/base`
+losslessly.
+
+Dragging the *folder* does nothing — Figma takes files, not folders. The
+instructions in the bundle say so, because that is the thing everyone tries
+first.
+
+The photographs ship too, so a crop can be redone in Figma against the source
+rather than against a flattened render.
+
+**One way.** The bundle says so itself rather than relying on whoever sends it
+to pass that on: changes made in Figma stay in Figma, and exporting again
+overwrites the files without picking anything up from the board.
+
+About 70s for 37 assets, four browsers at a time.
+
 ## Campaigns
 
 A campaign is a file in `data/sessions/`, and it is the sheet: the brief text,

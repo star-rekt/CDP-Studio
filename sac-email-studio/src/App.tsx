@@ -13,7 +13,8 @@ import { Ctx, EMPTY, FRESH_PIC, sizeOf, paintOf, useEdits, type Edits, type Pic,
 import { PicturePanel } from './edit/Picture';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
-import { listSessions, loadSession, saveSession, useAutosave } from './session/store';
+import { listSessions, loadSession, saveSession, useAutosave, exportForFigma,
+         type ExportReport } from './session/store';
 import { readBriefWithAi } from './ai/client';
 import { OpenDialog, NewDialog } from './session/Dialogs';
 import TYPE from './data/typography.json';
@@ -148,6 +149,8 @@ export default function App() {
    *  keeps building everything. Re-reading is a few seconds and it is the only
    *  way that reading changes. */
   const [reReading, setReReading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<ExportReport | null>(null);
   const reRead = async () => {
     setReReading(true);
     try {
@@ -455,6 +458,32 @@ export default function App() {
             {sheet.plan && (
               <button onClick={() => rebuild(null)}>Back to what the brief asked for</button>
             )}
+
+            <h4>Take it to Figma</h4>
+            <button onClick={async () => {
+              setSending(true); setSent(null);
+              try { setSent(await exportForFigma(sheet.id)); }
+              catch (e) { setSent({ dir: '', files: 0, ms: 0,
+                failed: [{ id: '', why: e instanceof Error ? e.message : String(e) }] }); }
+              setSending(false);
+            }} disabled={sending}>
+              {sending ? `Rendering ${sheet.assets.length} assets…`
+                       : 'Export a folder for Figma'}
+            </button>
+            {sending && <p className="muted">About a second and a half each, four at a
+              time — roughly {Math.ceil(sheet.assets.length / 4) * 2}s.</p>}
+            {sent && (sent.files > 0 ? (
+              <>
+                <p className="muted">{sent.files} PNGs in <code>{sent.dir.split('/').slice(-1)[0]}</code>,
+                  with the photographs and a manifest. A zip beside it for sending on.</p>
+                <p className="muted">In Figma, select everything inside <b>assets</b> and drag
+                  it onto the canvas — each layer arrives named after its file. Dragging the
+                  folder itself does nothing.</p>
+                {sent.failed.length > 0 &&
+                  <p className="aierr">{sent.failed.length} did not render: {
+                    sent.failed.slice(0, 3).map(f => f.id).join(', ')}</p>}
+              </>
+            ) : <p className="aierr">{sent.failed[0]?.why ?? 'nothing was exported'}</p>)}
 
             <h4>This campaign</h4>
             <ul>

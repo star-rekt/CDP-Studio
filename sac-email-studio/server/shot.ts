@@ -175,7 +175,12 @@ const deadline = <T,>(work: Promise<T>, ms: number, what: string) =>
   Promise.race([work, new Promise<never>((_, bad) =>
     setTimeout(() => bad(new Error(`${what} after ${ms / 1000}s`)), ms).unref())]);
 
-export async function shoot(url: string, w: number, h: number, file: string): Promise<Shot> {
+/** `small: false` for a bundle someone will open. The reduced copy exists for
+ *  the model to read and has no business sitting next to the deliverable --
+ *  in an export folder it doubles the file count and a designer drags in
+ *  thirty-seven low-resolution duplicates alongside the real thing. */
+export async function shoot(url: string, w: number, h: number, file: string,
+                            opts: { small?: boolean } = {}): Promise<Shot> {
   const started = Date.now();
   const bin = chrome();
   if (!bin) return { ok: false, error: 'no Chrome on this machine', ms: 0 };
@@ -240,6 +245,11 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
     // on someone's face, and the image is re-sent on every turn, so its size
     // is paid for several times over. Measured: 46s on the PNG, 37s on this.
     // Chrome does the reduction, so there is no image tool to install.
+    if (opts.small === false)
+      return { ok: true, file, small: file, w: W, h: H,
+               parts: box?.parts ?? [], band: box?.band ?? undefined,
+               ms: Date.now() - started };
+
     const scale = Math.min(1, 760 / Math.max(W, H));
     const jpg = await deadline(cdp.send('Page.captureScreenshot', {
       format: 'jpeg', quality: 62, captureBeyondViewport: true,

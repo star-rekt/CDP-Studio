@@ -24,6 +24,7 @@
  *    GET    /api/sessions/:id  one sheet
  *    PUT    /api/sessions/:id  save it
  *    DELETE /api/sessions/:id
+ *    POST   /api/export      a folder of PNGs to drag into Figma
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -34,6 +35,7 @@ import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
+import { exportCampaign } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 
@@ -136,6 +138,19 @@ createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store',
                            'access-control-allow-origin': '*' });
       return res.end(png);
+    }
+
+    // Export is a long call -- forty-one browsers' worth -- so it answers
+    // once at the end rather than streaming. The UI says how long to expect.
+    if (url.pathname === '/api/export' && req.method === 'POST') {
+      const { session, origin } = JSON.parse(await body(req)) as
+        { session?: string; origin?: string };
+      if (!session || !sessions.legal(session)) return send(400, { error: 'no campaign named' });
+      const sheet = await sessions.get(session);
+      if (!sheet) return send(404, { error: `no session ${session}` });
+      const out = await exportCampaign(session, sheet.name ?? session, sheet.assets,
+        origin ?? 'http://localhost:5178');
+      return send(200, out);
     }
 
     if (url.pathname === '/api/sessions' && req.method === 'GET')

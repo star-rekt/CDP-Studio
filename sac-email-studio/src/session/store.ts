@@ -68,3 +68,16 @@ export function useAutosave(sheet: Sheet, on: boolean): SaveState {
 
   return save;
 }
+
+export type ExportReport = {
+  dir: string; zip?: string; files: number;
+  failed: { id: string; why: string }[]; ms: number;
+};
+
+/** Render every asset and put them in a folder to drag into Figma. Slow --
+ *  it is a browser per asset -- so the caller shows that it is working. */
+export const exportForFigma = (session: string): Promise<ExportReport> =>
+  fetch('/api/export', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ session, origin: location.origin }),
+  }).then(json);
