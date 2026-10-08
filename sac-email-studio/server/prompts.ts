@@ -29,6 +29,7 @@ Shape:
   "noCode": boolean,         // true when the discount applies automatically in cart
   "duration": string,        // e.g. "3 DAYS ONLY", "" if not stated
   "pursuit": "hike"|"camp"|"climb"|"water-swim"|"product-gear"|"",
+  "assets": string[],        // which deliverables the brief asks for, from the list below, and ONLY those
   "categories": string[],    // the CPLP tile categories, in the brief's own order
   "phases": string[],        // e.g. ["Launch","Ends Today"]
   "concepts": [{"name": string, "headline": string}],
@@ -43,6 +44,14 @@ Shape:
     "because": string        // one short sentence quoting the words in the brief that decided the angle
   }]
 }
+
+"assets" must be drawn from exactly this list, using these spellings:
+  hero-desktop, hero-mobile, email-hero, email-body, cplp-tile, gt, cb,
+  text-banner, text-banner-mobile, compact-mobile, logo-strip,
+  paid-social-1x1, paid-social-4x5, paid-social-9x16,
+  plp-badging-mock, pdp-badging-mock
+
+How briefs name them: 'Hero' is hero-desktop (and hero-mobile where a mobile one is asked for). 'Global Text' or 'Global Text Banner' is gt. 'Campaign Banner' is cb. 'Text Banner' is text-banner. 'PLP Card' is compact-mobile. 'PLP & PDP Badging' is both plp-badging-mock and pdp-badging-mock. 'CPLP Tiles' or 'CPLP Text Links' is cplp-tile. 'Email' is both email-hero and email-body. 'Paid Social' is all three paid-social sizes unless the brief names ratios. Ignore anything the brief does not ask for.
 
 Rules:
 - Read each send's Design: and Copy: line as an INSTRUCTION TO A DESIGNER, not as text to copy out. "Lead summer apparel on sale up to 60% off" means leadOn "summer apparel" and uptoPercent "60" -- it is not a headline.

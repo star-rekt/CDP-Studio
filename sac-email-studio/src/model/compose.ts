@@ -2,7 +2,7 @@
  *  come from the brief, the geometry from references.json, the colours and
  *  type from the design system's own token files. */
 import { readBrief, type Brief } from './brief';
-import { readSends, type Send, type Section, type Item } from './sections';
+import { readSends, impliedSend, type Send, type Section, type Item } from './sections';
 import BRIEF_TEXT from '../data/brief.txt?raw';
 import ZONES from '../data/zones.json';
 import TOKENS from '../data/tokens.json';
@@ -95,9 +95,11 @@ const PURSUIT_WORDS: [string, RegExp][] = [
   ['product-gear', /\bproduct\b|\bgear\b|\bapparel\b/i],
 ];
 
-export function compose(text = BRIEF_TEXT): Doc {
+export function compose(text = BRIEF_TEXT, extra: Send[] = []): Doc {
   const brief = readBrief(text, '', text);
-  const sends = readSends(text).map((s, i) => {
+  const found = readSends(text);
+  const base = extra.length ? extra : found.length ? found : [impliedSend(brief.name)];
+  const sends = base.map((s, i) => {
     const design = s.sections.find(x => x.kind === 'hero');
     const words = design && design.kind === 'hero' ? design.design : '';
     const own = PURSUIT_WORDS.find(([, re]) => re.test(words))?.[0] ?? '';

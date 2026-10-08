@@ -66,6 +66,13 @@ export type Sheet = {
    *  switching template does not mean paying for the parse again. */
   brief: { text: string; html?: string; ai?: AiParse };
   templateId: string;
+  /** What to build, when it differs from what the brief asked for.
+   *
+   *  A brief states its deliverables and the studio builds those. A designer
+   *  then wants a second social concept, or three emails where the brief named
+   *  one, and that is an ordinary request rather than a reason to edit the
+   *  brief. Absent means 'whatever the brief asked for'. */
+  plan?: { formats?: string[]; sends?: number; concepts?: number };
   assets: SheetAsset[];
   edits: Edits;
 };

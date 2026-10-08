@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { compose } from './model/compose';
-import { buildSheet } from './sheet/build';
+import { buildSheet, sendsOf } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
 import { SPECS, specById } from './templates/spec';
@@ -13,6 +13,7 @@ import { PicturePanel } from './edit/Picture';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
 import { listSessions, loadSession, saveSession, useAutosave } from './session/store';
+import { readBriefWithAi } from './ai/client';
 import { OpenDialog, NewDialog } from './session/Dialogs';
 import TYPE from './data/typography.json';
 import BRIEF_TEXT from './data/brief.txt?raw';
@@ -28,7 +29,9 @@ const rank = (f: string) => { const i = ORDER.indexOf(f); return i < 0 ? 99 : i;
 export default function App() {
   const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
   const [sheet, setSheet] = useState<Sheet>(() => buildSheet(BRIEF_TEXT, TEMPLATES[0].id));
-  const doc = useMemo(() => compose(sheet.brief.text), [sheet.brief.text]);
+  // The sends come off the sheet, not from reading the brief a second time.
+  const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet)),
+    [sheet.brief.text, sheet.assets]);
   const template = templateById(sheet.templateId)!;
   const outlook = specById(sheet.templateId)!;
 
@@ -87,12 +90,58 @@ export default function App() {
     document.fonts?.ready.then(ask) ?? ask();
   }, []);
 
+  /** Build this campaign's assets again from the brief it already holds.
+   *
+   *  A session stores the sheet, so a campaign built last week keeps last
+   *  week's decisions -- including ones since found to be wrong. Edits and the
+   *  campaign's identity survive, because the point is to re-derive what was
+   *  derived, not to start again. */
+  /** `undefined` keeps the current plan, `null` drops it and goes back to
+   *  whatever the brief asked for. */
+  const rebuild = (plan?: Sheet['plan'] | null) => setSheet(s => ({
+    ...buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, s.brief.ai,
+                  plan === undefined ? s.plan : plan ?? undefined),
+    edits: s.edits, id: s.id, createdAt: s.createdAt,
+  }));
+
+  /** What is being built, so the deliverables list has something to tick. */
+  const built = useMemo(() => new Set(sheet.assets.map(a => a.format)), [sheet.assets]);
+  const countOf = (axis: 'send' | 'concept') =>
+    new Set(sheet.assets.map(a => a.scope[axis]).filter(Boolean)).size;
+
+  const replan = (patch: Partial<NonNullable<Sheet['plan']>>) =>
+    rebuild({ formats: [...built], sends: countOf('send') || undefined,
+              concepts: countOf('concept') || undefined, ...sheet.plan, ...patch });
+
+  /** Read the brief again. A campaign holds the reading it was built with, so
+   *  one made before the parser knew how to pick deliverables out of a brief
+   *  keeps building everything. Re-reading is a few seconds and it is the only
+   *  way that reading changes. */
+  const [reReading, setReReading] = useState(false);
+  const reRead = async () => {
+    setReReading(true);
+    try {
+      const { parse } = await readBriefWithAi(sheet.brief.text);
+      setSheet(s => ({
+        ...buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, parse),
+        edits: s.edits, id: s.id, createdAt: s.createdAt,
+      }));
+    } catch { /* the panel's own health line already says if it is unreachable */ }
+    setReReading(false);
+  };
+
+  const toggleFormat = (f: string) => {
+    const next = new Set(built);
+    next.has(f) ? next.delete(f) : next.add(f);
+    replan({ formats: [...next] });
+  };
+
   const pickTemplate = (id: string) => {
     setTemplateId(id);
     // The template decides the look; the brief decides the content and the
     // count, so a rebuild keeps the edits rather than discarding the work.
     // The reading is kept, so changing template does not pay for it again.
-    setSheet(s => ({ ...buildSheet(s.brief.text, id, s.name, s.brief.html, s.brief.ai),
+    setSheet(s => ({ ...buildSheet(s.brief.text, id, s.name, s.brief.html, s.brief.ai, s.plan),
                      edits: s.edits, id: s.id, createdAt: s.createdAt }));
   };
 
@@ -283,6 +332,13 @@ export default function App() {
               ))}
             </ul>
             <h4>What was read</h4>
+            <button onClick={() => rebuild()} title="Derive the assets again from this campaign's own brief, keeping your edits">
+              Rebuild from the brief
+            </button>
+            <button onClick={reRead} disabled={reReading}
+                    title="Have Claude read this brief again, then rebuild">
+              {reReading ? 'Claude is reading…' : 'Read the brief again'}
+            </button>
             <ul className="read">
               <li>{sheet.brief.ai
                 ? 'read by Claude, checked against the parser'
@@ -302,6 +358,37 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            <h4>Deliverables</h4>
+            <p className="muted">Ticked is what the brief asked for. Add what it
+              did not, or drop what you do not need.</p>
+            <ul className="deliver">
+              {template.formats.map(f => (
+                <li key={f.format}>
+                  <label>
+                    <input type="checkbox" checked={built.has(f.format)}
+                           onChange={() => toggleFormat(f.format)} />
+                    <span>{f.format}</span>
+                    <b>{sheet.assets.filter(a => a.format === f.format).length || ''}</b>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="counts">
+              <label>
+                <span>Emails</span>
+                <input type="number" min={1} max={12} value={countOf('send') || 1}
+                       onChange={e => replan({ sends: Number(e.target.value) })} />
+              </label>
+              <label>
+                <span>Social concepts</span>
+                <input type="number" min={1} max={6} value={countOf('concept') || 1}
+                       onChange={e => replan({ concepts: Number(e.target.value) })} />
+              </label>
+            </div>
+            {sheet.plan && (
+              <button onClick={() => rebuild(null)}>Back to what the brief asked for</button>
+            )}
+
             <h4>This campaign</h4>
             <ul>
               <li>{sheet.assets.length} assets across {formats.length} types</li>

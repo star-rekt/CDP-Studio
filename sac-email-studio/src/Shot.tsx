@@ -12,6 +12,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { compose } from './model/compose';
 import { loadSession } from './session/store';
+import { sendsOf } from './sheet/build';
 import { templateById } from './templates/registry';
 import { specById } from './templates/spec';
 import { One } from './render/One';
@@ -46,7 +47,7 @@ export default function Shot({ id, session }: { id: string; session: string }) {
       e => setErr(e instanceof Error ? e.message : String(e)));
   }, [session]);
 
-  const doc = useMemo(() => sheet ? compose(sheet.brief.text) : null, [sheet]);
+  const doc = useMemo(() => sheet ? compose(sheet.brief.text, sendsOf(sheet)) : null, [sheet]);
 
   const asset = sheet?.assets.find(a => a.id === id);
   const template = sheet ? templateById(sheet.templateId) : null;

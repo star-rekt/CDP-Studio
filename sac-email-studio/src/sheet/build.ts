@@ -11,7 +11,7 @@
  *  a single asset.
  */
 import { readBrief, type Brief } from '../model/brief';
-import { readSends, type Send } from '../model/sections';
+import { readSends, impliedSend, type Send } from '../model/sections';
 import { copyFor, copyFromAi } from '../model/copy';
 import { templateById, type Template, type FormatSpec } from '../templates/registry';
 import { photoFor, pursuitOf } from '../model/compose';
@@ -35,17 +35,32 @@ const sendPursuit = (s: Send, b: Brief) => {
 /** One asset's worth of scope. A format is expanded along exactly one of
  *  these axes, because expanding along two at once gives 7 sends x 9
  *  categories and nobody asked for 63 of anything. */
-function scopesFor(f: FormatSpec, b: Brief, sends: Send[]): { scope: Scope; label: string }[] {
+function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
+                   plan?: Sheet['plan']): { scope: Scope; label: string }[] {
   const phases = f.phases.length ? f.phases : [undefined];
 
-  if (/^email-/.test(f.format) && sends.length)
-    return sends.map(s => ({ scope: { send: s.id }, label: `${s.id} ${s.label}` }));
+  if (/^email-/.test(f.format) && sends.length) {
+    // A designer asking for three emails where the brief named one gets three.
+    // The extras are numbered on from the last the brief gave.
+    const want = Math.max(1, plan?.sends ?? sends.length);
+    const list = Array.from({ length: want }, (_, i) =>
+      sends[i] ?? { ...sends[sends.length - 1], id: `E${i + 1}`,
+                    label: `${sends[sends.length - 1].label} ${i + 1}` });
+    return list.map(s => ({ scope: { send: s.id }, label: `${s.id} ${s.label}` }));
+  }
 
   if (f.format === 'cplp-tile' && b.categories.length)
     return b.categories.map(c => ({ scope: { category: c }, label: c }));
 
-  if (/^paid-social-/.test(f.format) && b.concepts.length > 1)
-    return b.concepts.map(c => ({ scope: { concept: c.name }, label: c.name }));
+  if (/^paid-social-/.test(f.format)) {
+    const want = plan?.concepts ?? (b.concepts.length > 1 ? b.concepts.length : 0);
+    if (want > 1 || (want >= 1 && b.concepts.length))
+      return Array.from({ length: Math.max(want, 1) }, (_, i) => {
+        const c = b.concepts[i];
+        return { scope: { concept: c?.name ?? `Concept ${i + 1}` },
+                 label: c?.name ?? `Concept ${i + 1}` };
+      });
+  }
 
   return phases.map(p => ({ scope: p ? { phase: p } : {}, label: p ?? 'All' }));
 }
@@ -92,12 +107,17 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
   }
 
   const urgent = scope.phase && /ends/i.test(scope.phase);
+  // Every run falls back to something a campaign always has. A brief that
+  // names no sale and states no date range left the eyebrow and the marquee
+  // empty strings, so the artwork drew blank lines where its headings go.
+  const offerLine = b.offer || `EXTRA ${pct}% OFF`;
   return {
     copy: {
-      eyebrow: scope.phase ?? b.name, lead: 'EXTRA', offer: `${pct}% OFF`,
+      eyebrow: (scope.phase || b.name || offerLine).toUpperCase(),
+      lead: 'EXTRA', offer: `${pct}% OFF`,
       cta: 'Shop Now', qualifier: b.noCode ? 'No code needed' : `Code ${b.code}`,
-      marquee: urgent ? scope.phase!.toUpperCase() : (b.duration || b.name),
-      code: code || undefined, body: b.offer,
+      marquee: (urgent ? scope.phase! : (b.duration || b.name || offerLine)).toUpperCase(),
+      code: code || undefined, body: b.offer || offerLine,
     },
     because: scope.phase
       ? `the board publishes this format in a ${scope.phase} phase and the brief asks for it`
@@ -144,7 +164,7 @@ function merge(code: Brief, ai?: AiParse): Brief {
 }
 
 export function buildSheet(briefText: string, templateId: string, name?: string,
-                           html?: string, ai?: AiParse): Sheet {
+                           html?: string, ai?: AiParse, plan?: Sheet['plan']): Sheet {
   const t: Template | undefined = templateById(templateId);
   if (!t) throw new Error(`unknown template: ${templateId}`);
   const brief = merge(readBrief(html || briefText, '', briefText), ai);
@@ -155,7 +175,9 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   const sends: Send[] = ai?.sends?.length
     ? ai.sends.map(a => parsed.find(x => x.id === a.id)
         ?? { id: a.id, date: '', label: a.label, tb: '', sections: [] })
-    : parsed;
+    : parsed.length ? parsed
+    // A brief asking for email without numbering sends still wants an email.
+    : [impliedSend(brief.name)];
   const aiById = new Map((ai?.sends ?? []).map(a => [a.id, a]));
 
   // A real brief numbered two different sends E3 (10/4 Ends Tmr and 10/5 Ends
@@ -167,9 +189,19 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
     .filter((id, i, all) => all.indexOf(id) !== i));
   const used = new Set<string>();
 
+  // Only what was asked for. A brief requesting a hero, a banner and email
+  // does not want a logo strip and two badging mocks as well -- that was
+  // fifteen formats for every campaign whatever it said.
+  const asked = plan?.formats?.length ? plan.formats
+    : ai?.assets?.length ? ai.assets
+    : brief.formats.length ? brief.formats
+    : t.formats.map(f => f.format);
+  const wanted = new Set(asked);
+  const building = t.formats.filter(f => wanted.has(f.format));
+
   const assets: SheetAsset[] = [];
-  for (const f of t.formats) {
-    const scopes = scopesFor(f, brief, sends);
+  for (const f of (building.length ? building : t.formats)) {
+    const scopes = scopesFor(f, brief, sends, plan);
     scopes.forEach((s, i) => {
       const { copy, because: why } = copyFor_(f, s.scope, brief, sends, aiById);
       const because = s.scope.send && twice.has(s.scope.send)
@@ -211,8 +243,37 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   return {
     v: 1, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
-    brief: { text: briefText, html, ai }, templateId: t.id, assets, edits: EMPTY,
+    brief: { text: briefText, html, ai }, templateId: t.id, plan, assets, edits: EMPTY,
   };
 }
 
 export { pursuitOf };
+
+
+/** The sends a sheet actually has, rebuilt from its own assets.
+ *
+ *  The renderer looks a send up by the id the asset carries, so the two have
+ *  to agree on the list. They did not: when Claude read seven sends out of a
+ *  brief whose shape `readSends` could not follow, the sheet scoped seven
+ *  emails and `compose` -- reading the brief again on its own -- produced one.
+ *  Six emails then failed the lookup and fell through to the generic composer.
+ *
+ *  Reading them off the sheet removes the second opinion. The sheet is the
+ *  record of what was decided; nothing downstream should be deciding it again.
+ */
+export function sendsOf(sheet: Sheet): Send[] {
+  const out = new Map<string, Send>();
+  for (const a of sheet.assets) {
+    const id = a.scope.send;
+    if (!id || out.has(id)) continue;
+    out.set(id, { id, date: '', label: a.label, tb: '',
+                  sections: (a.sections ?? []) as Send['sections'] });
+  }
+  // email-body carries the section stack; email-hero does not. Prefer whichever
+  // asset actually has one.
+  for (const a of sheet.assets) {
+    const id = a.scope.send;
+    if (id && a.sections?.length) out.set(id, { ...out.get(id)!, sections: a.sections });
+  }
+  return [...out.values()];
+}

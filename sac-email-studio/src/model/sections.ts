@@ -70,6 +70,17 @@ function sectionOf(title: string, block: string): Section {
   return { kind: 'unknown', title, body: clean(block).slice(0, 300) };
 }
 
+/** The one send a brief implies when it asks for email without numbering any.
+ *
+ *  A brief that lists Email under its channels and never writes E1 wants an
+ *  email; it just has not said how many. Returning none left the email formats
+ *  with no send to attach to, and an email asset with no send fell through the
+ *  email renderer into the generic one -- which drew the offer as a 1200x1510
+ *  orange slab with no photograph on it. One send is the honest reading, and
+ *  the panel says the brief named none. */
+export const impliedSend = (label: string): Send =>
+  ({ id: 'E1', date: '', label: label || 'Email', tb: '', sections: [] });
+
 /** Every send in the brief, with its sections in order. */
 export function readSends(text: string): Send[] {
   const t = text.replace(/\r/g, '');

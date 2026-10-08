@@ -11,6 +11,8 @@ export type AiSend = {
 export type AiParse = {
   name: string; type: string; offer: string; percent: string; code: string;
   noCode: boolean; duration: string; pursuit: string;
+  /** Which deliverables the brief asks for, as format names. */
+  assets?: string[];
   categories: string[]; phases: string[];
   concepts: { name: string; headline: string }[];
   sends: AiSend[];
