@@ -6,16 +6,22 @@ import { AssetView } from './Asset';
 import type { Doc } from '../model/compose';
 import type { TemplateSpec } from '../templates/spec';
 import type { Template } from '../templates/registry';
-import type { SheetAsset } from '../sheet/types';
+import type { SheetAsset, Sheet } from '../sheet/types';
+import { directionsFor, familyOf } from '../templates/directions';
 
-export function One({ asset, doc, template, outlook }: {
+export function One({ asset, doc, template, outlook, direction }: {
   asset: SheetAsset; doc: Doc; template: Template; outlook: TemplateSpec;
+  direction?: Sheet['direction'];
 }) {
   const i = asset.scope.send ? doc.sends.findIndex(s => s.id === asset.scope.send) : -1;
-  if (asset.format === 'email-hero' && i >= 0) return <EmailHeader doc={doc} i={i} />;
+  const fam = familyOf(asset.format);
+  const dir = fam
+    ? directionsFor(outlook.accent).find(x => x.id === (direction?.[fam] ?? 'a'))
+    : undefined;
+  if (asset.format === 'email-hero' && i >= 0) return <EmailHeader doc={doc} i={i} dir={dir} />;
   if (asset.format === 'email-body' && i >= 0) return <EmailBody doc={doc} i={i} />;
   const spec = template.formats.find(f => f.format === asset.format);
   return spec
-    ? <AssetView spec={spec} asset={asset} template={outlook} />
+    ? <AssetView spec={spec} asset={asset} template={outlook} dir={dir} />
     : <div className="gap">no measured geometry for {asset.format}</div>;
 }

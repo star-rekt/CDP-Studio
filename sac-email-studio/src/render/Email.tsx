@@ -20,6 +20,7 @@ import { copyFor } from '../model/copy';
 import { Picture } from '../edit/Picture';
 import { Editable, Movable } from '../edit/Editable';
 import { placeOn } from '../model/safe';
+import { directionsFor, type Direction } from '../templates/directions';
 import { useEdits } from '../edit/store';
 
 const W = 1200;
@@ -112,7 +113,9 @@ const TeaserBar = ({ id, text }: { id: string; text: string }) => {
 };
 
 /* -------------------------------------------------------------- the hero */
-export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bare?: boolean }) {
+export function EmailHeader({ doc, i, dir, bare = false }:
+  { doc: Doc; i: number; dir?: Direction; bare?: boolean }) {
+  const d = dir ?? directionsFor(ORANGE)[0];
   const s = doc.sends[i], b = doc.brief;
   const H = 826;                                   // 290:6620, measured
   const k = `${s.id}/header`;
@@ -138,7 +141,10 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
   // The marquee runs across the top, so a ticket on a top band sits under it.
   const top = place.vert === 'top' ? 132 : place.vert === 'bottom' ? 420 : 232;
 
-  const inner = TW - pad * 2;
+  // A cut corner takes space out of the lockup, so the copy has to stop short
+  // of it. Without this the notch ate the end of 'SHOP NOW >'.
+  const notch = d.shape === 'notch' ? 64 : 0;
+  const inner = TW - pad * 2 - notch;
   const big = t.kind === 'stacked'
     ? fit([t.markdown], 92, 46, inner)
     : fit([t.lead, t.offer], 104, 52, inner);
@@ -178,11 +184,19 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
 
       {/* the ticket: solid orange, tilted, with a hole punched out of a corner */}
       <Movable id={`${k}/ticket`} style={{ position: 'absolute', left, top, zIndex: 3 }}>
-        <div style={{ width: TW, background: ORANGE, borderRadius: 26,
-          padding: `30px ${pad}px 26px`,
-          transform: 'rotate(-2.2deg)', boxShadow: '0 18px 44px #0000003D',
-          WebkitMaskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)',
-          maskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)' }}>
+        <div style={{ width: TW, background: d.accent, borderRadius: d.radius,
+          padding: `30px ${pad + notch}px 26px ${pad}px`,
+          transform: d.tilt ? `rotate(${d.tilt}deg)` : undefined,
+          boxShadow: '0 18px 44px #0000003D',
+          // The punched hole and the cut corner are the same tool: a mask that
+          // takes a piece out of the lockup so the photograph shows through it.
+          ...(d.shape === 'tag' ? {
+            WebkitMaskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)',
+            maskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)',
+          } : d.shape === 'notch' ? {
+            WebkitMaskImage: 'linear-gradient(-42deg, transparent 0 78px, #000 78px)',
+            maskImage: 'linear-gradient(-42deg, transparent 0 78px, #000 78px)',
+          } : null) }}>
 
           {t.kind === 'stacked' ? (
             <>

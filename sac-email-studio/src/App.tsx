@@ -4,6 +4,7 @@ import { buildSheet, sendsOf } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
 import { SPECS, specById } from './templates/spec';
+import { directionsFor, familyOf } from './templates/directions';
 import { Direction } from './render/Email';
 import { One } from './render/One';
 import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
@@ -287,7 +288,8 @@ export default function App() {
                 {mode === 'edit' && <p className="why">{a.because}</p>}
                 {sendIndex >= 0 && a.format === 'email-hero' && <Direction doc={doc} i={sendIndex} />}
                 <div className="scaler">
-                  <One asset={a} doc={doc} template={template} outlook={outlook} />
+                  <One asset={a} doc={doc} template={template} outlook={outlook}
+                       direction={sheet.direction} />
                 </div>
               </section>
             );
@@ -393,6 +395,29 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            {familyOf(tab) && (
+              <>
+                <h4>Design direction — {familyOf(tab)}</h4>
+                <p className="muted">Three per campaign, the same three every time it is
+                  opened. The copy and the offer do not change; the lockup does.</p>
+                <ul className="dirs">
+                  {directionsFor(outlook.accent).map(d => (
+                    <li key={d.id} className={(sheet.direction?.[familyOf(tab)!] ?? 'a') === d.id ? 'on' : ''}>
+                      <button onClick={() => setSheet(x => ({ ...x,
+                        direction: { ...x.direction, [familyOf(tab)!]: d.id },
+                        updatedAt: new Date().toISOString() }))}>
+                        <i style={{ background: d.accent,
+                                    borderRadius: d.radius ? 6 : 0,
+                                    transform: d.tilt ? `rotate(${d.tilt}deg)` : undefined }} />
+                        <b>{d.name}</b>
+                        <span>{d.why}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
             <h4>Deliverables</h4>
             <p className="muted">Ticked is what the brief asked for. Add what it
               did not, or drop what you do not need.</p>

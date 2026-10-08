@@ -243,3 +243,15 @@ body.shot #root{display:inline-block}
   border-radius:4px;cursor:pointer;flex:none}
 .swatches button.on{outline:2px solid var(--ink);outline-offset:1px}
 .swatches .clear{background:#fff;color:#00000066;font-size:13px;line-height:1}
+
+/* ---- design directions ---- */
+.dirs{list-style:none;padding:0;margin:0 0 12px}
+.dirs li{border-top:1px solid #00000010}
+.dirs button{display:grid;grid-template-columns:22px 1fr;gap:8px;width:100%;
+  text-align:left;border:0;background:transparent;cursor:pointer;padding:7px 2px;font:inherit}
+.dirs button:hover{background:#00000006}
+.dirs li.on button{background:#00000009}
+.dirs i{grid-row:span 2;width:22px;height:22px;display:block;border:1px solid #00000022}
+.dirs b{font-size:12px}
+.dirs li.on b::after{content:" ·  in use";font-weight:400;color:#00000066;font-size:10.5px}
+.dirs span{font-size:10.5px;color:#00000077;line-height:1.45}

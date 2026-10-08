@@ -15,6 +15,7 @@ import { Grain, CodeLine, SteppedWindow, Wordmark, BrushLabel, INK } from './for
 import type { FormatSpec } from '../templates/registry';
 import type { SheetAsset } from '../sheet/types';
 import type { Outlook, TemplateSpec } from '../templates/spec';
+import type { Direction } from '../templates/directions';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 const zoneAt = (photo: string | undefined, n: number) => {
@@ -30,12 +31,17 @@ const GROUND: Record<Outlook['ground'], string> = {
   'white': BRAND.white, 'photo-bleed': BRAND.ink,
 };
 
-export function Compose({ spec, outlook: o, asset, template }: {
+export function Compose({ spec, outlook: o, asset, template, dir }: {
   spec: FormatSpec; outlook: Outlook; asset: SheetAsset; template: TemplateSpec;
+  dir?: Direction;
 }) {
   const [W, H] = spec.size;
   const c = asset.copy;
-  const accent = template.accent;
+  // A direction, where this family has one, overrides the template's accent
+  // and its corner. Everything else about the outlook stands: a direction is a
+  // design choice within the template, not a different template.
+  const accent = dir?.accent ?? template.accent;
+  const radius = dir ? dir.radius : undefined;
   const onPhoto = o.ground === 'photo-bleed';
   const tone = o.tone === 'auto' ? (onPhoto ? BRAND.white : INK)
              : o.tone === 'cream' ? BRAND.white : INK;
@@ -89,7 +95,7 @@ export function Compose({ spec, outlook: o, asset, template }: {
         <Picture key={n} id={`${asset.id}/el/${n}`} zone={zoneAt(asset.media.photo, n)}
           style={{ position: 'absolute', left: `${e.rect[0] * 100}%`, top: `${e.rect[1] * 100}%`,
             width: `${e.rect[2] * 100}%`, height: `${e.rect[3] * 100}%`,
-            borderRadius: Math.max(8, W * 0.01), overflow: 'hidden', zIndex: 1 }} />
+            borderRadius: radius ?? Math.max(8, W * 0.01), overflow: 'hidden', zIndex: 1 }} />
       ))}
 
       {/* ---- frame ---- */}
@@ -156,7 +162,7 @@ export function Compose({ spec, outlook: o, asset, template }: {
             background: o.button === 'pill-charcoal' ? INK
                       : o.button === 'pill-orange' ? accent : 'transparent',
             border: o.button === 'pill-outline' ? `${Math.max(2, px * 0.03)}px solid ${tone}` : undefined,
-            borderRadius: o.button === 'pill-orange' ? px * 0.1 : px * 0.38,
+            borderRadius: radius === 0 ? 0 : o.button === 'pill-orange' ? px * 0.1 : px * 0.38,
             padding: `${px * 0.19}px ${px * 0.5}px`, display: 'inline-block' }}>{c.cta}</Editable>
         )}
       </div>

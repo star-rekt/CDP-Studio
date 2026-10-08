@@ -73,6 +73,9 @@ export type Sheet = {
    *  one, and that is an ordinary request rather than a reason to edit the
    *  brief. Absent means 'whatever the brief asked for'. */
   plan?: { formats?: string[]; sends?: number; concepts?: number };
+  /** Which of the three design directions is chosen, per family. Email and
+   *  social are chosen apart because they are reviewed apart. */
+  direction?: { email?: 'a' | 'b' | 'c'; social?: 'a' | 'b' | 'c' };
   assets: SheetAsset[];
   edits: Edits;
 };
