@@ -1,27 +1,40 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { compose } from './model/compose';
+import { buildSheet } from './sheet/build';
+import { sheetHash, type Sheet } from './sheet/types';
+import { TEMPLATES, templateById } from './templates/registry';
 import { EmailHeader, EmailBody, Direction } from './render/Email';
+import { AssetView } from './render/Asset';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
 import { PicturePanel } from './edit/Picture';
 import { fontCheck, type FontReport } from './fonts';
 import TYPE from './data/typography.json';
+import BRIEF_TEXT from './data/brief.txt?raw';
 
-type View = 'headers' | 'bodies';
+/** Formats whose order in the tab bar follows how a campaign is actually
+ *  reviewed: the things it is judged on first, the plumbing last. */
+const ORDER = ['hero-desktop', 'hero-mobile', 'email-hero', 'email-body',
+  'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16', 'cplp-tile',
+  'gt', 'cb', 'text-banner', 'text-banner-mobile', 'compact-mobile',
+  'plp-badging-mock', 'pdp-badging-mock', 'logo-strip'];
+const rank = (f: string) => { const i = ORDER.indexOf(f); return i < 0 ? 99 : i; };
 
 export default function App() {
-  const doc = useMemo(() => compose(), []);
-  const [edits, setEdits] = useState<Edits>(EMPTY);
+  const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
+  const [sheet, setSheet] = useState<Sheet>(() => buildSheet(BRIEF_TEXT, TEMPLATES[0].id));
+  const doc = useMemo(() => compose(BRIEF_TEXT), []);
+  const template = templateById(sheet.templateId)!;
+
   const [mode, setMode] = useState<'preview' | 'edit'>('edit');
   const [selected, select] = useState<string | null>(null);
-  const [view, setView] = useState<View>('headers');
-  const [zoom, setZoom] = useState(0.34);
-  // The panel is opened, not always there. Fixed to the right it sat over the
-  // board, and the board scrolls sideways, so it covered whichever email you
-  // scrolled under it.
   const [panel, setPanel] = useState(false);
+  const [zoom, setZoom] = useState(0.34);
+  const [tab, setTab] = useState('email-hero');
 
-  // What the kit actually served. Asked after the fonts settle, because
-  // document.fonts.check() answers 'no' for everything while they load.
+  const edits = sheet.edits;
+  const setEdits = useCallback((f: (e: Edits) => Edits) =>
+    setSheet(s => ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() })), []);
+
   const [fonts, setFonts] = useState<FontReport | null>(null);
   useEffect(() => {
     const want = (TYPE as { styles: { family: string; style: string }[] }).styles
@@ -32,43 +45,64 @@ export default function App() {
     document.fonts?.ready.then(ask) ?? ask();
   }, []);
 
+  const pickTemplate = (id: string) => {
+    setTemplateId(id);
+    // The template decides the look; the brief decides the content and the
+    // count, so a rebuild keeps the edits rather than discarding the work.
+    setSheet(s => ({ ...buildSheet(BRIEF_TEXT, id, s.name), edits: s.edits, id: s.id }));
+  };
+
   const api = {
     edits, mode, selected,
     select: useCallback((id: string | null) => { select(id); if (id) setPanel(true); }, []),
     setText: useCallback((id: string, v: string) =>
-      setEdits(e => ({ ...e, text: { ...e.text, [id]: v } })), []),
+      setEdits(e => ({ ...e, text: { ...e.text, [id]: v } })), [setEdits]),
     nudge: useCallback((id: string, dx: number, dy: number) =>
-      setEdits(e => ({ ...e, move: { ...e.move, [id]: { dx, dy } } })), []),
+      setEdits(e => ({ ...e, move: { ...e.move, [id]: { dx, dy } } })), [setEdits]),
     resize: useCallback((id: string, scale: number) =>
-      setEdits(e => ({ ...e, size: { ...e.size, [id]: scale } })), []),
+      setEdits(e => ({ ...e, size: { ...e.size, [id]: scale } })), [setEdits]),
     setPic: useCallback((id: string, p: Partial<Pic>) =>
-      setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })), []),
+      setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })), [setEdits]),
     reset: useCallback((id: string) => setEdits(e => {
       const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic }, z = { ...e.size };
       delete t[id]; delete m[id]; delete p[id]; delete z[id];
       return { text: t, move: m, pic: p, size: z };
-    }), []),
-    resetAll: useCallback(() => setEdits(EMPTY), []),
+    }), [setEdits]),
+    resetAll: useCallback(() => setEdits(() => EMPTY), [setEdits]),
   };
 
   const count = Object.keys(edits.text).length + Object.keys(edits.move).length
               + Object.keys(edits.pic).length + Object.keys(edits.size).length;
 
+  const formats = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const a of sheet.assets) seen.set(a.format, (seen.get(a.format) ?? 0) + 1);
+    return [...seen.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+  }, [sheet]);
+
+  const shown = sheet.assets.filter(a => a.format === tab);
+  const spec = template.formats.find(f => f.format === tab);
+  useEffect(() => { if (!formats.some(([f]) => f === tab) && formats.length) setTab(formats[0][0]); },
+    [formats, tab]);
+
   return (
     <Ctx.Provider value={api}>
       <header className="bar">
         <strong>SAC Email Studio</strong>
-        <span className="muted">{doc.brief.name} · {doc.brief.type} · grounded in {doc.spec.campaign}</span>
-        <div className="seg">
-          <button className={view === 'headers' ? 'on' : ''} onClick={() => setView('headers')}>7 headers</button>
-          <button className={view === 'bodies' ? 'on' : ''} onClick={() => setView('bodies')}>7 bodies</button>
-        </div>
+        <select value={templateId} onChange={e => pickTemplate(e.target.value)} title="The template decides the look; the brief decides the content">
+          {TEMPLATES.map(t => (
+            <option key={t.id} value={t.id}>
+              {t.campaign} — {t.formats.length} formats
+            </option>
+          ))}
+        </select>
+        <span className="muted">{sheet.assets.length} assets · {sheet.name} · #{sheetHash(sheet)}</span>
         <div className="seg">
           <button className={mode === 'edit' ? 'on' : ''} onClick={() => setMode('edit')}>Edit</button>
           <button className={mode === 'preview' ? 'on' : ''} onClick={() => setMode('preview')}>Preview</button>
         </div>
         <label className="zoom">Zoom
-          <input type="range" min={0.15} max={1} step={0.01} value={zoom}
+          <input type="range" min={0.1} max={1} step={0.01} value={zoom}
                  onChange={e => setZoom(Number(e.target.value))} />
           {Math.round(zoom * 100)}%
         </label>
@@ -89,17 +123,36 @@ export default function App() {
         </button>
       </header>
 
+      <nav className="tabs">
+        {formats.map(([f, n]) => (
+          <button key={f} className={f === tab ? 'on' : ''} onClick={() => setTab(f)}>
+            {f}<span>{n}</span>
+          </button>
+        ))}
+      </nav>
+
       <main className={panel ? 'with-panel' : ''}>
         <div className="board" style={{ ['--z' as string]: zoom }}>
-          {doc.sends.map((s, i) => (
-            <section key={s.id} className="col">
-              <h3>{s.id} · {s.label}<small>{s.date}</small></h3>
-              <Direction doc={doc} i={i} />
-              <div className="scaler">
-                {view === 'headers' ? <EmailHeader doc={doc} i={i} /> : <EmailBody doc={doc} i={i} />}
-              </div>
-            </section>
-          ))}
+          {shown.map(a => {
+            const sendIndex = a.scope.send
+              ? doc.sends.findIndex(s => s.id === a.scope.send) : -1;
+            return (
+              <section key={a.id} className="col">
+                <h3>{a.label}<small>{a.format} · {a.size[0]}×{a.size[1]}</small></h3>
+                {mode === 'edit' && <p className="why">{a.because}</p>}
+                {sendIndex >= 0 && a.format === 'email-hero' && <Direction doc={doc} i={sendIndex} />}
+                <div className="scaler">
+                  {a.format === 'email-hero' && sendIndex >= 0
+                    ? <EmailHeader doc={doc} i={sendIndex} />
+                    : a.format === 'email-body' && sendIndex >= 0
+                    ? <EmailBody doc={doc} i={sendIndex} />
+                    : spec
+                    ? <AssetView spec={spec} asset={a} />
+                    : <div className="gap">no measured geometry for {a.format}</div>}
+                </div>
+              </section>
+            );
+          })}
         </div>
       </main>
 
@@ -110,7 +163,7 @@ export default function App() {
           <>
             <h4>Selected</h4>
             <code>{selected}</code>
-            {selected.includes('/pic') || selected.endsWith('/photo')
+            {selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
               ? <PicturePanel id={selected} />
               : <>
                   <p className="muted">Click and type to edit. Hold <kbd>Alt</kbd> and drag to move it.</p>
@@ -135,18 +188,19 @@ export default function App() {
           </>
         ) : (
           <>
+            <h4>Template</h4>
+            <p className="muted">{template.why}</p>
+            <h4>This campaign</h4>
+            <ul>
+              <li>{sheet.assets.length} assets across {formats.length} types</li>
+              <li>{template.formats.length} formats on this board</li>
+              <li>hash #{sheetHash(sheet)}</li>
+            </ul>
             <h4>How to work here</h4>
             <ul>
-              <li><b>Text</b> — click and type. Hold <kbd>Alt</kbd> and drag to move a run.</li>
-              <li><b>Photographs</b> — drag to crop, scroll to zoom, or pick another in this panel.</li>
-              <li><b>Sections</b> come from the brief: {doc.sends[0].sections.map(s => s.kind).join(', ')}…</li>
+              <li><b>Text</b> — click and type. <kbd>Alt</kbd>-drag to move.</li>
+              <li><b>Photographs</b> — drag to crop, scroll to zoom.</li>
             </ul>
-            <h4>Read from the brief</h4>
-            <p className="muted">
-              {doc.sends.length} sends · {doc.brief.categories.length} categories ·
-              offer {doc.brief.offer} · {doc.brief.duration} ·
-              {doc.brief.noCode ? ' no code' : ' code ' + doc.brief.code}
-            </p>
           </>
         )}
       </aside>

@@ -12,6 +12,18 @@ body{margin:0;background:#E8E4DE;color:var(--ink);
 .bar button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit}
 .bar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .zoom{display:flex;gap:8px;align-items:center;font-size:12px;color:#00000088}
+/* the asset-type tabs */
+.tabs{position:sticky;top:49px;z-index:19;display:flex;gap:2px;overflow-x:auto;
+  padding:6px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:transparent;padding:7px 12px;border-radius:6px;cursor:pointer;
+  font:inherit;font-size:12px;white-space:nowrap;color:#000000aa;display:flex;gap:6px;align-items:center}
+.tabs button span{background:#00000010;border-radius:99px;padding:1px 7px;font-size:11px}
+.tabs button:hover{background:#00000008}
+.tabs button.on{background:var(--ink);color:#fff}
+.tabs button.on span{background:#ffffff2e}
+.bar select{border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;background:#fff}
+.why{max-width:420px;font-size:11px;line-height:1.45;color:#00000088;margin:0 0 8px}
+.gap{width:420px;padding:28px;background:#FFF3F0;color:#8A1F11;font-size:13px;border-radius:6px}
 main{padding:20px 20px 60px 20px}
 main.with-panel{padding-right:320px}
 .board{display:flex;gap:28px;align-items:flex-start}

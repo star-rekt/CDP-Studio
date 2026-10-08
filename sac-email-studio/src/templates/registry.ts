@@ -73,8 +73,14 @@ function canonical(assets: RawAsset[]): FormatSpec {
   }
   const modal = [...bySize.values()].sort((x, y) => y.length - x.length)[0];
 
-  // Within it, the richest measurement.
-  const score = (a: RawAsset) => (a.copy ? 2 : 0) + (a.elements?.length ?? 0);
+  // Within it, the richest measurement -- but a DISPLAY register outranks
+  // everything, because the register decides whether the offer is set as a
+  // headline or as a paragraph. SC26_0060's richest hero-desktop happens to be
+  // a 'sentence' one, and taking it rendered 'EXTRA 20% OFF' as 32px body copy
+  // on a 920px hero.
+  const score = (a: RawAsset) =>
+    (a.copy?.register === 'display' ? 100 : 0)
+    + (a.copy ? 2 : 0) + (a.elements?.length ?? 0);
   const pick = [...modal].sort((x, y) => score(y) - score(x))[0];
 
   const c = pick.copy as undefined | Record<string, unknown>;
@@ -92,7 +98,13 @@ function canonical(assets: RawAsset[]): FormatSpec {
       tone: String(c.tone ?? 'ink'),
       toneHex: c.toneHex as string | undefined,
       register: String(c.register ?? 'display'),
+      // capHeight is a fraction of FRAME height -- but on a good share of the
+      // corpus it was recorded as the copy BLOCK's height instead, where it
+      // comes back exactly equal to rect[3]. cplp-tile reads 0.519 for both,
+      // which as a cap height would be 356px of type in a 480px tile. Where
+      // the two agree it is not a cap height and is not trusted.
       capHeight: typeof c.capHeight === 'number' && c.capHeight > 0 && c.capHeight <= 1
+        && !(rect && Math.abs(c.capHeight - rect[3]) < 0.01)
         ? c.capHeight : undefined,
       offerLines: c.offerLines as number | undefined,
     } : undefined,
