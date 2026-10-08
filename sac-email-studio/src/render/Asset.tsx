@@ -22,6 +22,7 @@ import type { FormatSpec, Element, Rect } from '../templates/registry';
 import type { SheetAsset } from '../sheet/types';
 import { Picture } from '../edit/Picture';
 import { Editable } from '../edit/Editable';
+import { AUTHORED } from './formats';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 
@@ -110,6 +111,14 @@ function Layer({ el, id, zone }: { el: Element; id: string; zone?: string }) {
 }
 
 export function AssetView({ spec, asset }: { spec: FormatSpec; asset: SheetAsset }) {
+  // A format authored against its published reference wins over anything
+  // derived from its bounding boxes.
+  const Authored = AUTHORED[asset.format];
+  if (Authored) return <Authored spec={spec} asset={asset} />;
+  return <Derived spec={spec} asset={asset} />;
+}
+
+function Derived({ spec, asset }: { spec: FormatSpec; asset: SheetAsset }) {
   const [W, H] = spec.size;
   const c = asset.copy;
   const accent = spec.accent?.hue ?? BRAND.orange;
