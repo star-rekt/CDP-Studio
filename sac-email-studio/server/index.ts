@@ -14,6 +14,14 @@
  *    POST /ai/brief   {text}  the brief, read as intent
  *    POST /ai/judge   {url,width,height,what}  a PNG of that view, and a verdict on it
  *    GET  /ai/shot/<name>.png the PNG the judge was looking at
+ *
+ *  It also keeps the sessions, which are not an AI job but do need a disk the
+ *  browser does not have:
+ *
+ *    GET    /api/sessions      every campaign on disk, newest first
+ *    GET    /api/sessions/:id  one sheet
+ *    PUT    /api/sessions/:id  save it
+ *    DELETE /api/sessions/:id
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -22,6 +30,7 @@ import { execFile } from 'node:child_process';
 import { ask, firstJson } from './claude.ts';
 import { shoot, chrome, SHOTS } from './shot.ts';
 import { PARSE, JUDGE } from './prompts.ts';
+import * as sessions from './sessions.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 
@@ -50,7 +59,7 @@ createServer(async (req, res) => {
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, { 'access-control-allow-origin': '*',
-                         'access-control-allow-methods': 'GET,POST,OPTIONS',
+                         'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
                          'access-control-allow-headers': 'content-type' });
     return res.end();
   }
@@ -69,6 +78,28 @@ createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store',
                            'access-control-allow-origin': '*' });
       return res.end(png);
+    }
+
+    if (url.pathname === '/api/sessions' && req.method === 'GET')
+      return send(200, { sessions: await sessions.list() });
+
+    if (url.pathname.startsWith('/api/sessions/')) {
+      const id = decodeURIComponent(url.pathname.slice('/api/sessions/'.length));
+      if (!sessions.legal(id)) return send(400, { error: `not a session id: ${id}` });
+
+      if (req.method === 'GET') {
+        const sheet = await sessions.get(id);
+        return sheet ? send(200, { sheet }) : send(404, { error: `no session ${id}` });
+      }
+      if (req.method === 'PUT') {
+        const sheet = JSON.parse(await body(req));
+        // The id in the path is the one that counts, so a sheet cannot be
+        // saved over a different session by carrying the wrong id inside.
+        await sessions.put(id, { ...sheet, id });
+        return send(200, { ok: true, id });
+      }
+      if (req.method === 'DELETE')
+        return send(200, { ok: await sessions.remove(id) });
     }
 
     if (url.pathname === '/ai/brief' && req.method === 'POST') {

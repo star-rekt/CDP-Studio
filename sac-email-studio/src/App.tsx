@@ -11,6 +11,8 @@ import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/stor
 import { PicturePanel } from './edit/Picture';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
+import { listSessions, loadSession, saveSession, useAutosave } from './session/store';
+import { OpenDialog, NewDialog } from './session/Dialogs';
 import TYPE from './data/typography.json';
 import BRIEF_TEXT from './data/brief.txt?raw';
 
@@ -25,7 +27,7 @@ const rank = (f: string) => { const i = ORDER.indexOf(f); return i < 0 ? 99 : i;
 export default function App() {
   const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
   const [sheet, setSheet] = useState<Sheet>(() => buildSheet(BRIEF_TEXT, TEMPLATES[0].id));
-  const doc = useMemo(() => compose(BRIEF_TEXT), []);
+  const doc = useMemo(() => compose(sheet.brief.text), [sheet.brief.text]);
   const template = templateById(sheet.templateId)!;
   const outlook = specById(sheet.templateId)!;
 
@@ -36,6 +38,34 @@ export default function App() {
   const [tab, setTab] = useState('email-hero');
   const [side, setSide] = useState<'design' | 'claude'>('design');
   const [judging, setJudging] = useState<string | null>(null);
+  const [booting, setBooting] = useState(true);
+  /** Whether this campaign is actually on disk. Until it is, the badge must
+   *  not say 'saved' -- which is what it said when the connector was down. */
+  const [onDisk, setOnDisk] = useState(false);
+  const [dialog, setDialog] = useState<'open' | 'new' | null>(null);
+
+  // Opening the studio opens the campaign you were last in. The first time
+  // there is nothing to open, so the bundled brief becomes the first campaign
+  // rather than being a thing you work in and then lose.
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const cards = await listSessions();
+      if (!live) return;
+      if (cards.length) {
+        const s = await loadSession(cards[0].id).catch(() => null);
+        if (live && s) { setSheet(s); setTemplateId(s.templateId); setOnDisk(true); }
+      } else {
+        const saved = await saveSession(sheet).then(() => true, () => false);
+        if (live) setOnDisk(saved);
+      }
+      if (live) setBooting(false);
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const save = useAutosave(sheet, !booting);
 
   const edits = sheet.edits;
   const setEdits = useCallback((f: (e: Edits) => Edits) =>
@@ -55,7 +85,8 @@ export default function App() {
     setTemplateId(id);
     // The template decides the look; the brief decides the content and the
     // count, so a rebuild keeps the edits rather than discarding the work.
-    setSheet(s => ({ ...buildSheet(BRIEF_TEXT, id, s.name), edits: s.edits, id: s.id }));
+    setSheet(s => ({ ...buildSheet(s.brief.text, id, s.name),
+                     edits: s.edits, id: s.id, createdAt: s.createdAt }));
   };
 
   const api = {
@@ -102,7 +133,21 @@ export default function App() {
             </option>
           ))}
         </select>
-        <span className="muted">{sheet.assets.length} assets · {sheet.name} · #{sheetHash(sheet)}</span>
+        <input className="cname" value={sheet.name} title="What this campaign is called"
+               onChange={e => setSheet(s => ({ ...s, name: e.target.value,
+                                               updatedAt: new Date().toISOString() }))} />
+        <span className="muted">{sheet.assets.length} assets · #{sheetHash(sheet)}</span>
+        <button onClick={() => setDialog('new')}>New</button>
+        <button onClick={() => setDialog('open')}>Open</button>
+        <span className={'save ' + (save.state === 'idle' && !onDisk ? 'failed' : save.state)}
+              title={save.error ?? ''}>
+          {booting ? 'opening…'
+           : save.state === 'saving' ? 'saving…'
+           : save.state === 'failed' ? 'not saved — is the connector running?'
+           : save.state === 'saved' ? `saved ${save.at}`
+           : onDisk ? 'saved'
+           : 'not saved — is the connector running?'}
+        </span>
         <div className="seg">
           <button className={mode === 'edit' ? 'on' : ''} onClick={() => setMode('edit')}>Edit</button>
           <button className={mode === 'preview' ? 'on' : ''} onClick={() => setMode('preview')}>Preview</button>
@@ -156,6 +201,21 @@ export default function App() {
         </div>
       </main>
 
+      {dialog === 'open' && (
+        <OpenDialog current={sheet.id} onClose={() => setDialog(null)}
+          onPick={id => loadSession(id).then(s => {
+            setSheet(s); setTemplateId(s.templateId); setJudging(null); setOnDisk(true);
+          })} />
+      )}
+      {dialog === 'new' && (
+        <NewDialog onClose={() => setDialog(null)}
+          onCreate={(brief, tid, name) => {
+            const fresh = buildSheet(brief, tid, name);
+            setSheet(fresh); setTemplateId(tid); setJudging(null);
+            saveSession(fresh).then(() => setOnDisk(true), () => setOnDisk(false));
+          }} />
+      )}
+
       {panel && (
       <aside className="panel">
         <button className="shut" onClick={() => setPanel(false)} aria-label="Close">&times;</button>
@@ -168,7 +228,7 @@ export default function App() {
           <>
             <AiHealth />
             <h4>The brief</h4>
-            <BriefPanel text={BRIEF_TEXT} />
+            <BriefPanel text={sheet.brief.text} />
             <h4>Look at an asset</h4>
             {shown.length > 1 && (
               <select value={judged?.id ?? ''} onChange={e => setJudging(e.target.value)}>
@@ -176,7 +236,7 @@ export default function App() {
               </select>
             )}
             {judged
-              ? <JudgePanel asset={judged} templateId={sheet.templateId} />
+              ? <JudgePanel asset={judged} session={sheet.id} />
               : <p className="muted">Nothing on this tab to judge.</p>}
           </>
         ) : selected ? (

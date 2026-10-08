@@ -87,16 +87,16 @@ export function BriefPanel({ text }: { text: string }) {
   );
 }
 
-export function JudgePanel({ asset, templateId }: { asset: SheetAsset; templateId: string }) {
+export function JudgePanel({ asset, session }: { asset: SheetAsset; session: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [out, setOut] = useState<{ verdict: Verdict; png: string; ms: number } | null>(null);
 
-  useEffect(() => { setOut(null); setErr(''); }, [asset.id]);
+  useEffect(() => { setOut(null); setErr(''); }, [asset.id, session]);
 
   const run = async () => {
     setBusy(true); setErr(''); setOut(null);
-    try { setOut(await judge(asset, templateId)); }
+    try { setOut(await judge(asset, session)); }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   };

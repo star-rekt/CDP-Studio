@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5178, open: true,
-    proxy: { '/ai': { target: 'http://localhost:5179', changeOrigin: true } },
+    proxy: {
+      '/ai': { target: 'http://localhost:5179', changeOrigin: true },
+      '/api': { target: 'http://localhost:5179', changeOrigin: true },
+    },
   },
 });

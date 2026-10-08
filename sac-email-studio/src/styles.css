@@ -116,3 +116,43 @@ body.shot #root{display:inline-block}
 .issues li.low{border-left-color:#9CA3AF}
 .issues i{display:block;color:#00000077;font-style:normal;margin-top:2px}
 .shotpeek{width:100%;border:1px solid var(--line);border-radius:4px;display:block}
+
+/* ---- campaigns ---- */
+.cname{border:1px solid transparent;border-radius:6px;padding:5px 8px;font:inherit;font-weight:600;
+  background:transparent;width:230px;color:inherit}
+.cname:hover{border-color:var(--line)}
+.cname:focus{border-color:var(--ink);outline:none;background:#fff}
+.save{font-size:11px;color:#00000066}
+.save.saving{color:#92400E}
+.save.failed{color:#8A1F11;font-weight:600}
+.scrim{position:fixed;inset:0;z-index:40;background:#00000038;display:flex;
+  align-items:flex-start;justify-content:center;padding:64px 20px;overflow:auto}
+.modal{width:min(640px,100%);background:#fff;border-radius:10px;padding:20px 22px 22px;
+  box-shadow:0 24px 60px #00000030}
+.modal h3{margin:0 0 14px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.modal h3 button{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;
+  color:#00000066;padding:0 2px}
+.field{display:block;margin:0 0 14px}
+.field > span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+  color:#00000077;margin-bottom:5px}
+.field > span i{text-transform:none;letter-spacing:0;font-style:normal;color:#00000055;margin-left:6px}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;font:inherit;
+  border:1px solid var(--line);border-radius:6px;background:#fff}
+.field textarea{font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.modal .row{display:flex;gap:8px;justify-content:flex-end}
+.modal .row button{padding:8px 14px;font:inherit;border:1px solid var(--line);
+  border-radius:6px;background:#fff;cursor:pointer}
+.modal .row button.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.modal .row button:disabled{opacity:.45;cursor:not-allowed}
+.cards{list-style:none;padding:0;margin:0 0 12px}
+.cards li{display:flex;gap:6px;align-items:stretch;border-top:1px solid #00000010}
+.cards li > button:first-child{flex:1;text-align:left;border:0;background:transparent;
+  padding:10px 8px;cursor:pointer;font:inherit;border-radius:6px}
+.cards li > button:first-child:hover{background:#00000006}
+.cards li.on > button:first-child{background:#00000008}
+.cards li.on b::after{content:" · open";font-weight:400;color:#00000066;font-size:11px}
+.cards b{display:block;font-size:13px}
+.cards span{display:block;font-size:11px;color:#00000077;margin-top:2px}
+.cards i{display:block;font-size:11px;color:#00000055;font-style:normal;margin-top:2px}
+.cards .x{border:0;background:transparent;color:#00000055;cursor:pointer;padding:0 10px;font-size:17px}
+.cards .x:hover{color:#8A1F11}

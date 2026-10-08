@@ -108,11 +108,23 @@ export function buildSheet(briefText: string, templateId: string, name?: string)
   const brief = readBrief(briefText, '', briefText);
   const sends = readSends(briefText);
 
+  // A real brief numbered two different sends E3 (10/4 Ends Tmr and 10/5 Ends
+  // Tdy). Asset ids are derived from the scope, so a typo like that collides
+  // two deliverables onto one id -- which React drops one of, and which would
+  // land two Figma frames on the same stamp. The ids are made unique and the
+  // card says why, rather than one of the two quietly disappearing.
+  const twice = new Set(sends.map(s => s.id)
+    .filter((id, i, all) => all.indexOf(id) !== i));
+  const used = new Set<string>();
+
   const assets: SheetAsset[] = [];
   for (const f of t.formats) {
     const scopes = scopesFor(f, brief, sends);
     scopes.forEach((s, i) => {
-      const { copy, because } = copyFor_(f, s.scope, brief, sends);
+      const { copy, because: why } = copyFor_(f, s.scope, brief, sends);
+      const because = s.scope.send && twice.has(s.scope.send)
+        ? `${why} (the brief gives this number to more than one send)`
+        : why;
       const send = s.scope.send ? sends.find(x => x.id === s.scope.send) : undefined;
       const pursuit = send ? sendPursuit(send, brief) : brief.pursuit;
       // A CPLP tile's picture IS its category, so it keeps the one the board
@@ -120,12 +132,23 @@ export function buildSheet(briefText: string, templateId: string, name?: string)
       const photo = f.format === 'cplp-tile'
         ? undefined
         : photoFor(pursuit, i).id;
+      let id = assetId(f.format, s.scope, 'base');
+      let note = '';
+      if (used.has(id)) {
+        let n = 2;
+        while (used.has(`${id}-${n}`)) n++;
+        note = ` — the brief numbers more than one send ${s.scope.send}, `
+             + `so this one is kept apart as ${id}-${n}`;
+        id = `${id}-${n}`;
+      }
+      used.add(id);
+
       assets.push({
-        id: assetId(f.format, s.scope, 'base'),
+        id,
         format: f.format, size: f.size, scope: s.scope, label: s.label,
         variant: 'base', copy, media: photo ? { photo } : {},
         sections: f.format === 'email-body' ? send?.sections : undefined,
-        because,
+        because: because + note,
       });
     });
   }

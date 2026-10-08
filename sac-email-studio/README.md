@@ -207,6 +207,40 @@ network idle that never comes. Driving it also lets the shutter wait on
 `document.fonts.ready` and `img.decode()` specifically, so the judge is never
 shown a half-loaded page and never reports contrast problems nobody has.
 
+## Campaigns
+
+A campaign is a file in `data/sessions/`, and it is the sheet: the brief text,
+the template, every asset's copy and photograph, and the designer's edits on
+top. There is no separate session format to keep in step, and a file that lands
+there can be read by the PNG exporter and the Figma plugin without translation.
+Plain JSON in a visible folder on purpose — one can be copied, diffed, mailed
+to someone or dropped in git.
+
+**There is no Save button.** Every change is written a beat after it stops
+changing, because the thing being fixed is work disappearing on a reload, and a
+Save button only fixes that for people who remember to press it. The badge in
+the toolbar says where it stands, and says *not saved — is the connector
+running?* rather than lying when the write fails.
+
+- **New** takes a brief and a template. That is the whole of a campaign: the
+  brief decides the content and the count, the template decides the look.
+- **Open** lists what is on disk, newest first.
+- Opening the studio reopens the campaign you were last in. The first time,
+  the bundled brief becomes the first campaign rather than being something you
+  work in and then lose.
+
+The judge is pointed at the session, so what it photographs carries your edits.
+Rename a headline and it judges the headline you wrote, not the one the brief
+asked for.
+
+### Two sends numbered the same
+
+A real brief in this repo numbers two different sends `E3` — *10/4 Ends Tmr*
+and *10/5 Ends Tdy*. Asset ids are derived from the scope, so that typo lands
+two deliverables on one id, which React drops one of and which would put two
+Figma frames on the same stamp. The ids are kept apart and the card says why,
+rather than one of the two quietly disappearing.
+
 ## Known gaps
 
 - Quiet Sans and Sofia Pro are licensed faces. Without webfont files the stack
@@ -219,7 +253,10 @@ shown a half-loaded page and never reports contrast problems nobody has.
 - `email-hero` is measured at 1200×1510 and draws at 1200×826. The sheet's size
   is wrong for it, so a PNG export or a Figma frame built from that number will
   be the wrong shape. Found by the judge; not yet fixed.
-- Nothing persists. A judgement, a reconciliation and every edit are gone on
-  reload — sessions are the next piece.
-- The judge reads the sheet, not your edits, because there is nowhere yet to
-  save them.
+- A judgement and a brief reconciliation are not kept. The edits are; those
+  two are re-run on demand.
+- No undo. Edits accumulate and `Reset this` / `Reset all` are the only way
+  back.
+- Campaigns are local files, so two people cannot work on one. That is the
+  same trade the Figma export makes — Figma is the collaboration layer, the
+  studio is single-player.

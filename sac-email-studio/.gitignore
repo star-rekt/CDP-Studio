@@ -3,3 +3,4 @@ dist
 public/photos/*.jpg
 tsconfig.tsbuildinfo
 server/.shots
+data/sessions

@@ -22,11 +22,15 @@ export const readBriefWithAi = (text: string) =>
 
 /** The judge photographs the studio's own `?shot=` view, so what it looks at
  *  is the same render the designer is looking at -- same CSS, same masks,
- *  same fonts -- rather than a second drawing of it. */
+ *  same fonts -- rather than a second drawing of it.
+ *
+ *  It is pointed at the session rather than at the template, so the shot
+ *  carries the designer's own edits. A verdict on the untouched sheet would be
+ *  a verdict on work nobody is looking at any more. */
 export const judge = (a: { id: string; format: string; label: string; size: [number, number] },
-                      templateId: string) =>
+                      session: string) =>
   post<{ verdict: Verdict; png: string; ms: number }>('/ai/judge', {
-    url: `${location.origin}/?shot=${encodeURIComponent(a.id)}&t=${encodeURIComponent(templateId)}`,
+    url: `${location.origin}/?shot=${encodeURIComponent(a.id)}&s=${encodeURIComponent(session)}`,
     width: a.size[0], height: a.size[1],
     what: `${a.format.replace(/-/g, ' ')} (${a.label}), ${a.size[0]}x${a.size[1]}px`,
     name: a.id,

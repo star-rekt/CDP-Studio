@@ -1,0 +1,65 @@
+/** Reading and writing campaigns, and never losing one.
+ *
+ *  Saving is not a button. Every change the designer makes is written to disk
+ *  a moment later, because the thing being fixed here is work disappearing on
+ *  a reload -- and a Save button only fixes that for people who remember to
+ *  press it.
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { Sheet } from '../sheet/types';
+
+export type Card = {
+  id: string; name: string; templateId: string;
+  updatedAt: string; createdAt: string; assets: number; edits: number;
+};
+
+const json = async (r: Response) => {
+  const j = await r.json().catch(() => ({ error: `${r.status} ${r.statusText}` }));
+  if (!r.ok) throw new Error(j.error ?? `${r.status}`);
+  return j;
+};
+
+export const listSessions = (): Promise<Card[]> =>
+  fetch('/api/sessions').then(json).then(j => j.sessions).catch(() => []);
+
+export const loadSession = (id: string): Promise<Sheet> =>
+  fetch(`/api/sessions/${encodeURIComponent(id)}`).then(json).then(j => j.sheet);
+
+export const saveSession = (s: Sheet): Promise<void> =>
+  fetch(`/api/sessions/${encodeURIComponent(s.id)}`,
+    { method: 'PUT', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(s) }).then(json).then(() => undefined);
+
+export const deleteSession = (id: string): Promise<void> =>
+  fetch(`/api/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    .then(json).then(() => undefined);
+
+export type SaveState = { state: 'idle' | 'saving' | 'saved' | 'failed'; at?: string; error?: string };
+
+/** Writes the sheet a beat after it stops changing.
+ *
+ *  The delay is what makes it usable: dragging a headline fires a change per
+ *  mouse move, and a write per mouse move would have the disk doing more work
+ *  than the renderer. It also skips the first render, so merely opening a
+ *  campaign does not rewrite it. */
+export function useAutosave(sheet: Sheet, on: boolean): SaveState {
+  const [save, setSave] = useState<SaveState>({ state: 'idle' });
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (!on) return;
+    if (first.current) { first.current = false; return; }
+    const t = setTimeout(async () => {
+      setSave({ state: 'saving' });
+      try {
+        await saveSession(sheet);
+        setSave({ state: 'saved', at: new Date().toLocaleTimeString() });
+      } catch (e) {
+        setSave({ state: 'failed', error: e instanceof Error ? e.message : String(e) });
+      }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [sheet, on]);
+
+  return save;
+}
