@@ -12,11 +12,12 @@
  */
 import { readBrief, type Brief } from '../model/brief';
 import { readSends, type Send } from '../model/sections';
-import { copyFor } from '../model/copy';
+import { copyFor, copyFromAi } from '../model/copy';
 import { templateById, type Template, type FormatSpec } from '../templates/registry';
 import { photoFor, pursuitOf } from '../model/compose';
 import { assetId, type Sheet, type SheetAsset, type Scope, type Copy } from './types';
 import { EMPTY } from '../edit/store';
+import type { AiParse, AiSend } from '../ai/types';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -51,13 +52,15 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[]): { scope: Scope; labe
 
 /** What this asset says. The brief supplies the numbers; the send's own angle
  *  supplies the rest where there is one. */
-function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[]): { copy: Copy; because: string } {
+function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
+                  aiById: Map<string, AiSend>): { copy: Copy; because: string } {
   const send = scope.send ? sends.find(s => s.id === scope.send) : undefined;
   const pct = b.percent || '20';
   const code = b.noCode ? '' : b.code;
 
   if (send) {
-    const c = copyFor(send, b);
+    const read = aiById.get(send.id);
+    const c = read ? copyFromAi(read, b) : copyFor(send, b);
     const t = c.ticket;
     return {
       copy: {
@@ -102,11 +105,58 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[]): { copy:
   };
 }
 
-export function buildSheet(briefText: string, templateId: string, name?: string): Sheet {
+/** Claude's reading, with the deterministic parse behind it.
+ *
+ *  The pattern parser is exact on anything with a shape and silent on anything
+ *  phrased a way it has not seen. A real brief listed seven categories under
+ *  'CPLP Text Links:' with a bracketed qualifier under each, and it returned
+ *  none -- not wrongly, just blankly. That is the failure mode: not a bad
+ *  answer, no answer, and a campaign of eighteen assets where there should
+ *  have been forty.
+ *
+ *  So the model leads on everything that is written in prose -- what the sale
+ *  is called, which categories, which sends, what each send is for -- and the
+ *  parser leads on anything with a shape it can verify. Where only one of them
+ *  found something, that one is used; where they disagree, the panel shows it
+ *  and nobody is overruled quietly.
+ */
+function merge(code: Brief, ai?: AiParse): Brief {
+  if (!ai) return code;
+  const pick = <T,>(a: T, b: T, empty: (x: T) => boolean) => (empty(a) ? b : a);
+  const blank = (x: string) => !x || !x.trim();
+  const none = (x: unknown[]) => !x?.length;
+  return {
+    ...code,
+    // Written in prose: the model leads.
+    name: pick(ai.name, code.name, blank),
+    categories: pick(ai.categories, code.categories, none),
+    concepts: pick(ai.concepts, code.concepts, none),
+    phases: pick(ai.phases, code.phases, none),
+    offer: pick(ai.offer, code.offer, blank),
+    pursuit: pick(ai.pursuit, code.pursuit, blank),
+    // Shaped, and checkable: the parser leads, and the model fills a blank.
+    percent: pick(code.percent, ai.percent, blank),
+    code: pick(code.code, ai.code, blank),
+    duration: pick(code.duration, ai.duration, blank),
+    noCode: code.noCode || ai.noCode,
+    type: code.type,
+  };
+}
+
+export function buildSheet(briefText: string, templateId: string, name?: string,
+                           html?: string, ai?: AiParse): Sheet {
   const t: Template | undefined = templateById(templateId);
   if (!t) throw new Error(`unknown template: ${templateId}`);
-  const brief = readBrief(briefText, '', briefText);
-  const sends = readSends(briefText);
+  const brief = merge(readBrief(html || briefText, '', briefText), ai);
+  const parsed = readSends(briefText);
+  // The model decides how many sends there are and what each is for; the
+  // section stack still comes from the brief's own structure where it has one,
+  // because that is a list of parts, not a reading of intent.
+  const sends: Send[] = ai?.sends?.length
+    ? ai.sends.map(a => parsed.find(x => x.id === a.id)
+        ?? { id: a.id, date: '', label: a.label, tb: '', sections: [] })
+    : parsed;
+  const aiById = new Map((ai?.sends ?? []).map(a => [a.id, a]));
 
   // A real brief numbered two different sends E3 (10/4 Ends Tmr and 10/5 Ends
   // Tdy). Asset ids are derived from the scope, so a typo like that collides
@@ -121,12 +171,16 @@ export function buildSheet(briefText: string, templateId: string, name?: string)
   for (const f of t.formats) {
     const scopes = scopesFor(f, brief, sends);
     scopes.forEach((s, i) => {
-      const { copy, because: why } = copyFor_(f, s.scope, brief, sends);
+      const { copy, because: why } = copyFor_(f, s.scope, brief, sends, aiById);
       const because = s.scope.send && twice.has(s.scope.send)
         ? `${why} (the brief gives this number to more than one send)`
         : why;
       const send = s.scope.send ? sends.find(x => x.id === s.scope.send) : undefined;
-      const pursuit = send ? sendPursuit(send, brief) : brief.pursuit;
+      // The model reads the imagery direction per send; the keyword scan is
+      // the fallback for a brief it did not see.
+      const pursuit = send
+        ? (aiById.get(send.id)?.pursuit || sendPursuit(send, brief))
+        : brief.pursuit;
       // A CPLP tile's picture IS its category, so it keeps the one the board
       // published; everything else spreads across the cluster by index.
       const photo = f.format === 'cplp-tile'
@@ -157,7 +211,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string)
   return {
     v: 1, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
-    brief: { text: briefText }, templateId: t.id, assets, edits: EMPTY,
+    brief: { text: briefText, html, ai }, templateId: t.id, assets, edits: EMPTY,
   };
 }
 

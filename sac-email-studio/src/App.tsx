@@ -91,7 +91,8 @@ export default function App() {
     setTemplateId(id);
     // The template decides the look; the brief decides the content and the
     // count, so a rebuild keeps the edits rather than discarding the work.
-    setSheet(s => ({ ...buildSheet(s.brief.text, id, s.name),
+    // The reading is kept, so changing template does not pay for it again.
+    setSheet(s => ({ ...buildSheet(s.brief.text, id, s.name, s.brief.html, s.brief.ai),
                      edits: s.edits, id: s.id, createdAt: s.createdAt }));
   };
 
@@ -220,8 +221,8 @@ export default function App() {
       )}
       {dialog === 'new' && (
         <NewDialog onClose={() => setDialog(null)}
-          onCreate={(brief, tid, name) => {
-            const fresh = buildSheet(brief, tid, name);
+          onCreate={(brief, html, tid, name, ai) => {
+            const fresh = buildSheet(brief, tid, name, html, ai);
             setSheet(fresh); setTemplateId(tid); setJudging(null);
             saveSession(fresh).then(() => setOnDisk(true), () => setOnDisk(false));
           }} />
@@ -279,6 +280,26 @@ export default function App() {
             <ul>
               {Object.entries(outlookFor(outlook, tab)).map(([k, v]) => (
                 <li key={k}><b>{k}</b> {String(v)}</li>
+              ))}
+            </ul>
+            <h4>What was read</h4>
+            <ul className="read">
+              <li>{sheet.brief.ai
+                ? 'read by Claude, checked against the parser'
+                : 'read by the pattern parser only'}</li>
+              {([
+                ['email sends', new Set(sheet.assets.filter(a => a.scope.send)
+                  .map(a => a.scope.send)).size],
+                ['category tiles', new Set(sheet.assets.filter(a => a.scope.category)
+                  .map(a => a.scope.category)).size],
+                ['social concepts', new Set(sheet.assets.filter(a => a.scope.concept)
+                  .map(a => a.scope.concept)).size],
+                ['phases', new Set(sheet.assets.filter(a => a.scope.phase)
+                  .map(a => a.scope.phase)).size],
+              ] as [string, number][]).map(([k, n]) => (
+                <li key={k} className={n ? '' : 'none'}>
+                  {n || 'no'} {k}{n === 0 ? ' named in the brief' : ''}
+                </li>
               ))}
             </ul>
             <h4>This campaign</h4>

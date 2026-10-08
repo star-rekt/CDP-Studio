@@ -433,7 +433,20 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   // The heading must end in a colon and be followed by a list. 'CPLP Tile'
   // sitting in a Site Assets list is the name of an asset, not a list of
   // categories, and matching it swallowed the email section that came after.
-  const LIST = '((?:[ \\t]*[^\\n:]{2,40}\\n){2,24})';
+  // A line up to 72 characters, and a line that is only a parenthetical
+  // qualifier does not end the run.
+  //
+  //   A real brief writes its CPLP list as a name and then a bracketed
+  //   explanation of what it covers:
+  //
+  //     Men's Tops
+  //     (all activewear, hoodies, shirts, t-shirts, etc.)
+  //     Women's Tops
+  //
+  //   At 40 characters that second line stopped the run after one item, which
+  //   is below the two-line minimum, so the whole match failed and a brief
+  //   naming seven categories produced none at all.
+  const LIST = '((?:[ \\t]*[^\\n:]{2,72}\\n){2,40})';
   // CPLP first, and only from the site-asset text.
   //
   //   A generic 'Categories:' rule matched 'Included Categories: Men's Apparel
@@ -455,8 +468,13 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
     .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
       && !/^section\b|^e\d\b|^cta\b|^tb\b|:/i.test(c));
   const categories = markedCats.length ? markedCats : catBlock
-    ? catBlock[1].split(/\n|\s*[|,]\s*/)
+    ? catBlock[1].split(/\n/)
         .map(c => c.replace(/^[\s·\-*•]+/, '').replace(/\s*up\s*to\s*\d{1,2}\s*%\s*off\s*$/i, '').trim())
+        // A line wholly in brackets explains the line above it; it is not a
+        // category of its own.
+        .filter(c => !/^\(.*\)$/.test(c))
+        .flatMap(c => c.split(/\s*[|,]\s*(?![^(]*\))/))
+        .map(c => c.trim())
         .filter(c => c.length > 2 && c.length < 34 && /[a-z]/i.test(c)
           && !/^section\b|^e\d\b|^cta\b|^tb\b|^design\b|^copy\b|^merch\b|:/i.test(c))
     : [];

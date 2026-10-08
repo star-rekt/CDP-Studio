@@ -210,3 +210,14 @@ body.shot #root{display:inline-block}
 .checks li.pass b{color:#00000077;font-weight:600}
 .checks li.fail b{color:#7F1D1D}
 .checks i{display:block;color:#00000077;font-style:normal;margin-top:2px}
+
+/* the brief field: a contenteditable, because a textarea discards the bold
+   labels brief.ts reads in preference to any pattern */
+.paste{min-height:260px;max-height:46vh;overflow:auto;padding:10px 12px;
+  border:1px solid var(--line);border-radius:6px;background:#fff;
+  font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
+.paste:focus{outline:none;border-color:var(--ink)}
+.paste:empty::before{content:attr(data-empty);color:#00000055}
+.paste b,.paste strong{font-weight:700}
+/* a count of nought is the thing worth seeing, not the thing to hide */
+.read li.none{color:#9A3412}

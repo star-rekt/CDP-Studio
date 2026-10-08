@@ -11,6 +11,7 @@
  */
 import type { Section } from '../model/sections';
 import type { Edits } from '../edit/store';
+import type { AiParse } from '../ai/types';
 
 export type Scope = {
   send?: string;      // 'E1'
@@ -57,7 +58,13 @@ export type Sheet = {
   createdAt: string;
   updatedAt: string;
   name: string;
-  brief: { text: string };
+  /** The brief as it was given, and as it was read.
+   *
+   *  `html` is kept because brief.ts reads an author's own bold labels in
+   *  preference to any pattern, and a paste that keeps its markup has already
+   *  said which line is a label. `ai` is Claude's reading, kept so that
+   *  switching template does not mean paying for the parse again. */
+  brief: { text: string; html?: string; ai?: AiParse };
   templateId: string;
   assets: SheetAsset[];
   edits: Edits;

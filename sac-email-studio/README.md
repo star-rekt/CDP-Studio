@@ -144,14 +144,71 @@ login already on the machine.
 
 ### Reading the brief
 
-`brief.ts` is 605 lines of pattern matching and it is exact on anything with a
-shape: E-numbers, percentages, a code, a date range. It is guessing at
-everything else, and a send's `Design:` line — the sentence that actually says
-what the email should be — gets matched against a handful of keywords and
-otherwise ignored.
+**Claude is the parser.** `New campaign` reads the brief with Claude before it
+builds anything; the pattern parser runs alongside as validator and fallback.
+The reading is saved on the sheet, so changing template does not pay for it
+again.
 
-So both read it, and **the studio shows where they disagree rather than picking
-a winner**. On the Bundle & Save brief: 20 checks, 14 agree, 6 worth a look.
+They lead on different things, by what each is actually good at:
+
+| Claude leads | the parser leads |
+|---|---|
+| sale name, categories, concepts, phases, headline offer, imagery | percent, promo code, dates, campaign type |
+| how many sends there are and what each one is *for* | the section stack inside an email |
+
+Prose on the left, shapes that can be checked on the right. Where only one of
+them found something, that one is used; where they disagree, the panel shows
+it and neither is overruled quietly.
+
+Per-send copy comes from Claude's read of the direction — the angle, what to
+lead on, the markdown being led on, whether the extra stacks on top of it —
+rather than from matching keywords against the `Design:` line. The model is
+trusted to read intent; the numbers stay the brief's own, so it cannot invent
+an offer.
+
+#### Why, concretely
+
+A real brief listed seven categories like this:
+
+```
+CPLP Text Links:
+Men's Tops
+(all activewear, hoodies, shirts, t-shirts, etc.)
+Men's Jackets
+(all jackets: rain, wind, technical, snow)
+```
+
+The pattern parser returned **none** — not wrongly, blankly — and the campaign
+came out as 18 assets with no tiles and nothing to say why. Two bugs were
+behind it, both fixed: the list pattern capped a line at 40 characters, so one
+bracketed qualifier ended the run below its two-line minimum; and the New
+dialog was a `<textarea>`, which throws away the bold labels this parser reads
+in preference to any pattern.
+
+With the cap raised the parser finds **three** of the seven, and then stops
+again — the next qualifier contains a colon, which the pattern also excludes.
+That is left alone on purpose. Every fix to the regex reveals the next thing it
+cannot handle, which is the argument for the model doing the reading.
+
+Claude reads all seven, in 17 seconds. 24 assets, seven tiles.
+
+**Nothing is silent.** The panel says what was read, and a count of nought is
+shown in red rather than hidden:
+
+```
+read by Claude, checked against the parser
+no email sends named in the brief
+7 category tiles
+no social concepts named in the brief
+2 phases
+```
+
+That brief genuinely names no sends — it asks for Email as a channel without
+enumerating them — so one hero and one body is the right answer. The old
+failure was not the zero, it was saying nothing about it.
+
+On a brief the parser does handle, the two readings are compared directly:
+20 checks, 14 agree, 6 worth a look.
 
 | | parser | | Claude |
 |---|---|---|---|
