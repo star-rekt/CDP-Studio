@@ -280,13 +280,13 @@ export function JudgePanel({ current, tab, all, session, pickCurrent, apply }: {
                     </ul>
                     {!r.deep && (
                       <button className="fixit" onClick={() => lookCloser(r)}
-                              title="A slower, written review of this one asset">
-                        Look closer at this one
+                              title="A written review of this one asset. Slower — about 3 minutes — but it reasons it out instead of listing what broke.">
+                        Look closer at this one (about 3 min)
                       </button>
                     )}
                     {r.verdict.issues.length > 0 && (
                       <button className="fixit" onClick={() => askFix(r)} disabled={r.fixing}>
-                        {r.fixing ? 'Working out what would help…'
+                        {r.fixing ? 'Working out what would help… (about 2 min)'
                          : r.fixes ? 'Ask again' : 'What can Claude fix here?'}
                       </button>
                     )}

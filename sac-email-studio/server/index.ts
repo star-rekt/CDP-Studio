@@ -244,9 +244,13 @@ createServer(async (req, res) => {
           needs: 'this asset has no element the studio can move, resize or retype' })),
           png: `/ai/shot/${session}/${leaf}`, ms: shot.ms });
 
-      const r = await ask(FIX(shot.file, what ?? 'marketing asset',
+      // The small copy and a higher ceiling, for the same reasons as the
+      // review: the picture is re-sent on every turn, and this is the longest
+      // prompt in the studio -- the whole rulebook, the geometry, the issues
+      // and a schema. At eight turns it ran out and said so.
+      const r = await ask(FIX(shot.small, what ?? 'marketing asset',
         issues.map((x, i) => `${i + 1}. ${x}`).join('\n'),
-        await rules(), geometry(shot.w, shot.h, shot.parts)), 'Read');
+        await rules(), geometry(shot.w, shot.h, shot.parts)), 'Read', 20);
       if (!r.ok) return send(502, { error: r.error, ms: shot.ms + r.ms });
 
       const out = firstJson<{ ops?: unknown[]; cannotFix?: unknown[] }>(r.text);
