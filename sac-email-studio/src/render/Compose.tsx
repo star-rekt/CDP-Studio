@@ -120,7 +120,7 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
                         marginTop: px * 0.14 }}>
             <Editable id={`${asset.id}/upto`} style={{ fontFamily: stack('Quiet Sans'),
               fontWeight: 800, fontSize: px * 0.33, lineHeight: 0.92, color: tone,
-              letterSpacing: -0.5, whiteSpace: 'pre-line', textAlign: 'left' }}>{'UP\nTO'}</Editable>
+              letterSpacing: -0.5, whiteSpace: 'nowrap', textAlign: 'left' }}>UP TO</Editable>
             <Editable id={`${asset.id}/offer`} style={{ fontFamily: stack('Quiet Sans'),
               fontWeight: 800, fontSize: px, lineHeight: 0.92, color: tone,
               letterSpacing: -3, whiteSpace: 'nowrap' }}>{offerText}</Editable>

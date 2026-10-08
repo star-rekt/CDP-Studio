@@ -9,6 +9,7 @@
  */
 import { BRAND } from '../../model/compose';
 import { stack } from '../../fonts';
+import { useEdits, sizeOf, paintOf } from '../../edit/store';
 import { Editable } from '../../edit/Editable';
 import STEP from '../../data/stepped-window.json';
 
@@ -90,11 +91,24 @@ export const Wordmark = ({ w, onDark }: { w: number; onDark?: boolean }) => (
 export function BrushLabel({ id, children, px, fill = '#F14222' }: {
   id: string; children: string; px: number; fill?: string;
 }) {
-  const padX = px * 0.72, padY = px * 0.42;
+  // The mark is sized apart from the words on it.
+  //
+  //   It used to be padding derived from the type size and nothing else, so
+  //   the only way to make the graphic bigger was to make the words bigger --
+  //   which is the wrong lever, and the one thing a designer most wants to do
+  //   here is give the mark more room around copy that is already the right
+  //   size. It has its own id now, so the panel's size control reaches it.
+  const api = useEdits();
+  const grow = sizeOf(api.edits, `${id}/mark`);
+  const paint = paintOf(api.edits, `${id}/mark`);
+  const padX = px * 0.72 * grow, padY = px * 0.42 * grow;
   return (
-    <div style={{ position: 'relative', display: 'inline-block',
+    <div data-id={`${id}/mark`} onClick={e => { e.stopPropagation(); api.select(`${id}/mark`); }}
+         className={'mark' + (api.mode === 'edit' ? ' on' : '')
+                   + (api.selected === `${id}/mark` ? ' picked' : '')}
+         style={{ position: 'relative', display: 'inline-block',
                   padding: `${padY}px ${padX}px` }}>
-      <div style={{ position: 'absolute', inset: 0, background: fill,
+      <div style={{ position: 'absolute', inset: 0, background: paint.bg ?? fill,
         WebkitMaskImage: 'url(/graphics/brush-strip.svg)', maskImage: 'url(/graphics/brush-strip.svg)',
         WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
         WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat' }} />
@@ -105,12 +119,16 @@ export function BrushLabel({ id, children, px, fill = '#F14222' }: {
   );
 }
 
-/** 'UP TO' set small and stacked beside a large number, which is how the
- *  flash-sale boards lead with a percentage. */
+/** 'UP TO' set small beside a large number, which is how the flash-sale boards
+ *  lead with a percentage.
+ *
+ *  On one line. It was broken over two with a hard newline, which read as a
+ *  wrap rather than as a lockup -- and a hard newline cannot be undone by
+ *  resizing, so there was no way out of it from the panel. */
 export function UpTo({ id, px, color = INK }: { id: string; px: number; color?: string }) {
   return (
     <Editable id={id} style={{ fontFamily: stack('Quiet Sans'), fontWeight: 800,
       fontSize: px * 0.33, lineHeight: 0.92, letterSpacing: -0.5, color,
-      display: 'inline-block', textAlign: 'left', whiteSpace: 'pre-line' }}>{'UP\nTO'}</Editable>
+      display: 'inline-block', textAlign: 'left', whiteSpace: 'nowrap' }}>UP TO</Editable>
   );
 }

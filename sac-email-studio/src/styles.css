@@ -276,3 +276,6 @@ body.shot #root{display:inline-block}
 .dirs b{font-size:12px}
 .dirs li.on b::after{content:" ·  in use";font-weight:400;color:#00000066;font-size:10.5px}
 .dirs span{font-size:10.5px;color:#00000077;line-height:1.45}
+/* the brush mark is selectable in its own right, like a run of type */
+.mark.on{outline:1px dashed #00000026;outline-offset:2px;cursor:pointer}
+.mark.picked{outline:2px solid var(--ink);outline-offset:2px}

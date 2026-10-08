@@ -179,7 +179,14 @@ export default function App() {
     edits, mode, selected,
     select: useCallback((id: string | null) => { select(id); if (id) setPanel(true); }, []),
     setText: useCallback((id: string, v: string) =>
-      setEdits(e => ({ ...e, text: { ...e.text, [id]: v } })), [setEdits]),
+      setEdits(e => {
+        // The sentinel means 'this is back to what the template says', which
+        // is not the same as an empty string and must not be stored as one.
+        if (v !== '\u0000CLEAR') return { ...e, text: { ...e.text, [id]: v } };
+        if (!(id in e.text)) return e;
+        const t = { ...e.text }; delete t[id];
+        return { ...e, text: t };
+      }), [setEdits]),
     nudge: useCallback((id: string, dx: number, dy: number) =>
       setEdits(e => ({ ...e, move: { ...e.move, [id]: { dx, dy } } })), [setEdits]),
     resize: useCallback((id: string, scale: number) =>

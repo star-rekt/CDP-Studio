@@ -51,7 +51,16 @@ export function Editable({ id, children, style, as = 'div' }: {
       spellCheck={false}
       onMouseDown={drag}
       onFocus={() => api.select(id)}
-      onBlur={(e) => api.setText(id, (e.target as HTMLElement).innerText)}
+      onBlur={(e) => {
+        // Only record a change. Blur fires on any click-away, so this used to
+        // write the rendered text back as an edit whenever a run was merely
+        // touched -- and an edit shadows the template for ever after. A
+        // 'UP TO' fixed in the template stayed broken on every campaign that
+        // had ever been clicked, because a no-op edit was quietly winning.
+        const now = (e.target as HTMLElement).innerText;
+        if (now.trim() === children.trim()) api.setText(id, '\u0000CLEAR');
+        else api.setText(id, now);
+      }}
       onClick={() => on && api.select(id)}
       title={on ? 'Type to edit · Alt-drag to move · size in the editor panel' : undefined}
     >{value}</Tag>
