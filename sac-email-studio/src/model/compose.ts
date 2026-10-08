@@ -24,10 +24,9 @@ type Style = { name: string; family: string; style: string; size: number; lineHe
 const STYLES = (TYPE as { styles: Style[] }).styles;
 export const type = (n: string) => STYLES.find(s => s.name === n) as Style;
 
-/** Quiet Sans and Sofia Pro are licensed faces. Where they are not installed
- *  the stack falls back rather than rendering in Times, and the panel says so. */
-export const stack = (family: string) =>
-  `"${family}", "Helvetica Neue", Helvetica, Arial, sans-serif`;
+/** The brand faces now come from the Adobe kit; the mapping and the
+ *  missing-weight report live in src/fonts.ts. */
+export { stack } from '../fonts';
 
 /* ---- the measured email hero, from a board of this campaign's own type ----
  *

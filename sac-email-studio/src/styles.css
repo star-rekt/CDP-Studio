@@ -1,7 +1,7 @@
 :root{--ink:#101010;--cream:#F5EBDF;--line:#00000018;--z:.34}
 *{box-sizing:border-box}
 body{margin:0;background:#E8E4DE;color:var(--ink);
-  font:14px/1.5 "Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  font:14px/1.5 "sofia-pro-variable","Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .bar{position:sticky;top:0;z-index:20;display:flex;gap:16px;align-items:center;
   padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bar strong{font-size:15px}
@@ -58,3 +58,9 @@ main.with-panel{padding-right:320px}
 .nudge button{width:auto;flex:1;margin:0;padding:6px 0;font-size:12px}
 .panel ul{margin:0;padding-left:18px;font-size:12px;line-height:1.7}
 kbd{background:#eee;border-radius:3px;padding:1px 4px;font-size:11px}
+
+/* The font warning in the top bar: a weight the kit does not carry is a real
+   difference from the reference boards, not a detail to leave unsaid. */
+.fontwarn{display:flex;align-items:center;gap:6px;font-size:12px;color:#8A4B00;
+  background:#FFF4E5;border:1px solid #F0D9B5;border-radius:6px;padding:4px 9px}
+.fontwarn.bad{color:#8A1F11;background:#FDECEA;border-color:#F3C6C0}

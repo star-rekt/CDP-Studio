@@ -1,8 +1,10 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { compose } from './model/compose';
 import { EmailHeader, EmailBody, Direction } from './render/Email';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
 import { PicturePanel } from './edit/Picture';
+import { fontCheck, type FontReport } from './fonts';
+import TYPE from './data/typography.json';
 
 type View = 'headers' | 'bodies';
 
@@ -17,6 +19,18 @@ export default function App() {
   // board, and the board scrolls sideways, so it covered whichever email you
   // scrolled under it.
   const [panel, setPanel] = useState(false);
+
+  // What the kit actually served. Asked after the fonts settle, because
+  // document.fonts.check() answers 'no' for everything while they load.
+  const [fonts, setFonts] = useState<FontReport | null>(null);
+  useEffect(() => {
+    const want = (TYPE as { styles: { family: string; style: string }[] }).styles
+      .map(st => ({ family: st.family,
+                    weight: /ExtraBold|Black/.test(st.style) ? 800
+                          : /Bold|SemiBold/.test(st.style) ? 700 : 400 }));
+    const ask = () => setFonts(fontCheck(want));
+    document.fonts?.ready.then(ask) ?? ask();
+  }, []);
 
   const api = {
     edits, mode, selected,
@@ -58,6 +72,16 @@ export default function App() {
                  onChange={e => setZoom(Number(e.target.value))} />
           {Math.round(zoom * 100)}%
         </label>
+        {fonts && !fonts.ok && (
+          <span className={'fontwarn' + (fonts.kitLoaded ? '' : ' bad')}
+                title={fonts.kitLoaded
+                  ? fonts.missing.map(m => `${m.family} ${m.weight} → ${m.usedInstead}`).join('\n')
+                  : 'use.typekit.net did not load — check the network'}>
+            {fonts.kitLoaded
+              ? `${fonts.missing.length} weight(s) missing from the kit`
+              : 'brand fonts did not load'}
+          </span>
+        )}
         <span className="muted">{count} edit(s)</span>
         <button onClick={api.resetAll} disabled={!count}>Reset all</button>
         <button className={panel ? 'on' : ''} onClick={() => setPanel(v => !v)}>
