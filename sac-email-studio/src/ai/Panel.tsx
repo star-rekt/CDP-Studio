@@ -6,9 +6,10 @@
  *  no taking the model's word for what it saw.
  */
 import { useEffect, useState } from 'react';
-import { health, readBriefWithAi, review, pool } from './client';
+import { health, readBriefWithAi, review, propose, pool } from './client';
 import { reconcile, type Report, type Check } from './reconcile';
-import type { AiParse, Health, Verdict } from './types';
+import type { AiParse, Health, Verdict, Fixes, Op } from './types';
+import { describe } from './apply';
 import type { SheetAsset } from '../sheet/types';
 
 const MARK: Record<Check['state'], string> = {
@@ -91,6 +92,7 @@ type Row = {
   asset: SheetAsset;
   state: 'queued' | 'running' | 'done' | 'failed';
   verdict?: Verdict; png?: string; error?: string; ms?: number;
+  fixes?: Fixes; fixing?: boolean; fixErr?: string; applied?: number;
 };
 
 const RANK = { reject: 0, fix: 1, ship: 2 } as const;
@@ -110,9 +112,10 @@ const mins = (n: number, each: number) => {
  *  question a reviewer actually asks and the one nothing in the studio could
  *  answer before.
  */
-export function JudgePanel({ current, tab, all, session, pickCurrent }: {
+export function JudgePanel({ current, tab, all, session, pickCurrent, apply }: {
   current?: SheetAsset; tab: SheetAsset[]; all: SheetAsset[]; session: string;
   pickCurrent: (id: string) => void;
+  apply: (ops: Op[]) => void;
 }) {
   const [scope, setScope] = useState<'one' | 'tab' | 'all'>('one');
   const [rows, setRows] = useState<Row[]>([]);
@@ -130,9 +133,6 @@ export function JudgePanel({ current, tab, all, session, pickCurrent }: {
     setBusy(true); setErr(''); setOpen(null);
     setRows(targets.map(asset => ({ asset, state: 'queued' as const })));
 
-    const put = (id: string, patch: Partial<Row>) =>
-      setRows(rs => rs.map(r => r.asset.id === id ? { ...r, ...patch } : r));
-
     await pool(targets, 3, async asset => {
       put(asset.id, { state: 'running' });
       try {
@@ -144,6 +144,24 @@ export function JudgePanel({ current, tab, all, session, pickCurrent }: {
     }).catch(e => setErr(e instanceof Error ? e.message : String(e)));
 
     setBusy(false);
+  };
+
+  const put = (id: string, patch: Partial<Row>) =>
+    setRows(rs => rs.map(r => r.asset.id === id ? { ...r, ...patch } : r));
+
+  /** Asking what would answer the review. Nothing is applied here -- the
+   *  proposal is shown first, because a model moving things on a designer's
+   *  artwork without asking is not a feature anyone wants. */
+  const askFix = async (r: Row) => {
+    if (!r.verdict?.issues.length) return;
+    put(r.asset.id, { fixing: true, fixErr: '', fixes: undefined });
+    try {
+      const f = await propose(r.asset, session,
+        r.verdict.issues.map(i => `${i.where}: ${i.what} — ${i.fix}`));
+      put(r.asset.id, { fixing: false, fixes: f });
+    } catch (e) {
+      put(r.asset.id, { fixing: false, fixErr: e instanceof Error ? e.message : String(e) });
+    }
   };
 
   const done = rows.filter(r => r.state === 'done');
@@ -223,6 +241,14 @@ export function JudgePanel({ current, tab, all, session, pickCurrent }: {
                         </li>
                       ))}
                     </ul>
+                    {r.verdict.issues.length > 0 && (
+                      <button className="fixit" onClick={() => askFix(r)} disabled={r.fixing}>
+                        {r.fixing ? 'Working out what would help…'
+                         : r.fixes ? 'Ask again' : 'What can Claude fix here?'}
+                      </button>
+                    )}
+                    {r.fixErr && <p className="aierr">{r.fixErr}</p>}
+                    {r.fixes && <Proposal r={r} apply={apply} put={put} />}
                     {r.png && <a href={r.png} target="_blank" rel="noreferrer">open the PNG</a>}
                     {r.ms && <p className="muted">{(r.ms / 1000).toFixed(1)}s</p>}
                   </div>
@@ -232,6 +258,62 @@ export function JudgePanel({ current, tab, all, session, pickCurrent }: {
           </ul>
           <p className="muted">PNGs are written to <code>data/exports/{session}/</code>.</p>
         </>
+      )}
+    </>
+  );
+}
+
+/** The proposal, before any of it happens.
+ *
+ *  Two lists and they matter equally. What it will do, and what a move, a
+ *  resize or a retype cannot answer -- which on a typical hero is most of it,
+ *  because 'add a scrim behind the logo row' is a change to the template and
+ *  not an edit. Hiding that half would make the fix look better than it is.
+ */
+function Proposal({ r, apply, put }: {
+  r: Row; apply: (ops: Op[]) => void; put: (id: string, patch: Partial<Row>) => void;
+}) {
+  const f = r.fixes!;
+  return (
+    <>
+      {f.ops.length > 0 ? (
+        <>
+          <h4>{f.ops.length} change{f.ops.length === 1 ? '' : 's'} it can make</h4>
+          <ul className="ops">
+            {f.ops.map(op => (
+              <li key={op.id}>
+                <b>{op.id.split('/').pop()}</b> {describe(op)}
+                <i>{op.why}</i>
+              </li>
+            ))}
+          </ul>
+          {r.applied ? (
+            <p className="muted">Applied {r.applied}. Use <b>Reset this</b> on an element in
+              the Design tab to take one back, then review again to see if it helped.</p>
+          ) : (
+            <button className="fixit go" onClick={() => {
+              apply(f.ops);
+              put(r.asset.id, { applied: f.ops.length });
+            }}>Apply {f.ops.length === 1 ? 'it' : `all ${f.ops.length}`}</button>
+          )}
+        </>
+      ) : (
+        <p className="muted">Nothing here can be fixed by moving, resizing or retyping.</p>
+      )}
+
+      {f.cannotFix.length > 0 && (
+        <>
+          <h4>{f.cannotFix.length} need{f.cannotFix.length === 1 ? 's' : ''} a design change</h4>
+          <ul className="ops cant">
+            {f.cannotFix.map((c, n) => (
+              <li key={n}><b>{c.problem}</b><i>needs {c.needs}</i></li>
+            ))}
+          </ul>
+        </>
+      )}
+      {f.dropped > 0 && (
+        <p className="muted">{f.dropped} suggestion{f.dropped === 1 ? '' : 's'} named an element
+          that is not on this asset, and {f.dropped === 1 ? 'was' : 'were'} dropped.</p>
       )}
     </>
   );

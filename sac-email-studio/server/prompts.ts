@@ -72,3 +72,47 @@ Return ONLY a JSON object. No prose, no markdown fence.
 }
 
 Judge only what you can see. Do not guess at intent, do not invent copy, and do not report an issue you cannot point to. An asset with nothing wrong returns "ship" and an empty issues array.`;
+
+/** Turning a verdict into edits the studio can actually make.
+ *
+ *  The honest part of this prompt is the list of what it CANNOT do. Asked to
+ *  fix a hero, a model will reach for a gradient scrim behind the logo row --
+ *  which is the right call and is not an edit, it is a design change to the
+ *  template. Without being told that, it returns operations the studio has to
+ *  silently drop, and a fix that silently drops half of itself is worse than
+ *  no fix. So it is asked to say plainly what it is leaving alone and why.
+ */
+export const FIX = (file: string, what: string, issues: string, parts: string) =>
+  `Read the image at ${file}. It is a ${what} for Steep & Cheap, and a review of it found these problems:
+
+${issues}
+
+These are the elements the studio can change, with their position and size in the image. x and y are from the top left of the asset, and all numbers are pixels:
+
+${parts}
+
+Return ONLY a JSON object. No prose, no markdown fence.
+
+{
+  "ops": [
+    { "id": string,              // must be one of the ids above, exactly
+      "move": {"dx": number, "dy": number},   // optional, pixels; negative dx is left, negative dy is up
+      "size": number,            // optional, a MULTIPLIER on its current size: 1.4 is 40% bigger
+      "text": string,            // optional, replacement words
+      "why": string }            // which problem above this addresses, in a few words
+  ],
+  "cannotFix": [
+    { "problem": string,         // the problem, briefly
+      "needs": string }          // what it would actually take, e.g. "a scrim behind the logo row"
+  ]
+}
+
+Rules:
+- Move, resize and retype are the ONLY things available. You cannot add a scrim, a gradient, a panel or a shape; you cannot recolour anything; you cannot crop or change a photograph; you cannot change a typeface. A problem needing any of those goes in cannotFix, never in ops.
+- Every id must appear in the list above, copied exactly. Never invent one.
+- Give one op per element. Combine move, size and text on that single op where more than one applies.
+- "inside X" means the element sits within X and MOVES WITH IT. To shift a tag and everything on it, move the tag alone — moving its contents too would shift them twice as far. Only move something inside X when you want it to move relative to X.
+- Work from the boxes. If you move an element to clear another, use their actual coordinates so it ends up clear, and keep it inside the asset.
+- Prefer the smallest change that resolves the problem. A 40px nudge beats a redesign.
+- An offer, a price, a discount and a promo code are legally checked copy. Never rewrite one. Moving or resizing them is fine.
+- Return an empty ops array rather than inventing work. Leaving something alone and saying why in cannotFix is a good answer.`;

@@ -36,8 +36,27 @@ export const chrome = () => CANDIDATES.find(existsSync) ?? null;
  *  is no second rendering path to keep honest. */
 export const EXPORTS = join(import.meta.dirname, '..', 'data', 'exports');
 
+/** What can be changed on this asset, read off the render rather than guessed.
+ *
+ *  A verdict can point at pixels; a fix has to name a thing. These come from
+ *  the same paint the photograph does, so an id and a box here describe
+ *  exactly what is in the PNG. */
+export type Part = {
+  id: string;
+  kind: 'text' | 'block' | 'picture';
+  text?: string;
+  size?: number;              // the run's rendered font size, px
+  box: [number, number, number, number];   // x, y, w, h within the asset
+  /** The nearest addressable element this one sits inside.
+   *
+   *  It has to be said, because both a block and a run apply their own
+   *  translate: move a ticket 50px left and move the words on it 50px left
+   *  too, and the words end up 100px left of where anyone wanted them. */
+  within?: string;
+};
+
 export type Shot =
-  | { ok: true; file: string; w: number; h: number; ms: number }
+  | { ok: true; file: string; w: number; h: number; parts: Part[]; ms: number }
   | { ok: false; error: string; ms: number };
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -122,7 +141,25 @@ const SETTLED = `(async () => {
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const el = document.getElementById('root')?.firstElementChild;
   const r = el ? el.getBoundingClientRect() : null;
-  return r ? { w: Math.ceil(r.width), h: Math.ceil(r.height) } : null;
+  if (!r) return null;
+
+  const round = n => Math.round(n * 10) / 10;
+  const parts = [...document.querySelectorAll('[data-id]')].map(n => {
+    const b = n.getBoundingClientRect();
+    const kind = n.classList.contains('ed') ? 'text'
+               : n.classList.contains('pic') ? 'picture' : 'block';
+    const parent = n.parentElement?.closest('[data-id]');
+    const out = { id: n.dataset.id, kind,
+      box: [round(b.x - r.x), round(b.y - r.y), round(b.width), round(b.height)],
+      within: parent ? parent.dataset.id : undefined };
+    if (kind === 'text') {
+      out.text = n.innerText.replace(/\s+/g, ' ').trim().slice(0, 120);
+      out.size = Math.round(parseFloat(getComputedStyle(n).fontSize));
+    }
+    return out;
+  }).filter(p => p.id && p.box[2] > 0 && p.box[3] > 0);
+
+  return { w: Math.ceil(r.width), h: Math.ceil(r.height), parts };
 })()`;
 
 /** A deadline over the whole thing, not just its parts.
@@ -179,7 +216,8 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
     const measured = await deadline(
       cdp.send('Runtime.evaluate', { expression: SETTLED, awaitPromise: true, returnByValue: true }),
       30_000, 'the page never finished rendering');
-    const box = measured?.result?.value as { w: number; h: number; failed?: string } | null;
+    const box = measured?.result?.value as
+      { w: number; h: number; parts?: Part[]; failed?: string } | null;
     // Photographing a page that said it could not render produces a verdict on
     // an error message, which is worse than no verdict.
     if (box?.failed) throw new Error(box.failed);
@@ -193,7 +231,7 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
     if (!png?.data) throw new Error('Chrome returned no image');
 
     writeFileSync(file, Buffer.from(png.data, 'base64'));
-    return { ok: true, file, w: W, h: H, ms: Date.now() - started };
+    return { ok: true, file, w: W, h: H, parts: box?.parts ?? [], ms: Date.now() - started };
   } catch (e) {
     return { ok: false, ms: Date.now() - started,
       error: (e instanceof Error ? e.message : String(e))

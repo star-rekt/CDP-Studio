@@ -205,6 +205,58 @@ The PNGs are correct — the page is measured, not trusted — but **the sheet's
 `size` is wrong for both**, and that is the number a Figma frame would be
 built from.
 
+### And fixing it
+
+A review is only half of it. Every judged row offers **What can Claude fix
+here?**, and a fix is a patch to the same `Edits` a person makes by hand — the
+same move, resize and retype the panel offers. So it persists, renders, resets
+and re-exports with everything else, and needs no machinery of its own.
+
+For that, Claude has to name things rather than point at pixels. Every
+editable element carries `data-id`, and the inventory is read off the same
+paint the photograph comes from, so an id and a box describe exactly what is
+in the PNG:
+
+```
+picture  E2/header/photo    x0 y0 1200x826
+block    E2/header/ticket   x318 y196 640x363
+text     E2/header/offer    x359 y286 558x198  94px  "UP TO 60% OFF"  inside E2/header/ticket
+text     E2/header/more     x1049 y725 87x30   28px  "& More"
+```
+
+**The honest half is `cannotFix`.** Given five review notes on the E2 hero it
+proposed two changes and listed five as needing a design change — *"a dark
+gradient scrim about 180px tall across the bottom band"*, *"the ticker made
+editable"*. A scrim is a change to the template, not an edit, and a fix that
+silently drops most of itself is worse than no fix. It also corrected the
+review: *"'& More' was flagged as about 8-10px. It is already 28px at 1200
+wide… its legibility problem is the missing scrim behind it."*
+
+Nothing is applied without being seen. The proposal lists each change in words
+with its reason, `Apply` is a separate press, and `Reset this` takes any one of
+them back.
+
+Measured on the E2 hero, before and after applying:
+
+| | before | after |
+|---|---|---|
+| `E2/header/ticket` x | 318 | 248 |
+| `E2/header/more` type | 28px | 42px |
+
+**`inside` is load-bearing.** The first run proposed moving the ticket *and*
+its four text runs 50px left. Those runs are nested in the ticket and both
+apply their own `translate`, so the children would have moved 100px. The
+inventory names the parent and the prompt says children follow it; five
+operations became two. Two guards back it up: an id not on the asset is
+dropped before it reaches the studio, and a size is clamped to the same 0.4–2.5
+the panel's own slider allows, so a fix can never do something the designer
+could not have done.
+
+Offers, prices, discounts and promo codes are never retyped — they are legally
+checked copy. Moving and resizing them is allowed. Asked about a bad line break
+in the headline it said so itself: *"the offer is legally checked copy, so it
+shouldn't be retyped here."*
+
 ### The page says when it is worth photographing
 
 Chrome waits on `document.fonts.ready` and `img.decode()`, and that was not
@@ -298,7 +350,9 @@ rather than one of the two quietly disappearing.
 - A judgement and a brief reconciliation are not kept. The edits are; those
   two are re-run on demand.
 - No undo. Edits accumulate and `Reset this` / `Reset all` are the only way
-  back.
+  back — including for an applied fix.
+- A fix can only move, resize and retype. Most review notes ask for a scrim, a
+  recolour or a crop, and those land in `cannotFix` for a person to do.
 - Campaigns are local files, so two people cannot work on one. That is the
   same trade the Figma export makes — Figma is the collaboration layer, the
   studio is single-player.

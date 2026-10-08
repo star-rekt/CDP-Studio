@@ -13,6 +13,7 @@
  *    GET  /ai/health          is claude on PATH, is there a browser to shoot with
  *    POST /ai/brief   {text}  the brief, read as intent
  *    POST /ai/judge   {url,width,height,what}  a PNG of that view, and a verdict on it
+ *    POST /ai/fix     {…,issues}  what to move, resize or retype to answer them
  *    GET  /ai/shot/<campaign>/<asset>.png  the PNG the judge was looking at,
  *                                           which is also the export on disk
  *
@@ -30,7 +31,7 @@ import { join, normalize } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ask, firstJson } from './claude.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
-import { PARSE, JUDGE } from './prompts.ts';
+import { PARSE, JUDGE, FIX } from './prompts.ts';
 import * as sessions from './sessions.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
@@ -143,7 +144,7 @@ createServer(async (req, res) => {
         if (shot.ok) shot.ms += first;
       }
       if (!shot.ok) return send(502, { error: `screenshot failed: ${shot.error}`, ms: shot.ms });
-      if (!look) return send(200, { png, w: shot.w, h: shot.h, ms: shot.ms });
+      if (!look) return send(200, { png, w: shot.w, h: shot.h, parts: shot.parts, ms: shot.ms });
 
       // `Read` and nothing else: the judge can open the PNG it was handed and
       // has no way to reach the rest of the machine.
@@ -151,8 +152,53 @@ createServer(async (req, res) => {
       if (!r.ok) return send(502, { error: r.error, png, ms: shot.ms + r.ms });
       const verdict = firstJson(r.text);
       return verdict
-        ? send(200, { verdict, png, w: shot.w, h: shot.h, ms: shot.ms + r.ms })
+        ? send(200, { verdict, png, w: shot.w, h: shot.h, parts: shot.parts, ms: shot.ms + r.ms })
         : send(502, { error: 'Claude replied without JSON', raw: r.text.slice(0, 2000), png, ms: shot.ms + r.ms });
+    }
+
+    // Answering a verdict with edits. It shoots again rather than trusting a
+    // PNG from before, because the designer may have changed something since
+    // -- and a fix computed against a stale picture lands in the wrong place.
+    if (url.pathname === '/ai/fix' && req.method === 'POST') {
+      const { url: target, width, height, what, name, session, issues } =
+        JSON.parse(await body(req)) as {
+          url?: string; width?: number; height?: number; what?: string;
+          name?: string; session?: string; issues?: string[] };
+      if (!target) return send(400, { error: 'no url to shoot' });
+      if (!session || !sessions.legal(session)) return send(400, { error: 'no campaign named' });
+      if (!issues?.length) return send(400, { error: 'nothing to fix' });
+
+      const leaf = `${safeName(name ?? 'asset')}.png`;
+      const file = join(EXPORTS, session, leaf);
+      const shot = await shoot(target, width ?? 1200, height ?? 900, file);
+      if (!shot.ok) return send(502, { error: `screenshot failed: ${shot.error}`, ms: shot.ms });
+      if (!shot.parts.length)
+        return send(200, { ops: [], cannotFix: issues.map(p => ({ problem: p,
+          needs: 'this asset has no element the studio can move, resize or retype' })),
+          png: `/ai/shot/${session}/${leaf}`, ms: shot.ms });
+
+      const parts = shot.parts.map(p =>
+        `- ${p.id} (${p.kind}) at x${p.box[0]} y${p.box[1]}, ${p.box[2]}x${p.box[3]}`
+        + (p.size ? `, ${p.size}px type` : '')
+        + (p.within ? `, inside ${p.within}` : '')
+        + (p.text ? `: "${p.text}"` : '')).join('\n');
+
+      const r = await ask(FIX(shot.file, what ?? 'marketing asset',
+        issues.map((x, i) => `${i + 1}. ${x}`).join('\n'), parts), 'Read');
+      if (!r.ok) return send(502, { error: r.error, ms: shot.ms + r.ms });
+
+      const out = firstJson<{ ops?: unknown[]; cannotFix?: unknown[] }>(r.text);
+      if (!out) return send(502, { error: 'Claude replied without JSON',
+        raw: r.text.slice(0, 2000), ms: shot.ms + r.ms });
+
+      // Anything naming an element that is not on the asset is dropped here
+      // rather than being applied to nothing in the studio.
+      const known = new Set(shot.parts.map(p => p.id));
+      const ops = (out.ops ?? []).filter((o): o is { id: string } =>
+        !!o && typeof o === 'object' && known.has((o as { id: string }).id));
+      return send(200, { ops, cannotFix: out.cannotFix ?? [],
+        dropped: (out.ops ?? []).length - ops.length,
+        png: `/ai/shot/${session}/${leaf}`, parts: shot.parts, ms: shot.ms + r.ms });
     }
 
     return send(404, { error: `no route ${req.method} ${url.pathname}` });

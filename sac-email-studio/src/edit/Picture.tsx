@@ -52,7 +52,8 @@ export function Picture({ id, zone, style, label }: {
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
 
   return (
-    <div ref={box} className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
+    <div ref={box} data-id={id}
+         className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
          style={{ ...style, background: standIn(z) }}
          onMouseDown={drag} onWheel={wheel}
          title={on ? 'Drag to crop · scroll to zoom' : undefined}>

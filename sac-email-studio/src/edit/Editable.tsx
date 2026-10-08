@@ -40,6 +40,7 @@ export function Editable({ id, children, style, as = 'div' }: {
     <Tag
       ref={ref as never}
       className={'ed' + (on ? ' on' : '') + (picked ? ' picked' : '')}
+      data-id={id}
       style={{ ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
       contentEditable={on}
       suppressContentEditableWarning
@@ -76,6 +77,6 @@ export function Movable({ id, children, style }: {
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
-  return <div className={'mv' + (on ? ' on' : '')} style={{ ...style,
+  return <div className={'mv' + (on ? ' on' : '')} data-id={id} style={{ ...style,
       transform: `translate(${mv.dx}px, ${mv.dy}px)` }} onMouseDown={drag}>{children}</div>;
 }

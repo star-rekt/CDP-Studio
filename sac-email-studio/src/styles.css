@@ -174,13 +174,29 @@ body.shot #root{display:inline-block}
 .rows span{font-size:10.5px;color:#00000077}
 /* column 3 stacks: the verdict chip over its issue count. Both on row 1 and
    they print on top of each other -- '4 FIXies'. */
-.rows i{font-size:10.5px;color:#00000066;font-style:normal;grid-column:3;grid-row:2;
-  text-align:right;white-space:nowrap}
-.rows i.bad{color:#8A1F11;grid-column:2/4;grid-row:2;text-align:left;white-space:normal}
-.rows em{grid-column:3;grid-row:1;font-style:normal;justify-self:end}
+/* only the row's OWN children are grid items -- an unscoped `.rows i` also
+   caught the fix lines nested in .detail and set them nowrap, which clipped
+   them at the panel edge */
+.rows li > button > i{font-size:10.5px;color:#00000066;font-style:normal;
+  grid-column:3;grid-row:2;text-align:right;white-space:nowrap}
+.rows li > button > i.bad{color:#8A1F11;grid-column:2/4;grid-row:2;
+  text-align:left;white-space:normal}
+.rows li > button > em{grid-column:3;grid-row:1;font-style:normal;justify-self:end}
 .rows .verdict{margin:0;padding:2px 7px;font-size:9.5px}
 .rows li.running > button{opacity:.75}
 .rows li.queued > button{opacity:.45}
 .detail{padding:2px 2px 12px}
 .detail > ul:first-of-type{margin:6px 0;padding-left:16px;font-size:11px;line-height:1.6}
 .detail a{font-size:11px;color:inherit}
+
+/* ---- proposed fixes ---- */
+.fixit{width:100%;margin:10px 0 0;padding:7px 8px;font:inherit;font-size:11px;
+  border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.fixit.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fixit:disabled{opacity:.55;cursor:not-allowed}
+.ops{list-style:none;padding:0;margin:0}
+.ops li{font-size:11px;line-height:1.5;padding:6px 0 6px 8px;border-top:1px solid #00000010;
+  border-left:3px solid #1D4ED8}
+.ops.cant li{border-left-color:#00000020}
+.ops b{display:block}
+.ops i{display:block;color:#00000077;font-style:normal;margin-top:2px}

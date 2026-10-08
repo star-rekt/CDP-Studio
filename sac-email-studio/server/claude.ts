@@ -30,7 +30,9 @@ export function ask(prompt: string, tools: string, timeoutMs = 180_000): Promise
     p.on('error', e => done({ ok: false, error: `claude did not start: ${e.message}`, ms: Date.now() - started }));
     p.on('close', code => done(code === 0 && out.trim()
       ? { ok: true, text: out, ms: Date.now() - started }
-      : { ok: false, error: err.trim() || `claude exited ${code}`, ms: Date.now() - started }));
+      : { ok: false, error: err.trim()
+          || `claude exited ${code} without saying why — usually transient, try again`,
+          ms: Date.now() - started }));
 
     p.stdin.end(prompt);
   });

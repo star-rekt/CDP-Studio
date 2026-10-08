@@ -29,3 +29,24 @@ export type Verdict = {
 };
 
 export type Health = { claude: string | null; chrome: string | null };
+
+/** One change to one element. Deliberately only what `Edits` can already
+ *  express -- a proposal the studio cannot carry out is not a fix. */
+export type Op = {
+  id: string;
+  move?: { dx: number; dy: number };
+  size?: number;
+  text?: string;
+  why: string;
+};
+
+export type Fixes = {
+  ops: Op[];
+  /** What a move, a resize or a retype cannot answer, and what it would take.
+   *  This is the honest half: most review notes are design changes. */
+  cannotFix: { problem: string; needs: string }[];
+  /** Operations naming an element that is not on the asset, dropped. */
+  dropped: number;
+  png: string;
+  ms: number;
+};

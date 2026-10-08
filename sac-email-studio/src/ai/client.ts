@@ -1,7 +1,7 @@
 /** Talking to the connector. Vite proxies /ai to it, so there is no origin,
  *  no key and nothing to configure -- if the server is not running the calls
  *  fail and the panel says so. */
-import type { AiParse, Verdict, Health } from './types';
+import type { AiParse, Verdict, Health, Fixes } from './types';
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const r = await fetch(path, {
@@ -36,6 +36,22 @@ export const review = (
     width: a.size[0], height: a.size[1],
     what: `${a.format.replace(/-/g, ' ')} (${a.label}), ${a.size[0]}x${a.size[1]}px`,
     name: a.id, session, look,
+  });
+
+/** What to move, resize or retype to answer a review.
+ *
+ *  It shoots the asset again rather than reusing the PNG from the review: the
+ *  designer may have changed something since, and a fix computed against a
+ *  stale picture lands in the wrong place. */
+export const propose = (
+  a: { id: string; format: string; label: string; size: [number, number] },
+  session: string, issues: string[],
+) =>
+  post<Fixes>('/ai/fix', {
+    url: `${location.origin}/?shot=${encodeURIComponent(a.id)}&s=${encodeURIComponent(session)}`,
+    width: a.size[0], height: a.size[1],
+    what: `${a.format.replace(/-/g, ' ')} (${a.label}), ${a.size[0]}x${a.size[1]}px`,
+    name: a.id, session, issues,
   });
 
 /** Runs `n` at a time and reports each as it lands, so a 41-asset review shows

@@ -7,6 +7,7 @@ import { SPECS, specById } from './templates/spec';
 import { Direction } from './render/Email';
 import { One } from './render/One';
 import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
+import { applyOps } from './ai/apply';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
 import { PicturePanel } from './edit/Picture';
 import { outlookFor } from './templates/spec';
@@ -112,6 +113,11 @@ export default function App() {
     }), [setEdits]),
     resetAll: useCallback(() => setEdits(() => EMPTY), [setEdits]),
   };
+
+  // A fix is a patch to the same edits a person makes by hand, so it saves,
+  // renders and resets like any other -- and the next review photographs it.
+  const applyFix = useCallback((ops: Parameters<typeof applyOps>[1]) =>
+    setEdits(e => applyOps(e, ops)), [setEdits]);
 
   const count = Object.keys(edits.text).length + Object.keys(edits.move).length
               + Object.keys(edits.pic).length + Object.keys(edits.size).length;
@@ -236,7 +242,7 @@ export default function App() {
             <BriefPanel text={sheet.brief.text} />
             <h4>Export and review</h4>
             <JudgePanel current={judged} tab={shown} all={sheet.assets}
-                        session={sheet.id} pickCurrent={setJudging} />
+                        session={sheet.id} pickCurrent={setJudging} apply={applyFix} />
           </>
         ) : selected ? (
           <>
