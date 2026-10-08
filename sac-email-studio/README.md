@@ -7,9 +7,11 @@ already code?**
 
 ```bash
 npm install
-npm run dev            # http://localhost:5178
+npm run dev            # studio on :5178, AI connector on :5179
 FIGMA_TOKEN=figd_... npm run photos   # pull the 31 catalogued photographs
 ```
+
+`npm run dev` starts both halves. To run them apart: `npm run app` and `npm run ai`.
 
 ## Why email, and why this is not the plugin again
 
@@ -134,6 +136,77 @@ surface — but the image stays mounted, so picking another from the panel is a
 fresh attempt. Unmounting it meant anyone who opened the page before the fetch
 had no image left to point anywhere, and the dropdown looked broken.
 
+## Claude, in the studio
+
+Two jobs that code is bad at, behind two buttons in the **Claude** tab of the
+side panel. Neither asks for an API key — `claude -p` uses the Claude Code
+login already on the machine.
+
+### Reading the brief
+
+`brief.ts` is 605 lines of pattern matching and it is exact on anything with a
+shape: E-numbers, percentages, a code, a date range. It is guessing at
+everything else, and a send's `Design:` line — the sentence that actually says
+what the email should be — gets matched against a handful of keywords and
+otherwise ignored.
+
+So both read it, and **the studio shows where they disagree rather than picking
+a winner**. On the Bundle & Save brief: 20 checks, 14 agree, 6 worth a look.
+
+| | parser | | Claude |
+|---|---|---|---|
+| sale name | END-OF-SEASON BLOWOUT | ≠ | BUNDLE & SAVE |
+| phases | Launch, Ends Tomorrow, Ends Today | ≠ | Launch, Ends Today |
+| headline offer | EXTRA 20% OFF | ≠ | Buy 3+, Save an Extra 20% |
+| E6 imagery | — | + | hike |
+
+The first row is not a bug in either. The brief's Key Messages list
+*End-of-Season Summer Blowout* and its title line says *SAC Bundle & Save* —
+one is the lockup on the artwork, the other is what the campaign is called. The
+second row is a parser bug worth having found: Site Assets Requested lists two
+phases, and reading a third out of E6's label builds every site asset three
+times instead of twice.
+
+### Looking at the result
+
+Chrome renders the asset off the studio's own `?shot=<assetId>` view and Claude
+is given the PNG. Same CSS, same masks, same webfonts — the judge sees the
+deliverable, not a second drawing of it. About 1.3s to shoot, 30s to judge.
+
+On the E1 hero it returned `fix` and six issues, including one nobody had
+noticed:
+
+> The frame is landscape, about 1.45:1, but the spec is a 1200×1510 portrait
+> hero. At the specified size the composition would be cropped or letterboxed.
+
+It is right — `email-hero` is measured at 1200×1510 and draws at 1200×826.
+
+### How it is wired
+
+```
+server/claude.ts    spawn `claude -p`, prompt on stdin, JSON out
+server/shot.ts      Chrome over DevTools -> PNG
+server/prompts.ts   the two prompts
+server/index.ts     node:http, no dependencies
+src/ai/reconcile.ts the model's reading vs the parser's
+```
+
+The server runs the model and hands back what it said; it decides nothing. The
+reconciliation happens in the app, next to the parser that disagrees — putting
+it in the server would mean a second copy of the parser, the sheet and the
+renderer, which is the mistake this repo has already paid for once.
+
+Tools are granted per call and the grant is the whole security story. The brief
+reader gets `--allowed-tools ""` and so cannot touch the machine at all, which
+matters because a brief is untrusted text. The judge gets `Read` and can open
+the one PNG it was handed.
+
+Chrome is driven over DevTools rather than with `--screenshot`, which never
+returns against a dev server: the HMR socket stays open and Chrome waits for a
+network idle that never comes. Driving it also lets the shutter wait on
+`document.fonts.ready` and `img.decode()` specifically, so the judge is never
+shown a half-loaded page and never reports contrast problems nobody has.
+
 ## Known gaps
 
 - Quiet Sans and Sofia Pro are licensed faces. Without webfont files the stack
@@ -143,3 +216,10 @@ had no image left to point anywhere, and the dropdown looked broken.
   supply"* and no feed is wired.
 - This renders for screen, not for an ESP. Email-safe HTML is tables and inline
   CSS; `react-email` or MJML is the next step if these are to ship as sends.
+- `email-hero` is measured at 1200×1510 and draws at 1200×826. The sheet's size
+  is wrong for it, so a PNG export or a Figma frame built from that number will
+  be the wrong shape. Found by the judge; not yet fixed.
+- Nothing persists. A judgement, a reconciliation and every edit are gone on
+  reload — sessions are the next piece.
+- The judge reads the sheet, not your edits, because there is nowhere yet to
+  save them.

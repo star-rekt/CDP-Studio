@@ -4,8 +4,9 @@ import { buildSheet } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
 import { SPECS, specById } from './templates/spec';
-import { EmailHeader, EmailBody, Direction } from './render/Email';
-import { AssetView } from './render/Asset';
+import { Direction } from './render/Email';
+import { One } from './render/One';
+import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
 import { PicturePanel } from './edit/Picture';
 import { outlookFor } from './templates/spec';
@@ -33,6 +34,8 @@ export default function App() {
   const [panel, setPanel] = useState(false);
   const [zoom, setZoom] = useState(0.34);
   const [tab, setTab] = useState('email-hero');
+  const [side, setSide] = useState<'design' | 'claude'>('design');
+  const [judging, setJudging] = useState<string | null>(null);
 
   const edits = sheet.edits;
   const setEdits = useCallback((f: (e: Edits) => Edits) =>
@@ -84,13 +87,13 @@ export default function App() {
   }, [sheet]);
 
   const shown = sheet.assets.filter(a => a.format === tab);
-  const spec = template.formats.find(f => f.format === tab);
+  const judged = shown.find(a => a.id === judging) ?? shown[0];
   useEffect(() => { if (!formats.some(([f]) => f === tab) && formats.length) setTab(formats[0][0]); },
     [formats, tab]);
 
   return (
     <Ctx.Provider value={api}>
-      <header className="bar">
+      <header className={"bar" + (panel ? " with-panel" : "")}>
         <strong>SAC Email Studio</strong>
         <select value={templateId} onChange={e => pickTemplate(e.target.value)} title="The template decides the look; the brief decides the content">
           {SPECS.map(t => (
@@ -126,7 +129,7 @@ export default function App() {
         </button>
       </header>
 
-      <nav className="tabs">
+      <nav className={"tabs" + (panel ? " with-panel" : "")}>
         {formats.map(([f, n]) => (
           <button key={f} className={f === tab ? 'on' : ''} onClick={() => setTab(f)}>
             {f}<span>{n}</span>
@@ -145,13 +148,7 @@ export default function App() {
                 {mode === 'edit' && <p className="why">{a.because}</p>}
                 {sendIndex >= 0 && a.format === 'email-hero' && <Direction doc={doc} i={sendIndex} />}
                 <div className="scaler">
-                  {a.format === 'email-hero' && sendIndex >= 0
-                    ? <EmailHeader doc={doc} i={sendIndex} />
-                    : a.format === 'email-body' && sendIndex >= 0
-                    ? <EmailBody doc={doc} i={sendIndex} />
-                    : spec
-                    ? <AssetView spec={spec} asset={a} template={outlook} />
-                    : <div className="gap">no measured geometry for {a.format}</div>}
+                  <One asset={a} doc={doc} template={template} outlook={outlook} />
                 </div>
               </section>
             );
@@ -162,7 +159,27 @@ export default function App() {
       {panel && (
       <aside className="panel">
         <button className="shut" onClick={() => setPanel(false)} aria-label="Close">&times;</button>
-        {selected ? (
+        <div className="aitab">
+          <button className={side === 'design' ? 'on' : ''} onClick={() => setSide('design')}>Design</button>
+          <button className={side === 'claude' ? 'on' : ''} onClick={() => setSide('claude')}>Claude</button>
+        </div>
+
+        {side === 'claude' ? (
+          <>
+            <AiHealth />
+            <h4>The brief</h4>
+            <BriefPanel text={BRIEF_TEXT} />
+            <h4>Look at an asset</h4>
+            {shown.length > 1 && (
+              <select value={judged?.id ?? ''} onChange={e => setJudging(e.target.value)}>
+                {shown.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+            )}
+            {judged
+              ? <JudgePanel asset={judged} templateId={sheet.templateId} />
+              : <p className="muted">Nothing on this tab to judge.</p>}
+          </>
+        ) : selected ? (
           <>
             <h4>Selected</h4>
             <code>{selected}</code>

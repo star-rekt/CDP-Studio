@@ -26,6 +26,9 @@ body{margin:0;background:#E8E4DE;color:var(--ink);
 .gap{width:420px;padding:28px;background:#FFF3F0;color:#8A1F11;font-size:13px;border-radius:6px}
 main{padding:20px 20px 60px 20px}
 main.with-panel{padding-right:320px}
+/* the panel is a fixed rail: the sticky bars give it the width rather than
+   running underneath it, which hid whatever sat at the top of the panel */
+.bar.with-panel,.tabs.with-panel{padding-right:316px}
 .board{display:flex;gap:28px;align-items:flex-start}
 .col h3{margin:0 0 8px;font-size:13px;display:flex;gap:8px;align-items:baseline}
 .col h3 small{color:#00000066;font-weight:400}
@@ -54,7 +57,7 @@ main.with-panel{padding-right:320px}
 .standin em{opacity:.75;font-size:11px}
 
 .panel{position:fixed;right:0;top:49px;bottom:0;width:300px;overflow:auto;background:#fff;
-  border-left:1px solid var(--line);padding:16px;box-shadow:-8px 0 24px #00000012;z-index:15}
+  border-left:1px solid var(--line);padding:16px;box-shadow:-8px 0 24px #00000012;z-index:21}
 .panel .shut{position:absolute;right:10px;top:8px;width:26px;padding:0;line-height:24px;
   border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:16px}
 .panel h4{margin:16px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#00000077}
@@ -76,3 +79,40 @@ kbd{background:#eee;border-radius:3px;padding:1px 4px;font-size:11px}
 .fontwarn{display:flex;align-items:center;gap:6px;font-size:12px;color:#8A4B00;
   background:#FFF4E5;border:1px solid #F0D9B5;border-radius:6px;padding:4px 9px}
 .fontwarn.bad{color:#8A1F11;background:#FDECEA;border-color:#F3C6C0}
+
+/* ---- the AI connector panel ---- */
+body.shot{background:#fff}
+body.shot #root{display:inline-block}
+.aitab{display:flex;gap:2px;margin:0 0 12px}
+.aitab button{flex:1;margin:0;padding:6px 8px;font-size:11px;border:1px solid var(--line);
+  background:#fff;border-radius:6px;cursor:pointer;font-family:inherit;width:auto}
+.aitab button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.aierr{font-size:12px;line-height:1.5;color:#8A1F11;background:#FFF3F0;padding:8px 10px;border-radius:5px}
+.aierr code{display:inline;background:#00000010;padding:1px 4px}
+.recon{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}
+.recon th{text-align:left;font-weight:600;color:#00000099;width:33%;padding:4px 4px 4px 0;
+  vertical-align:top;font-size:10.5px}
+.recon td{padding:4px 4px 4px 0;vertical-align:top;word-break:break-word}
+.recon td.m{width:14px;text-align:center;color:#00000055}
+.recon tr{border-top:1px solid #00000010}
+.recon tr.agree td,.recon tr.agree th{color:#00000066}
+.recon tr.differ td.m{color:#C2410C;font-weight:700}
+.recon tr.differ th{color:#9A3412}
+.recon tr.only-claude td.m,.recon tr.only-code td.m{color:#1D4ED8;font-weight:700}
+.because{list-style:none;padding:0;margin:0}
+.because li{font-size:11px;line-height:1.5;padding:6px 0;border-top:1px solid #00000010}
+.because i{display:block;color:#00000077;font-style:normal;margin-top:2px}
+.verdict{display:inline-block;margin:12px 0 4px;padding:3px 10px;border-radius:99px;
+  font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.verdict.ship{background:#DCFCE7;color:#14532D}
+.verdict.fix{background:#FEF3C7;color:#78350F}
+.verdict.reject{background:#FEE2E2;color:#7F1D1D}
+.reads{font-size:12px;line-height:1.5;margin:4px 0 0}
+.issues{list-style:none;padding:0;margin:0}
+.issues li{font-size:11px;line-height:1.5;padding:6px 0 6px 8px;border-top:1px solid #00000010;
+  border-left:3px solid transparent}
+.issues li.high{border-left-color:#DC2626}
+.issues li.medium{border-left-color:#D97706}
+.issues li.low{border-left-color:#9CA3AF}
+.issues i{display:block;color:#00000077;font-style:normal;margin-top:2px}
+.shotpeek{width:100%;border:1px solid var(--line);border-radius:4px;display:block}

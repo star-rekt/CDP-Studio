@@ -1,0 +1,178 @@
+/** A PNG of one asset, rendered by the same engine the designer is looking at.
+ *
+ *  The judge has to see the deliverable, not an approximation of it: the
+ *  ticket's punched hole is a radial-gradient mask and the grain is a
+ *  multiply blend, both of which a canvas-rasteriser gets wrong quietly. So
+ *  the screenshot comes from Chrome pointed at the studio's own `?shot=`
+ *  view -- same CSS, same fonts, same masks, no second renderer to drift.
+ *
+ *  Chrome is driven over DevTools rather than with `--screenshot`, for two
+ *  reasons. `--screenshot` never returns against a Vite dev server, because
+ *  the HMR socket stays open and Chrome waits for the network to go quiet
+ *  that never does. And the shutter has to wait for the webfonts and the
+ *  photographs specifically -- a judge shown a half-loaded page reports
+ *  contrast problems nobody has.
+ *
+ *  It drives the installed browser, so the studio's dependencies stay at
+ *  react and vite.
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const CANDIDATES = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+];
+
+export const chrome = () => CANDIDATES.find(existsSync) ?? null;
+export const SHOTS = join(import.meta.dirname, '.shots');
+
+export type Shot =
+  | { ok: true; file: string; w: number; h: number; ms: number }
+  | { ok: false; error: string; ms: number };
+
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+/** Chrome writes the port it actually bound to here, which is how you use
+ *  port 0 and still find it. */
+async function portOf(dir: string, until: number): Promise<number> {
+  const f = join(dir, 'DevToolsActivePort');
+  while (Date.now() < until) {
+    if (existsSync(f)) {
+      const n = Number(readFileSync(f, 'utf8').split('\n')[0]);
+      if (n > 0) return n;
+    }
+    await wait(100);
+  }
+  throw new Error('Chrome never reported a debugging port');
+}
+
+/** A minimal DevTools client: send a command, get its reply, and let a caller
+ *  wait on one event. Enough for navigate-and-photograph and nothing more. */
+class Cdp {
+  private ws: WebSocket;
+  private id = 0;
+  private waiting = new Map<number, (v: any) => void>();
+  private events = new Map<string, () => void>();
+
+  private constructor(ws: WebSocket) {
+    this.ws = ws;
+    ws.addEventListener('message', (e: MessageEvent) => {
+      const m = JSON.parse(String(e.data));
+      if (m.id !== undefined) this.waiting.get(m.id)?.(m);
+      else this.events.get(m.method)?.();
+    });
+  }
+
+  static connect(url: string, until: number): Promise<Cdp> {
+    return new Promise((res, rej) => {
+      const ws = new WebSocket(url);
+      const t = setTimeout(() => rej(new Error('DevTools did not accept a connection')),
+        Math.max(1000, until - Date.now()));
+      ws.addEventListener('open', () => { clearTimeout(t); res(new Cdp(ws)); });
+      ws.addEventListener('error', () => { clearTimeout(t); rej(new Error('DevTools connection failed')); });
+    });
+  }
+
+  send(method: string, params: unknown = {}): Promise<any> {
+    const id = ++this.id;
+    return new Promise(res => {
+      this.waiting.set(id, m => { this.waiting.delete(id); res(m.result ?? m); });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  once(method: string, ms: number): Promise<void> {
+    return new Promise(res => {
+      const t = setTimeout(() => { this.events.delete(method); res(); }, ms);
+      this.events.set(method, () => { clearTimeout(t); this.events.delete(method); res(); });
+    });
+  }
+
+  close() { try { this.ws.close(); } catch { /* already gone */ } }
+}
+
+/** Everything the page is still waiting for, waited on by name rather than by
+ *  guessing at a delay. `document.fonts.ready` covers the Adobe kit and
+ *  `img.decode()` covers the photographs; neither is network idle, which a
+ *  dev server never reaches. */
+const SETTLED = `(async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i =>
+    i.complete ? null : i.decode().catch(() => null)));
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const el = document.getElementById('root')?.firstElementChild;
+  const r = el ? el.getBoundingClientRect() : null;
+  return r ? { w: Math.ceil(r.width), h: Math.ceil(r.height) } : null;
+})()`;
+
+export async function shoot(url: string, w: number, h: number, name: string): Promise<Shot> {
+  const started = Date.now();
+  const bin = chrome();
+  if (!bin) return { ok: false, error: 'no Chrome on this machine', ms: 0 };
+
+  const until = Date.now() + 40_000;
+  const profile = join(tmpdir(), `sac-shot-${process.pid}-${name}`);
+  mkdirSync(SHOTS, { recursive: true });
+  rmSync(profile, { recursive: true, force: true });
+
+  const p = spawn(bin, [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+    '--no-default-browser-check', '--disable-extensions', '--mute-audio',
+    `--user-data-dir=${profile}`, '--remote-debugging-port=0',
+    `--window-size=${Math.round(w)},${Math.min(Math.round(h), 2000)}`,
+    'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+  let stderr = '';
+  p.stderr.on('data', d => { stderr += d; });
+
+  let cdp: Cdp | null = null;
+  try {
+    const port = await portOf(profile, until);
+    const list = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json()) as
+      { type: string; webSocketDebuggerUrl?: string }[];
+    const page = list.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
+    if (!page?.webSocketDebuggerUrl) throw new Error('Chrome opened no page to drive');
+
+    cdp = await Cdp.connect(page.webSocketDebuggerUrl, until);
+    await cdp.send('Page.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride',
+      { width: Math.round(w), height: Math.min(Math.round(h), 2000),
+        deviceScaleFactor: 1, mobile: false });
+
+    const loaded = cdp.once('Page.loadEventFired', 20_000);
+    await cdp.send('Page.navigate', { url });
+    await loaded;
+
+    // The page measures itself, so a fluid-height email is cropped to what it
+    // actually drew rather than to whatever the sheet guessed.
+    const measured = await cdp.send('Runtime.evaluate',
+      { expression: SETTLED, awaitPromise: true, returnByValue: true });
+    const box = measured?.result?.value as { w: number; h: number } | null;
+    const W = Math.max(1, Math.round(box?.w || w));
+    const H = Math.max(1, Math.round(box?.h || h));
+
+    const png = await cdp.send('Page.captureScreenshot', {
+      format: 'png', captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: W, height: H, scale: 1 },
+    });
+    if (!png?.data) throw new Error('Chrome returned no image');
+
+    const file = join(SHOTS, `${name}.png`);
+    writeFileSync(file, Buffer.from(png.data, 'base64'));
+    return { ok: true, file, w: W, h: H, ms: Date.now() - started };
+  } catch (e) {
+    return { ok: false, ms: Date.now() - started,
+      error: (e instanceof Error ? e.message : String(e))
+        + (stderr.trim() ? ` — ${stderr.trim().split('\n').slice(-1)[0]}` : '') };
+  } finally {
+    cdp?.close();
+    p.kill('SIGKILL');
+    rmSync(profile, { recursive: true, force: true });
+  }
+}
