@@ -294,6 +294,65 @@ The frame is 1200x826. Its third lines are vertical at x=400 and x=800 …
   · centre 638,378 is 162px from the x⅔ line and 38px from the middle
 ```
 
+### Where type can sit
+
+`zones.json` carries a hand-reviewed clear band for all 31 photographs — a
+normalised rect on the source image with a note saying what the surface is. It
+had been in the repo the whole time and nothing read it: the `Zone` type did
+not declare `rect`, and the composer placed copy at a fixed 5% from the left
+whatever was behind it. That is why a review of nearly every hero came back
+failing the rule about copy relating to its subject.
+
+The file is explicit that **the rect is on the source image**, so a crop that
+cuts the band out does not have it. [`model/safe.ts`](src/model/safe.ts)
+therefore reads a band as a *side* rather than as coordinates: which third is
+clear survives an ordinary cover-crop, a pixel rect does not. Across the 31
+that gives 7 left, 5 right and 19 centre — mostly full-width sky, which is
+honest for outdoor photography.
+
+It is used in three places. The composer puts copy on the clear side when the
+ground is a photograph. The judge is told the band as fact, so rule 3 is
+checked rather than estimated. The fixer gets the same, so a proposed move has
+somewhere correct to move to.
+
+**The email ticket, measured.** It was 640 wide at a fixed `left: 318`, which
+put its centre 38px from the middle of the frame and ran it past both third
+lines — so every send in a seven-send campaign failed the thirds rule and the
+copy-to-subject rule in the same place. One template problem wearing seven
+faces.
+
+| | before | after |
+|---|---|---|
+| width | 640 (53% of the frame) | 520 (43%) |
+| centre | x638, 38px from the middle | **x400, on the x⅓ line** |
+| height | 363 | 232 |
+| `UP TO 60% OFF` | 94px, wrapped, `OFF` stranded | 58px, one line |
+
+Which third it sits on comes from the photograph's own band. All seven sends
+now place on a third with the offer on one line.
+
+Three things had to be fixed to get there, and each was hiding the next:
+
+- **`fit` sized type without knowing its container** — a character count
+  against a constant. That is what stranded `OFF`, and it means narrowing the
+  ticket first would have made the wrap worse. It solves for the width
+  available now. The same bug then surfaced in the foot row, where `SHOP NOW >`
+  ran past the orange and read `SHOP NO`.
+- **The marquee started 40px off the left edge**, cutting its first word
+  mid-letter — `UP TO 60% OFF` arriving as `P TO 60% OFF`. Every review of
+  every send read that as a mistake rather than a device, and they were right.
+  It starts flush; it still runs off the right, which reads as continuing.
+- **The marquee out-sized the offer**, so the band out-ranked the thing being
+  sold.
+
+Two of my own errors came out of the same work. The band was being published
+for assets whose copy is not on a photograph at all — a collage hero sets its
+type on cream — which was describing a different asset. And rule 3 fired on
+paid social, whose copy sits on a solid dark panel beside a photo window:
+nothing competes for those pixels, so there is nothing to be opposite of. The
+rule says so now, because left alone it would have cost a fix cycle on every
+social asset forever.
+
 ### Fast by shape, not by a smaller model
 
 The first version of this answered all eight rules in prose. It was genuinely

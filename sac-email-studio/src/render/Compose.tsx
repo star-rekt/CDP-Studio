@@ -7,6 +7,7 @@
  */
 import { BRAND } from '../model/compose';
 import { ZONE_LIST, pursuitOf } from '../model/compose';
+import { placeOn } from '../model/safe';
 import { stack } from '../fonts';
 import { Picture } from '../edit/Picture';
 import { Editable } from '../edit/Editable';
@@ -42,17 +43,32 @@ export function Compose({ spec, outlook: o, asset, template }: {
   const tiles = spec.elements.filter(e => /^photo/.test(e.role)).slice(0, 4);
 
   // Where the copy block sits, and how wide it may be.
-  const wide = o.copyAt === 'centre';
+  //
+  //   The template says where copy goes on this KIND of asset; the photograph
+  //   says where it can go on THIS one. When the ground is a photograph the
+  //   photograph wins, because a lockup at a fixed 5% from the left does not
+  //   know there is a face there -- which is why a review of nearly every hero
+  //   came back failing the rule about copy relating to its subject.
+  //
+  //   On a cream or flat ground there is nothing to avoid and the template's
+  //   own choice stands.
+  const ground = onPhoto ? zoneAt(asset.media.photo, 0) : undefined;
+  const place = onPhoto ? placeOn(ground) : null;
+  const at = place?.at ?? o.copyAt;
+  const vert = place?.vert ?? 'middle';
+  const wide = at === 'centre';
   const box: React.CSSProperties = {
     position: 'absolute', zIndex: 4,
-    top: wide ? '50%' : `${o.frame === 'stepped-window' ? 24 : 16}%`,
-    transform: wide ? 'translateY(-50%)' : undefined,
+    top: vert === 'top' ? '7%' : vert === 'bottom' ? undefined
+       : wide ? '50%' : `${o.frame === 'stepped-window' ? 24 : 16}%`,
+    bottom: vert === 'bottom' ? '9%' : undefined,
+    transform: wide && vert === 'middle' ? 'translateY(-50%)' : undefined,
     width: wide ? '84%' : '56%',
-    left: o.copyAt === 'left' ? '5%' : wide ? '8%' : undefined,
-    right: o.copyAt === 'right' ? '5%' : undefined,
+    left: at === 'left' ? '5%' : wide ? '8%' : undefined,
+    right: at === 'right' ? '5%' : undefined,
     display: 'flex', flexDirection: 'column',
-    alignItems: o.copyAt === 'right' ? 'flex-end' : o.copyAt === 'centre' ? 'center' : 'flex-start',
-    textAlign: o.copyAt === 'right' ? 'right' : o.copyAt === 'centre' ? 'center' : 'left',
+    alignItems: at === 'right' ? 'flex-end' : at === 'centre' ? 'center' : 'flex-start',
+    textAlign: at === 'right' ? 'right' : at === 'centre' ? 'center' : 'left',
   };
 
   const offerText = c.markdown ?? c.offer ?? '';

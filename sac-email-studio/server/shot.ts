@@ -56,7 +56,8 @@ export type Part = {
 };
 
 export type Shot =
-  | { ok: true; file: string; small: string; w: number; h: number; parts: Part[]; ms: number }
+  | { ok: true; file: string; small: string; w: number; h: number; parts: Part[];
+      band?: { box: [number, number, number, number]; why: string }; ms: number }
   | { ok: false; error: string; ms: number };
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -142,6 +143,8 @@ const SETTLED = `(async () => {
   const el = document.getElementById('root')?.firstElementChild;
   const r = el ? el.getBoundingClientRect() : null;
   if (!r) return null;
+  const raw = el.dataset.band;
+  const band = raw ? { box: raw.split(',').map(Number), why: el.dataset.bandWhy || '' } : null;
 
   const round = n => Math.round(n * 10) / 10;
   const parts = [...document.querySelectorAll('[data-id]')].map(n => {
@@ -159,7 +162,7 @@ const SETTLED = `(async () => {
     return out;
   }).filter(p => p.id && p.box[2] > 0 && p.box[3] > 0);
 
-  return { w: Math.ceil(r.width), h: Math.ceil(r.height), parts };
+  return { w: Math.ceil(r.width), h: Math.ceil(r.height), parts, band };
 })()`;
 
 /** A deadline over the whole thing, not just its parts.
@@ -217,7 +220,8 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
       cdp.send('Runtime.evaluate', { expression: SETTLED, awaitPromise: true, returnByValue: true }),
       30_000, 'the page never finished rendering');
     const box = measured?.result?.value as
-      { w: number; h: number; parts?: Part[]; failed?: string } | null;
+      { w: number; h: number; parts?: Part[]; failed?: string;
+        band?: { box: [number, number, number, number]; why: string } | null } | null;
     // Photographing a page that said it could not render produces a verdict on
     // an error message, which is worse than no verdict.
     if (box?.failed) throw new Error(box.failed);
@@ -245,7 +249,8 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
     if (jpg?.data) writeFileSync(small, Buffer.from(jpg.data, 'base64'));
 
     return { ok: true, file, small: jpg?.data ? small : file,
-             w: W, h: H, parts: box?.parts ?? [], ms: Date.now() - started };
+             w: W, h: H, parts: box?.parts ?? [], band: box?.band ?? undefined,
+             ms: Date.now() - started };
   } catch (e) {
     return { ok: false, ms: Date.now() - started,
       error: (e instanceof Error ? e.message : String(e))

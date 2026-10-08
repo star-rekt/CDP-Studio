@@ -50,7 +50,14 @@ copy in relation to it.
 
 Copy must never crowd a face. Never within 40px of a head at this scale.
 
-**Check:** say where the subject is, and whether the copy is opposite it.
+**This rule is about copy sitting ON a photograph.** Copy on a solid panel, a
+coloured block or a scrim is already clear of the subject, whatever is beside
+it — a layout with the type in a dark panel on the left and the photograph in a
+window on the right passes, because nothing is competing for the same pixels.
+Say so and move on.
+
+**Check:** say where the subject is, and whether any copy that sits on the
+photograph is opposite it.
 **Fix:** move the copy to the opposite third. If the copy cannot move far
 enough, reposition the photograph instead (rule 7) so the subject moves.
 

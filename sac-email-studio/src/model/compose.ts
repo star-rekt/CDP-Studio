@@ -56,8 +56,13 @@ export function heroSpec(type: string): HeroSpec {
 }
 
 /* ---- photography ---- */
-export type Zone = { id: string; key: string; surface?: string; band?: string; note?: string };
-export const ZONE_LIST = (ZONES as { zones: Zone[] }).zones;
+export type Zone = {
+  id: string; key: string; surface?: string; band?: string; note?: string;
+  /** The clear band, normalised on the SOURCE image: x, y, width, height.
+   *  Hand-reviewed for all 31 photographs. See model/safe.ts. */
+  rect?: [number, number, number, number];
+};
+export const ZONE_LIST = (ZONES as unknown as { zones: Zone[] }).zones;
 export const pursuitOf = (id: string) => id.replace(/(-\d+)+$/, '');
 
 /** A real file if one has been fetched, and a brand-coloured stand-in keyed to

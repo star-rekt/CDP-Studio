@@ -14,9 +14,11 @@ import { compose } from './model/compose';
 import { loadSession } from './session/store';
 import { sendsOf } from './sheet/build';
 import { templateById } from './templates/registry';
-import { specById } from './templates/spec';
+import { specById, outlookFor } from './templates/spec';
 import { One } from './render/One';
 import { Ctx, EMPTY } from './edit/store';
+import { ZONE_LIST } from './model/compose';
+import { placeOn, safeBox } from './model/safe';
 import type { Sheet } from './sheet/types';
 
 const NOOP = {
@@ -67,9 +69,25 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   if (!asset || !template || !outlook)
     return <Say>{`no asset ${id} in ${sheet.name}`}</Say>;
 
+  // The clear band, published on the element the screenshotter already reads,
+  // so a verdict on where the copy sits is checked against the hand-reviewed
+  // band rather than estimated off the pixels.
+  //   Only when the copy actually sits on the photograph. A collage hero puts
+  //   its type on cream and its photographs in tiles; telling the judge there
+  //   is a clear band across the top of that is describing a different asset.
+  //   An email hero is drawn by Email.tsx rather than the composer, so no
+  //   outlook describes it; it is always a full-bleed photograph with the
+  //   ticket sitting on it, which is exactly the case this rule is for.
+  const bleeds = asset.format === 'email-hero'
+    || (!!outlook && outlookFor(outlook, asset.format).ground === 'photo-bleed');
+  const zone = bleeds ? ZONE_LIST.find(z => z.id === asset.media.photo) : undefined;
+  const band = safeBox(zone, asset.size[0], asset.size[1]);
+
   return (
     <Ctx.Provider value={{ ...NOOP, edits: sheet.edits ?? EMPTY }}>
-      <div style={{ width: asset.size[0], background: '#fff' }}>
+      <div style={{ width: asset.size[0], background: '#fff' }}
+           data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
+           data-band-why={zone ? placeOn(zone).why : ''}>
         <One asset={asset} doc={doc} template={template} outlook={outlook} />
       </div>
     </Ctx.Provider>

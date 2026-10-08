@@ -19,6 +19,7 @@ import { BRAND, type as ts, stack, photoFor,
 import { copyFor } from '../model/copy';
 import { Picture } from '../edit/Picture';
 import { Editable, Movable } from '../edit/Editable';
+import { placeOn } from '../model/safe';
 import { useEdits } from '../edit/store';
 
 const W = 1200;
@@ -41,9 +42,13 @@ const font = (n: string, over: Partial<React.CSSProperties> = {}) => {
  *  same amount of copy, and a fixed size either overflows the ticket or leaves
  *  it half empty. The size falls as the longest line grows, within the bounds
  *  the display scale allows. */
-const fit = (lines: string[], max: number, min: number, per = 11) => {
+const fit = (lines: string[], max: number, min: number, boxW: number) => {
+  // Solve for the size that fits the longest line in the width available,
+  // rather than guessing from a character count against no box at all. That
+  // guess is what set 'UP TO 60% OFF' at 94px in a 552px space and stranded
+  // 'OFF' on a line of its own.
   const longest = Math.max(...lines.map(l => l.length), 1);
-  return Math.round(Math.max(min, Math.min(max, max - (longest - per) * (max / per) * 0.55)));
+  return Math.round(Math.max(min, Math.min(max, boxW / (longest * 0.58))));
 };
 
 /** The reference uses one button: a charcoal pill with white bold type. */
@@ -114,10 +119,38 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
   const c = copyFor(s, b);
   const t = c.ticket;
 
-  // The ticket is as wide as its copy needs and no wider.
+  // The ticket, sized and placed.
+  //
+  //   It used to be 640 wide at a fixed left: 318, which put its centre 38px
+  //   from the middle of the frame and ran it past both third lines -- every
+  //   email hero in a seven-send campaign failed the thirds rule and the
+  //   copy-to-subject rule in the same place, which is one template problem
+  //   wearing seven faces.
+  //
+  //   At 520 it is a little under half the frame, its centre lands on a third,
+  //   and which third comes from the photograph's own clear band rather than
+  //   from a constant.
+  const TW = 520;
+  const pad = 40;
+  const place = placeOn(s.photo);
+  const left = place.at === 'right' ? Math.round(W * 2 / 3 - TW / 2)
+                                    : Math.round(W / 3 - TW / 2);
+  // The marquee runs across the top, so a ticket on a top band sits under it.
+  const top = place.vert === 'top' ? 132 : place.vert === 'bottom' ? 420 : 232;
+
+  const inner = TW - pad * 2;
   const big = t.kind === 'stacked'
-    ? fit([t.markdown], 104, 62)
-    : fit([t.lead, t.offer], 104, 68);
+    ? fit([t.markdown], 92, 46, inner)
+    : fit([t.lead, t.offer], 104, 52, inner);
+  // Code, divider and call to action share one line, so they are sized
+  // together against the space they actually have.
+  // 24px at 1200 wide is 12px as the email is actually displayed, and that is
+  // the floor the rules set. Below it the line is there but unread.
+  const foot = fit([`${t.foot}   ${'SHOP NOW >'}`], 27, 24, inner);
+
+  // The offer has to be the largest thing in the frame. The marquee was 66px
+  // against a 58px offer, so the band out-ranked the thing being sold.
+  const marquee = Math.min(58, Math.round(big * 0.8));
 
   return (
     <div className="sheet" style={{ width: W, height: H, background: BRAND.ink }}>
@@ -126,11 +159,17 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
       <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none',
         background: 'linear-gradient(180deg,#00000040 0%,#0000 26%,#0000 58%,#0000007A 100%)' }} />
 
-      {/* the urgency line runs across the top and is cropped by the frame */}
+      {/* The urgency line runs across the top and off the right edge.
+          It used to start 40px off the LEFT edge too, which cut its first word
+          mid-letter -- 'UP TO 60% OFF' arriving as 'P TO 60% OFF'. Every
+          review of every send read that as a mistake rather than as a device,
+          and they were right. It starts flush now, so the band reads as
+          deliberately continuing rather than as broken. */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 18, overflow: 'hidden',
                     whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none' }}>
-        <div style={font('Display/L', { fontSize: 66, lineHeight: '74px', color: BRAND.white,
-              letterSpacing: -1, marginLeft: -40, textShadow: '0 2px 12px #0005' })}>
+        <div style={font('Display/L', { fontSize: marquee, lineHeight: `${Math.round(marquee * 1.12)}px`,
+              color: BRAND.white,
+              letterSpacing: -1, textShadow: '0 2px 12px #0005' })}>
           {Array.from({ length: 4 }, () => c.marquee).map((x, n) => (
             <span key={n}>{x}<span style={{ opacity: .6, margin: '0 26px' }}>|</span></span>
           ))}
@@ -138,8 +177,9 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
       </div>
 
       {/* the ticket: solid orange, tilted, with a hole punched out of a corner */}
-      <Movable id={`${k}/ticket`} style={{ position: 'absolute', left: 318, top: 196, zIndex: 3 }}>
-        <div style={{ width: 640, background: ORANGE, borderRadius: 26, padding: '34px 44px 30px',
+      <Movable id={`${k}/ticket`} style={{ position: 'absolute', left, top, zIndex: 3 }}>
+        <div style={{ width: TW, background: ORANGE, borderRadius: 26,
+          padding: `30px ${pad}px 26px`,
           transform: 'rotate(-2.2deg)', boxShadow: '0 18px 44px #0000003D',
           WebkitMaskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)',
           maskImage: 'radial-gradient(circle 23px at calc(100% - 48px) 38px, transparent 99%, #000 100%)' }}>
@@ -170,11 +210,14 @@ export function EmailHeader({ doc, i, bare = false }: { doc: Doc; i: number; bar
             </>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap' }}>
-            <Editable id={`${k}/code`} style={font('CTA', { fontSize: 27, lineHeight: 'normal',
+          {/* The foot row is one nowrap line, so it has to be sized to the
+              ticket rather than set at a constant: at 27px in the narrower
+              ticket 'SHOP NOW >' ran out past the orange and read as 'SHOP NO'. */}
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, whiteSpace: 'nowrap' }}>
+            <Editable id={`${k}/code`} style={font('CTA', { fontSize: foot, lineHeight: 'normal',
                         color: BRAND.white, letterSpacing: 1.2 })}>{t.foot}</Editable>
-            <span style={{ color: '#FFFFFFAA', fontSize: 28 }}>|</span>
-            <Editable id={`${k}/cta`} style={font('CTA', { fontSize: 27, lineHeight: 'normal',
+            <span style={{ color: '#FFFFFFAA', fontSize: foot + 1 }}>|</span>
+            <Editable id={`${k}/cta`} style={font('CTA', { fontSize: foot, lineHeight: 'normal',
                         color: BRAND.white, letterSpacing: 1.2 })}>SHOP NOW &gt;</Editable>
           </div>
         </div>

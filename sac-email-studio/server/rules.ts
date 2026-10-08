@@ -55,7 +55,8 @@ export function digest(text: string): string {
 const pc = (n: number, of: number) => Math.round((n / of) * 100);
 
 /** The frame's third lines, and where every element sits against them. */
-export function geometry(w: number, h: number, parts: Part[]): string {
+export function geometry(w: number, h: number, parts: Part[],
+                         band?: { box: [number, number, number, number]; why: string }): string {
   const x1 = Math.round(w / 3), x2 = Math.round((w * 2) / 3);
   const y1 = Math.round(h / 3), y2 = Math.round((h * 2) / 3);
   const near = (c: number, a: number, b: number) =>
@@ -79,7 +80,16 @@ export function geometry(w: number, h: number, parts: Part[]): string {
       + (p.text ? `\n    text: "${p.text}"` : '');
   });
 
+  // The clear band is the answer to rule 3, already worked out by a person
+  // who looked at the photograph. Saying it beats asking a model to find the
+  // subject from the pixels and hope it agrees.
+  const clear = band
+    ? `\nType can sit clear of the subject at x${band.box[0]} y${band.box[1]}, `
+      + `${band.box[2]}x${band.box[3]} — ${band.why}. Copy outside that band is `
+      + `on the subject or on busy texture.\n`
+    : '';
+
   return `The frame is ${w}x${h}. Its third lines are vertical at x=${x1} and x=${x2}, `
-    + `horizontal at y=${y1} and y=${y2}. The middle is x=${Math.round(w / 2)}.\n\n`
-    + lines.join('\n');
+    + `horizontal at y=${y1} and y=${y2}. The middle is x=${Math.round(w / 2)}.\n`
+    + clear + `\n` + lines.join('\n');
 }

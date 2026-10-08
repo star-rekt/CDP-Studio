@@ -199,13 +199,14 @@ createServer(async (req, res) => {
         if (shot.ok) shot.ms += first;
       }
       if (!shot.ok) return send(502, { error: `screenshot failed: ${shot.error}`, ms: shot.ms });
-      if (!look) return send(200, { png, w: shot.w, h: shot.h, parts: shot.parts, ms: shot.ms });
+      if (!look) return send(200, { png, w: shot.w, h: shot.h, parts: shot.parts,
+                                    band: shot.band, ms: shot.ms });
 
       // `Read` and nothing else: the judge can open the PNG it was handed and
       // has no way to reach the rest of the machine.
       const book = await rules();
       const n = count(book);
-      const geo = geometry(shot.w, shot.h, shot.parts);
+      const geo = geometry(shot.w, shot.h, shot.parts, shot.band);
       const label = names(book);
 
       const r = deep
@@ -220,7 +221,7 @@ createServer(async (req, res) => {
 
       const verdict = deep ? { ...raw, label } : expand(raw, label, n);
       return send(200, { verdict, png, w: shot.w, h: shot.h, parts: shot.parts,
-                         deep, ms: shot.ms + r.ms });
+                         band: shot.band, deep, ms: shot.ms + r.ms });
     }
 
     // Answering a verdict with edits. It shoots again rather than trusting a
@@ -250,7 +251,7 @@ createServer(async (req, res) => {
       // and a schema. At eight turns it ran out and said so.
       const r = await ask(FIX(shot.small, what ?? 'marketing asset',
         issues.map((x, i) => `${i + 1}. ${x}`).join('\n'),
-        await rules(), geometry(shot.w, shot.h, shot.parts)), 'Read', 20);
+        await rules(), geometry(shot.w, shot.h, shot.parts, shot.band)), 'Read', 20);
       if (!r.ok) return send(502, { error: r.error, ms: shot.ms + r.ms });
 
       const out = firstJson<{ ops?: unknown[]; cannotFix?: unknown[] }>(r.text);
