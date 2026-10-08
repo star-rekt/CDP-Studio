@@ -9,11 +9,11 @@
  *  computed against the render as it stands. Treating a dx of -40 as absolute
  *  would silently discard a nudge the designer had already made.
  */
-import { moveOf, sizeOf, type Edits } from '../edit/store';
+import { moveOf, sizeOf, picOf, FRESH_PIC, type Edits } from '../edit/store';
 import type { Op } from './types';
 
 export function applyOps(e: Edits, ops: Op[]): Edits {
-  const text = { ...e.text }, move = { ...e.move }, size = { ...e.size };
+  const text = { ...e.text }, move = { ...e.move }, size = { ...e.size }, pic = { ...e.pic };
   for (const op of ops) {
     if (op.move) {
       const was = moveOf(e, op.id);
@@ -24,8 +24,18 @@ export function applyOps(e: Edits, ops: Op[]): Edits {
     if (op.size !== undefined)
       size[op.id] = Math.max(0.4, Math.min(2.5, sizeOf(e, op.id) * op.size));
     if (op.text !== undefined) text[op.id] = op.text;
+    // A pan is absolute, not compounded: x and y name the point of the image
+    // that sits at the middle of the box, so adding them would be meaningless.
+    // Clamped to the same range dragging and scrolling the photograph allow.
+    if (op.pic) {
+      const was = picOf(e, op.id);
+      pic[op.id] = { ...FRESH_PIC, ...was,
+        x: Math.max(0, Math.min(100, op.pic.x)),
+        y: Math.max(0, Math.min(100, op.pic.y)),
+        scale: Math.max(1, Math.min(3, op.pic.scale)) };
+    }
   }
-  return { ...e, text, move, size };
+  return { text, move, size, pic };
 }
 
 /** What an op will do, in words, for the list the designer approves. */
@@ -34,4 +44,6 @@ export const describe = (op: Op): string => [
            + (op.move.dy ? ` and ${Math.abs(op.move.dy)}px ${op.move.dy < 0 ? 'up' : 'down'}` : ''),
   op.size !== undefined && `${op.size > 1 ? 'grow' : 'shrink'} to ${Math.round(op.size * 100)}%`,
   op.text !== undefined && `set to "${op.text}"`,
+  op.pic && `reframe the photograph to ${op.pic.x}/${op.pic.y}`
+          + (op.pic.scale > 1 ? ` at ${op.pic.scale}× zoom` : ''),
 ].filter(Boolean).join(', ') || 'no change';

@@ -17,18 +17,28 @@ export type AiParse = {
 };
 
 export type Issue = {
+  /** Which numbered rule in server/rules.md it breaks. */
+  rule?: number;
   severity: 'high' | 'medium' | 'low';
   what: string; where: string; fix: string;
 };
 
+/** One rule, answered. The checklist is the verdict -- 'contrast: marginal'
+ *  was an opinion, 'rule 5 fails because the logos sit on pale sagebrush' is
+ *  a finding against something written down. */
+export type RuleCheck = { n: number; pass: boolean; note: string };
+
 export type Verdict = {
   verdict: 'ship' | 'fix' | 'reject';
-  reads: string; copySafe: boolean;
-  contrast: 'good' | 'marginal' | 'poor';
-  hierarchy: string; issues: Issue[];
+  reads: string;
+  /** Where the photograph's subject is, which is what rule 3 turns on. */
+  subject?: string;
+  hierarchy: string;
+  rules?: RuleCheck[];
+  issues: Issue[];
 };
 
-export type Health = { claude: string | null; chrome: string | null };
+export type Health = { claude: string | null; chrome: string | null; rules?: number };
 
 /** One change to one element. Deliberately only what `Edits` can already
  *  express -- a proposal the studio cannot carry out is not a fix. */
@@ -37,6 +47,9 @@ export type Op = {
   move?: { dx: number; dy: number };
   size?: number;
   text?: string;
+  /** Pictures only: pan and zoom within the same box. Rule 7 -- moving the
+   *  subject is often easier than moving everything else. */
+  pic?: { x: number; y: number; scale: number };
   why: string;
 };
 

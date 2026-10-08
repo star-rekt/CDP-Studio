@@ -29,13 +29,13 @@ export const readBriefWithAi = (text: string) =>
  *  is looking at any more. */
 export const review = (
   a: { id: string; format: string; label: string; size: [number, number] },
-  session: string, look: boolean,
+  session: string, look: boolean, deep = false,
 ) =>
   post<{ verdict?: Verdict; png: string; w: number; h: number; ms: number }>('/ai/judge', {
     url: `${location.origin}/?shot=${encodeURIComponent(a.id)}&s=${encodeURIComponent(session)}`,
     width: a.size[0], height: a.size[1],
     what: `${a.format.replace(/-/g, ' ')} (${a.label}), ${a.size[0]}x${a.size[1]}px`,
-    name: a.id, session, look,
+    name: a.id, session, look, deep,
   });
 
 /** What to move, resize or retype to answer a review.

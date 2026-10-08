@@ -15,14 +15,24 @@ export type Run =
   | { ok: true; text: string; ms: number }
   | { ok: false; error: string; ms: number };
 
-export function ask(prompt: string, tools: string, timeoutMs = 180_000): Promise<Run> {
+/** `turns` is not a detail. Claude Code answers 'Error: Reached max turns (N)'
+ *  and exits non-zero when it runs out, and it needs more of them for a bigger
+ *  question: judging against eight written rules took more than the three that
+ *  were plenty for 'does this read'. Too few looks exactly like a crash. */
+export function ask(prompt: string, tools: string, turns = 8,
+                    timeoutMs = 300_000, model?: string): Promise<Run> {
   const started = Date.now();
   return new Promise(resolve => {
-    const p = spawn('claude', ['-p', '--max-turns', tools ? '3' : '1', '--allowed-tools', tools],
+    const p = spawn('claude', ['-p', '--max-turns', String(tools ? turns : 1),
+                               '--allowed-tools', tools,
+                               ...(model ? ['--model', model] : [])],
       { stdio: ['pipe', 'pipe', 'pipe'] });
 
-    let out = '', err = '';
-    const timer = setTimeout(() => { p.kill('SIGKILL'); }, timeoutMs);
+    let out = '', err = '', killed = false;
+    // Whether we killed it has to be remembered: a signalled process reports
+    // its exit code as null, so without this a timeout is indistinguishable
+    // from a crash and the message blames the wrong thing.
+    const timer = setTimeout(() => { killed = true; p.kill('SIGKILL'); }, timeoutMs);
     const done = (r: Run) => { clearTimeout(timer); resolve(r); };
 
     p.stdout.on('data', d => { out += d; });
@@ -30,8 +40,14 @@ export function ask(prompt: string, tools: string, timeoutMs = 180_000): Promise
     p.on('error', e => done({ ok: false, error: `claude did not start: ${e.message}`, ms: Date.now() - started }));
     p.on('close', code => done(code === 0 && out.trim()
       ? { ok: true, text: out, ms: Date.now() - started }
-      : { ok: false, error: err.trim()
-          || `claude exited ${code} without saying why — usually transient, try again`,
+      // Claude Code puts its own failures on STDOUT, not stderr -- 'Error:
+      // Reached max turns (3)' arrives there and exit code 1 arrives here. Not
+      // reading it is how a one-word diagnosis became 'exited 1 without saying
+      // why' and cost an hour.
+      : { ok: false, error:
+            killed ? `Claude took longer than ${Math.round(timeoutMs / 1000)}s and was stopped`
+          : out.trim() || err.trim()
+            || `claude exited ${code} without saying why — usually transient, try again`,
           ms: Date.now() - started }));
 
     p.stdin.end(prompt);

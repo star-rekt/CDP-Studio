@@ -56,7 +56,7 @@ export type Part = {
 };
 
 export type Shot =
-  | { ok: true; file: string; w: number; h: number; parts: Part[]; ms: number }
+  | { ok: true; file: string; small: string; w: number; h: number; parts: Part[]; ms: number }
   | { ok: false; error: string; ms: number };
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -229,9 +229,23 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
       clip: { x: 0, y: 0, width: W, height: H, scale: 1 },
     }), 30_000, 'Chrome did not return an image');
     if (!png?.data) throw new Error('Chrome returned no image');
-
     writeFileSync(file, Buffer.from(png.data, 'base64'));
-    return { ok: true, file, w: W, h: H, parts: box?.parts ?? [], ms: Date.now() - started };
+
+    // A second, smaller capture for the model to read. The PNG is the export
+    // and stays full size; a review does not need 860KB to see that a tag sits
+    // on someone's face, and the image is re-sent on every turn, so its size
+    // is paid for several times over. Measured: 46s on the PNG, 37s on this.
+    // Chrome does the reduction, so there is no image tool to install.
+    const scale = Math.min(1, 760 / Math.max(W, H));
+    const jpg = await deadline(cdp.send('Page.captureScreenshot', {
+      format: 'jpeg', quality: 62, captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: W, height: H, scale },
+    }), 30_000, 'Chrome did not return a reduced image');
+    const small = file.replace(/\.png$/, '.look.jpg');
+    if (jpg?.data) writeFileSync(small, Buffer.from(jpg.data, 'base64'));
+
+    return { ok: true, file, small: jpg?.data ? small : file,
+             w: W, h: H, parts: box?.parts ?? [], ms: Date.now() - started };
   } catch (e) {
     return { ok: false, ms: Date.now() - started,
       error: (e instanceof Error ? e.message : String(e))
@@ -239,6 +253,11 @@ export async function shoot(url: string, w: number, h: number, file: string): Pr
   } finally {
     cdp?.close();
     p.kill('SIGKILL');
-    rmSync(profile, { recursive: true, force: true });
+    // Tidying up must never fail the shot. A browser being killed is still
+    // writing its profile out, so a concurrent batch hits ENOTEMPTY here --
+    // which threw out of `finally` and turned four good screenshots into one
+    // failed asset.
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
+    catch { /* a temp directory left behind is not worth failing over */ }
   }
 }

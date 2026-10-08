@@ -31,10 +31,60 @@ import { join, normalize } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ask, firstJson } from './claude.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
-import { PARSE, JUDGE, FIX } from './prompts.ts';
+import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
+import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
+
+/** Measured on one email hero, same rules, same image:
+ *
+ *    prose, default model, 860KB png   199s   excellent
+ *    classifier, haiku, 860KB png       56s   poor, self-contradictory
+ *    classifier, haiku, 84KB jpeg      119s   poor
+ *    classifier, default, 860KB png     46s   accurate
+ *    classifier, default, 84KB jpeg     37s   accurate
+ *
+ *  So the small model is both slower and worse here and is not used. What
+ *  bought the time was the shape of the answer, not the size of the brain:
+ *  five short tuples instead of eight paragraphs. SAC_QUICK_MODEL is left as
+ *  an override for anyone who wants to try again when the models change.
+ */
+const QUICK_MODEL = process.env.SAC_QUICK_MODEL || undefined;
+
+type Tight = { v?: string; s?: string; i?: [number, string, string, string][] };
+
+const SEV: Record<string, 'high' | 'medium' | 'low'> =
+  { H: 'high', M: 'medium', L: 'low' };
+const WHERE: Record<string, string> =
+  { L: 'left third', C: 'centre', R: 'right third', none: 'no clear subject' };
+
+/** The classifier's one line, opened back out into the shape the studio reads.
+ *  Expanding here rather than in the app keeps the compact form an
+ *  implementation detail of being fast. */
+function expand(t: Tight, label: Record<number, string>, n: number) {
+  // Which rules failed is derived from the issues rather than asked for
+  // separately. Asked for both, it returned 'FFFFFFFF' beside five issues
+  // naming five rules -- two answers to one question, disagreeing.
+  const broke = new Set((t.i ?? []).map(x => Number(x[0])));
+  return {
+    verdict: (['ship', 'fix', 'reject'].includes(t.v ?? '') ? t.v : 'fix') as
+      'ship' | 'fix' | 'reject',
+    reads: '',
+    subject: WHERE[t.s ?? 'none'] ?? t.s,
+    hierarchy: '',
+    rules: Array.from({ length: n }, (_, k) => ({
+      n: k + 1, pass: !broke.has(k + 1), note: '',
+    })),
+    issues: (t.i ?? []).slice(0, 5).map(([rule, sev, where, what]) => ({
+      rule, severity: SEV[String(sev).toUpperCase()] ?? 'medium',
+      where: String(where ?? '').slice(0, 60),
+      what: String(what ?? '').slice(0, 160),
+      fix: '', 
+    })),
+    label,
+  };
+}
 
 const body = (req: import('node:http').IncomingMessage) => new Promise<string>((res, rej) => {
   let s = '';
@@ -69,8 +119,13 @@ createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
 
   try {
-    if (url.pathname === '/ai/health')
-      return send(200, { claude: await claudeVersion(), chrome: chrome() });
+    if (url.pathname === '/ai/health') {
+      const book = await rules();
+      return send(200, { claude: await claudeVersion(), chrome: chrome(), rules: count(book) });
+    }
+
+    if (url.pathname === '/ai/rules')
+      return send(200, { text: await rules() });
 
     if (url.pathname.startsWith('/ai/shot/')) {
       const rel = normalize(decodeURIComponent(url.pathname.slice('/ai/shot/'.length)));
@@ -123,10 +178,10 @@ createServer(async (req, res) => {
     // nobody else can see. `look: false` exports without spending 30s on an
     // opinion, which is what reviewing 41 assets wants.
     if (url.pathname === '/ai/judge' && req.method === 'POST') {
-      const { url: target, width, height, what, name, session, look = true } =
+      const { url: target, width, height, what, name, session, look = true, deep = false } =
         JSON.parse(await body(req)) as {
-          url?: string; width?: number; height?: number;
-          what?: string; name?: string; session?: string; look?: boolean };
+          url?: string; width?: number; height?: number; what?: string;
+          name?: string; session?: string; look?: boolean; deep?: boolean };
       if (!target) return send(400, { error: 'no url to shoot' });
       if (!session || !sessions.legal(session)) return send(400, { error: 'no campaign named' });
 
@@ -148,12 +203,24 @@ createServer(async (req, res) => {
 
       // `Read` and nothing else: the judge can open the PNG it was handed and
       // has no way to reach the rest of the machine.
-      const r = await ask(JUDGE(shot.file, what ?? 'marketing asset'), 'Read');
+      const book = await rules();
+      const n = count(book);
+      const geo = geometry(shot.w, shot.h, shot.parts);
+      const label = names(book);
+
+      const r = deep
+        ? await ask(JUDGE(shot.file, what ?? 'marketing asset', book, geo, n), 'Read')
+        : await ask(CLASSIFY(shot.small, what ?? 'marketing asset', digest(book), geo, n),
+                    'Read', 4, 120_000, QUICK_MODEL);
       if (!r.ok) return send(502, { error: r.error, png, ms: shot.ms + r.ms });
-      const verdict = firstJson(r.text);
-      return verdict
-        ? send(200, { verdict, png, w: shot.w, h: shot.h, parts: shot.parts, ms: shot.ms + r.ms })
-        : send(502, { error: 'Claude replied without JSON', raw: r.text.slice(0, 2000), png, ms: shot.ms + r.ms });
+
+      const raw = firstJson<Tight & Record<string, unknown>>(r.text);
+      if (!raw) return send(502, { error: 'Claude replied without JSON',
+        raw: r.text.slice(0, 2000), png, ms: shot.ms + r.ms });
+
+      const verdict = deep ? { ...raw, label } : expand(raw, label, n);
+      return send(200, { verdict, png, w: shot.w, h: shot.h, parts: shot.parts,
+                         deep, ms: shot.ms + r.ms });
     }
 
     // Answering a verdict with edits. It shoots again rather than trusting a
@@ -177,14 +244,9 @@ createServer(async (req, res) => {
           needs: 'this asset has no element the studio can move, resize or retype' })),
           png: `/ai/shot/${session}/${leaf}`, ms: shot.ms });
 
-      const parts = shot.parts.map(p =>
-        `- ${p.id} (${p.kind}) at x${p.box[0]} y${p.box[1]}, ${p.box[2]}x${p.box[3]}`
-        + (p.size ? `, ${p.size}px type` : '')
-        + (p.within ? `, inside ${p.within}` : '')
-        + (p.text ? `: "${p.text}"` : '')).join('\n');
-
       const r = await ask(FIX(shot.file, what ?? 'marketing asset',
-        issues.map((x, i) => `${i + 1}. ${x}`).join('\n'), parts), 'Read');
+        issues.map((x, i) => `${i + 1}. ${x}`).join('\n'),
+        await rules(), geometry(shot.w, shot.h, shot.parts)), 'Read');
       if (!r.ok) return send(502, { error: r.error, ms: shot.ms + r.ms });
 
       const out = firstJson<{ ops?: unknown[]; cannotFix?: unknown[] }>(r.text);

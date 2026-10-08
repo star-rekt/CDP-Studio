@@ -91,17 +91,26 @@ export function BriefPanel({ text }: { text: string }) {
 type Row = {
   asset: SheetAsset;
   state: 'queued' | 'running' | 'done' | 'failed';
-  verdict?: Verdict; png?: string; error?: string; ms?: number;
+  verdict?: Verdict; png?: string; error?: string; ms?: number; deep?: boolean;
   fixes?: Fixes; fixing?: boolean; fixErr?: string; applied?: number;
 };
 
 const RANK = { reject: 0, fix: 1, ship: 2 } as const;
 
+/** Short names for the numbered rules in server/rules.md, so the checklist
+ *  reads as words rather than numbers. A rule added to that file and not here
+ *  still shows, as 'rule 9'. */
+const RULES: Record<number, string> = {
+  1: 'Nothing collides', 2: 'Rule of thirds', 3: 'Copy relates to the subject',
+  4: 'Nothing important is cropped', 5: 'Contrast', 6: 'Type and graphic size',
+  7: 'The photograph is framed', 8: 'Protected copy',
+};
+
 /** Measured on this corpus, not guessed: 41 assets export in about four
  *  minutes and a pair reviews in thirty-five seconds, three at a time. Tall
  *  assets dominate the export time -- an email body runs to 4,800px. */
 const mins = (n: number, each: number) => {
-  const s = Math.ceil(n / 3) * each;
+  const s = Math.ceil(n / 4) * each;
   return s < 90 ? `${Math.round(s)}s` : `${Math.round(s / 60)} min`;
 };
 
@@ -133,7 +142,7 @@ export function JudgePanel({ current, tab, all, session, pickCurrent, apply }: {
     setBusy(true); setErr(''); setOpen(null);
     setRows(targets.map(asset => ({ asset, state: 'queued' as const })));
 
-    await pool(targets, 3, async asset => {
+    await pool(targets, 4, async asset => {
       put(asset.id, { state: 'running' });
       try {
         const out = await review(asset, session, look);
@@ -148,6 +157,21 @@ export function JudgePanel({ current, tab, all, session, pickCurrent, apply }: {
 
   const put = (id: string, patch: Partial<Row>) =>
     setRows(rs => rs.map(r => r.asset.id === id ? { ...r, ...patch } : r));
+
+  /** The slow, thorough read of one asset. The quick pass answers which rules
+   *  broke; this says why, in sentences, and costs about five times as long --
+   *  which is worth it for the one asset being argued about and not for all
+   *  forty-one. */
+  const lookCloser = async (r: Row) => {
+    put(r.asset.id, { state: 'running' });
+    try {
+      const out = await review(r.asset, session, true, true);
+      put(r.asset.id, { state: 'done', verdict: out.verdict, png: out.png,
+                        ms: out.ms, deep: true, fixes: undefined });
+    } catch (e) {
+      put(r.asset.id, { state: 'failed', error: e instanceof Error ? e.message : String(e) });
+    }
+  };
 
   /** Asking what would answer the review. Nothing is applied here -- the
    *  proposal is shown first, because a model moving things on a designer's
@@ -195,7 +219,7 @@ export function JudgePanel({ current, tab, all, session, pickCurrent, apply }: {
       </div>
 
       {!busy && scope !== 'one' && targets.length > 0 && (
-        <p className="muted">Roughly {mins(targets.length, 38)} to review
+        <p className="muted">Roughly {mins(targets.length, 36)} to review
           {' '}{targets.length}, or {mins(targets.length, 8)} to just export them.</p>
       )}
       {err && <p className="aierr">{err}</p>}
@@ -227,20 +251,39 @@ export function JudgePanel({ current, tab, all, session, pickCurrent, apply }: {
 
                 {open === r.asset.id && r.verdict && (
                   <div className="detail">
-                    <p className="reads">{r.verdict.reads}</p>
+                    {r.verdict.reads && <p className="reads">{r.verdict.reads}</p>}
                     <ul>
-                      <li>copy clear of the subject — <b>{r.verdict.copySafe ? 'yes' : 'no'}</b></li>
-                      <li>contrast — <b>{r.verdict.contrast}</b></li>
-                      <li>reading order — {r.verdict.hierarchy}</li>
+                      {r.verdict.subject && <li>subject — {r.verdict.subject}</li>}
+                      {r.verdict.hierarchy && <li>reading order — {r.verdict.hierarchy}</li>}
                     </ul>
+                    {r.verdict.rules && r.verdict.rules.length > 0 && (
+                      <>
+                        <h4>{r.verdict.rules.filter(x => x.pass).length} of{' '}
+                            {r.verdict.rules.length} rules pass</h4>
+                        <ul className="checks">
+                          {r.verdict.rules.map(x => (
+                            <li key={x.n} className={x.pass ? 'pass' : 'fail'}>
+                              <b>{x.pass ? '✓' : '✕'} {RULES[x.n] ?? `rule ${x.n}`}</b>
+                              {x.note && <i>{x.note}</i>}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                     <ul className="issues">
                       {r.verdict.issues.map((i, n) => (
                         <li key={n} className={i.severity}>
-                          <b>{i.where}</b> {i.what}
+                          <b>{i.rule ? `${RULES[i.rule] ?? `rule ${i.rule}`} — ` : ''}{i.where}</b> {i.what}
                           <i>{i.fix}</i>
                         </li>
                       ))}
                     </ul>
+                    {!r.deep && (
+                      <button className="fixit" onClick={() => lookCloser(r)}
+                              title="A slower, written review of this one asset">
+                        Look closer at this one
+                      </button>
+                    )}
                     {r.verdict.issues.length > 0 && (
                       <button className="fixit" onClick={() => askFix(r)} disabled={r.fixing}>
                         {r.fixing ? 'Working out what would help…'
@@ -325,7 +368,10 @@ export function AiHealth() {
   const [h, setH] = useState<Health | null>(null);
   useEffect(() => { health().then(setH); }, []);
   if (!h) return null;
-  if (h.claude && h.chrome) return <p className="muted">Claude {h.claude.split(' ')[0]} · Chrome found</p>;
+  if (h.claude && h.chrome) return (
+    <p className="muted">Claude {h.claude.split(' ')[0]} · Chrome found
+      {h.rules ? <> · judging against <a href="/ai/rules" target="_blank" rel="noreferrer">{h.rules} rules</a></> : null}</p>
+  );
   return (
     <p className="aierr">
       {!h.claude && <>No connector. Run <code>npm run ai</code> in this folder.<br /></>}

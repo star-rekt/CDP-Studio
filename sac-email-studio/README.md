@@ -205,6 +205,72 @@ The PNGs are correct — the page is measured, not trusted — but **the sheet's
 `size` is wrong for both**, and that is the number a Figma frame would be
 built from.
 
+### The rules
+
+[`server/rules.md`](server/rules.md) holds them — numbered, read on every
+request, so an edit takes effect on the next review without a restart. The
+review and the fix read the same file, so what gets judged is what gets fixed,
+and adding a rule does not mean remembering to add it twice.
+
+| | |
+|---|---|
+| 1 | Nothing collides |
+| 2 | Rule of thirds |
+| 3 | Copy relates to the subject |
+| 4 | Nothing important is cropped |
+| 5 | Contrast |
+| 6 | Type and graphic size |
+| 7 | The photograph is framed, not just placed |
+| 8 | Protected copy |
+
+Rule 3 is the one that separates a composition from a collage: subject left →
+copy right, subject centred → copy top or bottom, never within 40px of a face,
+and where the copy cannot move far enough, move the photograph instead.
+
+**Thirds is arithmetic, not an opinion.** The server computes the third lines
+and every element's distance from them, and hands that over as fact rather
+than letting a model estimate from pixels:
+
+```
+The frame is 1200x826. Its third lines are vertical at x=400 and x=800 …
+- E2/header/ticket (block) x318 y196, 640x363 · 23% of the frame
+  · centre 638,378 is 162px from the x⅔ line and 38px from the middle
+```
+
+### Fast by shape, not by a smaller model
+
+The first version of this answered all eight rules in prose. It was genuinely
+good — it found five real failures with coordinates — and it took **199
+seconds for one asset**, which is three quarters of an hour for a campaign, so
+it is not a thing anyone runs.
+
+Measured on one email hero, same rules, same picture:
+
+| answer | model | image | wall | quality |
+|---|---|---|---|---|
+| prose | default | 860KB png | 199s | excellent |
+| classifier | Haiku | 860KB png | 56s | poor, self-contradictory |
+| classifier | Haiku | 84KB jpeg | 119s | poor |
+| classifier | default | 860KB png | 46s | accurate |
+| **classifier** | **default** | **84KB jpeg** | **36s** | **accurate** |
+
+**The small model was slower and worse.** What bought the time was the shape
+of the answer, not the size of the brain: five short tuples instead of eight
+paragraphs. `SAC_QUICK_MODEL` is left as an override for when the models
+change, but nothing uses it.
+
+The reduced image is a second capture Chrome takes while it is already on the
+page, so there is no image tool to install and the export stays a full-size
+PNG. It matters because the picture is re-sent on every turn.
+
+Asking for a pass/fail per rule *and* a list of issues produced `FFFFFFFF`
+beside five issues naming five rules — two answers to one question,
+disagreeing. A rule now fails if and only if an issue cites it.
+
+A whole tab of seven email heroes reviews in **73 seconds**, four at a time.
+The thorough pass is still there as **Look closer at this one**, for the asset
+worth arguing about.
+
 ### And fixing it
 
 A review is only half of it. Every judged row offers **What can Claude fix
