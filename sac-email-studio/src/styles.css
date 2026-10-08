@@ -1,4 +1,25 @@
 :root{--ink:#101010;--cream:#F5EBDF;--line:#00000018;--z:.34}
+
+/* Quiet Sans ExtraBold, from the licensed desktop font, where it is installed.
+ *
+ *   The Adobe kit xme8utp serves quiet-sans at 400 and 700 only, and
+ *   typography.json specifies ExtraBold for Display/XL and Display/L -- the
+ *   ticket offer and the marquee. A missing weight does not fall through to
+ *   the next family in the stack: the browser picks the nearest weight it has,
+ *   so every display line came out at 700. Declaring 800 on the KIT'S OWN
+ *   family name is what adds the face rather than being ignored.
+ *
+ *   This only helps a machine with the font installed, which is any designer's
+ *   but nobody else's, so the toolbar still warns about the kit. The real fix
+ *   is adding ExtraBold to the kit; until then an export from a machine with
+ *   the font will not match one from a machine without, and that is worth
+ *   knowing before comparing two PNGs.
+ */
+@font-face{font-family:"quiet-sans";font-weight:800;font-style:normal;font-display:swap;
+  src:local("Quiet Sans ExtraBold"),local("QuietSansExtraBold")}
+@font-face{font-family:"quiet-sans";font-weight:800;font-style:italic;font-display:swap;
+  src:local("Quiet Sans ExtraBold Italic")}
+
 *{box-sizing:border-box}
 body{margin:0;background:#E8E4DE;color:var(--ink);
   font:14px/1.5 "sofia-pro-variable","Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}

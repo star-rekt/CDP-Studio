@@ -163,7 +163,12 @@ export function EmailHeader({ doc, i, dir, bare = false }:
       <Picture id={`${k}/photo`} zone={s.photo} label={s.label}
                style={{ position: 'absolute', inset: 0 }} />
       <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none',
-        background: 'linear-gradient(180deg,#00000040 0%,#0000 26%,#0000 58%,#0000007A 100%)' }} />
+        // The logo row and '& More' sit in the bottom eighth, on whatever the
+        // photograph happens to be. At 48% they were landing on pale rock and
+        // bright grass and washing out on most of the pool -- the single most
+        // repeated contrast finding across the whole audit.
+        background: 'linear-gradient(180deg,#00000047 0%,#0000 24%,#0000 52%,'
+                  + '#00000059 78%,#000000B8 100%)' }} />
 
       {/* The urgency line runs across the top and off the right edge.
           It used to start 40px off the LEFT edge too, which cut its first word
@@ -172,7 +177,12 @@ export function EmailHeader({ doc, i, dir, bare = false }:
           and they were right. It starts flush now, so the band reads as
           deliberately continuing rather than as broken. */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 18, overflow: 'hidden',
-                    whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none' }}>
+                    whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none',
+                    // Fading the last stretch is what makes a running band read
+                    // as continuing rather than as a word chopped in half. It
+                    // starts flush on the left, so only this edge needs it.
+                    WebkitMaskImage: 'linear-gradient(90deg,#000 0,#000 86%,transparent 99%)',
+                    maskImage: 'linear-gradient(90deg,#000 0,#000 86%,transparent 99%)' }}>
         <div style={font('Display/L', { fontSize: marquee, lineHeight: `${Math.round(marquee * 1.12)}px`,
               color: BRAND.white,
               letterSpacing: -1, textShadow: '0 2px 12px #0005' })}>

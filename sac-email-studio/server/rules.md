@@ -20,7 +20,15 @@ edge, two blocks whose boxes intersect — all collisions.
 Intended overlap is the exception and looks deliberate: a ticket sitting *on* a
 photograph is the design; a ticket cutting a person's head in half is not.
 
-**Check:** compare the boxes. Report the two ids and where they meet.
+**Two lines of the same lockup are not a collision.** Display type is set with
+leading tighter than its point size, so the line BOXES of a stacked headline
+overlap by a few percent while no letter touches another. A report that
+`lead` overlaps `offer` by 5px is measuring the line box, not the ink. Ignore
+an overlap smaller than a tenth of the type size between runs stacked inside
+the same block.
+
+**Check:** compare the boxes, then ask whether anything VISIBLE actually meets.
+Report the two ids and where.
 **Fix:** move the smaller of the two. Keep at least 24px clear at this scale.
 
 ## 2. Rule of thirds
