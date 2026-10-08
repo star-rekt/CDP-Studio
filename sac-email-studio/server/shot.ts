@@ -18,7 +18,7 @@
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const CANDIDATES = [
@@ -29,7 +29,12 @@ const CANDIDATES = [
 ];
 
 export const chrome = () => CANDIDATES.find(existsSync) ?? null;
-export const SHOTS = join(import.meta.dirname, '.shots');
+
+/** PNGs land in the campaign's own folder rather than a scratch directory.
+ *  They are the export -- the thing the judge looks at is the thing you can
+ *  open in Finder, attach to a ticket or hand to the Figma plugin, and there
+ *  is no second rendering path to keep honest. */
+export const EXPORTS = join(import.meta.dirname, '..', 'data', 'exports');
 
 export type Shot =
   | { ok: true; file: string; w: number; h: number; ms: number }
@@ -97,10 +102,20 @@ class Cdp {
 }
 
 /** Everything the page is still waiting for, waited on by name rather than by
- *  guessing at a delay. `document.fonts.ready` covers the Adobe kit and
- *  `img.decode()` covers the photographs; neither is network idle, which a
- *  dev server never reaches. */
+ *  guessing at a delay.
+ *
+ *  `data-shot` is the page's own word for it, and it is the only one that
+ *  knows: a shot view still fetching its campaign has no fonts pending and no
+ *  images pending, so every other signal reads settled and the judge gets a
+ *  screenshot of the word 'opening'. `document.fonts.ready` then covers the
+ *  Adobe kit and `img.decode()` the photographs; neither is network idle,
+ *  which a dev server never reaches. */
 const SETTLED = `(async () => {
+  const until = Date.now() + 20000;
+  while (!document.documentElement.dataset.shot && Date.now() < until)
+    await new Promise(r => setTimeout(r, 60));
+  if (document.documentElement.dataset.shot === 'failed')
+    return { failed: document.body.innerText.trim().slice(0, 200) || 'the page would not render' };
   await document.fonts.ready;
   await Promise.all([...document.images].map(i =>
     i.complete ? null : i.decode().catch(() => null)));
@@ -110,14 +125,24 @@ const SETTLED = `(async () => {
   return r ? { w: Math.ceil(r.width), h: Math.ceil(r.height) } : null;
 })()`;
 
-export async function shoot(url: string, w: number, h: number, name: string): Promise<Shot> {
+/** A deadline over the whole thing, not just its parts.
+ *
+ *  `Runtime.evaluate` with `awaitPromise` waits forever if the page's promise
+ *  never settles, and one asset that does that hangs a 41-asset export for
+ *  good. Every step already has its own timeout; this is the one that catches
+ *  the step that does not. */
+const deadline = <T,>(work: Promise<T>, ms: number, what: string) =>
+  Promise.race([work, new Promise<never>((_, bad) =>
+    setTimeout(() => bad(new Error(`${what} after ${ms / 1000}s`)), ms).unref())]);
+
+export async function shoot(url: string, w: number, h: number, file: string): Promise<Shot> {
   const started = Date.now();
   const bin = chrome();
   if (!bin) return { ok: false, error: 'no Chrome on this machine', ms: 0 };
 
   const until = Date.now() + 40_000;
-  const profile = join(tmpdir(), `sac-shot-${process.pid}-${name}`);
-  mkdirSync(SHOTS, { recursive: true });
+  const profile = join(tmpdir(), `sac-shot-${process.pid}-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(dirname(file), { recursive: true });
   rmSync(profile, { recursive: true, force: true });
 
   const p = spawn(bin, [
@@ -151,19 +176,22 @@ export async function shoot(url: string, w: number, h: number, name: string): Pr
 
     // The page measures itself, so a fluid-height email is cropped to what it
     // actually drew rather than to whatever the sheet guessed.
-    const measured = await cdp.send('Runtime.evaluate',
-      { expression: SETTLED, awaitPromise: true, returnByValue: true });
-    const box = measured?.result?.value as { w: number; h: number } | null;
+    const measured = await deadline(
+      cdp.send('Runtime.evaluate', { expression: SETTLED, awaitPromise: true, returnByValue: true }),
+      30_000, 'the page never finished rendering');
+    const box = measured?.result?.value as { w: number; h: number; failed?: string } | null;
+    // Photographing a page that said it could not render produces a verdict on
+    // an error message, which is worse than no verdict.
+    if (box?.failed) throw new Error(box.failed);
     const W = Math.max(1, Math.round(box?.w || w));
     const H = Math.max(1, Math.round(box?.h || h));
 
-    const png = await cdp.send('Page.captureScreenshot', {
+    const png = await deadline(cdp.send('Page.captureScreenshot', {
       format: 'png', captureBeyondViewport: true,
       clip: { x: 0, y: 0, width: W, height: H, scale: 1 },
-    });
+    }), 30_000, 'Chrome did not return an image');
     if (!png?.data) throw new Error('Chrome returned no image');
 
-    const file = join(SHOTS, `${name}.png`);
     writeFileSync(file, Buffer.from(png.data, 'base64'));
     return { ok: true, file, w: W, h: H, ms: Date.now() - started };
   } catch (e) {

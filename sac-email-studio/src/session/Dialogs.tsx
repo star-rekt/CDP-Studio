@@ -20,12 +20,16 @@ export function OpenDialog({ current, onPick, onClose }: {
   current: string; onPick: (id: string) => void; onClose: () => void;
 }) {
   const [cards, setCards] = useState<Card[] | null>(null);
-  const refresh = () => listSessions().then(setCards);
+  const [err, setErr] = useState('');
+  const refresh = () => listSessions().then(c => { setCards(c); setErr(''); },
+    e => setErr(e instanceof Error ? e.message : String(e)));
   useEffect(() => { refresh(); }, []);
 
   return (
     <Modal title="Campaigns" onClose={onClose}>
-      {!cards ? <p className="muted">Looking…</p>
+      {err ? <p className="aierr">Could not reach the connector — {err}. Your campaigns are
+               still on disk; start it with <code>npm run ai</code>.</p>
+       : !cards ? <p className="muted">Looking…</p>
        : cards.length === 0 ? <p className="muted">Nothing saved yet.</p>
        : (
         <ul className="cards">

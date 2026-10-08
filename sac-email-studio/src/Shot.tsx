@@ -9,7 +9,7 @@
  *  It renders through the same `One` the studio does, so the thing being
  *  judged is the thing being designed.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { compose } from './model/compose';
 import { loadSession } from './session/store';
 import { templateById } from './templates/registry';
@@ -27,6 +27,16 @@ const NOOP = {
 const Say = ({ children }: { children: string }) =>
   <pre style={{ font: '14px monospace', padding: 24 }}>{children}</pre>;
 
+/** The page says when it is worth photographing.
+ *
+ *  Waiting on fonts and images is not enough once the session is fetched over
+ *  HTTP: a page still waiting for its campaign has neither, so it looks
+ *  settled and the judge gets handed a screenshot of the word 'opening'. The
+ *  flag is the only thing that actually knows. */
+function flag(state: 'ready' | 'failed') {
+  document.documentElement.dataset.shot = state;
+}
+
 export default function Shot({ id, session }: { id: string; session: string }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [err, setErr] = useState('');
@@ -38,12 +48,21 @@ export default function Shot({ id, session }: { id: string; session: string }) {
 
   const doc = useMemo(() => sheet ? compose(sheet.brief.text) : null, [sheet]);
 
+  const asset = sheet?.assets.find(a => a.id === id);
+  const template = sheet ? templateById(sheet.templateId) : null;
+  const outlook = sheet ? specById(sheet.templateId) : null;
+  const drawable = !!(sheet && doc && asset && template && outlook);
+
+  // After paint, not during it, or the shutter can beat the pixels.
+  useLayoutEffect(() => {
+    if (err) flag('failed');
+    else if (drawable) requestAnimationFrame(() => flag('ready'));
+    // Session opened, but it holds no such asset: settled, and not worth a shot.
+    else if (sheet) flag('failed');
+  }, [err, drawable, sheet]);
+
   if (err) return <Say>{`could not open session ${session}: ${err}`}</Say>;
   if (!sheet || !doc) return <Say>opening…</Say>;
-
-  const asset = sheet.assets.find(a => a.id === id);
-  const template = templateById(sheet.templateId);
-  const outlook = specById(sheet.templateId);
   if (!asset || !template || !outlook)
     return <Say>{`no asset ${id} in ${sheet.name}`}</Say>;
 

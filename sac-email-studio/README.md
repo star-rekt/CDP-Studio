@@ -169,9 +169,24 @@ times instead of twice.
 
 ### Looking at the result
 
-Chrome renders the asset off the studio's own `?shot=<assetId>` view and Claude
-is given the PNG. Same CSS, same masks, same webfonts — the judge sees the
-deliverable, not a second drawing of it. About 1.3s to shoot, 30s to judge.
+Chrome renders the asset off the studio's own `?shot=<assetId>&s=<campaign>`
+view and Claude is given the PNG. Same CSS, same masks, same webfonts — the
+judge sees the deliverable, not a second drawing of it.
+
+**Exporting and reviewing are one act**, because the PNG the judge opens *is*
+the export. A verdict is never about a render nobody else can see, and there
+is no second rendering path to keep honest. PNGs land in
+`data/exports/<campaign>/` where you can open them, attach them to a ticket or
+hand them to the Figma plugin.
+
+Scope is a dropdown: **this asset**, **this tab**, or **the whole campaign**.
+Three run at a time and each reports as it lands, so a 41-asset pass shows its
+work instead of going quiet. **Export only** skips the model call — about a
+second an asset, which is what you want when you just need the files.
+
+Scope matters more than it looks. One asset answers *is this right*; a whole
+tab answers *do these seven read as one campaign*, which is the question a
+reviewer actually asks and the one nothing here could answer before.
 
 On the E1 hero it returned `fix` and six issues, including one nobody had
 noticed:
@@ -179,7 +194,27 @@ noticed:
 > The frame is landscape, about 1.45:1, but the spec is a 1200×1510 portrait
 > hero. At the specified size the composition would be cropped or letterboxed.
 
-It is right — `email-hero` is measured at 1200×1510 and draws at 1200×826.
+It is right, and exporting all 41 showed it is not alone:
+
+| format | spec says | actually draws |
+|---|---|---|
+| `email-hero` | 1200×1510 | 1200×826 |
+| `email-body` | 1199×2187 | up to 1199×4865 |
+
+The PNGs are correct — the page is measured, not trusted — but **the sheet's
+`size` is wrong for both**, and that is the number a Figma frame would be
+built from.
+
+### The page says when it is worth photographing
+
+Chrome waits on `document.fonts.ready` and `img.decode()`, and that was not
+enough once campaigns loaded over HTTP: a shot view still fetching its
+campaign has no fonts pending and no images pending, so every signal read
+*settled* and the judge was handed a screenshot of the word `opening…` — then
+duly reported that the hero had no photograph, no headline and poor contrast.
+The page now sets `data-shot` when it has actually painted, and refuses the
+shot outright when it cannot render, because a verdict on an error message is
+worse than no verdict.
 
 ### How it is wired
 
@@ -250,9 +285,16 @@ rather than one of the two quietly disappearing.
   supply"* and no feed is wired.
 - This renders for screen, not for an ESP. Email-safe HTML is tables and inline
   CSS; `react-email` or MJML is the next step if these are to ship as sends.
-- `email-hero` is measured at 1200×1510 and draws at 1200×826. The sheet's size
-  is wrong for it, so a PNG export or a Figma frame built from that number will
-  be the wrong shape. Found by the judge; not yet fixed.
+- `email-hero` and `email-body` carry measured sizes that do not match what
+  they draw (see the table above). The exports are right; the sheet's `size`
+  is not, and a Figma frame built from it would be the wrong shape. Found by
+  the judge, confirmed across all 41; not yet fixed.
+- `bar`, `badge`, `strip` and `hero-mobile` are still on the placeholder `BAR`
+  outlook. `pdp-badging-mock` exports as a squashed `EXTRA20%OFF` on white,
+  which is what that placeholder looks like at full size.
+- One asset in 41 stalled while three browsers ran at once — the smallest,
+  375×83, which renders in a second on its own. There is a 30s deadline and
+  one retry; without the deadline it hung the whole export indefinitely.
 - A judgement and a brief reconciliation are not kept. The edits are; those
   two are re-run on demand.
 - No undo. Edits accumulate and `Reset this` / `Reset all` are the only way

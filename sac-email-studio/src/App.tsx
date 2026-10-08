@@ -50,9 +50,14 @@ export default function App() {
   useEffect(() => {
     let live = true;
     (async () => {
-      const cards = await listSessions();
+      // A connector that cannot be reached must not look like an empty disk:
+      // answering that by starting a new campaign would abandon every one
+      // already saved.
+      const cards = await listSessions().catch(() => null);
       if (!live) return;
-      if (cards.length) {
+      if (cards === null) {
+        setOnDisk(false);
+      } else if (cards.length) {
         const s = await loadSession(cards[0].id).catch(() => null);
         if (live && s) { setSheet(s); setTemplateId(s.templateId); setOnDisk(true); }
       } else {
@@ -229,15 +234,9 @@ export default function App() {
             <AiHealth />
             <h4>The brief</h4>
             <BriefPanel text={sheet.brief.text} />
-            <h4>Look at an asset</h4>
-            {shown.length > 1 && (
-              <select value={judged?.id ?? ''} onChange={e => setJudging(e.target.value)}>
-                {shown.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-              </select>
-            )}
-            {judged
-              ? <JudgePanel asset={judged} session={sheet.id} />
-              : <p className="muted">Nothing on this tab to judge.</p>}
+            <h4>Export and review</h4>
+            <JudgePanel current={judged} tab={shown} all={sheet.assets}
+                        session={sheet.id} pickCurrent={setJudging} />
           </>
         ) : selected ? (
           <>

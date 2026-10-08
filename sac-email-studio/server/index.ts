@@ -13,7 +13,8 @@
  *    GET  /ai/health          is claude on PATH, is there a browser to shoot with
  *    POST /ai/brief   {text}  the brief, read as intent
  *    POST /ai/judge   {url,width,height,what}  a PNG of that view, and a verdict on it
- *    GET  /ai/shot/<name>.png the PNG the judge was looking at
+ *    GET  /ai/shot/<campaign>/<asset>.png  the PNG the judge was looking at,
+ *                                           which is also the export on disk
  *
  *  It also keeps the sessions, which are not an AI job but do need a disk the
  *  browser does not have:
@@ -28,7 +29,7 @@ import { readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ask, firstJson } from './claude.ts';
-import { shoot, chrome, SHOTS } from './shot.ts';
+import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE } from './prompts.ts';
 import * as sessions from './sessions.ts';
 
@@ -71,8 +72,9 @@ createServer(async (req, res) => {
       return send(200, { claude: await claudeVersion(), chrome: chrome() });
 
     if (url.pathname.startsWith('/ai/shot/')) {
-      const file = join(SHOTS, normalize(url.pathname.slice('/ai/shot/'.length)).replace(/^(\.\.[/\\])+/, ''));
-      if (!file.startsWith(SHOTS)) return send(403, { error: 'outside the shots directory' });
+      const rel = normalize(decodeURIComponent(url.pathname.slice('/ai/shot/'.length)));
+      const file = join(EXPORTS, rel.replace(/^(\.\.[/\\])+/, ''));
+      if (!file.startsWith(EXPORTS + '/')) return send(403, { error: 'outside the exports directory' });
       const png = await readFile(file).catch(() => null);
       if (!png) return send(404, { error: 'no such shot' });
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store',
@@ -115,23 +117,41 @@ createServer(async (req, res) => {
         : send(502, { error: 'Claude replied without JSON', raw: r.text.slice(0, 2000), ms: r.ms });
     }
 
+    // Export and judge are one call because they are one act: the PNG the
+    // judge opens is the export, so a verdict can never be about a render
+    // nobody else can see. `look: false` exports without spending 30s on an
+    // opinion, which is what reviewing 41 assets wants.
     if (url.pathname === '/ai/judge' && req.method === 'POST') {
-      const { url: target, width, height, what, name } =
-        JSON.parse(await body(req)) as
-        { url?: string; width?: number; height?: number; what?: string; name?: string };
+      const { url: target, width, height, what, name, session, look = true } =
+        JSON.parse(await body(req)) as {
+          url?: string; width?: number; height?: number;
+          what?: string; name?: string; session?: string; look?: boolean };
       if (!target) return send(400, { error: 'no url to shoot' });
+      if (!session || !sessions.legal(session)) return send(400, { error: 'no campaign named' });
 
-      const shot = await shoot(target, width ?? 1200, height ?? 900, safeName(name ?? what ?? 'asset'));
+      const leaf = `${safeName(name ?? what ?? 'asset')}.png`;
+      const file = join(EXPORTS, session, leaf);
+      const png = `/ai/shot/${session}/${leaf}`;
+
+      // One retry, because the only failure seen in practice is a timeout
+      // under contention -- three browsers at once, and the smallest asset
+      // (375x83) was the one that stalled. On its own it renders in a second.
+      let shot = await shoot(target, width ?? 1200, height ?? 900, file);
+      if (!shot.ok && /never finished|did not return/.test(shot.error)) {
+        const first = shot.ms;
+        shot = await shoot(target, width ?? 1200, height ?? 900, file);
+        if (shot.ok) shot.ms += first;
+      }
       if (!shot.ok) return send(502, { error: `screenshot failed: ${shot.error}`, ms: shot.ms });
+      if (!look) return send(200, { png, w: shot.w, h: shot.h, ms: shot.ms });
 
       // `Read` and nothing else: the judge can open the PNG it was handed and
       // has no way to reach the rest of the machine.
       const r = await ask(JUDGE(shot.file, what ?? 'marketing asset'), 'Read');
-      if (!r.ok) return send(502, { error: r.error, shot: shot.file, ms: shot.ms + r.ms });
+      if (!r.ok) return send(502, { error: r.error, png, ms: shot.ms + r.ms });
       const verdict = firstJson(r.text);
-      const png = `/ai/shot/${shot.file.split('/').pop()}`;
       return verdict
-        ? send(200, { verdict, png, ms: shot.ms + r.ms })
+        ? send(200, { verdict, png, w: shot.w, h: shot.h, ms: shot.ms + r.ms })
         : send(502, { error: 'Claude replied without JSON', raw: r.text.slice(0, 2000), png, ms: shot.ms + r.ms });
     }
 
@@ -139,4 +159,13 @@ createServer(async (req, res) => {
   } catch (e) {
     return send(500, { error: e instanceof Error ? e.message : String(e) });
   }
+}).on('error', (e: NodeJS.ErrnoException) => {
+  // Saying which port and what to do beats a stack trace, because the usual
+  // cause is a connector from the last run that never exited.
+  console.error(e.code === 'EADDRINUSE'
+    ? `Port ${PORT} is taken — another connector is probably still running.\n`
+      + `  lsof -nP -iTCP:${PORT} -sTCP:LISTEN     to see what has it\n`
+      + `  SAC_AI_PORT=5189 npm run ai             to use a different one`
+    : String(e));
+  process.exit(1);
 }).listen(PORT, () => console.log(`sac-email-studio AI connector → http://localhost:${PORT}/ai/health`));

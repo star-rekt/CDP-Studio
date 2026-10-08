@@ -20,18 +20,29 @@ export const health = (): Promise<Health> =>
 export const readBriefWithAi = (text: string) =>
   post<{ parse: AiParse; ms: number }>('/ai/brief', { text });
 
-/** The judge photographs the studio's own `?shot=` view, so what it looks at
- *  is the same render the designer is looking at -- same CSS, same masks,
- *  same fonts -- rather than a second drawing of it.
+/** Export one asset, and optionally have Claude look at it.
  *
- *  It is pointed at the session rather than at the template, so the shot
- *  carries the designer's own edits. A verdict on the untouched sheet would be
- *  a verdict on work nobody is looking at any more. */
-export const judge = (a: { id: string; format: string; label: string; size: [number, number] },
-                      session: string) =>
-  post<{ verdict: Verdict; png: string; ms: number }>('/ai/judge', {
+ *  Both at once because they are one act: the PNG the judge opens is the
+ *  export, so a verdict is never about a render nobody else can see. The
+ *  shot is of the SESSION, not the template, so it carries the designer's
+ *  own edits -- a verdict on the untouched sheet is a verdict on work nobody
+ *  is looking at any more. */
+export const review = (
+  a: { id: string; format: string; label: string; size: [number, number] },
+  session: string, look: boolean,
+) =>
+  post<{ verdict?: Verdict; png: string; w: number; h: number; ms: number }>('/ai/judge', {
     url: `${location.origin}/?shot=${encodeURIComponent(a.id)}&s=${encodeURIComponent(session)}`,
     width: a.size[0], height: a.size[1],
     what: `${a.format.replace(/-/g, ' ')} (${a.label}), ${a.size[0]}x${a.size[1]}px`,
-    name: a.id,
+    name: a.id, session, look,
   });
+
+/** Runs `n` at a time and reports each as it lands, so a 41-asset review shows
+ *  its work instead of going quiet for eight minutes. */
+export async function pool<T>(items: T[], n: number, each: (x: T) => Promise<void>) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: Math.min(n, queue.length) }, async () => {
+    for (let x = queue.shift(); x !== undefined; x = queue.shift()) await each(x);
+  }));
+}

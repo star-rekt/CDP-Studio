@@ -7,7 +7,11 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5178, open: true,
+    // strictPort because the alternative is worse than failing: Vite's default
+    // is to hunt for a free port, and the next one up is the connector's. It
+    // lands there, /ai and /api proxy to themselves, and the studio looks up
+    // while quietly running against nothing.
+    port: 5178, strictPort: true, open: true,
     proxy: {
       '/ai': { target: 'http://localhost:5179', changeOrigin: true },
       '/api': { target: 'http://localhost:5179', changeOrigin: true },

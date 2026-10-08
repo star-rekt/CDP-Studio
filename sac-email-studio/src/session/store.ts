@@ -19,8 +19,13 @@ const json = async (r: Response) => {
   return j;
 };
 
+/** Throws when the connector cannot be reached, and that matters more than it
+ *  looks: swallowing it and returning [] makes 'the server is down' identical
+ *  to 'you have no campaigns', and the caller answers the second by starting a
+ *  new one. That silently abandons every campaign on disk, which is the exact
+ *  failure sessions exist to prevent. */
 export const listSessions = (): Promise<Card[]> =>
-  fetch('/api/sessions').then(json).then(j => j.sessions).catch(() => []);
+  fetch('/api/sessions').then(json).then(j => j.sessions as Card[]);
 
 export const loadSession = (id: string): Promise<Sheet> =>
   fetch(`/api/sessions/${encodeURIComponent(id)}`).then(json).then(j => j.sheet);

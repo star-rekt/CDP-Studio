@@ -6,7 +6,7 @@
  *  no taking the model's word for what it saw.
  */
 import { useEffect, useState } from 'react';
-import { health, readBriefWithAi, judge } from './client';
+import { health, readBriefWithAi, review, pool } from './client';
 import { reconcile, type Report, type Check } from './reconcile';
 import type { AiParse, Health, Verdict } from './types';
 import type { SheetAsset } from '../sheet/types';
@@ -87,51 +87,150 @@ export function BriefPanel({ text }: { text: string }) {
   );
 }
 
-export function JudgePanel({ asset, session }: { asset: SheetAsset; session: string }) {
+type Row = {
+  asset: SheetAsset;
+  state: 'queued' | 'running' | 'done' | 'failed';
+  verdict?: Verdict; png?: string; error?: string; ms?: number;
+};
+
+const RANK = { reject: 0, fix: 1, ship: 2 } as const;
+
+/** Measured on this corpus, not guessed: 41 assets export in about four
+ *  minutes and a pair reviews in thirty-five seconds, three at a time. Tall
+ *  assets dominate the export time -- an email body runs to 4,800px. */
+const mins = (n: number, each: number) => {
+  const s = Math.ceil(n / 3) * each;
+  return s < 90 ? `${Math.round(s)}s` : `${Math.round(s / 60)} min`;
+};
+
+/** Exporting and reviewing, over one asset or the whole campaign.
+ *
+ *  The scope matters more than it looks. One asset answers 'is this right';
+ *  a whole tab answers 'do these seven read as one campaign', which is the
+ *  question a reviewer actually asks and the one nothing in the studio could
+ *  answer before.
+ */
+export function JudgePanel({ current, tab, all, session, pickCurrent }: {
+  current?: SheetAsset; tab: SheetAsset[]; all: SheetAsset[]; session: string;
+  pickCurrent: (id: string) => void;
+}) {
+  const [scope, setScope] = useState<'one' | 'tab' | 'all'>('one');
+  const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [out, setOut] = useState<{ verdict: Verdict; png: string; ms: number } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
-  useEffect(() => { setOut(null); setErr(''); }, [asset.id, session]);
+  const targets = scope === 'one' ? (current ? [current] : []) : scope === 'tab' ? tab : all;
 
-  const run = async () => {
-    setBusy(true); setErr(''); setOut(null);
-    try { setOut(await judge(asset, session)); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  // A new campaign's verdicts are not this campaign's verdicts.
+  useEffect(() => { setRows([]); setOpen(null); setErr(''); }, [session]);
+
+  const run = async (look: boolean) => {
+    if (!targets.length) return;
+    setBusy(true); setErr(''); setOpen(null);
+    setRows(targets.map(asset => ({ asset, state: 'queued' as const })));
+
+    const put = (id: string, patch: Partial<Row>) =>
+      setRows(rs => rs.map(r => r.asset.id === id ? { ...r, ...patch } : r));
+
+    await pool(targets, 3, async asset => {
+      put(asset.id, { state: 'running' });
+      try {
+        const out = await review(asset, session, look);
+        put(asset.id, { state: 'done', verdict: out.verdict, png: out.png, ms: out.ms });
+      } catch (e) {
+        put(asset.id, { state: 'failed', error: e instanceof Error ? e.message : String(e) });
+      }
+    }).catch(e => setErr(e instanceof Error ? e.message : String(e)));
+
     setBusy(false);
   };
 
+  const done = rows.filter(r => r.state === 'done');
+  const judged = done.filter(r => r.verdict);
+  const worst = [...judged].sort((a, b) =>
+    RANK[a.verdict!.verdict] - RANK[b.verdict!.verdict]);
+
   return (
     <>
-      <button onClick={run} disabled={busy}>
-        {busy ? 'Shooting and judging…' : `Judge ${asset.label}`}
-      </button>
-      {busy && <p className="muted">Chrome renders it at {asset.size[0]}×{asset.size[1]}, then Claude looks at the PNG.</p>}
+      <select value={scope} onChange={e => setScope(e.target.value as typeof scope)}
+              disabled={busy}>
+        <option value="one">This asset{current ? ` — ${current.label}` : ''}</option>
+        <option value="tab">This tab — {tab.length} asset{tab.length === 1 ? '' : 's'}</option>
+        <option value="all">Whole campaign — {all.length} assets</option>
+      </select>
+
+      {scope === 'one' && tab.length > 1 && (
+        <select value={current?.id ?? ''} onChange={e => pickCurrent(e.target.value)}>
+          {tab.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+      )}
+
+      <div className="doit">
+        <button onClick={() => run(true)} disabled={busy || !targets.length}>
+          {busy ? `${done.length} of ${rows.length}…` : 'Export & review'}
+        </button>
+        <button onClick={() => run(false)} disabled={busy || !targets.length}
+                title="Write the PNGs without spending a model call on each">
+          Export only
+        </button>
+      </div>
+
+      {!busy && scope !== 'one' && targets.length > 0 && (
+        <p className="muted">Roughly {mins(targets.length, 38)} to review
+          {' '}{targets.length}, or {mins(targets.length, 8)} to just export them.</p>
+      )}
       {err && <p className="aierr">{err}</p>}
 
-      {out && (
+      {rows.length > 0 && (
         <>
-          <p className={'verdict ' + out.verdict.verdict}>{out.verdict.verdict}</p>
-          <p className="reads">{out.verdict.reads}</p>
-          <ul>
-            <li>copy clear of the subject — <b>{out.verdict.copySafe ? 'yes' : 'no'}</b></li>
-            <li>contrast — <b>{out.verdict.contrast}</b></li>
-            <li>reading order — {out.verdict.hierarchy}</li>
-          </ul>
-          {out.verdict.issues.length > 0 && <h4>{out.verdict.issues.length} issue(s)</h4>}
-          <ul className="issues">
-            {out.verdict.issues.map((i, n) => (
-              <li key={n} className={i.severity}>
-                <b>{i.where}</b> {i.what}
-                <i>{i.fix}</i>
+          {judged.length > 1 && (
+            <h4>{judged.filter(r => r.verdict!.verdict === 'ship').length} ship ·{' '}
+                {judged.filter(r => r.verdict!.verdict === 'fix').length} fix ·{' '}
+                {judged.filter(r => r.verdict!.verdict === 'reject').length} reject</h4>
+          )}
+          <ul className="rows">
+            {(!busy && judged.length > 1 ? worst : rows).map(r => (
+              <li key={r.asset.id} className={r.state}>
+                <button onClick={() => setOpen(o => o === r.asset.id ? null : r.asset.id)}>
+                  {r.png
+                    ? <img src={r.png} alt="" />
+                    : <span className="ph" />}
+                  <b>{r.asset.label}</b>
+                  <span>{r.asset.format}</span>
+                  {r.state === 'running' && <i>looking…</i>}
+                  {r.state === 'queued' && <i>queued</i>}
+                  {r.state === 'failed' && <i className="bad">{r.error}</i>}
+                  {r.verdict && <em className={'verdict ' + r.verdict.verdict}>{r.verdict.verdict}</em>}
+                  {r.verdict && r.verdict.issues.length > 0 &&
+                    <i>{r.verdict.issues.length} issue{r.verdict.issues.length === 1 ? '' : 's'}</i>}
+                  {r.state === 'done' && !r.verdict && <i>exported</i>}
+                </button>
+
+                {open === r.asset.id && r.verdict && (
+                  <div className="detail">
+                    <p className="reads">{r.verdict.reads}</p>
+                    <ul>
+                      <li>copy clear of the subject — <b>{r.verdict.copySafe ? 'yes' : 'no'}</b></li>
+                      <li>contrast — <b>{r.verdict.contrast}</b></li>
+                      <li>reading order — {r.verdict.hierarchy}</li>
+                    </ul>
+                    <ul className="issues">
+                      {r.verdict.issues.map((i, n) => (
+                        <li key={n} className={i.severity}>
+                          <b>{i.where}</b> {i.what}
+                          <i>{i.fix}</i>
+                        </li>
+                      ))}
+                    </ul>
+                    {r.png && <a href={r.png} target="_blank" rel="noreferrer">open the PNG</a>}
+                    {r.ms && <p className="muted">{(r.ms / 1000).toFixed(1)}s</p>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
-          <h4>What it looked at</h4>
-          <a href={out.png} target="_blank" rel="noreferrer">
-            <img className="shotpeek" src={out.png} alt="the screenshot Claude judged" />
-          </a>
-          <p className="muted">{(out.ms / 1000).toFixed(1)}s</p>
+          <p className="muted">PNGs are written to <code>data/exports/{session}/</code>.</p>
         </>
       )}
     </>
