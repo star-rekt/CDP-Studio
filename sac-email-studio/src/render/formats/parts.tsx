@@ -17,9 +17,9 @@ export const GRAIN = '/Topo.png';
 
 /** The grain the cream and the accent fields carry. Multiply at low opacity,
  *  tiled -- the recipe the design system records for it. */
-export const grainStyle = (opacity = 0.07): React.CSSProperties => ({
+export const grainStyle = (opacity = 0.045): React.CSSProperties => ({
   position: 'absolute', inset: 0, backgroundImage: `url(${GRAIN})`,
-  backgroundRepeat: 'repeat', backgroundSize: '760px',
+  backgroundRepeat: 'repeat', backgroundSize: '1100px',
   mixBlendMode: 'multiply', opacity, pointerEvents: 'none',
 });
 

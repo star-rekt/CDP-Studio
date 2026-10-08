@@ -1,0 +1,168 @@
+/** One renderer. It draws whatever outlook the template declares.
+ *
+ *  Geometry still comes from the boards -- a format's size, and where its
+ *  photo tiles sit -- because that is measurement, and measurement is what
+ *  the references are good for. Everything else is the template's declared
+ *  outlook, so changing a design means changing data.
+ */
+import { BRAND } from '../model/compose';
+import { ZONE_LIST, pursuitOf } from '../model/compose';
+import { stack } from '../fonts';
+import { Picture } from '../edit/Picture';
+import { Editable } from '../edit/Editable';
+import { Grain, CodeLine, SteppedWindow, Wordmark, BrushLabel, INK } from './formats/parts';
+import type { FormatSpec } from '../templates/registry';
+import type { SheetAsset } from '../sheet/types';
+import type { Outlook, TemplateSpec } from '../templates/spec';
+
+const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
+const zoneAt = (photo: string | undefined, n: number) => {
+  const base = photo ? byId.get(photo) : undefined;
+  const pool = base ? ZONE_LIST.filter(z => pursuitOf(z.id) === pursuitOf(base.id)) : ZONE_LIST;
+  const use = pool.length > 1 ? pool : ZONE_LIST;
+  const at = base ? use.findIndex(z => z.id === base.id) : 0;
+  return use[(((at + n) % use.length) + use.length) % use.length];
+};
+
+const GROUND: Record<Outlook['ground'], string> = {
+  'cream-grain': BRAND.cream, 'accent-grain': BRAND.orange,
+  'white': BRAND.white, 'photo-bleed': BRAND.ink,
+};
+
+export function Compose({ spec, outlook: o, asset, template }: {
+  spec: FormatSpec; outlook: Outlook; asset: SheetAsset; template: TemplateSpec;
+}) {
+  const [W, H] = spec.size;
+  const c = asset.copy;
+  const accent = template.accent;
+  const onPhoto = o.ground === 'photo-bleed';
+  const tone = o.tone === 'auto' ? (onPhoto ? BRAND.white : INK)
+             : o.tone === 'cream' ? BRAND.white : INK;
+  const px = Math.max(11, Math.round(H * o.offerScale));
+  const tiles = spec.elements.filter(e => /^photo/.test(e.role)).slice(0, 4);
+
+  // Where the copy block sits, and how wide it may be.
+  const wide = o.copyAt === 'centre';
+  const box: React.CSSProperties = {
+    position: 'absolute', zIndex: 4,
+    top: wide ? '50%' : `${o.frame === 'stepped-window' ? 24 : 16}%`,
+    transform: wide ? 'translateY(-50%)' : undefined,
+    width: wide ? '84%' : '56%',
+    left: o.copyAt === 'left' ? '5%' : wide ? '8%' : undefined,
+    right: o.copyAt === 'right' ? '5%' : undefined,
+    display: 'flex', flexDirection: 'column',
+    alignItems: o.copyAt === 'right' ? 'flex-end' : o.copyAt === 'centre' ? 'center' : 'flex-start',
+    textAlign: o.copyAt === 'right' ? 'right' : o.copyAt === 'centre' ? 'center' : 'left',
+  };
+
+  const offerText = c.markdown ?? c.offer ?? '';
+
+  return (
+    <div className="sheet" style={{ width: W, height: H, background: GROUND[o.ground] }}>
+      {/* ---- ground ---- */}
+      {onPhoto && (
+        <Picture id={`${asset.id}/photo`} zone={zoneAt(asset.media.photo, 0)}
+                 style={{ position: 'absolute', inset: 0 }} />
+      )}
+      {(o.ground === 'cream-grain' || o.ground === 'accent-grain') && (
+        <Grain opacity={o.ground === 'accent-grain' ? 0.22 : 0.07} />
+      )}
+
+      {/* ---- photography ---- */}
+      {o.photo === 'collage' && tiles.map((e, n) => (
+        <Picture key={n} id={`${asset.id}/el/${n}`} zone={zoneAt(asset.media.photo, n)}
+          style={{ position: 'absolute', left: `${e.rect[0] * 100}%`, top: `${e.rect[1] * 100}%`,
+            width: `${e.rect[2] * 100}%`, height: `${e.rect[3] * 100}%`,
+            borderRadius: Math.max(8, W * 0.01), overflow: 'hidden', zIndex: 1 }} />
+      ))}
+
+      {/* ---- frame ---- */}
+      {o.frame === 'stepped-window' && <SteppedWindow w={W} h={H} />}
+
+      {/* ---- copy ---- */}
+      <div style={box}>
+        {o.urgency === 'brush' && c.eyebrow && (
+          <BrushLabel id={`${asset.id}/eyebrow`} px={px * 0.30} fill={accent}>
+            {c.eyebrow.toUpperCase()}
+          </BrushLabel>
+        )}
+        {o.urgency === 'caps' && c.eyebrow && (
+          <Editable id={`${asset.id}/eyebrow`} style={{ fontFamily: stack('Quiet Sans'),
+            fontWeight: 800, fontSize: px * 0.32, lineHeight: 1.1, letterSpacing: 3,
+            color: o.frame === 'stepped-window' ? BRAND.green : accent,
+            textTransform: 'uppercase' }}>{c.eyebrow}</Editable>
+        )}
+
+        {o.offer === 'prefix-stacked' ? (
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: px * 0.1,
+                        marginTop: px * 0.14 }}>
+            <Editable id={`${asset.id}/upto`} style={{ fontFamily: stack('Quiet Sans'),
+              fontWeight: 800, fontSize: px * 0.33, lineHeight: 0.92, color: tone,
+              letterSpacing: -0.5, whiteSpace: 'pre-line', textAlign: 'left' }}>{'UP\nTO'}</Editable>
+            <Editable id={`${asset.id}/offer`} style={{ fontFamily: stack('Quiet Sans'),
+              fontWeight: 800, fontSize: px, lineHeight: 0.92, color: tone,
+              letterSpacing: -3, whiteSpace: 'nowrap' }}>{offerText}</Editable>
+          </div>
+        ) : o.offer === 'lead-over' ? (
+          <div style={{ marginTop: px * 0.1 }}>
+            {c.lead && (
+              <Editable id={`${asset.id}/lead`} style={{ fontFamily: stack('Quiet Sans'),
+                fontWeight: 800, fontSize: px, lineHeight: 0.96, color: tone,
+                letterSpacing: -2 }}>{c.lead}</Editable>
+            )}
+            <Editable id={`${asset.id}/offer`} style={{ fontFamily: stack('Quiet Sans'),
+              fontWeight: 800, fontSize: px, lineHeight: 0.96, color: tone,
+              letterSpacing: -2 }}>{offerText}</Editable>
+          </div>
+        ) : (
+          <Editable id={`${asset.id}/offer`} style={{ fontFamily: stack('Quiet Sans'),
+            fontWeight: 800, fontSize: px, lineHeight: 1.02, color: tone, letterSpacing: -2,
+            margin: `${px * 0.1}px 0`, whiteSpace: o.copyAt === 'centre' ? 'normal' : 'nowrap' }}>
+            {[c.lead, offerText].filter(Boolean).join(' ')}
+          </Editable>
+        )}
+
+        {o.code && (
+          <CodeLine id={`${asset.id}/codeline`}
+                    code={c.code ? `CODE ${c.code}` : (c.qualifier ?? 'NO CODE NEEDED')}
+                    px={px * 0.48} color={tone} />
+        )}
+        {!o.code && c.qualifier && o.offer === 'prefix-stacked' && (
+          <Editable id={`${asset.id}/qualifier`} style={{ fontFamily: stack('Quiet Sans'),
+            fontWeight: 400, fontSize: px * 0.28, lineHeight: 1.2, color: tone,
+            marginTop: px * 0.12 }}>{c.qualifier}</Editable>
+        )}
+
+        {o.button !== 'none' && c.cta && (
+          <Editable id={`${asset.id}/cta`} style={{ fontFamily: stack('Quiet Sans'),
+            fontWeight: 700, fontSize: px * 0.30, lineHeight: 1, marginTop: px * 0.34,
+            color: o.button === 'pill-outline' ? tone : BRAND.white,
+            background: o.button === 'pill-charcoal' ? INK
+                      : o.button === 'pill-orange' ? accent : 'transparent',
+            border: o.button === 'pill-outline' ? `${Math.max(2, px * 0.03)}px solid ${tone}` : undefined,
+            borderRadius: o.button === 'pill-orange' ? px * 0.1 : px * 0.38,
+            padding: `${px * 0.19}px ${px * 0.5}px`, display: 'inline-block' }}>{c.cta}</Editable>
+        )}
+      </div>
+
+      {/* ---- closing ---- */}
+      {o.closing === 'wordmark' && (
+        <div style={{ position: 'absolute', left: '5%', bottom: '5%', zIndex: 4 }}>
+          <Wordmark w={W * 0.2} onDark={onPhoto} />
+        </div>
+      )}
+      {o.closing === 'brand-strip' && (
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: H * 0.105,
+          background: accent, zIndex: 4, display: 'flex', alignItems: 'center',
+          justifyContent: 'space-around', padding: `0 ${W * 0.03}px` }}>
+          {['brand-the-north-face', 'brand-mountain-hardwear'].map((f, n) => (
+            <img key={n} src={`/logos/${f}.png`} alt="" style={{ height: H * 0.059 }} />
+          ))}
+          <Editable id={`${asset.id}/more`} style={{ fontFamily: stack('Quiet Sans'),
+            fontWeight: 800, fontSize: H * 0.032, color: BRAND.white,
+            letterSpacing: 1 }}>&amp; MORE</Editable>
+        </div>
+      )}
+    </div>
+  );
+}

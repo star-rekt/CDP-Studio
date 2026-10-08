@@ -3,10 +3,12 @@ import { compose } from './model/compose';
 import { buildSheet } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
+import { SPECS, specById } from './templates/spec';
 import { EmailHeader, EmailBody, Direction } from './render/Email';
 import { AssetView } from './render/Asset';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, type Edits, type Pic } from './edit/store';
 import { PicturePanel } from './edit/Picture';
+import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
 import TYPE from './data/typography.json';
 import BRIEF_TEXT from './data/brief.txt?raw';
@@ -24,6 +26,7 @@ export default function App() {
   const [sheet, setSheet] = useState<Sheet>(() => buildSheet(BRIEF_TEXT, TEMPLATES[0].id));
   const doc = useMemo(() => compose(BRIEF_TEXT), []);
   const template = templateById(sheet.templateId)!;
+  const outlook = specById(sheet.templateId)!;
 
   const [mode, setMode] = useState<'preview' | 'edit'>('edit');
   const [selected, select] = useState<string | null>(null);
@@ -90,9 +93,9 @@ export default function App() {
       <header className="bar">
         <strong>SAC Email Studio</strong>
         <select value={templateId} onChange={e => pickTemplate(e.target.value)} title="The template decides the look; the brief decides the content">
-          {TEMPLATES.map(t => (
+          {SPECS.map(t => (
             <option key={t.id} value={t.id}>
-              {t.campaign} — {t.formats.length} formats
+              {t.name} — {templateById(t.id)?.formats.length ?? 0} formats
             </option>
           ))}
         </select>
@@ -147,7 +150,7 @@ export default function App() {
                     : a.format === 'email-body' && sendIndex >= 0
                     ? <EmailBody doc={doc} i={sendIndex} />
                     : spec
-                    ? <AssetView spec={spec} asset={a} templateId={sheet.templateId} />
+                    ? <AssetView spec={spec} asset={a} template={outlook} />
                     : <div className="gap">no measured geometry for {a.format}</div>}
                 </div>
               </section>
@@ -188,8 +191,14 @@ export default function App() {
           </>
         ) : (
           <>
-            <h4>Template</h4>
-            <p className="muted">{template.why}</p>
+            <h4>{outlook.name}</h4>
+            <p className="muted">{outlook.why}</p>
+            <h4>Outlook for this tab</h4>
+            <ul>
+              {Object.entries(outlookFor(outlook, tab)).map(([k, v]) => (
+                <li key={k}><b>{k}</b> {String(v)}</li>
+              ))}
+            </ul>
             <h4>This campaign</h4>
             <ul>
               <li>{sheet.assets.length} assets across {formats.length} types</li>
