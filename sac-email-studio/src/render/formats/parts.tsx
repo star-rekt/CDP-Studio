@@ -7,7 +7,8 @@
  *  social carries a stepped window outlined in green. Those are the design,
  *  and they only come from looking at the board.
  */
-import { BRAND } from '../../model/compose';
+import { BRAND, type Zone } from '../../model/compose';
+import { Picture } from '../../edit/Picture';
 import { stack } from '../../fonts';
 import { useEdits, sizeOf, paintOf } from '../../edit/store';
 import { Editable } from '../../edit/Editable';
@@ -53,27 +54,57 @@ export const Pill = ({ id, children, px }: { id: string; children: string; px: n
   </Editable>
 );
 
-/** The stepped window: the signature shape on SAC paid social. The path and
- *  its 7px green stroke are the published vector, scaled to the frame. */
-export function SteppedWindow({ w, h, fill = '#1A1A1AE8' }: {
-  w: number; h: number; fill?: string;
+/** The stepped window: the signature shape on the bump boards' paid social.
+ *
+ *  The photograph is seen THROUGH the staircase and outlined in the accent.
+ *  This used to stretch the shape over the whole frame and fill it with 91%
+ *  black, which is not what the board does and buried both the picture and
+ *  the type it is meant to stand beside.
+ *
+ *  The published path fills the RIGHT of its box and bites a staircase out of
+ *  the left, so it is drawn unmirrored, right of centre, with the copy to its
+ *  left running in behind the steps. That overlap is the design: on the board
+ *  the display line finishes inside the window rather than stopping short of
+ *  it.
+ *
+ *  SC26_0060 measures the same tile on all three aspects -- 571x576 at x460 on
+ *  a 1080 frame -- which is why the rect comes from the format's own
+ *  measurement and only the height is taken from the shape, so the staircase
+ *  keeps its angles whatever the rect rounded to.
+ */
+export function PhotoWindow({ id, zone, x, y, width, accent }: {
+  id: string; zone: Zone; x: number; y: number; width: number; accent: string;
 }) {
-  // The published path fills the RIGHT of its box and bites a staircase out of
-  // the left -- it is the window the photograph shows through. On the board
-  // the dark panel is on the left with the staircase down its right edge, so
-  // the shape is mirrored and the whole frame carries it: one continuous
-  // green line that runs the frame and steps inward, not a panel plus a
-  // separate keyline.
+  const height = width * (STEP.height / STEP.width);
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${STEP.width} ${STEP.height}`}
-         preserveAspectRatio="none"
-         style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'none',
-                  transform: 'scaleX(-1)' }}>
-      <path d={STEP.path} fill={fill} stroke={STEP.stroke}
-            strokeWidth={STEP.strokeWeight} vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div data-clip="stepped-window"
+         style={{ position: 'absolute', left: x, top: y, width, height, zIndex: 5 }}>
+      {/* The staircase takes the window's upper left out, so a crop sitting in
+          the middle loses whoever is standing in the middle of the shot --
+          the first render of this kept a pair of boots and nothing above
+          them. Sliding the viewport left carries the subject right, into the
+          solid mass the shape actually keeps. */}
+      <Picture id={id} zone={zone} focus={{ x: 28, y: 44 }}
+        style={{ position: 'absolute', inset: 0,
+        WebkitMaskImage: STEP_MASK, maskImage: STEP_MASK,
+        WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
+        WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat' }} />
+      <svg width={width} height={height} viewBox={`0 0 ${STEP.width} ${STEP.height}`}
+           preserveAspectRatio="none"
+           style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+        <path d={STEP.path} fill="none" stroke={accent}
+              strokeWidth={STEP.strokeWeight} vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
   );
 }
+
+/** Where the window sits when the board measured no tile for this format. */
+export const WINDOW_AT: [number, number] = [0.426, 0.529];
+
+const STEP_MASK = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${STEP.width} ${STEP.height}">`
+  + `<path d="${STEP.path}" fill="#000"/></svg>`)}")`;
 
 /** The wordmark, as published. The kit only has the dark lockup, so on a dark
  *  panel it is knocked out rather than left unreadable -- the boards carry a

@@ -11,7 +11,7 @@ import { placeOn } from '../model/safe';
 import { stack } from '../fonts';
 import { Picture } from '../edit/Picture';
 import { Editable } from '../edit/Editable';
-import { Grain, CodeLine, SteppedWindow, Wordmark, BrushLabel, INK } from './formats/parts';
+import { Grain, CodeLine, PhotoWindow, WINDOW_AT, Wordmark, BrushLabel, INK } from './formats/parts';
 import type { FormatSpec } from '../templates/registry';
 import type { SheetAsset } from '../sheet/types';
 import type { Outlook, TemplateSpec } from '../templates/spec';
@@ -40,7 +40,7 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   // A direction, where this family has one, overrides the template's accent
   // and its corner. Everything else about the outlook stands: a direction is a
   // design choice within the template, not a different template.
-  const accent = dir?.accent ?? template.accent;
+  const accent = dir?.accent ?? o.accent ?? template.accent;
   const radius = dir ? dir.radius : undefined;
   const onPhoto = o.ground === 'photo-bleed';
   const ground = onPhoto ? zoneAt(asset.media.photo, 0) : undefined;
@@ -59,6 +59,17 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
              : o.tone === 'auto' ? (onPhoto ? BRAND.white : INK)
              : declared;
   const tiles = spec.elements.filter(e => /^photo/.test(e.role)).slice(0, 4);
+
+  // The stepped window, and the copy that runs in behind it.
+  //
+  //   Both rects are the board's own measurement of THIS format, because this
+  //   is the one outlook where the two are a lockup: the copy finishes inside
+  //   the window, and a block placed by the generic rule finishes short of it
+  //   and the occlusion that makes the design disappears.
+  const windowed = o.photo === 'window';
+  const winAt = spec.elements.find(e => e.role === 'photo-tile')?.rect
+             ?? [WINDOW_AT[0], 0, WINDOW_AT[1], 0];
+  const copyRect = windowed ? spec.copy?.rect : undefined;
 
   // Where the copy block sits, and how wide it may be.
   //
@@ -85,19 +96,27 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   //   Caps in this face run about 0.58 of the point size, and a prefix lockup
   //   also has to hold 'UP TO' and a gap beside the number.
   const offerStr = (c.markdown ?? c.offer ?? '').trim();
-  const room = W * (wide ? 0.84 : 0.56);
+  const room = W * (copyRect ? copyRect[2] : wide ? 0.84 : 0.56);
   const share = 0.58 * Math.max(offerStr.length, 1)
               + (o.offer === 'prefix-stacked' ? 0.33 * 5 * 0.62 + 0.1 : 0);
-  const px = Math.max(11, Math.round(Math.min(H * o.offerScale, room / share)));
+  //   Against the frame's WIDTH where there is a window, because the board
+  //   sets that lockup the same size on all three aspects -- it measures a
+  //   224px display stack on the square, the 4x5 and the story alike, and
+  //   only the frame grows around it. Taken off the height, the story got a
+  //   221px line that ran so far into the window it swallowed 'OFF'.
+  const px = Math.max(11, Math.round(Math.min((windowed ? W : H) * o.offerScale,
+                                              room / share)));
 
   const box: React.CSSProperties = {
     position: 'absolute', zIndex: 4,
-    top: vert === 'top' ? '7%' : vert === 'bottom' ? undefined
-       : wide ? '50%' : `${o.frame === 'stepped-window' ? 24 : 16}%`,
+    top: copyRect ? `${copyRect[1] * 100}%`
+       : vert === 'top' ? '7%' : vert === 'bottom' ? undefined
+       : wide ? '50%' : '16%',
     bottom: vert === 'bottom' ? '9%' : undefined,
-    transform: wide && vert === 'middle' ? 'translateY(-50%)' : undefined,
-    width: wide ? '84%' : '56%',
-    left: at === 'left' ? '5%' : wide ? '8%' : undefined,
+    transform: !copyRect && wide && vert === 'middle' ? 'translateY(-50%)' : undefined,
+    width: copyRect ? `${copyRect[2] * 100}%` : wide ? '84%' : '56%',
+    left: copyRect ? `${copyRect[0] * 100}%`
+        : at === 'left' ? '5%' : wide ? '8%' : undefined,
     right: at === 'right' ? '5%' : undefined,
     display: 'flex', flexDirection: 'column',
     alignItems: at === 'right' ? 'flex-end' : at === 'centre' ? 'center' : 'flex-start',
@@ -125,8 +144,11 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
             borderRadius: radius ?? Math.max(8, W * 0.01), overflow: 'hidden', zIndex: 1 }} />
       ))}
 
-      {/* ---- frame ---- */}
-      {o.frame === 'stepped-window' && <SteppedWindow w={W} h={H} />}
+      {windowed && (
+        <PhotoWindow id={`${asset.id}/photo`} zone={zoneAt(asset.media.photo, 0)}
+          x={winAt[0] * W} y={winAt[1] ? winAt[1] * H : (H - winAt[2] * W * 1.008) / 2}
+          width={winAt[2] * W} accent={accent} />
+      )}
 
       {/* ---- copy ---- */}
       <div style={box}>
@@ -138,7 +160,7 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
         {o.urgency === 'caps' && c.eyebrow && (
           <Editable id={`${asset.id}/eyebrow`} style={{ fontFamily: stack('Quiet Sans'),
             fontWeight: 800, fontSize: px * 0.32, lineHeight: 1.1, letterSpacing: 3,
-            color: o.frame === 'stepped-window' ? BRAND.green : accent,
+            color: accent,
             textTransform: 'uppercase' }}>{c.eyebrow}</Editable>
         )}
 

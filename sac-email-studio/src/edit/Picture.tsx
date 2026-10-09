@@ -10,11 +10,15 @@ import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 
-export function Picture({ id, zone, style, label }: {
+export function Picture({ id, zone, style, label, focus }: {
   id: string; zone: Zone; style?: React.CSSProperties; label?: string;
+  /** Where to sit the crop before anyone has dragged it. Square slots take
+   *  the middle; a shaped one says so, because the part of a photograph a
+   *  mask keeps is not the part a centred crop shows. */
+  focus?: { x: number; y: number };
 }) {
   const api = useEdits();
-  const p = picOf(api.edits, id);
+  const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
   const box = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState(false);
   const z = (p.zone && byId.get(p.zone)) || zone;

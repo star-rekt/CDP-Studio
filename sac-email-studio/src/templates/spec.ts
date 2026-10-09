@@ -53,14 +53,15 @@ export type OfferShape =
 /** The call to action. */
 export type Button = 'pill-charcoal' | 'pill-orange' | 'pill-outline' | 'none';
 
-/** Anything drawn around or across the frame. */
-export type Frame = 'none' | 'stepped-window';
-
 /** What closes the asset off. */
 export type Closing = 'none' | 'brand-strip' | 'wordmark';
 
 /** How photography is used. */
-export type Photo = 'bleed' | 'collage' | 'none';
+export type Photo =
+  | 'bleed'     // the picture is the frame
+  | 'collage'   // tiles, where the board measured them
+  | 'window'    // seen through the stepped window, on paper
+  | 'none';
 
 export type Outlook = {
   ground: Ground;
@@ -72,10 +73,14 @@ export type Outlook = {
   offerScale: number;
   code: boolean;
   button: Button;
-  frame: Frame;
   closing: Closing;
   /** Which tone the copy takes. 'auto' reverses it over photography. */
   tone: 'ink' | 'cream' | 'auto';
+  /** This class's own accent, where the board does not use the template's.
+   *  SC26_0060 runs orange on its hero and green on its paid social and email
+   *  hero -- a template carrying one accent cannot say that, and saying it
+   *  wrong is how the social lost the green outline its window is drawn in. */
+  accent?: string;
 };
 
 export type TemplateSpec = {
@@ -94,7 +99,7 @@ export type TemplateSpec = {
 const BAR: Outlook = {
   ground: 'accent-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
   offer: 'single', offerScale: 0.30, code: false, button: 'none',
-  frame: 'none', closing: 'none', tone: 'cream',
+  closing: 'none', tone: 'cream',
 };
 
 /* ---- the two templates, as choices over that vocabulary ----------------- */
@@ -110,13 +115,17 @@ export const SPECS: TemplateSpec[] = [
     classes: {
       hero: { ground: 'cream-grain', photo: 'collage', copyAt: 'left', urgency: 'caps',
               offer: 'single', offerScale: 0.105, code: true, button: 'pill-charcoal',
-              frame: 'none', closing: 'none', tone: 'ink' },
-      social: { ground: 'photo-bleed', photo: 'bleed', copyAt: 'left', urgency: 'caps',
+              closing: 'none', tone: 'ink' },
+      // Read off the board rather than assumed: cream paper, green accent,
+      // and the photograph seen through the stepped window rather than
+      // bleeding behind everything. It had the flash sale's outlook with the
+      // window laid over the top as a dark slab, which buried the type.
+      social: { ground: 'cream-grain', photo: 'window', copyAt: 'left', urgency: 'caps',
                 offer: 'lead-over', offerScale: 0.115, code: true, button: 'pill-charcoal',
-                frame: 'stepped-window', closing: 'wordmark', tone: 'cream' },
+                closing: 'wordmark', tone: 'ink', accent: '#79AC41' },
       tile: { ground: 'accent-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
               offer: 'single', offerScale: 0.26, code: false, button: 'none',
-              frame: 'none', closing: 'none', tone: 'cream' },
+              closing: 'none', tone: 'cream' },
       bar: BAR,
       badge: { ...BAR, ground: 'white', tone: 'ink', offerScale: 0.10 },
       strip: { ...BAR, ground: 'cream-grain', tone: 'ink', closing: 'brand-strip' },
@@ -132,13 +141,13 @@ export const SPECS: TemplateSpec[] = [
     classes: {
       hero: { ground: 'photo-bleed', photo: 'bleed', copyAt: 'right', urgency: 'brush',
               offer: 'prefix-stacked', offerScale: 0.165, code: false, button: 'pill-orange',
-              frame: 'none', closing: 'none', tone: 'ink' },
+              closing: 'none', tone: 'ink' },
       social: { ground: 'photo-bleed', photo: 'bleed', copyAt: 'right', urgency: 'brush',
                 offer: 'prefix-stacked', offerScale: 0.155, code: false, button: 'none',
-                frame: 'none', closing: 'brand-strip', tone: 'cream' },
+                closing: 'brand-strip', tone: 'cream' },
       tile: { ground: 'accent-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
               offer: 'single', offerScale: 0.26, code: false, button: 'none',
-              frame: 'none', closing: 'none', tone: 'cream' },
+              closing: 'none', tone: 'cream' },
       bar: BAR,
       badge: { ...BAR, ground: 'white', tone: 'ink', offerScale: 0.10 },
       strip: { ...BAR, ground: 'photo-bleed', tone: 'cream', closing: 'brand-strip' },
@@ -150,3 +159,7 @@ export const specById = (id: string) => SPECS.find(s => s.id === id);
 
 export const outlookFor = (spec: TemplateSpec, format: string): Outlook =>
   spec.classes[classOf(format)] ?? spec.classes.bar ?? BAR;
+
+/** The accent in play for a format: the class's own, or the template's. */
+export const accentFor = (spec: TemplateSpec, format: string): string =>
+  outlookFor(spec, format).accent ?? spec.accent;

@@ -83,6 +83,10 @@ main.with-panel{padding-right:320px}
   border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:16px}
 .panel h4{margin:16px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#00000077}
 .panel h4:first-child{margin-top:0}
+/* the selected run's own controls, above the campaign's -- ruled off so it
+   reads as a block about one element rather than about the campaign */
+.panel .picked{padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid #00000014}
+.panel .picked h4:first-child{margin-top:0}
 .panel code{display:block;font-size:11px;background:#F5F3F0;padding:6px 8px;border-radius:4px;word-break:break-all}
 .panel label{display:block;margin:10px 0}
 .panel label span{display:flex;justify-content:space-between;font-size:11px;color:#00000088}

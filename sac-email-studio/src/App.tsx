@@ -3,7 +3,7 @@ import { compose, BRAND } from './model/compose';
 import { buildSheet, sendsOf } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
-import { SPECS, specById } from './templates/spec';
+import { SPECS, specById, accentFor } from './templates/spec';
 import { directionsFor, familyOf } from './templates/directions';
 import { Direction } from './render/Email';
 import { One } from './render/One';
@@ -339,8 +339,14 @@ export default function App() {
             <JudgePanel current={judged} tab={shown} all={sheet.assets}
                         session={sheet.id} pickCurrent={setJudging} apply={applyFix} />
           </>
-        ) : selected ? (
+        ) : (
           <>
+            {/* Stacked, not instead of. Selecting a run used to replace the
+                whole Design tab with the run's own controls, and nothing ever
+                deselected -- so after fixing a line the design directions and
+                the deliverables were gone until the page was reloaded. */}
+            {selected && (
+            <section className="picked">
             <h4>Selected</h4>
             <code>{selected}</code>
             {selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
@@ -367,9 +373,9 @@ export default function App() {
                   </div>
                 </>}
             <button onClick={() => api.reset(selected)}>Reset this</button>
-          </>
-        ) : (
-          <>
+            <button onClick={() => api.select(null)}>Done with this one</button>
+            </section>
+            )}
             <h4>{outlook.name}</h4>
             <p className="muted">{outlook.why}</p>
             <h4>Outlook for this tab</h4>
@@ -411,7 +417,7 @@ export default function App() {
                 <p className="muted">Three per campaign, the same three every time it is
                   opened. The copy and the offer do not change; the lockup does.</p>
                 <ul className="dirs">
-                  {directionsFor(outlook.accent).map(d => (
+                  {directionsFor(accentFor(outlook, tab)).map(d => (
                     <li key={d.id} className={(sheet.direction?.[familyOf(tab)!] ?? 'a') === d.id ? 'on' : ''}>
                       <button onClick={() => setSheet(x => ({ ...x,
                         direction: { ...x.direction, [familyOf(tab)!]: d.id },
