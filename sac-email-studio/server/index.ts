@@ -161,7 +161,7 @@ createServer(async (req, res) => {
       const sheet = await sessions.get(session);
       if (!sheet) return send(404, { error: `no session ${session}` });
       const out = await exportCampaign(session, sheet.name ?? session, sheet.assets,
-        origin ?? 'http://localhost:5178');
+        origin ?? 'http://localhost:5178', undefined, sheetHashOf(sheet));
       return send(200, out);
     }
 

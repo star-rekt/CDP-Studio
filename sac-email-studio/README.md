@@ -492,14 +492,19 @@ produce an `.ai` file.
 **Export a folder for Figma** writes:
 
 ```
-figma-brief.json  every frame and layer, for Claude to build natively
-reference/        what each frame should look like, as PNG
-editable/         the same assets as SVG, for dragging in without Claude
-photographs/      every photograph the brief places
-logos/            every brand mark the brief places
-manifest.json     file -> exact assetId, format, label, rendered size
+<campaign>.figma.json   THE ONE TO USE — the whole campaign, for the plugin
+reference/              what each frame should look like, as PNG
+editable/               the same assets as SVG, for dragging in without it
+photographs/            every photograph used
+logos/                  every brand mark used
+figma-brief.json        the same layers as plain JSON
+manifest.json           file -> exact assetId, format, label, rendered size
 HOW TO USE.txt
 ```
+
+The `.figma.json` goes in the folder you exported, not only on a URL. Pressing
+Export and then finding the one file that builds the campaign is somewhere else
+is a trap worth not setting.
 
 A layer in the brief:
 

@@ -477,12 +477,11 @@ export default function App() {
                 <p className="muted">{sent.files} assets in <code>{sent.dir.split('/').slice(-1)[0]}</code>
                   — an SVG each in <b>editable</b>, the same as PNG in <b>reference</b>,
                   plus the photographs and a manifest.</p>
-                <p className="muted"><b>Unzip first</b> if you are sending the zip — Figma
-                  cannot read an archive. Then open <b>editable</b>, select the files inside
-                  and drag those onto the canvas. Dragging the folder does nothing.</p>
-                <p className="muted">SVG arrives as layers, so the type is still type. A mask
-                  cannot survive the trip: the punched hole comes through as a solid corner,
-                  and the PNG in <b>reference</b> is what it should look like.</p>
+                <p className="muted">In Figma: <b>Plugins → Development → SAC Email Studio</b>,
+                  choose the <code>.figma.json</code> in that folder, build. Text stays text,
+                  and each photograph can be swapped without rebuilding the asset.</p>
+                <p className="muted">A font it needs and cannot find stops the build and names
+                  the face, rather than quietly swapping one in.</p>
                 {sent.failed.length > 0 &&
                   <p className="aierr">{sent.failed.length} did not render: {
                     sent.failed.slice(0, 3).map(f => f.id).join(', ')}</p>}

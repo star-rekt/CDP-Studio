@@ -50,6 +50,7 @@ export async function briefOnly(
 export async function exportCampaign(
   session: string, name: string, assets: Asset[], origin: string,
   onProgress?: (done: number, total: number) => void,
+  revision = '',
 ): Promise<Report> {
   const started = Date.now();
   const dir = join(EXPORTS, `${slug(name) || session}-figma`);
@@ -184,35 +185,48 @@ export async function exportCampaign(
 `${name}
 ${index.length} assets, exported ${new Date().toLocaleString()}
 
-INTO FIGMA — the good way
-  Give figma-brief.json to Claude with the Figma connector on, and ask it to
-  build the frames. Claude makes them natively: text stays text and can be
-  retyped, rectangles stay rectangles and can be recoloured, and a mask is a
-  real mask. The brief carries every layer's exact position, size, font,
-  weight, colour and rotation, and names the reference PNG to check against.
+INTO FIGMA — with the plugin
+  Unzip this first if you were sent the zip.
 
-  This is the route worth using. The studio does not try to write a Figma
-  file; it says what each asset is and lets Figma's own tools build it.
+  In Figma: Plugins > Development > SAC Email Studio, choose
+  ${slug(name) || session}.figma.json from this folder, and build.
 
-INTO FIGMA — the quick way
-  Unzip first. Figma cannot read a .zip — dropping the archive gives
-  "file format not recognized".
+  Every asset becomes a frame. Text stays text and can be retyped, blocks stay
+  shapes and can be recoloured, and each photograph sits in its own node named
+  "Replace this photograph" so a shot can be swapped without rebuilding the
+  asset around it.
 
-  Then open the "editable" folder, select the files inside and drag those
-  onto the canvas. Dragging the FOLDER does nothing: Figma takes files.
+  That one file carries everything — the layers, the photographs, the fonts it
+  needs by name. The plugin asks for no network access at all.
 
-  The SVGs import as layers and the type is still type, but it is an import
-  rather than something built — masks flatten, the punched hole in the offer
-  tag arrives as a solid corner, and the fonts must be installed under the
-  names in fontsNeeded.
+  If a font it needs is missing, the build STOPS and names the face. It does
+  not substitute: a swapped face changes the design without saying so, which
+  is the failure the SVG route had.
 
-  A PNG from "reference" drags in too and is a flat picture. Useful for
-  showing someone, useless for editing.
+INTO FIGMA — without the plugin
+  Open the "editable" folder, select the files inside and drag those onto the
+  canvas. Dragging the FOLDER does nothing: Figma takes files.
+
+  This is the lesser route. The SVGs import as layers and the type stays type,
+  but it is an import rather than a build: masks flatten, the punched hole in
+  the offer tag arrives as a solid corner, and a font Figma cannot find is
+  substituted and then squeezed to keep the original width, which reads as
+  skewed type.
+
+  A PNG from "reference" drags in too and is a flat picture. Fine for showing
+  someone, useless for editing.
 
 ONE WAY ONLY
   This is a snapshot. Changes made in Figma stay in Figma: exporting again
   overwrites these files and will not pick anything up from the board.
 `);
+
+  // The file the plugin takes, in the folder you just exported. Fetching it
+  // from a URL while everything else lands on disk is a trap: you press
+  // Export, get a folder, and the one file that builds the campaign is not in
+  // it.
+  const doc = await figmaDocument(session, name, revision, assets, origin, brief as BriefShape);
+  await writeFile(join(dir, `${slug(name) || session}.figma.json`), JSON.stringify(doc));
 
   const zip = await zipUp(dir).catch(() => undefined);
   return { dir, zip, files: index.length, failed, brief, ms: Date.now() - started };
@@ -242,12 +256,20 @@ export const listExports = async () => {
  *  Borrowed wholesale from meta_ads_template_image_v1, which had already
  *  worked out that a file beats a fetch here.
  */
+type BriefShape = {
+  build?: { frame: string; assetId: string; width: number; height: number;
+            layers: Record<string, unknown>[] }[];
+  fontsNeeded?: string[];
+};
+
 export async function figmaDocument(
   session: string, name: string, revision: string, assets: Asset[], origin: string,
+  ready?: BriefShape,
 ): Promise<Record<string, unknown>> {
-  const brief = await briefOnly(session, name, assets, origin) as
-    { build?: { frame: string; assetId: string; width: number; height: number;
-                layers: Record<string, unknown>[] }[]; fontsNeeded?: string[] };
+  // An export already has the brief in hand. Re-rendering twenty-two assets a
+  // second time to produce the same numbers would be a minute of browsers for
+  // nothing.
+  const brief = ready ?? (await briefOnly(session, name, assets, origin)) as BriefShape;
 
   const bytes: Record<string, string> = {};
   const vectors: Record<string, string> = {};
