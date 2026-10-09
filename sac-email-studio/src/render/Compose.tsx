@@ -43,9 +43,21 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   const accent = dir?.accent ?? template.accent;
   const radius = dir ? dir.radius : undefined;
   const onPhoto = o.ground === 'photo-bleed';
-  const tone = o.tone === 'auto' ? (onPhoto ? BRAND.white : INK)
-             : o.tone === 'cream' ? BRAND.white : INK;
-  const px = Math.max(11, Math.round(H * o.offerScale));
+  const ground = onPhoto ? zoneAt(asset.media.photo, 0) : undefined;
+  const place = onPhoto ? placeOn(ground) : null;
+  // The template declares a tone for the FORMAT; the photograph decides it
+  // for THIS asset, the same way it decides which side the copy sits on.
+  //
+  //   Social declares 'cream' because the board it was read from had a dark
+  //   band. Nineteen of the thirty-one photographs have their clear band in
+  //   the sky and most of those are recorded as pale, cloudy or grey — so
+  //   white display type on them is invisible, which is the single most
+  //   repeated contrast finding in the audit. The surface note has said which
+  //   ones all along.
+  const declared = o.tone === 'cream' ? BRAND.white : INK;
+  const tone = onPhoto && place && !place.dark ? INK
+             : o.tone === 'auto' ? (onPhoto ? BRAND.white : INK)
+             : declared;
   const tiles = spec.elements.filter(e => /^photo/.test(e.role)).slice(0, 4);
 
   // Where the copy block sits, and how wide it may be.
@@ -58,11 +70,26 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   //
   //   On a cream or flat ground there is nothing to avoid and the template's
   //   own choice stands.
-  const ground = onPhoto ? zoneAt(asset.media.photo, 0) : undefined;
-  const place = onPhoto ? placeOn(ground) : null;
   const at = place?.at ?? o.copyAt;
   const vert = place?.vert ?? 'middle';
   const wide = at === 'centre';
+
+  // The offer is sized to the width it has, not to the height of the frame.
+  //
+  //   It was H * offerScale, which is a sensible number on a square and an
+  //   absurd one on a story: 1920 tall gave a 298px offer that ran from x84 to
+  //   x1295 on a 1080-wide frame, with 'UP TO' pushed out to x-215 on the
+  //   other side. Nothing wraps, because an offer that wraps is worse, so it
+  //   simply left the frame.
+  //
+  //   Caps in this face run about 0.58 of the point size, and a prefix lockup
+  //   also has to hold 'UP TO' and a gap beside the number.
+  const offerStr = (c.markdown ?? c.offer ?? '').trim();
+  const room = W * (wide ? 0.84 : 0.56);
+  const share = 0.58 * Math.max(offerStr.length, 1)
+              + (o.offer === 'prefix-stacked' ? 0.33 * 5 * 0.62 + 0.1 : 0);
+  const px = Math.max(11, Math.round(Math.min(H * o.offerScale, room / share)));
+
   const box: React.CSSProperties = {
     position: 'absolute', zIndex: 4,
     top: vert === 'top' ? '7%' : vert === 'bottom' ? undefined
@@ -77,7 +104,7 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
     textAlign: at === 'right' ? 'right' : at === 'centre' ? 'center' : 'left',
   };
 
-  const offerText = c.markdown ?? c.offer ?? '';
+  const offerText = offerStr;
 
   return (
     <div className="sheet" style={{ width: W, height: H, background: GROUND[o.ground] }}>

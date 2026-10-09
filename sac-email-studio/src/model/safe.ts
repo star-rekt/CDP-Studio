@@ -17,6 +17,13 @@ import type { Zone } from './compose';
 export type Place = {
   at: 'left' | 'right' | 'centre';
   vert: 'top' | 'middle' | 'bottom';
+  /** Whether white type will hold on this band.
+   *
+   *  Nineteen of the thirty-one clear bands are sky, and most of those are
+   *  recorded as pale, cloudy or grey. White display type on a pale sky is
+   *  the single most repeated contrast finding in the audit, and the surface
+   *  note has said so all along -- nothing read it. */
+  dark: boolean;
   /** How much of the frame the clear band covers, 0 to 1. Thin bands cannot
    *  hold a full lockup and the caller may choose to shrink or move it. */
   room: number;
@@ -24,7 +31,12 @@ export type Place = {
 };
 
 const MIDDLE: Place =
-  { at: 'left', vert: 'middle', room: 1, why: 'no clear band recorded for this photograph' };
+  { at: 'left', vert: 'middle', room: 1, dark: false,
+    why: 'no clear band recorded for this photograph' };
+
+/** Whether the band is light enough that white type disappears into it. */
+const PALE = /pale|cloudy|grey|gray|white|snow|soft|hazy|clean blue|sandstone|sand/i;
+export const paleBand = (z?: Zone) => !!z?.surface && PALE.test(z.surface);
 
 export function placeOn(z?: Zone): Place {
   const r = z?.rect;
@@ -37,7 +49,7 @@ export function placeOn(z?: Zone): Place {
   const at: Place['at'] = w >= 0.85 ? 'centre' : cx < 0.45 ? 'left' : cx > 0.55 ? 'right' : 'centre';
   const vert: Place['vert'] = h >= 0.85 ? 'middle' : cy < 0.4 ? 'top' : cy > 0.6 ? 'bottom' : 'middle';
 
-  return { at, vert, room: w * h,
+  return { at, vert, room: w * h, dark: !paleBand(z),
     why: `the clear band on ${z!.id} is ${z!.band ?? 'unrecorded'}`
        + (z!.surface ? ` (${z!.surface})` : '') };
 }
