@@ -1,54 +1,54 @@
-/** The panel: pick a campaign, build it, see what was substituted. */
-type Card = { id: string; name: string; assets: number; updatedAt: string };
+/** Pick the file the studio exported, and build it. */
+type Doc = {
+  schema: string; project: { name: string; revision: string };
+  variants: { name: string }[]; fontsNeeded: string[];
+  assets: Record<string, string>; vectors: Record<string, string>;
+};
 
 const $ = (id: string) => document.getElementById(id)!;
-const send = (m: unknown) => parent.postMessage({ pluginMessage: m }, '*');
+let doc: unknown = null;
 
-let cards: Card[] = [];
-
-function paint() {
-  const list = $('list');
-  if (!cards.length) {
-    list.innerHTML = '<p class="muted">No campaigns. Is the studio running? '
-      + '<code>npm run dev</code> in sac-email-studio.</p>';
-    return;
+($('file') as HTMLInputElement).onchange = async (e) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 150_000_000) throw Error('That file is too large.');
+    const data = JSON.parse(await file.text()) as Doc;
+    if (data.schema !== 'sac-studio/1' || !Array.isArray(data.variants))
+      throw Error('Choose a SAC Email Studio .figma.json export.');
+    // Base64 to bytes here rather than in the plugin: the panel is an ordinary
+    // browser page with atob, and the plugin sandbox is not.
+    const assets: Record<string, number[]> = {};
+    for (const src of Object.keys(data.assets || {})) {
+      const bin = atob(data.assets[src]);
+      const out = new Array<number>(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      assets[src] = out;
+    }
+    doc = { ...data, assets };
+    $('name').textContent = `${data.project.name} · ${data.variants.length} assets`;
+    $('fonts').textContent = data.fontsNeeded?.length
+      ? `Needs: ${data.fontsNeeded.join(', ')}` : '';
+    ($('build') as HTMLButtonElement).disabled = false;
+    $('status').textContent = '';
+  } catch (err) {
+    doc = null;
+    ($('build') as HTMLButtonElement).disabled = true;
+    $('status').innerHTML = `<span class="bad">${err instanceof Error ? err.message : String(err)}</span>`;
   }
-  list.innerHTML = cards.map((c, i) =>
-    `<label class="row"><input type="radio" name="s" value="${c.id}"${i ? '' : ' checked'}>`
-    + `<span><b>${c.name}</b><i>${c.assets} assets</i></span></label>`).join('');
-}
+};
 
-function chosen(): string | null {
-  const el = document.querySelector('input[name=s]:checked') as HTMLInputElement | null;
-  return el ? el.value : null;
-}
-
-$('refresh').onclick = () => { $('status').textContent = 'Looking…'; send({ kind: 'sessions' }); };
 $('build').onclick = () => {
-  const s = chosen();
-  if (!s) return;
   ($('build') as HTMLButtonElement).disabled = true;
-  send({ kind: 'build', session: s });
+  $('status').textContent = 'Building…';
+  parent.postMessage({ pluginMessage: { type: 'build', document: doc } }, '*');
 };
 
 onmessage = (e: MessageEvent) => {
   const m = e.data.pluginMessage;
   if (!m) return;
-  if (m.kind === 'sessions') { cards = m.sessions; paint(); $('status').textContent = ''; }
-  if (m.kind === 'status') $('status').textContent = m.text;
-  if (m.kind === 'failed') {
-    ($('build') as HTMLButtonElement).disabled = false;
-    $('status').innerHTML = `<span class="bad">${m.why}</span>`;
-  }
-  if (m.kind === 'done') {
-    ($('build') as HTMLButtonElement).disabled = false;
-    const swaps = m.swaps.length
-      ? `<div class="swaps"><b>${m.swaps.length} font substitution(s)</b>`
-        + m.swaps.map((s: string) => `<i>${s}</i>`).join('')
-        + `<p class="muted">Install the face, or upload it as an organisation font in Figma.</p></div>`
-      : '<p class="muted">Every face the campaign asked for was available.</p>';
-    $('status').innerHTML = `<b>${m.frames} frames built</b> on “${m.page}”.${swaps}`;
-  }
+  ($('build') as HTMLButtonElement).disabled = false;
+  $('status').innerHTML = m.ok
+    ? `<span class="good">${m.message}</span>`
+    : `<span class="bad">${String(m.message).replace(/\n/g, '<br>')}</span>`;
 };
-
-send({ kind: 'sessions' });

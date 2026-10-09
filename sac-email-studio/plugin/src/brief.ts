@@ -1,30 +1,33 @@
-/** The shape the studio publishes, and the only contract between the two.
+/** The file the studio exports, and the only contract between the two.
  *
- *  The studio renders the campaign in a browser, measures what it drew, and
- *  states it as frames and layers. This plugin builds exactly that and decides
- *  nothing: the same reason the renderer and the PNG exporter both read the
- *  sheet rather than each having an opinion.
+ *  Everything travels inside it: the layers, the photographs as base64, the
+ *  vector marks as SVG. That is what lets the plugin ask for no network
+ *  access at all -- it can be shared rather than only run from a checkout,
+ *  and a campaign can be mailed, archived, or opened next year.
  */
 export type Layer =
-  | { n: number; name: string; type: 'image'; src: string;
+  | { n: number; name: string; group?: string; type: 'image'; src: string;
       x: number; y: number; width: number; height: number; radius?: number;
       draw: { x: number; y: number; width: number; height: number } }
-  | { n: number; name: string; type: 'rect'; fill: string; opacity?: number;
-      radius?: number; rotation?: number;
+  | { n: number; name: string; group?: string; type: 'rect'; fill: string;
+      opacity?: number; radius?: number; rotation?: number;
       x: number; y: number; width: number; height: number }
-  | { n: number; name: string; type: 'text'; text: string; font: string;
-      weight: number; size: number; lineHeight: number; letterSpacing: number;
-      colour: string; align: string;
+  | { n: number; name: string; group?: string; type: 'text'; text: string;
+      font: string; weight: number; size: number; lineHeight: number;
+      letterSpacing: number; colour: string; align: string;
       x: number; y: number; width: number; height: number };
 
-export type Frame = {
-  frame: string; assetId: string; width: number; height: number;
-  reference: string; layers: Layer[];
+export type Variant = {
+  id: string; name: string; width: number; height: number; layers: Layer[];
 };
 
-export type Brief = {
-  v: 1; campaign: string; session: string; frames: number;
-  fontsNeeded: string[]; build: Frame[];
+export type Doc = {
+  schema: 'sac-studio/1';
+  project: { id: string; name: string; revision: string };
+  fontsNeeded: string[];
+  variants: Variant[];
+  /** src -> base64. Decoded to bytes by the panel before it is posted over. */
+  assets: Record<string, number[]>;
+  /** src -> svg source, for marks that should arrive as editable paths. */
+  vectors: Record<string, string>;
 };
-
-export type Card = { id: string; name: string; assets: number; updatedAt: string };

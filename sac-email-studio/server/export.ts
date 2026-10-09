@@ -16,6 +16,7 @@ import { mkdir, writeFile, copyFile, rm, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
 
 export type Asset = {
@@ -228,3 +229,57 @@ export const listExports = async () => {
   const names = existsSync(EXPORTS) ? await readdir(EXPORTS) : [];
   return names.filter(n => n.endsWith('-figma'));
 };
+
+
+/** The campaign as one self-contained file, for the Figma plugin.
+ *
+ *  Everything travels inside it -- the layers, the photographs as base64, the
+ *  vector marks as SVG. The plugin then needs no network permission at all,
+ *  which is what lets it be shared rather than only run from a checkout, and
+ *  means a campaign can be mailed, archived or opened next year without the
+ *  studio being up.
+ *
+ *  Borrowed wholesale from meta_ads_template_image_v1, which had already
+ *  worked out that a file beats a fetch here.
+ */
+export async function figmaDocument(
+  session: string, name: string, revision: string, assets: Asset[], origin: string,
+): Promise<Record<string, unknown>> {
+  const brief = await briefOnly(session, name, assets, origin) as
+    { build?: { frame: string; assetId: string; width: number; height: number;
+                layers: Record<string, unknown>[] }[]; fontsNeeded?: string[] };
+
+  const bytes: Record<string, string> = {};
+  const vectors: Record<string, string> = {};
+
+  const read = async (rel: string) => {
+    const leaf = rel.split('/').pop()!;
+    const dir = rel.startsWith('photographs') ? 'photos' : rel.split('/')[0];
+    const file = join(import.meta.dirname, '..', 'public', dir, leaf);
+    return readFile(file).catch(() => null);
+  };
+
+  for (const f of brief.build ?? []) for (const l of f.layers) {
+    if (l.type !== 'image' || typeof l.src !== 'string') continue;
+    const src = l.src;
+    if (bytes[src] || vectors[src]) continue;
+    const raw = await read(src);
+    if (!raw) continue;
+    // An SVG arrives as editable vector paths rather than a picture of a
+    // shape, which is the difference between a mark a designer can recolour
+    // and one they have to replace.
+    if (/\.svg$/i.test(src)) vectors[src] = raw.toString('utf8');
+    else bytes[src] = raw.toString('base64');
+  }
+
+  return {
+    schema: 'sac-studio/1',
+    project: { id: session, name, revision, width: 0, height: 0 },
+    fontsNeeded: brief.fontsNeeded ?? [],
+    variants: (brief.build ?? []).map(f => ({
+      id: f.assetId, name: f.frame, width: f.width, height: f.height, layers: f.layers,
+    })),
+    assets: bytes,
+    vectors,
+  };
+}

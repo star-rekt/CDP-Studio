@@ -1,48 +1,79 @@
 # SAC Email Studio — Figma plugin
 
-Builds a campaign as **native Figma frames**: text stays text, rectangles stay
-rectangles, photographs keep the crop the studio gave them.
+Builds a campaign as **native Figma frames**: text stays text, blocks stay
+shapes, and a photograph can be swapped without rebuilding the asset around it.
 
-## Why a plugin and not the other two routes
+Built on the pattern in `meta_ads_template_image_v1/figma-plugin`, which had
+already settled the important questions.
 
-Both earlier routes lost something that mattered.
+## Why a plugin, and why a file
+
+Three routes were tried. The first two each lost something that mattered.
 
 **Dragging SVG in** is an import, not a build. Masks flatten — the punched hole
 in the offer tag becomes a solid corner — and where a font is missing Figma
 substitutes it and then squeezes the text to keep the original advance width,
-which reads as type that has been skewed.
+which reads as type that has been skewed rather than as the wrong typeface.
 
 **Driving the Figma MCP** builds properly but runs server-side. Its font list
-had 1,949 families and Quiet Sans was not among them, although it is installed
+held 1,949 families and Quiet Sans was not among them, although it is installed
 on the designer's machine. Every display line in this brand is Quiet Sans, so
 every display line came out substituted — and no choice of Claude app changes
 that, because the MCP is the same either way.
 
-**A plugin runs inside Figma.** It has the app's own font list, so a face
-installed on this machine is a face it can use. It reads the manifest and the
-images from the studio on `localhost`, so nothing is uploaded anywhere and
-nothing depends on a connector staying up.
+**A plugin runs inside the app**, so the fonts are the ones the designer has.
+
+And it takes a **file**, not a fetch. `networkAccess` is `none`: everything
+travels inside the `.figma.json` — layers, photographs as base64, vector marks
+as SVG. Nothing has to be running, there is no port to agree on, and a campaign
+can be mailed, archived, or opened next year.
 
 ## Running it
 
 ```bash
-cd sac-email-studio && npm run dev     # the studio, with its server on :5179
+cd sac-email-studio && npm run dev        # studio, server on :5179
 cd plugin && npm install && npm run build
 ```
 
-Then in Figma: **Plugins → Development → Import plugin from manifest…** and
-pick `sac-email-studio/plugin/manifest.json`. Run it, choose a campaign, build.
+Figma → **Plugins → Development → Import plugin from manifest…** → pick
+`sac-email-studio/plugin/manifest.json`.
 
-Each build goes on its own new page named for the campaign and the time, so a
-rebuild never lands on top of the last one.
+Get the campaign file from the studio's **Export for Figma**, or straight from
+`http://localhost:5179/api/figma/<campaign>`. Choose it in the panel and build.
 
-## What it tells you
+## A missing font stops the build
 
-**Every font substitution, once each.** The manifest says what the studio drew
-with; the plugin says what this machine had. A weight falls back within the
-family before the family is given up, because the wrong weight of the right
-face still looks like the brand. If `Quiet Sans 800 → Sofia Pro Black` appears,
-install the face or upload it as an organisation font in Figma.
+It does not substitute. Substituting is precisely how a campaign ends up
+looking wrong without anyone being told — the last route announced it only by
+the type coming out visibly squeezed. A designer missing Quiet Sans needs to
+install Quiet Sans, not receive an approximation:
+
+> Missing font: Quiet Sans 800. Install the licensed face on this machine, or
+> ask an admin to upload it as an organisation font in Figma, then run this
+> again. Nothing was built — substituting a face would change the design
+> without saying so.
+
+Alternative spellings of the *same* weight are tried first — `ExtraBold`,
+`Extra Bold`, `Ultra Bold` — because those are the same design. Falling back to
+a lighter weight is not.
+
+## What it does that the other routes could not
+
+- **All or nothing.** If any frame fails, every frame and the page are removed.
+  A half-built page is worse than none, because it looks finished.
+- **Photographs keep their crop.** The file gives the visible box and, apart
+  from it, where the picture must be drawn to cover that box at its own aspect.
+  Asking Figma to FILL the box instead is what skewed every photograph.
+- **Photographs are replaceable.** Each is a clipping frame holding the picture
+  as its own node, named *Replace this photograph* — select it, swap it, the
+  asset holds.
+- **Vector marks stay vectors.** An SVG arrives as editable paths through
+  `createNodeFromSvg`, so a brand mark can be recoloured rather than replaced.
+- **Identity in the file.** Each frame carries the campaign, the asset and the
+  revision in plugin data, so a board can say where it came from and which
+  version it is.
+- **Groups.** Consecutive layers sharing a group name are grouped in place,
+  never rearranging the stacking order.
 
 ## What it still cannot do
 

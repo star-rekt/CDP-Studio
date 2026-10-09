@@ -27,6 +27,7 @@
  *    POST   /api/export      a folder of PNGs to drag into Figma
  *    GET    /api/brief/:id   the same manifest, for the Figma plugin to build
  *    GET    /api/export-file/:path  one image the manifest names
+ *    GET    /api/figma/:id    the campaign as one .figma.json for the plugin
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -37,7 +38,7 @@ import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
-import { exportCampaign, briefOnly } from './export.ts';
+import { exportCampaign, briefOnly, figmaDocument } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 
@@ -103,6 +104,15 @@ const claudeVersion = () => new Promise<string | null>(res =>
 
 /** A screenshot name that cannot escape the shots directory, derived from the
  *  asset id so re-judging the same asset overwrites rather than piles up. */
+/** A content hash of the decisions, so a built board can say which version of
+ *  the campaign it came from. Same shape as the studio's own. */
+function sheetHashOf(sheet: { templateId?: string; brief?: { text?: string }; assets?: unknown[] }) {
+  const stable = JSON.stringify({ t: sheet.templateId, b: sheet.brief?.text, n: sheet.assets?.length });
+  let h = 0x811c9dc5;
+  for (let i = 0; i < stable.length; i++) { h ^= stable.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
 const safeName = (s: string) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 80) || 'shot';
 
 createServer(async (req, res) => {
@@ -153,6 +163,24 @@ createServer(async (req, res) => {
       const out = await exportCampaign(session, sheet.name ?? session, sheet.assets,
         origin ?? 'http://localhost:5178');
       return send(200, out);
+    }
+
+    // One file carrying the whole campaign: layers, photographs as base64,
+    // vector marks as SVG. The plugin needs no network permission to read it,
+    // so it can be shared rather than only run from a checkout.
+    if (url.pathname.startsWith('/api/figma/') && req.method === 'GET') {
+      const id = decodeURIComponent(url.pathname.slice('/api/figma/'.length));
+      if (!sessions.legal(id)) return send(400, { error: `not a session id: ${id}` });
+      const sheet = await sessions.get(id);
+      if (!sheet) return send(404, { error: `no session ${id}` });
+      const doc = await figmaDocument(id, sheet.name ?? id, sheetHashOf(sheet),
+        sheet.assets, 'http://localhost:5178');
+      res.writeHead(200, {
+        'content-type': 'application/json',
+        'content-disposition': `attachment; filename="${safeName(sheet.name ?? id)}.figma.json"`,
+        'access-control-allow-origin': '*',
+      });
+      return res.end(JSON.stringify(doc));
     }
 
     // What the plugin builds from. Same manifest the folder carries, without

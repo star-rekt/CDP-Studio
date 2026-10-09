@@ -1,85 +1,241 @@
-/** SAC Email Studio, as a Figma plugin.
+/** SAC Email Studio — build a campaign as native Figma frames.
  *
- *  The studio renders a campaign in a browser, measures what it drew and
- *  publishes it as a manifest. This builds that manifest into native frames.
+ *  The studio renders a campaign in a browser, measures what it drew, and
+ *  exports it as one .figma.json. This builds that file. It decides nothing:
+ *  the same reason the renderer, the PNG exporter and the review all read the
+ *  sheet rather than each holding an opinion.
  *
- *  It exists because the two routes before it each lost something that
- *  mattered. An SVG drag imports an approximation: masks flatten and the type
- *  is squeezed to fit whatever face Figma substitutes. Driving the Figma MCP
- *  builds properly but runs server-side, so a font installed on the
- *  designer's machine -- Quiet Sans, which every display line in this brand
- *  uses -- is invisible to it.
+ *  Two earlier routes each lost something. Dragging SVG in is an import --
+ *  masks flatten, and a face Figma lacks is substituted and then squeezed to
+ *  keep the original advance width, which reads as skewed type. Driving the
+ *  Figma MCP builds properly but runs server-side, where Quiet Sans is not
+ *  among its 1,949 families even though it is installed on the designer's
+ *  machine.
  *
- *  A plugin runs inside the app. It has the app's font list, so the brand's
- *  own faces are simply there, and it reads the manifest and the images
- *  straight off the studio on localhost, so nothing is uploaded anywhere and
- *  nothing depends on a connector staying up.
+ *  A plugin runs inside the app, so the fonts are the ones the designer has.
+ *  And it takes a FILE rather than fetching: no network permission, nothing
+ *  to be running, nothing to keep in step.
  */
-import type { Brief, Card } from './brief';
-import { buildFrame, loadFaces, loadFontIndex, type Swap } from './build';
+import type { Doc, Layer, Variant } from './brief';
 
-const ORIGIN = 'http://localhost:5179';
+figma.showUI(__html__, { width: 400, height: 520, themeColors: true });
 
-figma.showUI(__html__, { width: 380, height: 560, themeColors: true });
+const rgb = (h: string) => ({
+  r: parseInt(h.slice(1, 3), 16) / 255,
+  g: parseInt(h.slice(3, 5), 16) / 255,
+  b: parseInt(h.slice(5, 7), 16) / 255,
+});
 
-type Msg =
-  | { kind: 'sessions' }
-  | { kind: 'build'; session: string; only?: string[] };
+/** Figma writes a weight's style name several ways and a machine has only
+ *  some of them. These are spellings of the SAME weight, not fallbacks to a
+ *  lighter one -- a display line set 200 lighter than it was drawn is a
+ *  different design, and the point of this plugin is that it is not. */
+const SAME: Record<number, string[]> = {
+  900: ['Black', 'Heavy'],
+  800: ['ExtraBold', 'Extra Bold', 'Extrabold', 'Ultra Bold', 'UltraBold'],
+  700: ['Bold'],
+  600: ['SemiBold', 'Semi Bold', 'Semibold', 'Demi Bold', 'DemiBold'],
+  500: ['Medium'],
+  400: ['Regular', 'Book', 'Normal'],
+  300: ['Light'],
+};
 
-figma.ui.onmessage = async (msg: Msg) => {
-  try {
-    if (msg.kind === 'sessions') {
-      const r = await fetch(`${ORIGIN}/api/sessions`);
-      const j = await r.json() as { sessions: Card[] };
-      figma.ui.postMessage({ kind: 'sessions', sessions: j.sessions });
-      return;
+function faceFor(family: string, weight: number, have: FontName[]): FontName | null {
+  for (const style of SAME[Math.round(weight / 100) * 100] ?? SAME[400])
+    for (const f of have) if (f.family === family && f.style === style) return f;
+  return null;
+}
+
+/** Every face the document asks for, or a refusal naming the ones missing.
+ *
+ *  It stops rather than substituting. Substituting is how a campaign ends up
+ *  looking wrong without anyone being told -- and it was told, in an earlier
+ *  route, by the type coming out visibly squeezed. A designer who is missing
+ *  Quiet Sans needs to install Quiet Sans, not receive an approximation of it. */
+async function loadFaces(doc: Doc): Promise<FontName[]> {
+  const have = await figma.listAvailableFontsAsync().then(f => f.map(x => x.fontName));
+  const want = new Map<string, { family: string; weight: number }>();
+  for (const v of doc.variants) for (const l of v.layers) if (l.type === 'text')
+    want.set(l.font + '|' + l.weight, { family: l.font, weight: l.weight });
+
+  const found: FontName[] = [];
+  const missing: string[] = [];
+  for (const w of want.values()) {
+    const fn = faceFor(w.family, w.weight, have);
+    if (fn) found.push(fn); else missing.push(`${w.family} ${w.weight}`);
+  }
+  if (missing.length)
+    throw Error(`Missing font${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}.\n\n`
+      + `Install the licensed face on this machine, or ask an admin to upload it `
+      + `as an organisation font in Figma, then run this again. Nothing was built — `
+      + `substituting a face would change the design without saying so.`);
+
+  await Promise.all(found.map(fn => figma.loadFontAsync(fn)));
+  return found;
+}
+
+function makeNode(l: Layer, images: Record<string, string>, vectors: Record<string, string>,
+                  have: FontName[]): SceneNode {
+  if (l.type === 'text') {
+    const t = figma.createText();
+    const fn = faceFor(l.font, l.weight, have);
+    if (!fn) throw Error(`Font vanished between checking and building: ${l.font} ${l.weight}`);
+    t.fontName = fn;
+    t.characters = l.text;
+    t.fontSize = Math.max(1, l.size);
+    t.lineHeight = { unit: 'PIXELS', value: Math.max(1, l.lineHeight) };
+    t.letterSpacing = { unit: 'PIXELS', value: l.letterSpacing };
+    t.fills = [{ type: 'SOLID', color: rgb(l.colour) }];
+    // The box was measured against the same font this is setting, so it fits.
+    t.textAutoResize = 'NONE';
+    t.resize(l.width, l.height);
+    t.textAlignHorizontal = (l.align || 'left').toUpperCase() as TextNode['textAlignHorizontal'];
+    return t;
+  }
+
+  if (l.type === 'image') {
+    // A clipping frame holding the picture, rather than a fill on a
+    // rectangle. The inner node is then a thing a designer can select and
+    // swap for a different shot without rebuilding the asset around it.
+    const box = figma.createFrame();
+    box.resize(l.width, l.height);
+    box.fills = [];
+    box.clipsContent = true;
+    if (l.radius) box.cornerRadius = l.radius;
+
+    const svg = vectors[l.src];
+    if (svg) {
+      const art = figma.createNodeFromSvg(svg);
+      art.name = l.name;
+      art.resize(l.draw.width, l.draw.height);
+      art.x = l.draw.x - l.x; art.y = l.draw.y - l.y;
+      box.appendChild(art);
+      return box;
     }
 
-    if (msg.kind === 'build') {
-      figma.ui.postMessage({ kind: 'status', text: 'Reading the campaign…' });
-      const r = await fetch(`${ORIGIN}/api/brief/${encodeURIComponent(msg.session)}`);
-      if (!r.ok) throw new Error(`the studio answered ${r.status}`);
-      const brief = await r.json() as Brief;
+    const art = figma.createRectangle();
+    art.name = 'Replace this photograph';
+    // The draw rectangle is where the picture has to sit to cover the box at
+    // its own aspect. Asking Figma to FILL the box instead is what skewed
+    // every photograph in the SVG route.
+    art.resize(l.draw.width, l.draw.height);
+    art.x = l.draw.x - l.x; art.y = l.draw.y - l.y;
+    const hash = images[l.src];
+    art.fills = hash
+      ? [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }]
+      : [{ type: 'SOLID', color: { r: 0.85, g: 0.85, b: 0.85 } }];
+    box.appendChild(art);
+    return box;
+  }
 
-      const wanted = msg.only?.length
-        ? brief.build.filter(f => msg.only!.indexOf(f.assetId) >= 0)
-        : brief.build;
-      if (!wanted.length) throw new Error('nothing selected to build');
+  const r = figma.createRectangle();
+  r.resize(l.width, l.height);
+  r.fills = [{ type: 'SOLID', color: rgb(l.fill), opacity: l.opacity ?? 1 }];
+  if (l.radius) r.cornerRadius = Math.min(l.radius, Math.min(l.width, l.height) / 2);
+  return r;
+}
 
-      await loadFontIndex();
-      const swaps: Swap[] = [];
-      figma.ui.postMessage({ kind: 'status', text: `Loading ${brief.fontsNeeded.length} faces…` });
-      await loadFaces(wanted, swaps);
+/** Consecutive layers sharing a group name become a group, in place.
+ *  Only consecutive ones, so the stacking order is never rearranged. */
+function groupRuns(frame: FrameNode, layers: Layer[]) {
+  const runs: { name: string; nodes: SceneNode[] }[] = [];
+  let run: SceneNode[] = [], name = '';
+  for (let i = 0; i < layers.length; i++) {
+    const g = layers[i].group || '';
+    if (g !== name) { if (run.length) runs.push({ name, nodes: run }); run = []; name = g; }
+    if (g) run.push(frame.children[i]);
+  }
+  if (run.length) runs.push({ name, nodes: run });
+  for (const r of runs) {
+    if (r.nodes.length < 2) continue;
+    const at = frame.children.indexOf(r.nodes[0]);
+    figma.group(r.nodes, frame, at).name = r.name;
+  }
+}
 
-      // Its own page, named for the campaign, so a rebuild never lands on top
-      // of the last one and a board can hold several runs side by side.
-      const page = figma.createPage();
-      page.name = `${brief.campaign} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
-      await figma.setCurrentPageAsync(page);
+async function build(doc: Doc): Promise<{ frames: number; page: string }> {
+  if (!doc || doc.schema !== 'sac-studio/1' || !Array.isArray(doc.variants) || !doc.variants.length)
+    throw Error('That is not a SAC Email Studio export.');
+  for (const v of doc.variants) {
+    if (!Array.isArray(v.layers)) throw Error(`${v.name}: no layers.`);
+    if (!(v.width > 0 && v.height > 0 && v.width <= 8192 && v.height <= 8192))
+      throw Error(`${v.name}: ${v.width}x${v.height} is not a frame size.`);
+  }
 
-      let x = 0;
-      const made: string[] = [];
-      for (let i = 0; i < wanted.length; i++) {
-        const spec = wanted[i];
-        figma.ui.postMessage({ kind: 'status', text: `${i + 1} of ${wanted.length} — ${spec.frame}` });
-        const frame = await buildFrame(spec, ORIGIN, swaps);
-        frame.x = x; frame.y = 0;
-        page.appendChild(frame);
-        made.push(frame.id);
-        x += spec.width + 160;
+  const have = await loadFaces(doc);
+
+  const images: Record<string, string> = {};
+  for (const src of Object.keys(doc.assets || {}))
+    images[src] = figma.createImage(new Uint8Array(doc.assets[src])).hash;
+
+  const page = figma.createPage();
+  page.name = `${doc.project.name} · #${doc.project.revision}`;
+  await figma.setCurrentPageAsync(page);
+
+  const made: FrameNode[] = [];
+  try {
+    let x = 0, y = 0, rowTall = 0;
+    for (let i = 0; i < doc.variants.length; i++) {
+      const v: Variant = doc.variants[i];
+      const frame = figma.createFrame();
+      made.push(frame);
+      frame.name = v.name;
+      frame.resize(v.width, v.height);
+      frame.clipsContent = true;
+      frame.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
+      // Identity in the file, so a board can say which campaign and which
+      // version of it this came from without anyone keeping a note.
+      frame.setPluginData('sac-email-studio', JSON.stringify({
+        project: doc.project.id, variant: v.id, revision: doc.project.revision,
+      }));
+
+      for (const l of v.layers) {
+        const node = makeNode(l, images, doc.vectors || {}, have);
+        frame.appendChild(node);
+        node.name = l.name;
+        node.x = l.x; node.y = l.y;
+        if (l.type === 'rect' && l.rotation) {
+          // CSS turns clockwise, Figma anticlockwise, and about the centre
+          // rather than the corner -- a tag pinned by its corner swings away
+          // from where the studio put it.
+          const rad = (-l.rotation * Math.PI) / 180;
+          const cos = Math.cos(rad), sin = Math.sin(rad);
+          const cx = l.x + l.width / 2, cy = l.y + l.height / 2;
+          node.relativeTransform = [
+            [cos, -sin, cx - cos * (l.width / 2) + sin * (l.height / 2)],
+            [sin,  cos, cy - sin * (l.width / 2) - cos * (l.height / 2)],
+          ];
+        }
+        node.setPluginData('sac-layer', String(l.n));
       }
+      groupRuns(frame, v.layers);
 
-      figma.currentPage.selection = [];
-      figma.viewport.scrollAndZoomIntoView(page.children);
-      // Each distinct substitution once, not once per layer that hit it.
-      const seen: string[] = [];
-      for (const s of swaps) {
-        const line = `${s.wanted} → ${s.used}`;
-        if (seen.indexOf(line) < 0) seen.push(line);
-      }
-      figma.ui.postMessage({ kind: 'done', frames: made.length, page: page.name, swaps: seen });
+      if (i % 4 === 0 && i) { x = 0; y += rowTall + 160; rowTall = 0; }
+      frame.x = x; frame.y = y;
+      x += v.width + 160;
+      rowTall = Math.max(rowTall, v.height);
+      page.appendChild(frame);
     }
   } catch (e) {
-    figma.ui.postMessage({ kind: 'failed', why: e instanceof Error ? e.message : String(e) });
+    // All or nothing. A half-built page is worse than none: it looks finished.
+    for (const f of made) f.remove();
+    page.remove();
+    throw e;
+  }
+
+  figma.currentPage.selection = made;
+  figma.viewport.scrollAndZoomIntoView(made);
+  return { frames: made.length, page: page.name };
+}
+
+figma.ui.onmessage = async (msg: { type: string; document?: Doc }) => {
+  if (msg.type !== 'build' || !msg.document) return;
+  try {
+    const out = await build(msg.document);
+    figma.ui.postMessage({ ok: true,
+      message: `${out.frames} frames built on “${out.page}”. Text is text; `
+             + `photographs can be swapped without rebuilding the asset.` });
+  } catch (e) {
+    figma.ui.postMessage({ ok: false, message: e instanceof Error ? e.message : String(e) });
   }
 };
