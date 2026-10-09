@@ -68,13 +68,23 @@ export function toSvg(root: HTMLElement, w: number, h: number): string {
     if (el instanceof HTMLImageElement && b.width > 1) {
       const src = dataUri(el);
       if (src) {
-        // object-fit: cover, expressed the way SVG expresses it.
+        // Cover, worked out here rather than asked for.
+        //
+        //   preserveAspectRatio="xMidYMid slice" is the correct way to say
+        //   object-fit: cover, and Figma ignores it -- it stretches the image
+        //   to whatever width and height you gave, so every photograph came
+        //   in skewed to its frame. Emitting the image at its TRUE aspect and
+        //   clipping to the box needs no slice support from anyone: the
+        //   width and height are already right, so there is nothing to
+        //   stretch.
+        const fit = cover(el, b);
         const clip = `c${body.length}`;
         body.push(`<clipPath id="${clip}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" `
           + `width="${b.width.toFixed(1)}" height="${b.height.toFixed(1)}"/></clipPath>`);
-        body.push(`<image clip-path="url(#${clip})" x="${x.toFixed(1)}" y="${y.toFixed(1)}" `
-          + `width="${b.width.toFixed(1)}" height="${b.height.toFixed(1)}" `
-          + `preserveAspectRatio="xMidYMid slice" href="${src}"/>`);
+        body.push(`<image clip-path="url(#${clip})" `
+          + `x="${(x + fit.dx).toFixed(1)}" y="${(y + fit.dy).toFixed(1)}" `
+          + `width="${fit.w.toFixed(1)}" height="${fit.h.toFixed(1)}" `
+          + `preserveAspectRatio="none" href="${src}"/>`);
       }
       return;
     }
@@ -169,4 +179,24 @@ function turnOf(t: string): number {
   const [a, b] = m[1].split(',').map(Number);
   const deg = Math.atan2(b, a) * 180 / Math.PI;
   return Math.abs(deg) < 0.2 ? 0 : deg;
+}
+
+/** Where object-fit: cover actually puts an image inside its box, honouring
+ *  object-position and any scale the designer has zoomed it by. Returns the
+ *  drawn rectangle relative to the box's top-left. */
+export function cover(img: HTMLImageElement, box: DOMRect) {
+  const nw = img.naturalWidth || box.width, nh = img.naturalHeight || box.height;
+  const cs = getComputedStyle(img);
+  // The crop the designer set: a pan as object-position and a zoom as scale.
+  const pos = cs.objectPosition.split(' ');
+  const px = (parseFloat(pos[0]) || 50) / 100;
+  const py = (parseFloat(pos[1] ?? pos[0]) || 50) / 100;
+  const zoom = (() => {
+    const m = cs.transform.match(/matrix\(([^)]+)\)/);
+    return m ? Math.abs(Number(m[1].split(',')[0])) || 1 : 1;
+  })();
+
+  const s = Math.max(box.width / nw, box.height / nh) * zoom;
+  const w = nw * s, h = nh * s;
+  return { w, h, dx: (box.width - w) * px, dy: (box.height - h) * py };
 }

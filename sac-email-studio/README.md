@@ -526,9 +526,31 @@ files inside and drag those. Dragging the *folder* does nothing: Figma takes
 files.
 
 The SVGs import as layers and the type stays type, but it is an import rather
-than something built. Masks flatten, and the fonts must be installed under the
-names in `fontsNeeded`. A PNG from `reference` drags in too and is a flat
-picture — fine for showing someone, useless for editing.
+than something built. Masks flatten, so the brush mark behind an eyebrow
+arrives as a plain rectangle and the punched hole in the offer tag as a solid
+corner.
+
+**The fonts must be installed** under the names in `fontsNeeded`. This is not a
+cosmetic point: Figma substitutes a font it does not have and then squeezes the
+text to keep the original advance width, so missing fonts show up as type that
+looks skewed rather than as type in the wrong face.
+
+A PNG from `reference` drags in too and is a flat picture — fine for showing
+someone, useless for editing.
+
+#### Cover is computed, not requested
+
+`preserveAspectRatio="xMidYMid slice"` is the correct way to write
+`object-fit: cover`, and **Figma ignores it** — it stretches the image to
+whatever width and height the tag gives, so every photograph arrived skewed to
+its frame.
+
+Both routes now work the crop out and state it. The image is emitted at its
+true aspect and clipped to the visible box, so there is nothing left to
+stretch: a 3:2 photograph in a 1080×1920 story is drawn 2692×1920 at x−806 and
+clipped. The brief gives the same as a `draw` rectangle beside the box, because
+`"fit": "cover"` leaves the crop to be rediscovered and whoever rediscovers it
+gets a different answer.
 
 ### One way
 

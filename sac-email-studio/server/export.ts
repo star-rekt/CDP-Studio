@@ -145,7 +145,10 @@ export async function exportCampaign(
       'create_new_file, or ask which existing file to build into.',
       'For each frame below: make a frame of its width and height, named `frame`.',
       'Place the layers in the order given — they are already in back-to-front order.',
-      'image: place the file named in `src`, relative to this folder, filling its box (cover).',
+      'image: place the file named in `src`, relative to this folder. `x/y/width/height` is '
+        + 'the visible box — clip to it. `draw` is where to put the image so it covers that box '
+        + 'at its true aspect ratio; use those numbers rather than stretching it to the box, '
+        + 'which is what skews a photograph.',
       'rect: a rectangle at its box, filled `fill`, corner radius `radius`, rotated `rotation` degrees about its centre where given.',
       'text: a text layer at its box with that string, font, weight, size, line height, letter spacing, colour and alignment. Keep it text — never outline it.',
       'Check each frame against its reference PNG and fix what differs.',
