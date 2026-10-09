@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark }
+  body { margin:0; padding:14px; font:12px/1.5 Inter,-apple-system,sans-serif;
+         color:var(--figma-color-text); background:var(--figma-color-bg) }
+  h1 { margin:0 0 4px; font-size:13px }
+  .muted { color:var(--figma-color-text-secondary); font-size:11px; line-height:1.5 }
+  #list { margin:12px 0; max-height:300px; overflow:auto }
+  .row { display:flex; gap:8px; align-items:flex-start; padding:7px 4px;
+         border-top:1px solid var(--figma-color-border); cursor:pointer }
+  .row span { display:flex; flex-direction:column }
+  .row b { font-size:12px } .row i { font-style:normal; font-size:10.5px;
+         color:var(--figma-color-text-secondary) }
+  .bar { display:flex; gap:8px }
+  button { flex:1; padding:7px 10px; font:inherit; border-radius:6px; cursor:pointer;
+           border:1px solid var(--figma-color-border); background:var(--figma-color-bg-secondary);
+           color:inherit }
+  #build { background:var(--figma-color-bg-brand); color:var(--figma-color-text-onbrand);
+           border-color:transparent }
+  button:disabled { opacity:.5; cursor:not-allowed }
+  #status { margin-top:12px; font-size:11px; line-height:1.55 }
+  .bad { color:var(--figma-color-text-danger) }
+  .swaps { margin-top:8px; padding:8px; border-radius:5px;
+           background:var(--figma-color-bg-secondary) }
+  .swaps i { display:block; font-style:normal; font-size:10.5px; margin-top:3px }
+  code { font-size:10.5px; background:var(--figma-color-bg-secondary); padding:1px 4px; border-radius:3px }
+</style>
+<h1>SAC Email Studio</h1>
+<p class="muted">Builds a campaign as native frames — text stays text. Reads the
+  studio on localhost; nothing leaves this machine.</p>
+<div id="list"></div>
+<div class="bar">
+  <button id="refresh">Refresh</button>
+  <button id="build">Build the campaign</button>
+</div>
+<div id="status"></div>
+<script>/*INLINE_JS*/</script>

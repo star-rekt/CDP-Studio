@@ -30,8 +30,21 @@ const nameFor = (a: Asset, n: number) =>
   `${String(n + 1).padStart(2, '0')}-${slug(a.format)}-${slug(a.label)}`.slice(0, 70);
 
 export type Report = {
-  dir: string; zip?: string; files: number; failed: { id: string; why: string }[]; ms: number;
+  dir: string; zip?: string; files: number; failed: { id: string; why: string }[];
+  brief?: Record<string, unknown>; ms: number;
 };
+
+/** The manifest alone, with no folder written.
+ *
+ *  The plugin wants what to build, not a bundle to open: it reads the images
+ *  from this same server, so copying them to disk first would be a detour
+ *  through the filesystem on the way back to the same bytes. */
+export async function briefOnly(
+  session: string, name: string, assets: Asset[], origin: string,
+): Promise<Record<string, unknown>> {
+  const out = await exportCampaign(session, name, assets, origin);
+  return out.brief ?? { v: 1, campaign: name, session, frames: 0, fontsNeeded: [], build: [] };
+}
 
 export async function exportCampaign(
   session: string, name: string, assets: Asset[], origin: string,
@@ -131,7 +144,7 @@ export async function exportCampaign(
   //   recoloured, a real mask where there is a mask. An SVG import is an
   //   approximation of all of that and flattens whatever it cannot express.
   build.sort((a, b) => String(a.frame).localeCompare(String(b.frame)));
-  await writeFile(join(dir, 'figma-brief.json'), JSON.stringify({
+  const brief = {
     v: 1, campaign: name, session,
     frames: build.length,
     units: 'pixels. x and y are from the frame top-left, y downwards. '
@@ -156,7 +169,8 @@ export async function exportCampaign(
         + 'and the scrims over the photographs are gradients. Add those in Figma where the reference shows them.',
     ],
     build,
-  }, null, 1));
+  };
+  await writeFile(join(dir, 'figma-brief.json'), JSON.stringify(brief, null, 1));
 
   await writeFile(join(dir, 'manifest.json'), JSON.stringify({
     v: 1, session, campaign: name, exportedAt: new Date().toISOString(),
@@ -200,7 +214,7 @@ ONE WAY ONLY
 `);
 
   const zip = await zipUp(dir).catch(() => undefined);
-  return { dir, zip, files: index.length, failed, ms: Date.now() - started };
+  return { dir, zip, files: index.length, failed, brief, ms: Date.now() - started };
 }
 
 /** macOS and Linux both ship `zip`; without it the folder is still there. */

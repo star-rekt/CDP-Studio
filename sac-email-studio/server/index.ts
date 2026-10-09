@@ -25,6 +25,8 @@
  *    PUT    /api/sessions/:id  save it
  *    DELETE /api/sessions/:id
  *    POST   /api/export      a folder of PNGs to drag into Figma
+ *    GET    /api/brief/:id   the same manifest, for the Figma plugin to build
+ *    GET    /api/export-file/:path  one image the manifest names
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -35,7 +37,7 @@ import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
-import { exportCampaign } from './export.ts';
+import { exportCampaign, briefOnly } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 
@@ -151,6 +153,37 @@ createServer(async (req, res) => {
       const out = await exportCampaign(session, sheet.name ?? session, sheet.assets,
         origin ?? 'http://localhost:5178');
       return send(200, out);
+    }
+
+    // What the plugin builds from. Same manifest the folder carries, without
+    // writing a folder: the plugin reads the images from this server too, so
+    // putting them on disk first is a detour back to the same bytes.
+    if (url.pathname.startsWith('/api/brief/') && req.method === 'GET') {
+      const id = decodeURIComponent(url.pathname.slice('/api/brief/'.length));
+      if (!sessions.legal(id)) return send(400, { error: `not a session id: ${id}` });
+      const sheet = await sessions.get(id);
+      if (!sheet) return send(404, { error: `no session ${id}` });
+      const origin = req.headers['x-studio-origin'] as string | undefined;
+      return send(200, await briefOnly(id, sheet.name ?? id, sheet.assets,
+        origin ?? 'http://localhost:5178'));
+    }
+
+    // One picture the manifest names, by the path it names it by. The plugin
+    // turns these into Figma images itself, so there is no upload step.
+    if (url.pathname.startsWith('/api/export-file/') && req.method === 'GET') {
+      const rel = normalize(decodeURIComponent(url.pathname.slice('/api/export-file/'.length)));
+      if (!/^(photographs|logos|graphics)\//.test(rel) || rel.includes('..'))
+        return send(400, { error: 'only photographs, logos and graphics' });
+      const leaf = rel.split('/').pop()!;
+      const dir = rel.startsWith('photographs') ? 'photos' : rel.split('/')[0];
+      const file = join(import.meta.dirname, '..', 'public', dir, leaf);
+      const bytes = await readFile(file).catch(() => null);
+      if (!bytes) return send(404, { error: `no such file: ${rel}` });
+      res.writeHead(200, {
+        'content-type': /\.png$/i.test(leaf) ? 'image/png' : 'image/jpeg',
+        'access-control-allow-origin': '*', 'cache-control': 'no-store',
+      });
+      return res.end(bytes);
     }
 
     if (url.pathname === '/api/sessions' && req.method === 'GET')
