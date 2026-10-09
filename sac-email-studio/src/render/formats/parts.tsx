@@ -77,7 +77,8 @@ export function PhotoWindow({ id, zone, x, y, width, accent }: {
 }) {
   const height = width * (STEP.height / STEP.width);
   return (
-    <div data-clip="stepped-window"
+    <div data-clip="stepped-window" data-clip-stroke={accent}
+         data-clip-width={STEP.strokeWeight}
          style={{ position: 'absolute', left: x, top: y, width, height, zIndex: 5 }}>
       {/* The staircase takes the window's upper left out, so a crop sitting in
           the middle loses whoever is standing in the middle of the shot --

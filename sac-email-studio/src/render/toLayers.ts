@@ -19,6 +19,10 @@ export type Layer =
   | { n: number; name: string; type: 'image'; src: string;
       /** The visible box: clip the image to this. */
       x: number; y: number; width: number; height: number; radius?: number;
+      /** The shape the box is cut to, where it is not a rectangle. Without it
+       *  the signature window arrives in Figma as a rectangular photograph
+       *  and the staircase that makes the design is simply gone. */
+      clip?: { path: string; view: [number, number]; stroke?: string; strokeWidth?: number };
       /** Where to draw the image so it covers that box at its true aspect.
        *  Given explicitly because 'cover' leaves the crop to be rediscovered,
        *  and whoever rediscovers it gets a different answer. */
@@ -90,6 +94,26 @@ function broken(el: HTMLElement, leading: number): string {
 }
 
 import { cover } from './toSvg';
+import STEP from '../data/stepped-window.json';
+
+/** The shapes a slot may be cut to, by the name the renderer marks it with.
+ *  One place, so the mask the browser draws and the mask Figma builds cannot
+ *  be two different shapes. */
+const SHAPES: Record<string, { path: string; width: number; height: number }> = {
+  'stepped-window': STEP,
+};
+
+/** The shape this element is cut to, if an ancestor says it is cut at all. */
+function clipOf(el: Element, root: HTMLElement) {
+  const holder = el.closest('[data-clip]');
+  if (!holder || !root.contains(holder)) return undefined;
+  const shape = SHAPES[holder.getAttribute('data-clip') ?? ''];
+  if (!shape) return undefined;
+  const stroke = holder.getAttribute('data-clip-stroke') ?? undefined;
+  return { path: shape.path, view: [shape.width, shape.height] as [number, number],
+           stroke, strokeWidth: stroke ? Number(holder.getAttribute('data-clip-width')) || 7
+                                       : undefined };
+}
 
 export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] } {
   const base = root.getBoundingClientRect();
@@ -113,6 +137,7 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
         src: new URL(el.currentSrc || el.src, location.href).pathname,
         x, y, width: r1(b.width), height: r1(b.height),
         radius: parseFloat(cs.borderTopLeftRadius) || undefined,
+        clip: clipOf(el, root),
         draw: { x: r1(x + fit.dx), y: r1(y + fit.dy),
                 width: r1(fit.w), height: r1(fit.h) } });
       return;

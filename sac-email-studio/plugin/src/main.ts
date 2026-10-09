@@ -16,7 +16,7 @@
  *  And it takes a FILE rather than fetching: no network permission, nothing
  *  to be running, nothing to keep in step.
  */
-import type { Doc, Layer, Variant } from './brief';
+import type { Clip, Doc, Layer, Variant } from './brief';
 
 figma.showUI(__html__, { width: 400, height: 520, themeColors: true });
 
@@ -131,6 +131,27 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
       ? [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }]
       : [{ type: 'SOLID', color: { r: 0.85, g: 0.85, b: 0.85 } }];
     box.appendChild(art);
+
+    if (l.clip) {
+      // A mask, not a rounded corner. Figma masks by the alpha of whichever
+      // node carries isMask, so the staircase goes in as a path with the
+      // photograph grouped above it -- otherwise the signature window lands
+      // in Figma as a rectangular photograph and the shape is simply gone.
+      //
+      // The outline stays OUT of that group: a mask eats its siblings, and
+      // tracing the mask's own edge from inside it loses half the stroke.
+      const mask = cutout(l.clip, l.width, l.height, '#000000');
+      mask.name = 'mask';
+      box.insertChild(0, mask);
+      figma.group([mask, art], box).name = 'window';
+      mask.isMask = true;
+      if (l.clip.stroke) {
+        const line = cutout(l.clip, l.width, l.height, 'none',
+                            l.clip.stroke, l.clip.strokeWidth);
+        line.name = 'outline';
+        box.appendChild(line);
+      }
+    }
     return box;
   }
 
@@ -139,6 +160,19 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
   r.fills = [{ type: 'SOLID', color: rgb(l.fill), opacity: l.opacity ?? 1 }];
   if (l.radius) r.cornerRadius = Math.min(l.radius, Math.min(l.width, l.height) / 2);
   return r;
+}
+
+/** The clip's path as a node the size of the box it cuts. */
+function cutout(c: Clip, w: number, h: number, fill: string,
+                stroke?: string, weight?: number): FrameNode {
+  const n = figma.createNodeFromSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `
+    + `viewBox="0 0 ${c.view[0]} ${c.view[1]}" preserveAspectRatio="none">`
+    + `<path d="${c.path}" fill="${fill}"`
+    + (stroke ? ` stroke="${stroke}" stroke-width="${weight ?? 7}"` : '')
+    + `/></svg>`);
+  n.x = 0; n.y = 0;
+  return n;
 }
 
 /** Consecutive layers sharing a group name become a group, in place.

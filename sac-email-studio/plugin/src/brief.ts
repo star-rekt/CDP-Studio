@@ -5,9 +5,17 @@
  *  access at all -- it can be shared rather than only run from a checkout,
  *  and a campaign can be mailed, archived, or opened next year.
  */
+/** The shape a slot is cut to, where it is not a rectangle. */
+export type Clip = { path: string; view: [number, number];
+                     stroke?: string; strokeWidth?: number };
+
 export type Layer =
   | { n: number; name: string; group?: string; type: 'image'; src: string;
       x: number; y: number; width: number; height: number; radius?: number;
+      /** The shape the box is cut to, where it is not a rectangle. Without it
+       *  the signature window arrives in Figma as a rectangular photograph
+       *  and the staircase that makes the design is simply gone. */
+      clip?: Clip;
       draw: { x: number; y: number; width: number; height: number } }
   | { n: number; name: string; group?: string; type: 'rect'; fill: string;
       opacity?: number; radius?: number; rotation?: number;
