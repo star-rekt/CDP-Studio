@@ -86,9 +86,15 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
     t.lineHeight = { unit: 'PIXELS', value: Math.max(1, l.lineHeight) };
     t.letterSpacing = { unit: 'PIXELS', value: l.letterSpacing };
     t.fills = [{ type: 'SOLID', color: rgb(l.colour) }];
-    // The box was measured against the same font this is setting, so it fits.
-    t.textAutoResize = 'NONE';
-    t.resize(l.width, l.height);
+    // The frame hugs its type rather than being resized to the measured box.
+    //
+    //   A fixed-width frame is re-broken by Figma's own shaping, and a line
+    //   the browser fitted by half a pixel comes back as two -- a tile reading
+    //   'Men's / Tops' where the studio shows 'Men's Tops'. The browser's
+    //   breaks are already in the string, so the frame only has to keep them.
+    //   What it costs is the box: build() puts the hugged frame back inside
+    //   the measured one by its alignment.
+    t.textAutoResize = 'WIDTH_AND_HEIGHT';
     t.textAlignHorizontal = (l.align || 'left').toUpperCase() as TextNode['textAlignHorizontal'];
     return t;
   }
@@ -194,6 +200,13 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
         frame.appendChild(node);
         node.name = l.name;
         node.x = l.x; node.y = l.y;
+        if (l.type === 'text') {
+          // It hugs, so it is put back where the studio had it rather than
+          // against the corner of the box that was measured around it.
+          if (l.align === 'center') node.x = l.x + (l.width - node.width) / 2;
+          else if (l.align === 'right') node.x = l.x + l.width - node.width;
+          node.y = l.y + (l.height - node.height) / 2;
+        }
         if (l.type === 'rect' && l.rotation) {
           // CSS turns clockwise, Figma anticlockwise, and about the centre
           // rather than the corner -- a tag pinned by its corner swings away

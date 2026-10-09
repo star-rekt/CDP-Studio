@@ -60,6 +60,35 @@ function turnOf(t: string): number {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
+/** The run with the breaks the browser actually made in it.
+ *
+ *  Figma lays a fixed-width text frame out with its own shaping, so a line the
+ *  browser fitted by half a pixel comes back broken in two -- which is what
+ *  put a tile's category on two lines when the studio shows it on one. Carry
+ *  the breaks and nothing downstream has to decide where a line ends.
+ *
+ *  Per word, because a soft break only happens at a break opportunity, and a
+ *  hard <br> reads the same way: the next word simply starts at a new top.
+ */
+function broken(el: HTMLElement, leading: number): string {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const r = document.createRange();
+  const lines: string[] = [];
+  let top = NaN;
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    for (const m of (t as Text).data.matchAll(/\S+/g)) {
+      r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+      const box = r.getBoundingClientRect();
+      if (!box.width && !box.height) continue;   // hidden; innerText skipped it too
+      // Half the leading, so a word set on a different baseline within the
+      // same line -- a superscript, a smaller unit -- is not read as a break.
+      if (Math.abs(box.top - top) < leading / 2) lines[lines.length - 1] += ' ' + m[0];
+      else { lines.push(m[0]); top = box.top; }
+    }
+  }
+  return lines.join('\n');
+}
+
 import { cover } from './toSvg';
 
 export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] } {
@@ -105,17 +134,26 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
     }
 
     if (isText) {
-      const text = (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim();
+      const lead = r1(parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2);
+      const text = broken(el as HTMLElement, lead);
       if (text) {
         const font = faceName(cs.fontFamily);
         fonts.add(`${font} ${cs.fontWeight}`);
         const colour = hex(cs.color) ?? { fill: '#000000', opacity: 1 };
+        // The content box, not the border box. Padding belongs to the pill, and
+        // a run pinned to the padded corner sits up and left of where the
+        // studio drew it by exactly that padding.
+        const inL = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+        const inR = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
+        const inT = parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth);
+        const inB = parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth);
         layers.push({ n: ++n, name: name(el, 'text'), type: 'text', text,
           font, weight: Number(cs.fontWeight) || 400, size: r1(parseFloat(cs.fontSize)),
-          lineHeight: r1(parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2),
+          lineHeight: lead,
           letterSpacing: cs.letterSpacing === 'normal' ? 0 : r1(parseFloat(cs.letterSpacing)),
           colour: colour.fill, align: cs.textAlign === 'start' ? 'left' : cs.textAlign,
-          x, y, width: r1(b.width), height: r1(b.height) });
+          x: r1(x + inL), y: r1(y + inT),
+          width: r1(b.width - inL - inR), height: r1(b.height - inT - inB) });
       }
       return;
     }
