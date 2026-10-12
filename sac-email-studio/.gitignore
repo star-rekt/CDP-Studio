@@ -5,3 +5,4 @@ tsconfig.tsbuildinfo
 server/.shots
 data/sessions
 data/exports
+measured/
