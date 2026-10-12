@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
 import { asDataUrl, UPLOAD_CAP } from './Media';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
+import { byKind } from '../model/media';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 
@@ -92,10 +93,17 @@ export function PicturePanel({ id }: { id: string }) {
   return (
     <>
       <h4>Photograph</h4>
-      <select value={p.zone ?? ''} onChange={e => api.setPic(id, { zone: e.target.value || undefined, url: undefined })}>
-        <option value="">As the brief chose it</option>
-        {ZONE_LIST.map(z => <option key={z.id} value={z.id}>{z.id} — {z.surface}</option>)}
-      </select>
+      <ul className="lib photos">
+        {byKind('photo').map(i => (
+          <li key={i.id} className={p.zone === i.id ? 'on' : ''}>
+            <button title={`${i.name} · ${i.note ?? ''}`}
+                    onClick={() => api.setPic(id, { zone: i.id, url: undefined })}>
+              <img src={i.file} alt="" loading="lazy" />
+              <span>{i.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       <button onClick={() => file.current?.click()}>Replace with a file…</button>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => {
         const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;

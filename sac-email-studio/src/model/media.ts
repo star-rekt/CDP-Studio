@@ -12,7 +12,9 @@
  *  that is what 'the images come flattened with logos' meant.
  */
 
-export type Kind = 'brand' | 'wordmark' | 'social' | 'mark' | 'texture';
+import { ZONE_LIST, photoUrl } from './compose';
+
+export type Kind = 'photo' | 'brand' | 'wordmark' | 'social' | 'mark' | 'texture';
 
 export type Item = {
   id: string;
@@ -24,6 +26,9 @@ export type Item = {
   aka?: string[];
   file: string;
   vector: boolean;
+  /** What a designer needs to know to choose it — for a photograph, where
+   *  type can sit on it and what that surface is. */
+  note?: string;
   /** A knocked-out mark, drawn for a dark ground. The library carries both
    *  cuts where we hold both, because a reversed logo on paper is invisible
    *  and that is not something a renderer should have to work out twice. */
@@ -50,7 +55,19 @@ const MARKS: [string, string][] = [
   ['arrow-14', 'Arrow 14'], ['arrow-16', 'Arrow 16'],
 ];
 
+/** The photographs, with the band a person reviewed by eye.
+ *
+ *  They were a dropdown of their own, which is why 'move all imagery to the
+ *  media library' needed saying: a designer looking for something that can
+ *  carry type should not have to know that pictures live somewhere else from
+ *  logos and marks. */
+export const PHOTOS: Item[] = ZONE_LIST.map(z => ({
+  id: z.id, kind: 'photo' as const, name: z.id, file: photoUrl(z.id), vector: false,
+  note: `${z.band ?? 'band unrecorded'}${z.surface ? ` — ${z.surface}` : ''}`,
+}));
+
 export const LIBRARY: Item[] = [
+  ...PHOTOS,
   // Pulled from the Creative Components / Master Campaign Template library as
   // vectors. The North Face and Patagonia are still raster because the
   // benchmark board does not instantiate them, so there was nothing to export.

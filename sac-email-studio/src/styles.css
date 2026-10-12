@@ -95,6 +95,12 @@ main.with-panel{padding-right:320px}
 .panel ul.lib li.on button{border-color:var(--ink);background:#fff}
 .panel ul.lib img{max-width:100%;height:26px;object-fit:contain}
 .panel ul.lib span{font-size:10px;line-height:1.2;color:#00000099;text-align:center}
+/* photographs are browsed, not listed — 31 of them, and the band that decides
+   whether one can carry type is a thing you see, not a thing you read */
+.panel ul.lib.photos{grid-template-columns:1fr 1fr 1fr;max-height:260px;overflow:auto}
+.panel ul.lib.photos button{padding:0;gap:0;overflow:hidden}
+.panel ul.lib.photos img{height:48px;width:100%;object-fit:cover}
+.panel ul.lib.photos span{padding:3px 2px;font-size:9px}
 /* a media slot is picked with an outline — an inset shadow does not show on an
    <img> that fills its own box */
 img.media.on{outline:1px dashed #00000026;outline-offset:2px;cursor:pointer}
