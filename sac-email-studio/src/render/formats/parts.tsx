@@ -140,7 +140,16 @@ export function BrushLabel({ id, children, px, fill = '#F14222' }: {
   // one, with twenty-one more sitting unused in the design system.
   const shape = mediaSrc(api.edits, `${id}/mark`, '/graphics/brush-strip.svg');
   return (
-    <div data-id={`${id}/mark`} onClick={e => { e.stopPropagation(); api.select(`${id}/mark`); }}
+    <div data-id={`${id}/mark`}
+         onClick={e => {
+           // The type owns a click that landed on the type. This handler runs
+           // AFTER the run's own, so without the check it overwrote the
+           // selection with the mark every time — which is why the words on a
+           // graphic could be retyped but never recoloured or resized: they
+           // could not be selected at all.
+           if ((e.target as HTMLElement).closest('.ed')) return;
+           e.stopPropagation(); api.select(`${id}/mark`);
+         }}
          className={'mark' + (api.mode === 'edit' ? ' on' : '')
                    + (api.selected === `${id}/mark` ? ' picked' : '')}
          style={{ position: 'relative', display: 'inline-block',
