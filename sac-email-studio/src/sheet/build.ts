@@ -37,7 +37,16 @@ const sendPursuit = (s: Send, b: Brief) => {
  *  categories and nobody asked for 63 of anything. */
 function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
                    plan?: Sheet['plan']): { scope: Scope; label: string }[] {
-  const phases = f.phases.length ? f.phases : [undefined];
+  // The BRIEF names the phases, not the board.
+  //
+  //   This read f.phases — what the REFERENCE measured — so two identical
+  //   briefs got different asset counts purely from which board was picked:
+  //   SC26_0060 publishes its hero in a Launch and an Ends Today phase, so a
+  //   bump campaign silently built two heroes, two GTs and two CBs, while the
+  //   same brief on SC26_0047 built one of each. The board says what a thing
+  //   looks like. It does not say how many of them a campaign has.
+  const named = plan?.phases ?? b.phases;
+  const phases: (string | undefined)[] = named.length ? named : [undefined];
 
   if (/^email-/.test(f.format) && sends.length) {
     // A designer asking for three emails where the brief named one gets three.
@@ -120,7 +129,7 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
       code: code || undefined, body: b.offer || offerLine,
     },
     because: scope.phase
-      ? `the board publishes this format in a ${scope.phase} phase and the brief asks for it`
+      ? `the brief names a ${scope.phase} phase and this format carries one`
       : 'one of the standard deliverables, built for every campaign',
   };
 }

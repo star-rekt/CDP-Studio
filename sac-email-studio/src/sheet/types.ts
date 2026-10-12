@@ -72,7 +72,9 @@ export type Sheet = {
    *  then wants a second social concept, or three emails where the brief named
    *  one, and that is an ordinary request rather than a reason to edit the
    *  brief. Absent means 'whatever the brief asked for'. */
-  plan?: { formats?: string[]; sends?: number; concepts?: number };
+  plan?: { formats?: string[]; sends?: number; concepts?: number;
+           /** Phases the designer set by hand, overriding the brief's. */
+           phases?: string[] };
   /** Which of the three design directions is chosen, per family. Email and
    *  social are chosen apart because they are reviewed apart. */
   direction?: { email?: 'a' | 'b' | 'c'; social?: 'a' | 'b' | 'c' };
