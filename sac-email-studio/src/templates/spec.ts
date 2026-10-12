@@ -37,8 +37,13 @@ for (const s of SPECS) {
 
 export const specById = (id: string) => SPECS.find(s => s.id === id);
 
-export const outlookFor = (spec: TemplateSpec, format: string): Outlook =>
-  spec.classes[classOf(format)] ?? spec.classes.bar ?? BAR;
+/** The outlook in play for a format: its class, with the template's own
+ *  departure for that one format laid over it. */
+export const outlookFor = (spec: TemplateSpec, format: string): Outlook => {
+  const base = spec.classes[classOf(format)] ?? spec.classes.bar ?? BAR;
+  const over = spec.formats?.[format];
+  return over ? { ...base, ...over } : base;
+};
 
 /** The accent in play for a format: the class's own, or the template's. */
 export const accentFor = (spec: TemplateSpec, format: string): string =>

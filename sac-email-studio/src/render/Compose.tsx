@@ -31,6 +31,9 @@ const zoneAt = (photo: string | undefined, n: number) => {
 const GROUND: Record<Outlook['ground'], string> = {
   'cream-grain': BRAND.cream, 'accent-grain': BRAND.orange,
   'white': BRAND.white, 'photo-bleed': BRAND.ink,
+  // SC26_0060 sets its PDP badging on #101010 and its compact mobile bar on
+  // #333333. Neither is the accent and neither is paper.
+  'ink': BRAND.ink, 'charcoal': '#333333',
 };
 
 export function Compose({ spec, outlook: o, asset, template, dir }: {
@@ -166,7 +169,22 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
             textTransform: 'uppercase' }}>{c.eyebrow}</Editable>
         )}
 
-        {o.offer === 'prefix-stacked' ? (
+        {o.register === 'sentence' ? (
+          /* A bar carries a LINE, not a lockup.
+           *
+           *  Every board in the corpus that measures a GT sets it as a
+           *  sentence, and all eighteen badging measurements are sentences
+           *  too. Drawn as a display offer they came out as an orange slab
+           *  shouting EXTRA 20% OFF, which is not what a site bar does: it
+           *  says what the sale is and where the code goes, in one line. */
+          <Editable id={`${asset.id}/line`} style={{ fontFamily: stack('Quiet Sans'),
+            fontWeight: 700, fontSize: px, lineHeight: 1.25, color: tone,
+            letterSpacing: 0, textAlign: at === 'centre' ? 'center' : 'left' }}>
+            {[[c.lead, offerText].filter(Boolean).join(' '),
+              c.code ? `Use code ${c.code}` : c.qualifier]
+              .filter(Boolean).join('  ·  ')}
+          </Editable>
+        ) : o.offer === 'prefix-stacked' ? (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: px * 0.1,
                         marginTop: px * 0.14 }}>
             <Editable id={`${asset.id}/upto`} style={{ fontFamily: stack('Quiet Sans'),

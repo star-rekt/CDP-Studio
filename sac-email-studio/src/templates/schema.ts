@@ -40,7 +40,10 @@ export const classOf = (format: string): Klass => CLASS_OF[format] ?? 'bar';
 /* ---- the vocabulary, harvested from the published boards ---------------- */
 
 /** What the asset sits on. */
-export type Ground = 'cream-grain' | 'photo-bleed' | 'accent-grain' | 'white';
+export type Ground =
+  | 'cream-grain' | 'photo-bleed' | 'accent-grain' | 'white'
+  | 'ink'         // #101010 — SC26_0060 sets its PDP badging on it
+  | 'charcoal';   // #333333 — and its compact mobile bar
 
 /** How the urgency line is set. */
 export type Urgency = 'caps' | 'brush' | 'none';
@@ -58,6 +61,15 @@ export type Button = 'pill-charcoal' | 'pill-orange' | 'pill-outline' | 'none';
 /** What closes the asset off. */
 export type Closing = 'none' | 'brand-strip' | 'wordmark';
 
+/** Whether the copy sets as a headline or as a line of prose.
+ *
+ *  The boards have recorded this all along and nothing read it, which is why
+ *  a GT came out as a display offer on an orange slab. Every board that
+ *  measures one sets a GT as a SENTENCE -- 'Extra 20% Off Select Fall Gear,
+ *  use code CHILLY20' -- and all eighteen badging measurements across the
+ *  corpus are sentences too. */
+export type Register = 'display' | 'sentence';
+
 /** How photography is used. */
 export type Photo =
   | 'bleed'     // the picture is the frame
@@ -73,6 +85,8 @@ export type Outlook = {
   offer: OfferShape;
   /** Fraction of the frame's height the offer's cap occupies. */
   offerScale: number;
+  /** Headline or prose. */
+  register: Register;
   code: boolean;
   button: Button;
   closing: Closing;
@@ -96,12 +110,26 @@ export type TemplateSpec = {
   /** The outlook per class. A class the template does not declare falls back
    *  to `bar`, which is the simplest thing that can carry a line of type. */
   classes: Partial<Record<Klass, Outlook>>;
+  /** Where ONE format differs from the rest of its class, because the board
+   *  says it does.
+   *
+   *  SC26_0060's five bars are four different designs sharing a shape: a
+   *  cream GT in ink, an orange CB in cream, a white text banner, a charcoal
+   *  compact bar. Collapsing them into one outlook is what made every bar an
+   *  orange slab. The class stays the default; this says where a format
+   *  departs from it, and nothing more. */
+  formats?: Partial<Record<string, Partial<Outlook>>>;
 };
 
+/** The least a bar can be: one line of prose, centred, on the accent.
+ *
+ *  It is a FALLBACK for a class a template has not declared, not a design.
+ *  It used to be three classes' actual answer, and 8 of 16 formats rendered
+ *  as an orange slab carrying a display offer because of it. */
 export const BAR: Outlook = {
   ground: 'accent-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
-  offer: 'single', offerScale: 0.30, code: false, button: 'none',
-  closing: 'none', tone: 'cream',
+  offer: 'single', offerScale: 0.30, register: 'sentence', code: false,
+  button: 'none', closing: 'none', tone: 'cream',
 };
 
 /* ---- the check ----------------------------------------------------------
@@ -113,7 +141,9 @@ export const BAR: Outlook = {
  *  which of four templates said so.
  */
 
-const GROUNDS: Ground[] = ['cream-grain', 'photo-bleed', 'accent-grain', 'white'];
+const GROUNDS: Ground[] = ['cream-grain', 'photo-bleed', 'accent-grain', 'white',
+                           'ink', 'charcoal'];
+const REGISTERS: Register[] = ['display', 'sentence'];
 const PHOTOS: Photo[] = ['bleed', 'collage', 'window', 'none'];
 const URGENCIES: Urgency[] = ['caps', 'brush', 'none'];
 const OFFERS: OfferShape[] = ['single', 'lead-over', 'prefix-stacked', 'ticket'];
@@ -158,6 +188,7 @@ export function faults(t: TemplateSpec): string[] {
     one('button', o.button, BUTTONS);
     one('closing', o.closing, CLOSINGS);
     one('tone', o.tone, TONES as typeof o.tone[]);
+    one('register', o.register, REGISTERS);
     if (typeof o.code !== 'boolean') bad.push(`${where}: code must be true or false`);
     if (!(o.offerScale > 0 && o.offerScale <= 1))
       bad.push(`${where}: offerScale ${o.offerScale} must be between 0 and 1`);
@@ -166,6 +197,17 @@ export function faults(t: TemplateSpec): string[] {
       else if (!KNOWN_HUE.has(o.accent.toUpperCase()))
         bad.push(`${where}: accent ${o.accent} is not in the SAC palette`);
     }
+  }
+  for (const [format, over] of Object.entries(t.formats ?? {})) {
+    if (!(format in CLASS_OF)) bad.push(`${at}: formats."${format}" is not a known format`);
+    const o = over as Partial<Outlook>;
+    const where = `${at}/formats/${format}`;
+    if (o.ground && !GROUNDS.includes(o.ground)) bad.push(`${where}: ground "${o.ground}"`);
+    if (o.register && !REGISTERS.includes(o.register)) bad.push(`${where}: register "${o.register}"`);
+    if (o.photo && !PHOTOS.includes(o.photo)) bad.push(`${where}: photo "${o.photo}"`);
+    if (o.offerScale !== undefined && !(o.offerScale > 0 && o.offerScale <= 1))
+      bad.push(`${where}: offerScale ${o.offerScale} must be between 0 and 1`);
+    if (o.accent !== undefined && !HEX.test(o.accent)) bad.push(`${where}: accent "${o.accent}"`);
   }
   return bad;
 }
