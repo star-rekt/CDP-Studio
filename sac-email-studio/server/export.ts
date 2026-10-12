@@ -281,8 +281,31 @@ export async function figmaDocument(
     return readFile(file).catch(() => null);
   };
 
+  // An upload arrives as the picture itself. It is given a name on the way
+  // out so the bundle holds it once and the layer points at it, rather than
+  // carrying a megabyte of base64 twice over.
+  const named = new Map<string, string>();
   for (const f of brief.build ?? []) for (const l of f.layers) {
     if (l.type !== 'image' || typeof l.src !== 'string') continue;
+    if (l.src.startsWith('data:')) {
+      const was = l.src;
+      let name = named.get(was);
+      if (!name) {
+        const comma = was.indexOf(',');
+        const meta = was.slice(5, comma), body = was.slice(comma + 1);
+        const ext = /svg/i.test(meta) ? 'svg' : /png/i.test(meta) ? 'png'
+                  : /jpe?g/i.test(meta) ? 'jpg' : /webp/i.test(meta) ? 'webp' : 'bin';
+        name = `uploads/upload-${named.size + 1}.${ext}`;
+        named.set(was, name);
+        const b64 = /;base64/i.test(meta);
+        if (ext === 'svg') vectors[name] = b64
+          ? Buffer.from(body, 'base64').toString('utf8') : decodeURIComponent(body);
+        else bytes[name] = b64
+          ? body : Buffer.from(decodeURIComponent(body), 'binary').toString('base64');
+      }
+      (l as { src: string }).src = name;
+      continue;
+    }
     const src = l.src;
     if (bytes[src] || vectors[src]) continue;
     const raw = await read(src);

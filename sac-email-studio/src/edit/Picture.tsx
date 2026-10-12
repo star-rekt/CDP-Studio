@@ -6,6 +6,7 @@
  *  preview that has to be reproduced somewhere else. */
 import { useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
+import { asDataUrl, UPLOAD_CAP } from './Media';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
@@ -97,8 +98,15 @@ export function PicturePanel({ id }: { id: string }) {
       </select>
       <button onClick={() => file.current?.click()}>Replace with a file…</button>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => {
-        const f = e.target.files?.[0]; if (!f) return;
-        api.setPic(id, { url: URL.createObjectURL(f), zone: undefined });
+        const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+        if (f.size > UPLOAD_CAP) {
+          alert(`That file is ${(f.size / 1e6).toFixed(1)}MB. Keep it under 1.5MB — `
+              + 'it travels inside the campaign file.');
+          return;
+        }
+        // Not createObjectURL: that blob: reference dies with the document, so
+        // the upload was lost on reload and silently dropped from the export.
+        void asDataUrl(f).then(url => api.setPic(id, { url, zone: undefined }));
       }} />
       {row('scale', 1, 3, 0.01, 'Zoom')}
       {row('x', 0, 100, 1, 'Pan X')}

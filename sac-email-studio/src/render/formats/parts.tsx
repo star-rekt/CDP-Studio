@@ -9,6 +9,7 @@
  */
 import { BRAND, type Zone } from '../../model/compose';
 import { Picture } from '../../edit/Picture';
+import { Media, mediaSrc } from '../../edit/Media';
 import { stack } from '../../fonts';
 import { useEdits, sizeOf, paintOf } from '../../edit/store';
 import { Editable } from '../../edit/Editable';
@@ -111,10 +112,10 @@ const STEP_MASK = `url("data:image/svg+xml,${encodeURIComponent(
  *  panel it is knocked out rather than left unreadable -- the boards carry a
  *  white version of the same mark. Swap in the real reversed asset when the
  *  library publishes one. */
-export const Wordmark = ({ w, onDark }: { w: number; onDark?: boolean }) => (
-  <img src="/logos/sac-logo.png" alt="Steep &amp; Cheap"
-       style={{ width: w, display: 'block',
-                filter: onDark ? 'brightness(0) invert(1)' : undefined }} />
+export const Wordmark = ({ id, w, onDark }: { id: string; w: number; onDark?: boolean }) => (
+  <Media id={id} src={onDark ? '/logos/sac-logo.svg' : '/logos/sac-logo.png'}
+         alt="Steep &amp; Cheap" title="Click to replace the wordmark"
+         style={{ width: w, display: 'block' }} />
 );
 
 /** The brush strip the flash-sale boards set their urgency line on: white
@@ -134,6 +135,10 @@ export function BrushLabel({ id, children, px, fill = '#F14222' }: {
   const grow = sizeOf(api.edits, `${id}/mark`);
   const paint = paintOf(api.edits, `${id}/mark`);
   const padX = px * 0.72 * grow, padY = px * 0.42 * grow;
+  // The mark itself is a library slot. It was one file written into the CSS,
+  // so 'graphic components are limited' was literally true: there was exactly
+  // one, with twenty-one more sitting unused in the design system.
+  const shape = mediaSrc(api.edits, `${id}/mark`, '/graphics/brush-strip.svg');
   return (
     <div data-id={`${id}/mark`} onClick={e => { e.stopPropagation(); api.select(`${id}/mark`); }}
          className={'mark' + (api.mode === 'edit' ? ' on' : '')
@@ -141,7 +146,7 @@ export function BrushLabel({ id, children, px, fill = '#F14222' }: {
          style={{ position: 'relative', display: 'inline-block',
                   padding: `${padY}px ${padX}px` }}>
       <div style={{ position: 'absolute', inset: 0, background: paint.bg ?? fill,
-        WebkitMaskImage: 'url(/graphics/brush-strip.svg)', maskImage: 'url(/graphics/brush-strip.svg)',
+        WebkitMaskImage: `url(${shape})`, maskImage: `url(${shape})`,
         WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
         WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat' }} />
       <Editable id={id} style={{ position: 'relative', fontFamily: stack('Quiet Sans'),

@@ -18,6 +18,8 @@ import { BRAND, type as ts, stack, photoFor,
          type Doc, type Section } from '../model/compose';
 import { copyFor } from '../model/copy';
 import { Picture } from '../edit/Picture';
+import { Media } from '../edit/Media';
+import { LIBRARY } from '../model/media';
 import { Editable, Movable } from '../edit/Editable';
 import { placeOn } from '../model/safe';
 import { directionsFor, type Direction } from '../templates/directions';
@@ -84,8 +86,9 @@ const Nav = () => (
     {/* the published wordmark. Set as type it got the ampersand wrong -- it is
         navy, not green -- and lost the rule and the Backcountry line. Green
         belongs to 'Shop All' and to nothing else here. */}
-    <img src="/logos/sac-logo.png" alt="Steep &amp; Cheap, powered by Backcountry"
-         style={{ width: 172, display: 'block' }} />
+    <Media id="email/nav/wordmark" src="/logos/sac-logo.png"
+           alt="Steep &amp; Cheap, powered by Backcountry"
+           style={{ width: 172, display: 'block' }} />
     <div style={{ display: 'flex', gap: 38, ...font('Documentation/Heading', { fontSize: 19 }) }}>
       {['Men', 'Women', 'New Arrivals'].map(n => <span key={n} style={{ color: BRAND.ink }}>{n}</span>)}
       <span style={{ color: GREEN }}>Shop All</span>
@@ -251,12 +254,14 @@ export function EmailHeader({ doc, i, dir, bare = false }:
       {!bare && (
         <div style={{ position: 'absolute', left: GUT, right: GUT, bottom: 44, zIndex: 2,
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          {[['brand-the-north-face', 'The North Face', 84],
-            ['brand-patagonia', 'Patagonia', 60],
-            ['brand-mountain-hardwear', 'Mountain Hardwear', 78]].map(([f, alt, h], x) => (
-            <img key={x} src={`/logos/${f}.png`} alt={alt as string}
-                 style={{ height: h as number, filter: 'drop-shadow(0 2px 10px #0007)' }} />
-          ))}
+          {[['brand-the-north-face', 84], ['brand-patagonia', 60],
+            ['brand-mountain-hardwear', 78]].map(([f, h], x) => {
+            const b = LIBRARY.find(i => i.id === f)!;
+            return <Media key={x} id={`${k}/brand/${x}`} src={b.file} alt={b.name}
+                          title="Click to replace this brand"
+                          style={{ height: h as number,
+                                   filter: 'drop-shadow(0 2px 10px #0007)' }} />;
+          })}
           <Editable id={`${k}/more`} style={font('Display/L', { fontSize: 28, lineHeight: '30px',
             color: BRAND.white, textShadow: '0 2px 10px #0007' })}>&amp; More</Editable>
         </div>
@@ -417,11 +422,13 @@ function SectionView({ sec, k, pursuit, body }: {
 const Footer = () => (
   <div style={{ width: W, background: PAPER, padding: `34px ${GUT}px 28px`, boxSizing: 'border-box' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-      <img src="/logos/sac-logo.png" alt="Steep &amp; Cheap, powered by Backcountry"
-           style={{ width: 210, display: 'block' }} />
+      <Media id="email/foot/wordmark" src="/logos/sac-logo.png"
+             alt="Steep &amp; Cheap, powered by Backcountry"
+             style={{ width: 210, display: 'block' }} />
       <div style={{ display: 'flex', gap: 14 }}>
         {['social-facebook', 'social-instagram'].map((f, n) => (
-          <img key={n} src={`/logos/${f}.png`} alt={f.replace('social-', '')} style={{ height: 30 }} />
+          <Media key={n} id={`email/foot/social/${n}`} src={`/logos/${f}.png`}
+                 alt={f.replace('social-', '')} style={{ height: 30 }} />
         ))}
       </div>
     </div>

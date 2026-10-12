@@ -11,6 +11,8 @@ import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
 import { applyOps } from './ai/apply';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, paintOf, useEdits, type Edits, type Pic, type Paint } from './edit/store';
 import { PicturePanel } from './edit/Picture';
+import { MediaPanel } from './edit/Media';
+import { isMediaSlot } from './model/media';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
 import { listSessions, loadSession, saveSession, useAutosave, exportForFigma,
@@ -349,7 +351,9 @@ export default function App() {
             <section className="picked">
             <h4>Selected</h4>
             <code>{selected}</code>
-            {selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
+            {isMediaSlot(selected)
+              ? <MediaPanel id={selected} />
+              : selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
               ? <PicturePanel id={selected} />
               : <>
                   <p className="muted">Click and type to edit. Hold <kbd>Alt</kbd> and drag to move it.</p>

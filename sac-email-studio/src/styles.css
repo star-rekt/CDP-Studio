@@ -87,6 +87,18 @@ main.with-panel{padding-right:320px}
    reads as a block about one element rather than about the campaign */
 .panel .picked{padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid #00000014}
 .panel .picked h4:first-child{margin-top:0}
+/* the media library: what a selected slot can be filled with */
+.panel ul.lib{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.panel ul.lib li{margin:0}
+.panel ul.lib button{width:100%;margin:0;padding:8px 6px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;background:#F7F5F2;border:1px solid #00000014;border-radius:6px;cursor:pointer}
+.panel ul.lib li.on button{border-color:var(--ink);background:#fff}
+.panel ul.lib img{max-width:100%;height:26px;object-fit:contain}
+.panel ul.lib span{font-size:10px;line-height:1.2;color:#00000099;text-align:center}
+/* a media slot is picked with an outline — an inset shadow does not show on an
+   <img> that fills its own box */
+img.media.on{outline:1px dashed #00000026;outline-offset:2px;cursor:pointer}
+img.media.picked{outline:2px solid #F14222;outline-offset:2px}
 .panel code{display:block;font-size:11px;background:#F5F3F0;padding:6px 8px;border-radius:4px;word-break:break-all}
 .panel label{display:block;margin:10px 0}
 .panel label span{display:flex;justify-content:space-between;font-size:11px;color:#00000088}

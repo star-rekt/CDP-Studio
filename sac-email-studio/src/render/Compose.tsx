@@ -10,6 +10,8 @@ import { ZONE_LIST, pursuitOf } from '../model/compose';
 import { placeOn } from '../model/safe';
 import { stack } from '../fonts';
 import { Picture } from '../edit/Picture';
+import { Media } from '../edit/Media';
+import { LIBRARY } from '../model/media';
 import { Editable } from '../edit/Editable';
 import { Grain, CodeLine, PhotoWindow, WINDOW_AT, Wordmark, BrushLabel, INK } from './formats/parts';
 import type { FormatSpec } from '../templates/registry';
@@ -219,16 +221,19 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
       {/* ---- closing ---- */}
       {o.closing === 'wordmark' && (
         <div style={{ position: 'absolute', left: '5%', bottom: '5%', zIndex: 4 }}>
-          <Wordmark w={W * 0.2} onDark={onPhoto} />
+          <Wordmark id={`${asset.id}/wordmark`} w={W * 0.2} onDark={onPhoto} />
         </div>
       )}
       {o.closing === 'brand-strip' && (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: H * 0.105,
           background: accent, zIndex: 4, display: 'flex', alignItems: 'center',
           justifyContent: 'space-around', padding: `0 ${W * 0.03}px` }}>
-          {['brand-the-north-face', 'brand-mountain-hardwear'].map((f, n) => (
-            <img key={n} src={`/logos/${f}.png`} alt="" style={{ height: H * 0.059 }} />
-          ))}
+          {['brand-the-north-face', 'brand-mountain-hardwear'].map((f, n) => {
+            const b = LIBRARY.find(i => i.id === f)!;
+            return <Media key={n} id={`${asset.id}/brand/${n}`} src={b.file} alt={b.name}
+                          title="Click to replace this brand"
+                          style={{ height: H * 0.059 }} />;
+          })}
           <Editable id={`${asset.id}/more`} style={{ fontFamily: stack('Quiet Sans'),
             fontWeight: 800, fontSize: H * 0.032, color: BRAND.white,
             letterSpacing: 1 }}>&amp; MORE</Editable>

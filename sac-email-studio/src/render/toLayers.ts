@@ -64,6 +64,17 @@ function turnOf(t: string): number {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
+/** The source as the exporter will go looking for it.
+ *
+ *  A data: URL is the picture itself -- an upload travelling inside the
+ *  campaign rather than a file on disk -- so it is kept whole. Parsed as a URL
+ *  it becomes a 'pathname' of base64, which resolves to no file, and the
+ *  exporter drops the image without saying so. */
+const srcOf = (el: HTMLImageElement) => {
+  const raw = el.currentSrc || el.src;
+  return raw.startsWith('data:') ? raw : new URL(raw, location.href).pathname;
+};
+
 /** The run with the breaks the browser actually made in it.
  *
  *  Figma lays a fixed-width text frame out with its own shaping, so a line the
@@ -134,7 +145,7 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
     if (el instanceof HTMLImageElement) {
       const fit = cover(el, b);
       layers.push({ n: ++n, name: name(el, 'image'), type: 'image',
-        src: new URL(el.currentSrc || el.src, location.href).pathname,
+        src: srcOf(el),
         x, y, width: r1(b.width), height: r1(b.height),
         radius: parseFloat(cs.borderTopLeftRadius) || undefined,
         clip: clipOf(el, root),
