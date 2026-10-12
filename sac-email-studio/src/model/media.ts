@@ -68,16 +68,23 @@ export const PHOTOS: Item[] = ZONE_LIST.map(z => ({
 
 export const LIBRARY: Item[] = [
   ...PHOTOS,
-  // Pulled from the Creative Components / Master Campaign Template library as
-  // vectors. The North Face and Patagonia are still raster because the
-  // benchmark board does not instantiate them, so there was nothing to export.
-  brand('la-sportiva', 'La Sportiva', 'svg'),
+  // The roster, pulled as vectors off the DS file's Blake Examples page. Every
+  // one is the REVERSED cut -- white, drawn to be knocked out of a dark ground
+  // or an accent field, which is where a brand strip sits. A dark cut would
+  // need its own pull; none of the current slots wants one.
+  //
+  // The brand strip on the homepage mockup looked like the obvious source and
+  // is not: those nodes are 1200x1200 JPEGs, the brand TILES. 400KB each with
+  // no vector layer at all.
+  brand('the-north-face', 'The North Face', 'svg', ['TNF', 'North Face']),
+  brand('patagonia', 'Patagonia', 'svg', ['Pata']),
   brand('mountain-hardwear', 'Mountain Hardwear', 'svg', ['MH']),
-  brand('osprey', 'Osprey', 'svg'),
   brand('outdoor-research', 'Outdoor Research', 'svg', ['OR']),
+  brand('osprey', 'Osprey', 'svg'),
+  brand('la-sportiva', 'La Sportiva', 'svg'),
   brand('scarpa', 'Scarpa', 'svg'),
-  brand('the-north-face', 'The North Face', 'png', ['TNF', 'North Face']),
-  brand('patagonia', 'Patagonia', 'png', ['Pata']),
+  brand('smartwool', 'Smartwool', 'svg'),
+  brand('rab', 'Rab', 'svg'),
 
   { id: 'sac-logo', kind: 'wordmark', name: 'Steep & Cheap', file: '/logos/sac-logo.png',
     vector: false },
