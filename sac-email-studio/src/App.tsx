@@ -11,7 +11,8 @@ import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
 import { applyOps } from './ai/apply';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, paintOf, useEdits, type Edits, type Pic, type Paint } from './edit/store';
 import { PicturePanel } from './edit/Picture';
-import { MediaPanel } from './edit/Media';
+import { Swatches, SizeRow } from './edit/Controls';
+import { MediaControls, LibraryPanel } from './edit/Media';
 import { isMediaSlot } from './model/media';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
@@ -27,30 +28,6 @@ import BRIEF_TEXT from './data/brief.txt?raw';
  *  Free colour on a brand asset is a way to get off brand quickly, so the
  *  choices are the colours the boards already use, plus the two neutrals every
  *  lockup needs. 'None' puts it back to whatever the template said. */
-const PALETTE: [string, string][] = [
-  ['orange', BRAND.orange], ['cream', BRAND.cream], ['green', BRAND.green],
-  ['ink', BRAND.ink], ['white', BRAND.white], ['charcoal', '#333333'],
-];
-
-function Swatches({ id }: { id: string }) {
-  const api = useEdits();
-  const p = paintOf(api.edits, id);
-  const row = (kind: 'fg' | 'bg', label: string) => (
-    <div className="swatches">
-      <span>{label}</span>
-      {PALETTE.map(([name, hex]) => (
-        <button key={name} title={`${label} ${name}`}
-                className={p[kind] === hex ? 'on' : ''}
-                style={{ background: hex }}
-                onClick={() => api.setPaint(id, { [kind]: hex })} />
-      ))}
-      <button className={'clear' + (p[kind] ? '' : ' on')} title="Back to the template's own"
-              onClick={() => api.setPaint(id, { [kind]: undefined })}>&times;</button>
-    </div>
-  );
-  return <>{row('fg', 'Type')}{row('bg', 'Fill')}</>;
-}
-
 /** Formats whose order in the tab bar follows how a campaign is actually
  *  reviewed: the things it is judged on first, the plumbing last. */
 const ORDER = ['hero-desktop', 'hero-mobile', 'email-hero', 'email-body',
@@ -73,7 +50,7 @@ export default function App() {
   const [panel, setPanel] = useState(false);
   const [zoom, setZoom] = useState(0.34);
   const [tab, setTab] = useState('email-hero');
-  const [side, setSide] = useState<'design' | 'claude'>('design');
+  const [side, setSide] = useState<'design' | 'library' | 'claude'>('design');
   const [judging, setJudging] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   /** Whether this campaign is actually on disk. Until it is, the badge must
@@ -329,10 +306,13 @@ export default function App() {
         <button className="shut" onClick={() => setPanel(false)} aria-label="Close">&times;</button>
         <div className="aitab">
           <button className={side === 'design' ? 'on' : ''} onClick={() => setSide('design')}>Design</button>
+          <button className={side === 'library' ? 'on' : ''} onClick={() => setSide('library')}>Library</button>
           <button className={side === 'claude' ? 'on' : ''} onClick={() => setSide('claude')}>Claude</button>
         </div>
 
-        {side === 'claude' ? (
+        {side === 'library' ? (
+          <LibraryPanel selected={selected} />
+        ) : side === 'claude' ? (
           <>
             <AiHealth />
             <h4>The brief</h4>
@@ -352,7 +332,7 @@ export default function App() {
             <h4>Selected</h4>
             <code>{selected}</code>
             {isMediaSlot(selected)
-              ? <MediaPanel id={selected} />
+              ? <MediaControls id={selected} />
               : selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
               ? <PicturePanel id={selected} />
               : <>
@@ -360,21 +340,7 @@ export default function App() {
                   <h4>Colour</h4>
                   <Swatches id={selected} />
                   <h4>Size</h4>
-                  <label>
-                    <span>Scale<b>{sizeOf(edits, selected).toFixed(2)}×</b></span>
-                    <input type="range" min={0.4} max={2.5} step={0.01}
-                           value={sizeOf(edits, selected)}
-                           onChange={e => api.resize(selected, Number(e.target.value))} />
-                  </label>
-                  <div className="nudge">
-                    {[-0.1, -0.02, +0.02, +0.1].map(d => (
-                      <button key={d} onClick={() =>
-                        api.resize(selected, Math.max(0.4, Math.min(2.5,
-                          Math.round((sizeOf(edits, selected) + d) * 100) / 100)))}>
-                        {d > 0 ? '+' : ''}{d}
-                      </button>
-                    ))}
-                  </div>
+                  <SizeRow id={selected} />
                 </>}
             <button onClick={() => api.reset(selected)}>Reset this</button>
             <button onClick={() => api.select(null)}>Done with this one</button>

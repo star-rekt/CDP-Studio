@@ -11,8 +11,9 @@
  *  a wrapper here would be felt four files away.
  */
 import { useRef } from 'react';
-import { useEdits, picOf } from './store';
-import { offeredFor, LIBRARY } from '../model/media';
+import { useEdits, picOf, sizeOf } from './store';
+import { Swatches, SizeRow } from './Controls';
+import { offeredFor, isMediaSlot, byKind, LIBRARY, type Item } from '../model/media';
 
 export function Media({ id, src, alt, style, title }: {
   id: string;
@@ -24,6 +25,16 @@ export function Media({ id, src, alt, style, title }: {
 }) {
   const api = useEdits();
   const on = api.mode === 'edit';
+  // The caller sizes the slot; the designer scales it. Both are numbers in a
+  // style object, so this multiplies rather than stacking a transform —
+  // transform: scale() would grow it from the middle and push it out of the
+  // row it sits in.
+  const sc = sizeOf(api.edits, id);
+  const sized = sc === 1 ? style : {
+    ...style,
+    width: typeof style?.width === 'number' ? style.width * sc : style?.width,
+    height: typeof style?.height === 'number' ? style.height * sc : style?.height,
+  };
   return (
     <img
       data-id={id}
@@ -31,7 +42,7 @@ export function Media({ id, src, alt, style, title }: {
       alt={alt ?? ''}
       draggable={false}
       className={'pic media' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
-      style={style}
+      style={sized}
       title={on ? (title ?? 'Click to replace from the library') : undefined}
       onClick={e => { if (!on) return; e.stopPropagation(); api.select(id); }}
     />
@@ -63,47 +74,105 @@ export const asDataUrl = (f: File) => new Promise<string>((ok, no) => {
  *  Past that a session stops being a document and starts being a photo album. */
 export const UPLOAD_CAP = 1_500_000;
 
-/** What a selected media slot can be filled with. */
-export function MediaPanel({ id }: { id: string }) {
+/** The selected slot's own controls — how big, what colour, and back to the
+ *  template. The LIBRARY is a separate section with its own button; browsing
+ *  what could go in a slot and adjusting what is already in it are two
+ *  different jobs and they were sharing one panel. */
+export function MediaControls({ id }: { id: string }) {
+  const api = useEdits();
+  const kind = offeredFor(id)[0]?.kind;
+  const chosen = picOf(api.edits, id).url;
+  const item = LIBRARY.find(i => i.file === chosen);
+  return (
+    <>
+      <h4>{kind === 'brand' ? 'Brand' : kind === 'mark' ? 'Graphic' : 'Logo'}</h4>
+      <p className="muted">
+        {chosen
+          ? (item ? `${item.name}, from the library.` : 'An uploaded file.')
+          : 'As the template chose it.'}
+        {' '}Open <b>Library</b> to replace it.
+      </p>
+      <h4>Size</h4>
+      <SizeRow id={id} />
+      {kind === 'mark' && (
+        <>
+          <h4>Colour</h4>
+          {/* A mark is a shape filled with a colour, so only the fill applies;
+              a logo is artwork and recolouring it is not ours to do. */}
+          <Swatches id={id} type={false} />
+        </>
+      )}
+      {/* reset, not setPic({url: undefined}): merging an undefined left the
+          record behind, so a campaign put back the way it started still
+          counted the edit and still carried it in the session. */}
+      <button onClick={() => api.reset(id)}>Back to what the template chose</button>
+    </>
+  );
+}
+
+/** The library. Its own section, because it is a place you go to look for
+ *  something — not a control on whatever happens to be selected. */
+export function LibraryPanel({ selected }: { selected: string | null }) {
   const api = useEdits();
   const file = useRef<HTMLInputElement>(null);
-  const chosen = picOf(api.edits, id).url;
-  const offered = offeredFor(id);
-  const kind = offered[0]?.kind ?? 'media';
+  const slot = selected && isMediaSlot(selected) ? selected : null;
+  const chosen = slot ? picOf(api.edits, slot).url : undefined;
 
   const take = async (f: File | undefined) => {
-    if (!f) return;
+    if (!f || !slot) return;
     if (f.size > UPLOAD_CAP) {
       alert(`That file is ${(f.size / 1e6).toFixed(1)}MB. Keep it under 1.5MB — `
           + 'it travels inside the campaign file.');
       return;
     }
-    api.setPic(id, { url: await asDataUrl(f) });
+    api.setPic(slot, { url: await asDataUrl(f) });
   };
 
-  return (
-    <>
-      <h4>{kind === 'brand' ? 'Brand' : kind === 'mark' ? 'Graphic' : 'Logo'}</h4>
+  const grid = (items: Item[], head: string) => items.length > 0 && (
+    <section key={head}>
+      <h4>{head}</h4>
       <ul className="lib">
-        {offered.map(i => (
+        {items.map(i => (
           <li key={i.id} className={chosen === i.file ? 'on' : ''}>
-            <button onClick={() => api.setPic(id, { url: i.file })} title={i.name}>
-              <img src={i.file} alt="" />
+            <button title={i.note ? `${i.name} · ${i.note}` : i.name}
+                    disabled={!slot}
+                    onClick={() => slot && api.setPic(slot, { url: i.file })}>
+              <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
           </li>
         ))}
       </ul>
-      <button onClick={() => file.current?.click()}>Upload one instead…</button>
+    </section>
+  );
+
+  if (!slot) return (
+    <>
+      <h4>Library</h4>
+      <p className="muted">Pick a logo, a graphic or a picture on the artwork,
+        then come back here to replace it.</p>
+      {grid(byKind('brand'), `Brands · ${byKind('brand').length}`)}
+      {grid(byKind('mark'), `Graphics · ${byKind('mark').length}`)}
+      {grid(byKind('wordmark'), 'Wordmark')}
+      {grid(byKind('social'), 'Social')}
+      {grid(byKind('texture'), 'Textures')}
+    </>
+  );
+
+  const offered = offeredFor(slot);
+  return (
+    <>
+      <h4>Replacing</h4>
+      <code>{slot}</code>
+      {grid(offered, `${offered.length} to choose from`)}
+      <h4>Or your own</h4>
+      <button onClick={() => file.current?.click()}>Upload a file…</button>
       <input ref={file} type="file" accept="image/*,image/svg+xml" hidden
              onChange={e => { void take(e.target.files?.[0]); e.target.value = ''; }} />
       {chosen && !LIBRARY.some(i => i.file === chosen) && (
         <p className="muted">Showing an uploaded file. It is saved inside this
           campaign and travels with the export.</p>
       )}
-      <button onClick={() => api.setPic(id, { url: undefined })}>
-        Back to what the template chose
-      </button>
     </>
   );
 }

@@ -101,6 +101,8 @@ main.with-panel{padding-right:320px}
 .panel ul.lib.photos button{padding:0;gap:0;overflow:hidden}
 .panel ul.lib.photos img{height:48px;width:100%;object-fit:cover}
 .panel ul.lib.photos span{padding:3px 2px;font-size:9px}
+.panel ul.lib button[disabled]{opacity:.45;cursor:default}
+.panel section h4:first-child{margin-top:16px}
 /* a media slot is picked with an outline — an inset shadow does not show on an
    <img> that fills its own box */
 img.media.on{outline:1px dashed #00000026;outline-offset:2px;cursor:pointer}
