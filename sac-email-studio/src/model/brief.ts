@@ -154,7 +154,7 @@ const FORMAT_WORDS: [string, RegExp][] = [
   ['paid-social-4x5', /\b4x5\b|\b4:5\b|\bpaid\s*social\b/i],
   ['paid-social-9x16', /\b9x16\b|\b9:16\b|\bstor(y|ies)\b|\breels?\b|\bpaid\s*social\b/i],
   ['cplp-tile', /\bcplp\b|\bcategory\s*(drop\s*down\s*)?(tile|banner|page)\b/i],
-  ['text-banner', /\btop\s*banner\b|\btext\s*banner\b|\bsite\s*banner\b/i],
+  ['text-banner', /\btop\s*banners?\b|\btext\s*banners?\b|\bsite\s*banners?\b/i],
   // The two-letter names are only taken where the brief is naming an asset,
   // not wherever those letters happen to fall.
   // Site-asset lists write these on a line of their own, with nothing after.
@@ -398,11 +398,15 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   const siteText = emailAt < 0 ? t
     : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : '');
   const hasEmail = /\bemail\b/i.test(t);
+  const hasFullEmail = hasEmail && (/\bemail\s*(?:hero|body|campaign|send|blast|design|\d+)\b/i.test(t)
+    || /^\s*E\d+\s*[:\-]/im.test(t));
 
   // Availability is not a request. The old ALWAYS list silently made formats
   // the brief did not ask for, which looked like random collateral in a sheet.
   const askedFor = FORMAT_WORDS
-    .filter(([f, re]) => f.startsWith('email-') ? hasEmail : re.test(siteText))
+    .filter(([f, re]) => f === 'email-hero' ? hasFullEmail
+      : f === 'email-body' ? hasFullEmail || re.test(t)
+      : f === 'text-banner' ? re.test(t) : re.test(siteText))
     .map(([f]) => f);
   const formats = [...new Set(askedFor)]
     .sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
@@ -417,9 +421,22 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
     ['text-link', /\b(\d+)\s*[x×]?\s*(?:affiliate\s*)?text\s*links?\b/i],
   ];
   for (const [format, re] of countHeads) {
-    const count = Number(siteText.match(re)?.[1] ?? 0);
+    const source = format === 'text-banner' || format === 'email-body' ? t : siteText;
+    const count = Number(source.match(re)?.[1] ?? 0);
     if (count > 0) quantities[format] = Math.min(count, 50);
   }
+  const socialSets = Number((siteText.match(/\bpaid\s*social\b[^\n]{0,80}?\b(\d+)\s*(?:sets?|ads?)\b/i)
+    ?? siteText.match(/\b(\d+)\s*sets?\s*(?:of\s*)?ads?\b/i))?.[1] ?? 0);
+  if (socialSets > 0) for (const format of ['paid-social-1x1','paid-social-4x5','paid-social-9x16'])
+    quantities[format] = Math.min(socialSets, 50);
+  const offerCount = quantities['homepage-card-4x3'] ?? quantities.cb
+    ?? Number(t.match(/\b(\d+)\s*(?:offers?\s*)?total\b/i)?.[1] ?? 0);
+  if (offerCount > 0) for (const format of ['text-link', 'rules-page'])
+    if (formats.includes(format) && (quantities[format] ?? 1) <= 1
+      && t.split('\n').some(line => /\bper\s+offer\b/i.test(line)
+        && (format === 'text-link' ? /\btext\s*links?\b/i.test(line)
+          : /\brules?\s*pages?\b/i.test(line))))
+      quantities[format] = Math.min(offerCount, 50);
 
   // The imagery direction, where the brief gives one. SC26_0065 asks for
   // hiking, climbing, biking, camping and fishing and says to avoid snow.

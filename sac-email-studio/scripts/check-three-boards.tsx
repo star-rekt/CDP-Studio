@@ -65,11 +65,20 @@ for (const selected of TEMPLATES) {
   const outlook = specById(selected.id);
   assert.ok(template && outlook, `${selected.id}: missing registry or design spec`);
   const fallback = buildSheet('Homepage "Bundle Deals" Row — 3 Cards (4:3 ratio)\n'
-    + 'Campaign Banner x3\nPLP & PDP Badging\n', selected.id);
+    + 'Campaign Banner x3\nPLP & PDP Badging\nRules Pages (one per offer)\n'
+    + 'Email\nLifecycle Assets: 3x Text Banners, 3x Secondaries\n'
+    + 'Affiliates: 1 text link per offer (3 total)\nPaid Social: 3 sets of ads and copy\n',
+    selected.id);
   assert.equal(fallback.assets.filter(asset => asset.format === 'homepage-card-4x3').length, 3,
     `${selected.id}: parser fallback lost the three custom homepage cards`);
   assert.equal(fallback.assets.filter(asset => asset.format === 'hero-desktop').length, 0,
     `${selected.id}: homepage card row was misclassified as a hero`);
+  for (const format of ['cb','text-banner','email-body','text-link','rules-page',
+    'paid-social-1x1','paid-social-4x5','paid-social-9x16'])
+    assert.equal(fallback.assets.filter(asset => asset.format === format).length, 3,
+      `${selected.id}/${format}: fallback did not carry the requested count`);
+  assert.equal(fallback.assets.filter(asset => asset.format === 'email-hero').length, 0,
+    `${selected.id}: lifecycle secondaries became full email heroes`);
   const countedSheet = buildSheet('Campaign Banner x3. 3x Secondaries. 1 text link per offer.',
     selected.id, undefined, undefined, counted);
   for (const format of ['cb', 'email-body', 'text-link'])
