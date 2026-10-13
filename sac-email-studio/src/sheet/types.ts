@@ -44,6 +44,8 @@ export type SheetAsset = {
    *  after someone renames it. */
   id: string;
   format: string;
+  /** A brief-requested type absent from the chosen board's format registry. */
+  custom?: true;
   size: [number, number];
   scope: Scope;
   label: string;
@@ -79,11 +81,15 @@ export type Sheet = {
   plan?: { formats?: string[]; sends?: number; concepts?: number;
            /** Manual adds/removals by deliverable, independent of the board. */
            quantities?: Record<string, number>;
+           customSizes?: Record<string, [number, number]>;
            /** Phases the designer set by hand, overriding the brief's. */
            phases?: string[] };
   /** Which of the three design directions is chosen, per family. Email and
    *  social are chosen apart because they are reviewed apart. */
   direction?: { email?: 'a' | 'b' | 'c'; social?: 'a' | 'b' | 'c' };
+  /** Current per-asset-type design directions. Legacy family picks remain a
+   * fallback for campaigns saved before this control existed. */
+  formatDirections?: Record<string, 'a' | 'b' | 'c'>;
   assets: SheetAsset[];
   edits: Edits;
 };

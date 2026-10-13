@@ -37,7 +37,7 @@ import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from './templates/variant
 const ORDER = ['hero-desktop', 'hero-mobile', 'email-hero', 'email-body',
   'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16', 'cplp-tile',
   'gt', 'cb', 'text-banner', 'text-banner-mobile', 'compact-mobile',
-  'plp-badging-mock', 'pdp-badging-mock', 'logo-strip'];
+  'plp-badging-mock', 'pdp-badging-mock', 'logo-strip', 'text-link'];
 const rank = (f: string) => { const i = ORDER.indexOf(f); return i < 0 ? 99 : i; };
 
 export default function App() {
@@ -62,6 +62,7 @@ export default function App() {
   const [onDisk, setOnDisk] = useState(false);
   const [dialog, setDialog] = useState<'open' | 'new' | null>(null);
   const [library, setLibrary] = useState<UserMedia[]>([]);
+  const [customName, setCustomName] = useState('');
 
   useEffect(() => {
     let live = true;
@@ -124,7 +125,8 @@ export default function App() {
                             plan === undefined ? s.plan : plan ?? undefined);
     const old = new Map(s.assets.map(a => [a.id, a.variant]));
     return { ...next, assets: next.assets.map(a => ({ ...a, variant: old.get(a.id) ?? a.variant })),
-      edits: s.edits, id: s.id, createdAt: s.createdAt };
+      edits: s.edits, direction: s.direction, formatDirections: s.formatDirections,
+      id: s.id, createdAt: s.createdAt };
   });
 
   /** What is being built, so the deliverables list has something to tick. */
@@ -148,8 +150,9 @@ export default function App() {
     try {
       const { parse } = await readBriefWithAi(sheet.brief.text);
       setSheet(s => ({
-        ...buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, parse),
-        edits: s.edits, id: s.id, createdAt: s.createdAt,
+        ...buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, parse, s.plan),
+        edits: s.edits, direction: s.direction, formatDirections: s.formatDirections,
+        id: s.id, createdAt: s.createdAt,
       }));
     } catch { /* the panel's own health line already says if it is unreachable */ }
     setReReading(false);
@@ -166,6 +169,25 @@ export default function App() {
     const next = new Set(built); next.add(format);
     replan({ formats: [...next], quantities: { ...sheet.plan?.quantities, [format]: n } });
   };
+  const addCustomFormat = () => {
+    const format = customName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    if (!/^[a-z][a-z0-9-]*$/.test(format)) return;
+    const next = new Set(built); next.add(format);
+    replan({ formats: [...next] }); setCustomName(''); setTab(format);
+  };
+  const setCustomSize = (id: string, axis: 0 | 1, value: number) => {
+    const n = Math.max(64, Math.min(8000, Math.round(value) || 64));
+    setSheet(s => {
+      const asset = s.assets.find(a => a.id === id);
+      if (!asset?.custom) return s;
+      const size: [number, number] = [...asset.size]; size[axis] = n;
+      return { ...s, plan: { ...s.plan,
+        customSizes: { ...s.plan?.customSizes, [id]: size } },
+        assets: s.assets.map(a => a.id === id ? { ...a, size } : a),
+        updatedAt: new Date().toISOString() };
+    });
+  };
 
   const pickTemplate = (id: string) => {
     setTemplateId(id);
@@ -175,7 +197,9 @@ export default function App() {
     // count, so a rebuild keeps the edits rather than discarding the work.
     // The reading is kept, so changing template does not pay for it again.
     setSheet(s => ({ ...buildSheet(s.brief.text, id, s.name, s.brief.html, s.brief.ai, s.plan),
-                     edits: s.edits, id: s.id, createdAt: s.createdAt }));
+                     edits: s.edits, direction: s.direction,
+                     formatDirections: s.formatDirections,
+                     id: s.id, createdAt: s.createdAt }));
   };
 
   const chooseEmailDesign = (send: string, variant: string) => setSheet(s => ({
@@ -228,12 +252,15 @@ export default function App() {
       if (await deleteUserMedia(id))
         setLibrary(items => items.filter(item => item.id !== id));
     },
-    addGraphic: (assetId: string, item: Item, size: [number, number]) => {
+    addGraphic: (assetId: string, item: Item, size: [number, number], custom = false) => {
       const id = crypto.randomUUID();
-      const width = Math.min(180, Math.round(size[0] * .2));
+      const fill = custom && item.kind !== 'mark' && item.kind !== 'brand'
+        && item.kind !== 'wordmark';
+      const width = fill ? size[0] : Math.min(180, Math.round(size[0] * .2));
       const layer = { id, src: item.file, name: item.name,
-        left: Math.round(size[0] * .08), top: Math.round(size[1] * .08),
-        width, height: width };
+        left: fill ? 0 : Math.round(size[0] * .08),
+        top: fill ? 0 : Math.round(size[1] * .08),
+        width, height: fill ? size[1] : width };
       setEdits(e => ({ ...e, graphics: { ...e.graphics,
         [assetId]: [...(e.graphics?.[assetId] ?? []), layer] } }));
       const slotId = `${assetId}/graphic/${id}/mark`;
@@ -253,6 +280,33 @@ export default function App() {
       });
       select(null);
     },
+    addCustomText: (assetId: string, size: [number, number]) => {
+      const id = crypto.randomUUID();
+      const layer = { id, text: 'Type here', left: Math.round(size[0] * .08),
+        top: Math.round(size[1] * .12), width: Math.round(size[0] * .8), height: 150 };
+      setEdits(e => ({ ...e, customText: { ...e.customText,
+        [assetId]: [...(e.customText?.[assetId] ?? []), layer] } }));
+      const slot = `${assetId}/custom-text/${id}`;
+      select(slot); setPanel(true); setSide('design');
+      return slot;
+    },
+    removeCustomText: (assetId: string, layerId: string) => {
+      const slot = `${assetId}/custom-text/${layerId}`;
+      setEdits(e => {
+        const customText = { ...e.customText,
+          [assetId]: (e.customText?.[assetId] ?? []).filter(layer => layer.id !== layerId) };
+        const text = { ...e.text }, move = { ...e.move }, size = { ...e.size },
+              paint = { ...e.paint };
+        delete text[slot]; delete move[slot]; delete size[slot]; delete paint[slot];
+        return { ...e, customText, text, move, size, paint };
+      });
+      select(null);
+    },
+    setCustomBackground: (assetId: string, colour: string) => {
+      if (!/^#[0-9a-fA-F]{6}$/.test(colour)) return;
+      setEdits(e => ({ ...e, customBackground: { ...e.customBackground,
+        [assetId]: colour } }));
+    },
     reset: useCallback((id: string) => setEdits(e => {
       const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic }, z = { ...e.size },
             c = { ...(e.paint ?? {}) };
@@ -270,7 +324,9 @@ export default function App() {
   const count = Object.keys(edits.text).length + Object.keys(edits.move).length
               + Object.keys(edits.pic).length + Object.keys(edits.size).length
               + Object.keys(edits.paint ?? {}).length
-              + Object.values(edits.graphics ?? {}).reduce((n, layers) => n + layers.length, 0);
+              + Object.values(edits.graphics ?? {}).reduce((n, layers) => n + layers.length, 0)
+              + Object.values(edits.customText ?? {}).reduce((n, layers) => n + layers.length, 0)
+              + Object.keys(edits.customBackground ?? {}).length;
 
   const formats = useMemo(() => {
     const seen = new Map<string, number>();
@@ -281,6 +337,7 @@ export default function App() {
   const shown = sheet.assets.filter(a => a.format === tab);
   const judged = shown.find(a => a.id === judging) ?? shown[0];
   const selectedGraphic = selected?.match(/^(.*)\/graphic\/([^/]+)\/mark$/);
+  const selectedCustomText = selected?.match(/^(.*)\/custom-text\/([^/]+)$/);
   useEffect(() => { if (!formats.some(([f]) => f === tab) && formats.length) setTab(formats[0][0]); },
     [formats, tab]);
 
@@ -380,7 +437,7 @@ export default function App() {
                 {sendIndex >= 0 && a.format === 'email-hero' && <Direction doc={doc} i={sendIndex} />}
                 <div className="scaler">
                   <One asset={a} doc={doc} template={template} outlook={outlook}
-                       direction={sheet.direction} />
+                       direction={sheet.direction} formatDirections={sheet.formatDirections} />
                 </div>
               </section>
             );
@@ -410,6 +467,7 @@ export default function App() {
           <button className={side === 'design' ? 'on' : ''} onClick={() => setSide('design')}>Design</button>
           <button className={side === 'library' ? 'on' : ''} onClick={() => {
             setSide('library');
+            if (shown.some(asset => asset.custom)) { select(null); return; }
             if (!selected || !isMediaSlot(selected)) {
               const id = document.querySelector('.board .pic[data-id]')?.getAttribute('data-id');
               if (id) api.select(id);
@@ -420,7 +478,8 @@ export default function App() {
 
         {side === 'library' ? (
           <LibraryPanel selected={selected}
-            assets={shown.map(asset => ({ id: asset.id, label: asset.label, size: asset.size }))} />
+            assets={shown.map(asset => ({ id: asset.id, label: asset.label,
+              size: asset.size, custom: asset.custom }))} />
         ) : side === 'claude' ? (
           <>
             <AiHealth />
@@ -458,9 +517,36 @@ export default function App() {
               api.removeGraphic(selectedGraphic[1], selectedGraphic[2])}>
               Remove graphic from this asset
             </button>}
+            {selectedCustomText && <button onClick={() =>
+              api.removeCustomText(selectedCustomText[1], selectedCustomText[2])}>
+              Remove text layer
+            </button>}
             <button onClick={() => api.select(null)}>Done with this one</button>
             </section>
             )}
+            {shown.filter(asset => asset.custom).map(asset => <section key={asset.id}>
+              <h4>Custom board — {asset.label}</h4>
+              <p className="muted">This type was not on the selected design board. Set its
+                canvas size, then add editable layers. No other template artwork is imported.</p>
+              <label>Width (px)
+                <input type="number" min={64} max={8000} value={asset.size[0]}
+                  onChange={e => setCustomSize(asset.id, 0, Number(e.target.value))} />
+              </label>
+              <label>Height (px)
+                <input type="number" min={64} max={8000} value={asset.size[1]}
+                  onChange={e => setCustomSize(asset.id, 1, Number(e.target.value))} />
+              </label>
+              <label>Background colour
+                <input type="color" value={edits.customBackground?.[asset.id] ?? '#ffffff'}
+                  onChange={e => api.setCustomBackground(asset.id, e.target.value)} />
+              </label>
+              <button onClick={() => api.addCustomText(asset.id, asset.size)}>Add text layer</button>
+              <button onClick={() => { select(null); setSide('library'); }}>
+                Add image or graphic from library
+              </button>
+              <p className="muted">Drag an image from the library, or drop a file on the board.
+                Text layers can be typed, recoloured, resized and moved with Alt-drag.</p>
+            </section>)}
             <h4>{outlook.name}</h4>
             <p className="muted">{outlook.why}</p>
             <h4>Outlook for this tab</h4>
@@ -496,16 +582,18 @@ export default function App() {
                 </li>
               ))}
             </ul>
-            {familyOf(tab) && (
+            {shown.length > 0 && (
               <>
-                <h4>Design direction — {familyOf(tab)}</h4>
-                <p className="muted">Three per campaign, the same three every time it is
-                  opened. The copy and the offer do not change; the lockup does.</p>
+                <h4>Design direction — {tab}</h4>
+                <p className="muted">Changes this asset type's colour and shape.
+                  The published Figma treatment remains the default.</p>
                 <ul className="dirs">
                   {directionsFor(accentFor(outlook, tab)).map(d => (
-                    <li key={d.id} className={(sheet.direction?.[familyOf(tab)!] ?? 'a') === d.id ? 'on' : ''}>
+                    <li key={d.id} className={(sheet.formatDirections?.[tab]
+                      ?? (familyOf(tab) ? sheet.direction?.[familyOf(tab)!] : undefined)
+                      ?? 'a') === d.id ? 'on' : ''}>
                       <button onClick={() => setSheet(x => ({ ...x,
-                        direction: { ...x.direction, [familyOf(tab)!]: d.id },
+                        formatDirections: { ...x.formatDirections, [tab]: d.id },
                         updatedAt: new Date().toISOString() }))}>
                         <i style={{ background: d.accent,
                                     borderRadius: d.radius ? 6 : 0,
@@ -540,6 +628,12 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            <label>Additional custom asset type
+              <input value={customName} placeholder="e.g. homepage-card-4x3"
+                onChange={e => setCustomName(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') addCustomFormat(); }} />
+            </label>
+            <button onClick={addCustomFormat}>Add custom board</button>
             <div className="counts">
               <label>
                 <span>Emails</span>

@@ -32,6 +32,8 @@ export type GraphicLayer = {
   width: number;
   height: number;
 };
+export type CustomTextLayer = { id: string; text: string; left: number; top: number;
+  width: number; height: number };
 
 export type Edits = {
   text: Record<string, string>;
@@ -43,9 +45,12 @@ export type Edits = {
   pic: Record<string, Pic>;
   /** Optional for older campaigns; a manual overlay never rewrites a board. */
   graphics?: Record<string, GraphicLayer[]>;
+  customText?: Record<string, CustomTextLayer[]>;
+  customBackground?: Record<string, string>;
 };
 
-export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {}, graphics: {} };
+export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {},
+  graphics: {}, customText: {}, customBackground: {} };
 
 export type Api = {
   edits: Edits;
@@ -61,8 +66,11 @@ export type Api = {
   addLibrary: (item: { name: string; kind: Kind; file: string; tags: string[] }) => Promise<UserMedia>;
   retagLibrary: (id: string, tags: string[]) => Promise<void>;
   removeLibrary: (id: string) => Promise<void>;
-  addGraphic: (assetId: string, item: Item, size: [number, number]) => string;
+  addGraphic: (assetId: string, item: Item, size: [number, number], custom?: boolean) => string;
   removeGraphic: (assetId: string, layerId: string) => void;
+  addCustomText: (assetId: string, size: [number, number]) => string;
+  removeCustomText: (assetId: string, layerId: string) => void;
+  setCustomBackground: (assetId: string, colour: string) => void;
   reset: (id: string) => void;
   resetAll: () => void;
 };

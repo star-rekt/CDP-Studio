@@ -255,6 +255,13 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   const asked = plan?.formats?.length ? plan.formats : brief.formats;
   const wanted = new Set(asked);
   const building = t.formats.filter(f => wanted.has(f.format));
+  // Requested formats absent from the selected board are *custom boards*,
+  // never a fourth visual template and never a borrowed campaign composition.
+  for (const format of asked.filter(format => !t.formats.some(f => f.format === format))) {
+    if (!/^[a-z][a-z0-9-]*$/.test(format)) continue;
+    building.push({ format, size: [1200, 900], measured: { assets: 0, sizes: 0 },
+      ground: { role: 'custom' }, elements: [], phases: [], basis: 'standard' });
+  }
 
   const assets: SheetAsset[] = [];
   for (const f of building) {
@@ -288,7 +295,9 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
 
       assets.push({
         id,
-        format: f.format, size: f.size, scope: s.scope, label: s.label,
+        format: f.format, size: plan?.customSizes?.[id] ?? f.size,
+        custom: t.formats.some(known => known.format === f.format) ? undefined : true,
+        scope: s.scope, label: s.label,
         variant: 'base', copy, media: photo ? { photo } : {},
         sections: f.format === 'email-body' ? send?.sections : undefined,
         because: because + note,
@@ -317,6 +326,7 @@ export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): S
   const variants = new Map(old.assets.map(a => [a.id, a.variant]));
   return { ...next, id: old.id, createdAt: old.createdAt, updatedAt: old.updatedAt,
            edits: old.edits, direction: old.direction,
+           formatDirections: old.formatDirections,
            assets: next.assets.map(a => ({ ...a, variant: variants.get(a.id) ?? a.variant })) };
 }
 

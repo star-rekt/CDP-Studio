@@ -22,6 +22,7 @@ import { placeOn, safeBox } from './model/safe';
 import { toSvg } from './render/toSvg';
 import { toLayers } from './render/toLayers';
 import type { Sheet } from './sheet/types';
+import { listUserMedia, type UserMedia } from './model/userMedia';
 
 const NOOP = {
   mode: 'preview' as const, selected: null, library: [],
@@ -30,6 +31,7 @@ const NOOP = {
   addLibrary: async () => { throw new Error('preview is read only'); },
   retagLibrary: async () => {}, removeLibrary: async () => {},
   addGraphic: () => '', removeGraphic: () => {},
+  addCustomText: () => '', removeCustomText: () => {}, setCustomBackground: () => {},
 };
 
 const Say = ({ children }: { children: string }) =>
@@ -47,11 +49,13 @@ function flag(state: 'ready' | 'failed') {
 
 export default function Shot({ id, session }: { id: string; session: string }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [library, setLibrary] = useState<UserMedia[] | null>(null);
   const [err, setErr] = useState('');
 
   useEffect(() => {
     loadSession(session).then(setSheet,
       e => setErr(e instanceof Error ? e.message : String(e)));
+    listUserMedia().then(setLibrary, () => setLibrary([]));
   }, [session]);
 
   const doc = useMemo(() => sheet ? compose(sheet.brief.text, sendsOf(sheet)) : null, [sheet]);
@@ -59,7 +63,7 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   const asset = sheet?.assets.find(a => a.id === id);
   const template = sheet ? templateById(sheet.templateId) : null;
   const outlook = sheet ? specById(sheet.templateId) : null;
-  const drawable = !!(sheet && doc && asset && template && outlook);
+  const drawable = !!(sheet && doc && asset && template && outlook && library);
 
   // The screenshotter asks for this when it wants layers rather than pixels.
   // It lives on window because the page is the only place that knows what was
@@ -79,8 +83,8 @@ export default function Shot({ id, session }: { id: string; session: string }) {
     if (err) flag('failed');
     else if (drawable) requestAnimationFrame(() => flag('ready'));
     // Session opened, but it holds no such asset: settled, and not worth a shot.
-    else if (sheet) flag('failed');
-  }, [err, drawable, sheet]);
+    else if (sheet && library !== null) flag('failed');
+  }, [err, drawable, sheet, library]);
 
   if (err) return <Say>{`could not open session ${session}: ${err}`}</Say>;
   if (!sheet || !doc) return <Say>opening…</Say>;
@@ -102,12 +106,12 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   const band = safeBox(zone, asset.size[0], asset.size[1]);
 
   return (
-    <Ctx.Provider value={{ ...NOOP, edits: sheet.edits ?? EMPTY }}>
+    <Ctx.Provider value={{ ...NOOP, edits: sheet.edits ?? EMPTY, library: library ?? [] }}>
       <div style={{ width: asset.size[0], background: '#fff' }}
            data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
            data-band-why={zone ? placeOn(zone).why : ''}>
         <One asset={asset} doc={doc} template={template} outlook={outlook}
-             direction={sheet.direction} />
+             direction={sheet.direction} formatDirections={sheet.formatDirections} />
       </div>
     </Ctx.Provider>
   );

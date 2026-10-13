@@ -51,11 +51,11 @@ export type Direction = {
 export function directionsFor(accent: string): Direction[] {
   return [
     { id: 'a', name: 'As published', accent, radius: 26, shape: 'tag', tilt: -2.2, photo: 0,
-      why: 'the lockup as the reference board sets it — a tilted tag with a punched hole' },
+      why: 'the reference board’s original shape, palette and crop' },
     { id: 'b', name: 'Squared', accent: BRAND.ink, radius: 0, shape: 'panel', tilt: 0, photo: 1,
-      why: 'a flat ink panel, square cut and untilted — quieter, and it lets the photograph carry the frame' },
+      why: 'square corners and a quieter ink accent; stepped social crop becomes a panel' },
     { id: 'c', name: 'Cut through', accent, radius: 26, shape: 'notch', tilt: -2.2, photo: 2,
-      why: 'the tag with its lower corner cut away, so the photograph comes through the lockup' },
+      why: 'a cut corner and alternate stepped social crop, retaining the board accent' },
   ];
 }
 

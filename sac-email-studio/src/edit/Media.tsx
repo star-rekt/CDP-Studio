@@ -136,7 +136,7 @@ function UserTags({ item }: { item: UserMedia }) {
 }
 
 export function LibraryPanel({ selected, assets }: { selected: string | null;
-  assets: { id: string; label: string; size: [number, number] }[] }) {
+  assets: { id: string; label: string; size: [number, number]; custom?: boolean }[] }) {
   const api = useEdits();
   const file = useRef<HTMLInputElement>(null);
   const slot = selected && isMediaSlot(selected) ? selected : null;
@@ -174,7 +174,9 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
       <h4>{head}</h4>
       <ul className="lib">
         {items.map(i => (
-          <li key={i.id} className={chosen?.url === i.file || chosen?.zone === i.id ? 'on' : ''}>
+          <li key={i.id} draggable={!!target?.custom}
+            onDragStart={e => e.dataTransfer.setData('application/x-sac-media', i.id)}
+            className={chosen?.url === i.file || chosen?.zone === i.id ? 'on' : ''}>
             <button title={i.note ? `${i.name} · ${i.note}` : i.name}
                     disabled={!slot}
                     onClick={() => slot && api.setPic(slot,
@@ -187,8 +189,8 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
-            {i.kind === 'mark' && target && <button type="button" className="add-graphic"
-              onClick={() => api.addGraphic(target.id, i, target.size)}>
+            {(i.kind === 'mark' || target?.custom) && target && <button type="button" className="add-graphic"
+              onClick={() => api.addGraphic(target.id, i, target.size, target.custom)}>
               Add to {target.label}
             </button>}
             {'userAdded' in i && i.userAdded === true && <UserTags item={i as UserMedia} />}
@@ -203,7 +205,7 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
   return (
     <>
       <h4>Library</h4>
-      {target && <label>Board for new graphics
+      {target && <label>Board for new layers
         <select value={target.id} onChange={e => setTargetId(e.target.value)}>
           {assets.map(asset => <option key={asset.id} value={asset.id}>
             {asset.label} · {asset.id}

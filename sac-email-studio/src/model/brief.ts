@@ -145,7 +145,7 @@ const TYPE_WORDS: [CampaignType, RegExp][] = [
 
 /** Format by vocabulary, mapped to the names the reference boards use. */
 const FORMAT_WORDS: [string, RegExp][] = [
-  ['hero-desktop', /\bhero\b(?![\s\S]{0,12}mobile)|\bhomepage\b|\bhp\s*hero\b/i],
+  ['hero-desktop', /\bhero\b(?![\s\S]{0,12}mobile)|\bhomepage\s*hero\b|\bhp\s*hero\b/i],
   ['hero-mobile', /\bhero\b[\s\S]{0,12}\bmobile\b|\bmobile\b[\s\S]{0,12}\bhero\b/i],
   // A brief that asks for paid social without naming ratios wants the set.
   // SC26_0065 says 'Paid Social / 2 sets + copy' and nothing about 1x1, so the
@@ -162,7 +162,7 @@ const FORMAT_WORDS: [string, RegExp][] = [
   ['cb', /\bcampaign\s*banner\b|\bcb\b\s*(?=[:\-]|\d|banner)|^\s*CB\s*$/im],
   // Briefs number their sends 'E1:', 'E2:' as often as 'Email 1'.
   ['email-hero', /\bemail\b[^.\n]{0,20}\bhero\b|\bemail\s*\d+\b|^\s*E\d\s*[:\-]/im],
-  ['email-body', /\bsecondary\s*\d\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
+  ['email-body', /\bsecondar(?:y|ies)\b|\bemail\s*body\b|\btop\s*sale\s*picks\b|\bproduct\s*recs\b/i],
   // 'PLP Card' is served by the PLP badging mock, which is the card in its
   // page. There is no separate asset for it on any board.
   ['plp-badging-mock', /\bplp\b[\s\S]{0,12}badg|\bbadging\b|\bplp\s*card\b/i],
@@ -176,6 +176,8 @@ const FORMAT_WORDS: [string, RegExp][] = [
   // silence. Both briefs ask for an affiliate text link and brand tiles, and
   // no board in the library publishes either.
   ['text-link', /\baffiliate\s*(text\s*)?link\b|\btext\s*link\b/i],
+  ['homepage-card-4x3', /\bhomepage\b[^\n]{0,75}\b(?:cards?|tiles?|row)\b|\b(?:cards?|tiles?)\b[^\n]{0,40}\b4\s*:\s*3\b/i],
+  ['rules-page', /\brules?\s*pages?\b/i],
   ['compact-mobile', /\bcompact\b/i],
 ];
 
@@ -192,7 +194,8 @@ const FORMAT_ORDER = [
   'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
   'cplp-tile', 'gt', 'cb', 'text-banner', 'text-banner-mobile',
   'plp-badging-mock', 'pdp-badging-mock', 'compact-mobile',
-  'email-hero', 'email-body', 'text-link', 'brand-tile', 'brand-banner',
+  'email-hero', 'email-body', 'text-link', 'homepage-card-4x3', 'rules-page',
+  'brand-tile', 'brand-banner',
 ];
 
 const PHASE_WORDS: [string, RegExp][] = [
@@ -408,6 +411,10 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
     ['hero-desktop', /^\s*(?:HP\s*)?Hero\s*[x×]\s*(\d+)/im],
     ['gt', /^\s*(?:Global\s*Text|GT)\s*[x×]\s*(\d+)/im],
     ['cb', /^\s*(?:Campaign\s*Banner|CB)\s*[x×]\s*(\d+)/im],
+    ['homepage-card-4x3', /\bhomepage\b[^\n]{0,80}?\b(?:row|cards?)\b[^\n]{0,35}?(\d+)\s*cards?\b/im],
+    ['email-body', /\b(\d+)\s*[x×]?\s*secondar(?:y|ies)\b/i],
+    ['text-banner', /\b(\d+)\s*[x×]?\s*text\s*banners?\b/i],
+    ['text-link', /\b(\d+)\s*[x×]?\s*(?:affiliate\s*)?text\s*links?\b/i],
   ];
   for (const [format, re] of countHeads) {
     const count = Number(siteText.match(re)?.[1] ?? 0);

@@ -7,7 +7,7 @@ import type { Doc } from '../model/compose';
 import { accentFor, type TemplateSpec } from '../templates/spec';
 import type { Template } from '../templates/registry';
 import type { SheetAsset, Sheet } from '../sheet/types';
-import { directionsFor, familyOf } from '../templates/directions';
+import { directionsFor, familyOf, type Direction } from '../templates/directions';
 import { BumpEmailHero } from './templates/BumpEmail';
 import { AutumnEmailHero } from './templates/AutumnEmail';
 import { FlashEmailHero } from './templates/FlashEmail';
@@ -23,21 +23,41 @@ import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
 import { SuggestedImage } from '../edit/Picture';
 import { matchImage } from '../model/matchImage';
+import { CustomBoard, addDroppedCustomMedia } from './CustomBoard';
 
 type Props = {
   asset: SheetAsset; doc: Doc; template: Template; outlook: TemplateSpec;
   direction?: Sheet['direction'];
+  formatDirections?: Sheet['formatDirections'];
 };
 
 export function One(props: Props) {
   const api = useEdits();
   const graphics = api.edits.graphics?.[props.asset.id] ?? [];
+  const family = familyOf(props.asset.format);
+  const choice = props.formatDirections?.[props.asset.format]
+    ?? (family ? props.direction?.[family] : undefined) ?? 'a';
+  const treatment = directionsFor(accentFor(props.outlook, props.asset.format))
+    .find(value => value.id === choice)!;
+  const changed = treatment.id !== 'a';
   const base = <SuggestedImage.Provider value={matchImage(props.asset, api.library)}>
-    <OneBase {...props} />
+    <OneBase {...props} treatment={treatment} />
   </SuggestedImage.Provider>;
-  if (!graphics.length) return base;
-  return <div className="layered-sheet" style={{ position:'relative', width:props.asset.size[0] }}>
+  if (!graphics.length && !changed) return base;
+  return <div className="layered-sheet" data-design-direction={treatment.id}
+    onDragOver={props.asset.custom ? e => e.preventDefault() : undefined}
+    onDrop={props.asset.custom ? e => { void addDroppedCustomMedia(props.asset, api, e); } : undefined}
+    style={{ position:'relative', width:props.asset.size[0],
+      height: props.asset.custom ? props.asset.size[1] : undefined,
+      overflow: changed || props.asset.custom ? 'hidden' : undefined,
+      borderRadius: changed ? treatment.radius : undefined,
+      clipPath: changed && treatment.shape === 'notch'
+        ? 'polygon(0 0,100% 0,100% calc(100% - 70px),calc(100% - 70px) 100%,0 100%)'
+        : undefined }}>
     {base}
+    {changed && <div aria-hidden="true" style={{ position:'absolute', inset:0,
+      border:`8px solid ${treatment.accent}`, borderRadius:treatment.radius,
+      boxSizing:'border-box', zIndex:90, pointerEvents:'none' }} />}
     {graphics.map(layer => {
       const slot = `${props.asset.id}/graphic/${layer.id}/mark`;
       return <Movable key={layer.id} id={`${slot}/group`}
@@ -50,15 +70,9 @@ export function One(props: Props) {
   </div>;
 }
 
-function OneBase({ asset, doc, template, outlook, direction }: Props) {
+function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatment: Direction }) {
+  if (asset.custom) return <CustomBoard asset={asset} />;
   const i = asset.scope.send ? doc.sends.findIndex(s => s.id === asset.scope.send) : -1;
-  const fam = familyOf(asset.format);
-  // The class's accent, not the template's. A direction carries an accent of
-  // its own, so taking the template's here is what put the bump social's
-  // green window back to orange the moment a direction was in play.
-  const dir = fam
-    ? directionsFor(accentFor(outlook, asset.format)).find(x => x.id === (direction?.[fam] ?? 'a'))
-    : undefined;
   if (asset.format === 'email-body' && i >= 0) {
     const heroSpec = template.formats.find(f => f.format === 'email-hero');
     const heroAsset: SheetAsset = heroSpec ? {
@@ -72,7 +86,7 @@ function OneBase({ asset, doc, template, outlook, direction }: Props) {
       : outlook.id === 'sc26_0021'
       ? <FlashEmailHero doc={doc} i={i} variant={asset.variant} />
       : heroSpec
-      ? <AssetView spec={heroSpec} asset={heroAsset} template={outlook} dir={dir} />
+      ? <AssetView spec={heroSpec} asset={heroAsset} template={outlook} dir={treatment} />
       : undefined;
     return <EmailBody doc={doc} i={i} hero={hero} templateId={outlook.id} />;
   }
@@ -85,7 +99,7 @@ function OneBase({ asset, doc, template, outlook, direction }: Props) {
   if (outlook.id === 'sc26_0058' && asset.format.startsWith('paid-social-'))
     return <AutumnSocial asset={asset} />;
   if (outlook.id === 'sc26_0060' && asset.format.startsWith('paid-social-'))
-    return <BumpSocial asset={asset} />;
+    return <BumpSocial asset={asset} direction={treatment} />;
   if (outlook.id === 'sc26_0021' && asset.format.startsWith('paid-social-'))
     return <FlashSocial asset={asset} />;
   if (asset.format === 'hero-desktop')
@@ -105,6 +119,6 @@ function OneBase({ asset, doc, template, outlook, direction }: Props) {
     return <BadgingMock asset={asset} templateId={outlook.id} />;
   const spec = template.formats.find(f => f.format === asset.format);
   return spec
-    ? <AssetView spec={spec} asset={asset} template={outlook} dir={dir} />
+    ? <AssetView spec={spec} asset={asset} template={outlook} dir={treatment} />
     : <div className="gap">no measured geometry for {asset.format}</div>;
 }

@@ -7,6 +7,7 @@ import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../model/compose';
 import { stack } from '../../fonts';
+import type { Direction } from '../../templates/directions';
 
 const green = '#79ac41', ink = '#333333', paper = '#f5ecdf';
 const paths: Record<string, string> = {
@@ -20,8 +21,9 @@ const copyStyle = (left: number, top: number, size: number, extra?: React.CSSPro
   fontWeight: 800, lineHeight: 1, color: ink, fontSize: size, ...extra,
 });
 
-export function BumpSocial({ asset }: { asset: SheetAsset }) {
+export function BumpSocial({ asset, direction }: { asset: SheetAsset; direction?: Direction }) {
   const [w, h] = asset.size;
+  const accent = direction?.id === 'a' || !direction ? green : direction.accent;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const story = asset.format === 'paid-social-9x16';
   const tall = asset.format === 'paid-social-4x5';
@@ -39,7 +41,11 @@ export function BumpSocial({ asset }: { asset: SheetAsset }) {
   const photo = story ? { left: 30, top: 220, width: 1020, height: 1230 }
     : tall ? { left: 45, top: 30, width: 990, height: 1285 }
     : { left: 30, top: 30, width: 1020, height: 1020 };
-  const path = paths[asset.format] ?? paths['paid-social-1x1'];
+  const path = direction?.shape === 'panel'
+    ? `M 30 30 H ${w-30} V ${h-30} H 30 Z`
+    : direction?.shape === 'notch'
+    ? `M 30 30 H ${w-30} V ${h-30} H ${Math.round(w*.55)} V ${Math.round(h*.72)} H 30 Z`
+    : paths[asset.format] ?? paths['paid-social-1x1'];
   return <div className="sheet" data-design-variant="figma" style={{ width: w, height: h,
     background: paper,
     backgroundImage: 'linear-gradient(#f5ecdfaa,#f5ecdfaa),url(/reference/bump-paper.png)',
@@ -53,13 +59,13 @@ export function BumpSocial({ asset }: { asset: SheetAsset }) {
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
       aria-hidden="true">
       <path d={`M 0 0 H ${w} V ${h} H 0 Z ${path}`} fill={paper} fillRule="evenodd" />
-      <path d={path} fill="none" stroke={green} strokeWidth="7" />
+      <path d={path} fill="none" stroke={accent} strokeWidth="7" />
     </svg>
     {!(!tall && !story) && <Media id={`${id}/wordmark`} src="/logos/sac-logo.png"
       alt="Steep & Cheap" style={{ position: 'absolute', left: story ? 46 : 52,
         top: story ? 498 : 307, width: 245, height: 105, objectFit: 'contain', zIndex: 4 }} />}
     <Editable id={`${id}/urgency`} style={copyStyle(left + 8, top, urgencySize,
-      { color: green, letterSpacing: 5, whiteSpace: 'nowrap' })}>{urgency}</Editable>
+      { color: accent, letterSpacing: 5, whiteSpace: 'nowrap' })}>{urgency}</Editable>
     {lead && <Editable id={`${id}/lead`} style={copyStyle(left, top + 70, 150,
       { letterSpacing: -2 })}>{lead}</Editable>}
     <Editable id={`${id}/offer`} style={copyStyle(left, asset.scope.topic ? top + 95 : top + 190,

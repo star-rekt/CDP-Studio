@@ -21,6 +21,7 @@ const preview: Api = {
   addLibrary: async () => { throw new Error('preview is read only'); },
   retagLibrary: async () => {}, removeLibrary: async () => {},
   addGraphic: () => '', removeGraphic: () => {},
+  addCustomText: () => '', removeCustomText: () => {}, setCustomBackground: () => {},
 };
 
 assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
@@ -44,7 +45,8 @@ const counted: AiParse = {
       body: 'Add three eligible socks and your extra 20% applies in cart.',
       subject: 'Socks are better in threes', preview: 'Save on every sock drawer', cta: 'Shop Socks' },
   }],
-  assets: ['cb', 'email-hero', 'email-body', 'text-link', 'paid-social-1x1'],
+  assets: ['cb', 'email-hero', 'email-body', 'text-link', 'paid-social-1x1',
+    'homepage-card-4x3'],
   deliverables: [
     { format: 'cb', count: 3, evidence: 'Campaign Banner x3',
       messages: ['Buy 3+ Socks, Save 20%', 'Buy 3+ Kids Items, Save 20%',
@@ -54,17 +56,41 @@ const counted: AiParse = {
     { format: 'text-link', count: 3, evidence: '1 text link per offer' },
     { format: 'paid-social-1x1', count: 1, evidence: 'Paid Social',
       messages: ['Trail socks'] },
+    { format: 'homepage-card-4x3', count: 3, evidence: 'Homepage row — 3 cards',
+      messages: ['Socks', 'Kids items', 'Hats and beanies'] },
   ],
 };
 for (const selected of TEMPLATES) {
   const template = templateById(selected.id);
   const outlook = specById(selected.id);
   assert.ok(template && outlook, `${selected.id}: missing registry or design spec`);
+  const fallback = buildSheet('Homepage "Bundle Deals" Row — 3 Cards (4:3 ratio)\n'
+    + 'Campaign Banner x3\nPLP & PDP Badging\n', selected.id);
+  assert.equal(fallback.assets.filter(asset => asset.format === 'homepage-card-4x3').length, 3,
+    `${selected.id}: parser fallback lost the three custom homepage cards`);
+  assert.equal(fallback.assets.filter(asset => asset.format === 'hero-desktop').length, 0,
+    `${selected.id}: homepage card row was misclassified as a hero`);
   const countedSheet = buildSheet('Campaign Banner x3. 3x Secondaries. 1 text link per offer.',
     selected.id, undefined, undefined, counted);
   for (const format of ['cb', 'email-body', 'text-link'])
     assert.equal(countedSheet.assets.filter(asset => asset.format === format).length, 3,
       `${selected.id}/${format}: Claude count not respected`);
+  const custom = countedSheet.assets.filter(asset => asset.format === 'homepage-card-4x3');
+  assert.equal(custom.length, 3, `${selected.id}: custom homepage count`);
+  assert.ok(custom.every(asset => asset.custom && asset.size[0] / asset.size[1] === 4 / 3),
+    `${selected.id}: custom cards should be separate 4:3 boards`);
+  const customHtml = renderToStaticMarkup(<Ctx.Provider value={{ ...preview,
+    edits: { ...EMPTY, customText: { [custom[0].id]: [{ id:'intro', text:'Type here',
+      left:40, top:50, width:800, height:120 }] },
+      customBackground: { [custom[0].id]: '#f0e0c0' } } }}>
+    <One asset={custom[0]} doc={compose(countedSheet.brief.text, sendsOf(countedSheet))}
+      template={template} outlook={outlook} />
+  </Ctx.Provider>);
+  assert.match(customHtml, /data-custom-board="homepage-card-4x3"/);
+  assert.match(customHtml, /background:#f0e0c0/);
+  assert.match(customHtml, /custom-text\/intro/);
+  assert.doesNotMatch(customHtml, /bump-window|autumn-ticket|flash-social-brush/,
+    `${selected.id}: custom board imported unrelated template artwork`);
   assert.deepEqual(countedSheet.assets.filter(asset => asset.format === 'cb')
     .map(asset => asset.copy.body), counted.deliverables![0].messages,
     `${selected.id}: offer text not scoped to counted banners`);
@@ -97,6 +123,27 @@ for (const selected of TEMPLATES) {
   </Ctx.Provider>);
   assert.match(matchedHtml, /data:image\/png;base64,AAAA/,
     `${selected.id}: matched photo not rendered`);
+  const squaredHtml = renderToStaticMarkup(<Ctx.Provider value={preview}>
+    <One asset={social} doc={compose(countedSheet.brief.text, sendsOf(countedSheet))}
+      template={template} outlook={outlook}
+      formatDirections={{ 'paid-social-1x1':'b' }} />
+  </Ctx.Provider>);
+  assert.match(squaredHtml, /data-design-direction="b"/,
+    `${selected.id}: per-format design direction not applied`);
+  assert.match(squaredHtml, /border:8px solid/,
+    `${selected.id}: direction did not change the visible treatment`);
+  if (selected.id === 'sc26_0060') {
+    assert.match(squaredHtml, /M 30 30 H 1050 V 1050 H 30 Z/,
+      'Bump squared direction did not change the stepped crop');
+  }
+  for (const directed of [countedSheet.assets.find(asset => asset.format === 'cb')!, emailHero]) {
+    const directedHtml = renderToStaticMarkup(<Ctx.Provider value={preview}>
+      <One asset={directed} doc={emailDoc} template={template} outlook={outlook}
+        formatDirections={{ [directed.format]:'c' }} />
+    </Ctx.Provider>);
+    assert.match(directedHtml, /data-design-direction="c"/,
+      `${selected.id}/${directed.format}: direction did not apply to this type`);
+  }
   const sheet = buildSheet(brief, selected.id, 'Three-board smoke test', undefined,
     undefined, { formats: template.formats.map(format => format.format) });
   const doc = compose(sheet.brief.text, sendsOf(sheet));
