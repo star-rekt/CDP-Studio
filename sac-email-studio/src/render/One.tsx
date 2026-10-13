@@ -110,13 +110,13 @@ function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatme
     return <DerivedTile asset={asset} templateId={outlook.id} />;
   if (['hero-mobile','logo-strip','compact-mobile','text-banner',
        'text-banner-mobile','text-link'].includes(asset.format))
-    return <DerivedSite asset={asset} templateId={outlook.id} />;
+    return <DerivedSite asset={asset} templateId={outlook.id} direction={treatment} />;
   if (asset.format === 'cb')
-    return <CampaignBanner asset={asset} templateId={outlook.id} />;
+    return <CampaignBanner asset={asset} templateId={outlook.id} direction={treatment} />;
   if (asset.format === 'gt')
     return <GlobalText asset={asset} templateId={outlook.id} />;
   if (asset.format === 'pdp-badging-mock' || asset.format === 'plp-badging-mock')
-    return <BadgingMock asset={asset} templateId={outlook.id} />;
+    return <BadgingMock asset={asset} templateId={outlook.id} direction={treatment} />;
   const spec = template.formats.find(f => f.format === asset.format);
   return spec
     ? <AssetView spec={spec} asset={asset} template={outlook} dir={treatment} />

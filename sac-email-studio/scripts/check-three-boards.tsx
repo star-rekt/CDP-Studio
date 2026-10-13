@@ -101,7 +101,7 @@ for (const selected of TEMPLATES) {
   </Ctx.Provider>);
   assert.match(bannerHtml, /Buy 3\+ Socks, Save 20%/,
     `${selected.id}: banner did not render the exact brief offer`);
-  assert.doesNotMatch(bannerHtml, /Select Gear|3 Days Only/,
+  assert.doesNotMatch(bannerHtml, /Select Gear|3 Days Only|Shop Flash Sale/,
     `${selected.id}: banner retained unrelated template copy`);
   const emailHero = countedSheet.assets.find(asset => asset.format === 'email-hero')!;
   const emailDoc = compose(countedSheet.brief.text, sendsOf(countedSheet));
@@ -144,6 +144,13 @@ for (const selected of TEMPLATES) {
     assert.match(directedHtml, /data-design-direction="c"/,
       `${selected.id}/${directed.format}: direction did not apply to this type`);
   }
+  const squareBanner = renderToStaticMarkup(<Ctx.Provider value={preview}>
+    <One asset={countedSheet.assets.find(asset => asset.format === 'cb')!}
+      doc={emailDoc} template={template} outlook={outlook}
+      formatDirections={{ cb:'b' }} />
+  </Ctx.Provider>);
+  assert.match(squareBanner, /background:#101010/i,
+    `${selected.id}: square banner did not adopt its ink palette`);
   const sheet = buildSheet(brief, selected.id, 'Three-board smoke test', undefined,
     undefined, { formats: template.formats.map(format => format.format) });
   const doc = compose(sheet.brief.text, sendsOf(sheet));

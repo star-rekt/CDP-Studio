@@ -7,6 +7,7 @@ import { Picture } from '../../edit/Picture';
 import { Media } from '../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../model/compose';
 import { stack } from '../../fonts';
+import type { Direction } from '../../templates/directions';
 
 const photoByBoard: Record<string,string> = {
   sc26_0060:'/reference/bump-social-photo.jpg',
@@ -45,10 +46,12 @@ export function DerivedTile({asset,templateId}: {asset:SheetAsset;templateId:str
   </div>;
 }
 
-export function DerivedSite({asset,templateId}: {asset:SheetAsset;templateId:string}) {
+export function DerivedSite({asset,templateId,direction}: {
+  asset:SheetAsset;templateId:string;direction?:Direction}) {
   const [w,h] = asset.size;
   const bump = templateId==='sc26_0060', flash = templateId==='sc26_0021';
-  const accent = flash ? orange : green;
+  const accent = direction && direction.id !== 'a' ? direction.accent
+    : flash ? orange : green;
   if (asset.format==='text-link') return <div className="sheet" style={{width:w,height:h,
     background:'#fff',display:'flex',alignItems:'center',justifyContent:'center',
     gap:18,padding:'0 24px',color:ink}}>

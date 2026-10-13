@@ -7,6 +7,7 @@ import type { SheetAsset } from '../../sheet/types';
 import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
 import { stack } from '../../fonts';
+import type { Direction } from '../../templates/directions';
 
 const green = '#7ea63f', ink = '#333333';
 const products = {
@@ -27,9 +28,11 @@ function promotion(asset: SheetAsset) {
     : `Extra ${offer} Code ${asset.copy.code}${/end/i.test(asset.scope.phase ?? '') ? ' | Ends Today' : ''}`;
 }
 
-export function CampaignBanner({ asset, templateId }: { asset: SheetAsset; templateId: string }) {
+export function CampaignBanner({ asset, templateId, direction }: {
+  asset: SheetAsset; templateId: string; direction?: Direction }) {
   const [w,h] = asset.size;
-  const accent = templateId === 'sc26_0021' ? '#f14222' : green;
+  const accent = direction && direction.id !== 'a' ? direction.accent
+    : templateId === 'sc26_0021' ? '#f14222' : green;
   const ends = asset.variant === 'ends-today' ||
     (asset.variant === 'base' && /end/i.test(asset.scope.phase ?? ''));
   const message = asset.scope.topic || (templateId === 'sc26_0021'
@@ -41,7 +44,7 @@ export function CampaignBanner({ asset, templateId }: { asset: SheetAsset; templ
     gap: 22, fontFamily:stack('Sofia Pro'), color:'#fff' }}>
     {editable(`${asset.id}/message`, message, { fontSize:Math.min(50, Math.floor(w / (message.length * .57))), fontWeight:700,
       lineHeight:1.1, textAlign:'center' })}
-    {editable(`${asset.id}/cta`, templateId === 'sc26_0021' && !ends
+    {editable(`${asset.id}/cta`, templateId === 'sc26_0021' && !ends && !asset.scope.topic
       ? 'Shop Flash Sale' : asset.copy.cta || 'Shop Now', { fontSize:50,
       lineHeight:1, textDecoration:'underline', textAlign:'center' })}
     <div style={{ display:'flex', gap:70, marginTop:0 }} aria-label="Carousel position">
@@ -201,8 +204,10 @@ function PLP({ asset, accent }: { asset: SheetAsset; accent: string }) {
   </Phone>;
 }
 
-export function BadgingMock({ asset, templateId }: { asset: SheetAsset; templateId: string }) {
-  const accent = templateId === 'sc26_0021' ? '#f14222' : green;
+export function BadgingMock({ asset, templateId, direction }: {
+  asset: SheetAsset; templateId: string; direction?: Direction }) {
+  const accent = direction && direction.id !== 'a' ? direction.accent
+    : templateId === 'sc26_0021' ? '#f14222' : green;
   return asset.format === 'pdp-badging-mock'
     ? <PDP asset={asset} accent={accent} /> : <PLP asset={asset} accent={accent} />;
 }

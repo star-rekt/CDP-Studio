@@ -49,12 +49,17 @@ Shape:
   }]
 }
 
-"assets" must be drawn from exactly this list, using these spellings:
+Use these format names for recognizable deliverables:
   hero-desktop, hero-mobile, email-hero, email-body, cplp-tile, gt, cb,
   text-banner, text-banner-mobile, compact-mobile, logo-strip,
   paid-social-1x1, paid-social-4x5, paid-social-9x16,
   plp-badging-mock, pdp-badging-mock, text-link, brand-tile, brand-banner,
   homepage-card-4x3, rules-page
+
+For an explicitly requested deliverable outside this vocabulary, return a
+short kebab-case name in deliverables and assets. It becomes a neutral custom
+board for the designer to size and layer, not a new design template. Never
+invent an extra deliverable merely because a board shows an example of it.
 
 How briefs name them: 'Hero' is hero-desktop (and hero-mobile where a mobile one is asked for). 'Global Text' or 'Global Text Banner' is gt. 'Campaign Banner' is cb. 'Text Banner' is text-banner. 'PLP Card' is compact-mobile. 'PLP & PDP Badging' is both plp-badging-mock and pdp-badging-mock. 'CPLP Tiles' or 'CPLP Text Links' is cplp-tile. 'Email' is both email-hero and email-body. 'Paid Social' is all three paid-social sizes unless the brief names ratios. Ignore anything the brief does not ask for.
 
