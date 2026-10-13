@@ -59,9 +59,13 @@ function BrandBand({ id, brands, top }: { id: string; brands: string[]; top: num
 export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; variant: string }) {
   const s = doc.sends[i], v = emailVariant('sc26_0021', variant, i)!;
   const copy = copyFor(s, doc.brief);
-  const percent = doc.brief.percent || '70';
-  const title = doc.brief.name?.toUpperCase() || (doc.brief.type === 'flash-sale' ? 'FLASH SALE' : 'SALE');
-  const upto = /\bUP\s+TO\b/i.test(doc.brief.offer) || doc.brief.type === 'flash-sale';
+  const authored = s.assetCopy?.offer && !/^\d+\s*%\s*OFF$/i.test(s.assetCopy.offer)
+    ? s.assetCopy.offer : '';
+  const percent = authored?.match(/(\d+)\s*%/)?.[1] || doc.brief.percent || '70';
+  const title = authored || doc.brief.name?.toUpperCase()
+    || (doc.brief.type === 'flash-sale' ? 'FLASH SALE' : 'SALE');
+  const upto = /\bUP\s+TO\b/i.test(authored || doc.brief.offer)
+    || (!authored && doc.brief.type === 'flash-sale');
   const urgency = doc.brief.duration || (/\bDAYS? ONLY\b|ENDS/i.test(copy.marquee) ? copy.marquee : '');
   const id = `${s.id}/flash-email`;
   const tomorrow = v.id === 'tomorrow', today = v.id === 'today';

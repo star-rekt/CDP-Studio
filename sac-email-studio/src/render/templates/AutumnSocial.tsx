@@ -29,14 +29,15 @@ export function AutumnSocial({ asset }: { asset: SheetAsset }) {
           width: 240*scale, height: 80*scale, objectFit: 'contain',
           transform: 'rotate(-90deg) translateX(-80%)', transformOrigin: 'left top' }} />
       <Editable id={`${id}/offer`} style={{ position: 'absolute', left: 230*scale,
-        top: 42*scale, whiteSpace: 'pre-line', fontSize: 130*scale,
+        top: 42*scale, whiteSpace: 'pre-line',
+        fontSize: (asset.scope.topic ? Math.max(48, Math.floor(690 / (asset.scope.topic.length * .58))) : 130)*scale,
         letterSpacing: -3*scale, ...text }}>
-        {`${asset.copy.lead || 'EXTRA'}\n${asset.copy.offer || '20% OFF'}`}
+        {asset.scope.topic || `${asset.copy.lead || 'EXTRA'}\n${asset.copy.offer || '20% OFF'}`}
       </Editable>
       <div style={{ position: 'absolute', left: 245*scale, bottom: 30*scale, display: 'flex',
         gap: 14*scale, alignItems: 'baseline', whiteSpace: 'nowrap', fontSize: 38*scale,
         color: '#fff', fontFamily: stack('Quiet Sans') }}>
-        <Editable id={`${id}/code`}>{`CODE ${asset.copy.code || 'AUTUMN20'}`}</Editable>
+        <Editable id={`${id}/code`}>{asset.copy.code ? `CODE ${asset.copy.code}` : 'NO CODE NEEDED'}</Editable>
         <span>|</span>
         <Editable id={`${id}/cta`} style={{ fontWeight: 800 }}>SHOP NOW &gt;</Editable>
       </div>

@@ -21,6 +21,8 @@ import { DerivedSite, DerivedTile } from './templates/BoardExtras';
 import { useEdits } from '../edit/store';
 import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
+import { SuggestedImage } from '../edit/Picture';
+import { matchImage } from '../model/matchImage';
 
 type Props = {
   asset: SheetAsset; doc: Doc; template: Template; outlook: TemplateSpec;
@@ -30,7 +32,9 @@ type Props = {
 export function One(props: Props) {
   const api = useEdits();
   const graphics = api.edits.graphics?.[props.asset.id] ?? [];
-  const base = <OneBase {...props} />;
+  const base = <SuggestedImage.Provider value={matchImage(props.asset, api.library)}>
+    <OneBase {...props} />
+  </SuggestedImage.Provider>;
   if (!graphics.length) return base;
   return <div className="layered-sheet" style={{ position:'relative', width:props.asset.size[0] }}>
     {base}

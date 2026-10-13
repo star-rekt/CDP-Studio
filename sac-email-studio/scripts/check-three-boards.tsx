@@ -11,6 +11,8 @@ import { Ctx, EMPTY, type Api } from '../src/edit/store';
 import { LibraryPanel } from '../src/edit/Media';
 import { PositionRow } from '../src/edit/Controls';
 import type { UserMedia } from '../src/model/userMedia';
+import type { AiParse } from '../src/ai/types';
+import { matchImage } from '../src/model/matchImage';
 
 const preview: Api = {
   edits: EMPTY, mode: 'preview', selected: null, library: [],
@@ -32,10 +34,69 @@ const upload: UserMedia = {
   name: 'Trail socks', file: 'data:image/png;base64,AAAA', vector: false,
   tags: ['trail', 'socks'], userAdded: true, addedAt: '2026-10-13T00:00:00Z',
 };
+const counted: AiParse = {
+  name: 'BUNDLE DEALS', type: 'bump', offer: 'Buy 3+, Save an Extra 20%',
+  percent: '20', code: '', noCode: true, duration: '', pursuit: '',
+  categories: [], phases: [], concepts: [], sends: [{
+    id: 'E1', label: 'Launch', angle: 'launch', leadOn: '', uptoPercent: '',
+    showStack: false, pursuit: '', because: 'Launch email',
+    copy: { headline: 'Buy 3+ Socks, Save an Extra 20%',
+      body: 'Add three eligible socks and your extra 20% applies in cart.',
+      subject: 'Socks are better in threes', preview: 'Save on every sock drawer', cta: 'Shop Socks' },
+  }],
+  assets: ['cb', 'email-hero', 'email-body', 'text-link', 'paid-social-1x1'],
+  deliverables: [
+    { format: 'cb', count: 3, evidence: 'Campaign Banner x3',
+      messages: ['Buy 3+ Socks, Save 20%', 'Buy 3+ Kids Items, Save 20%',
+        'Buy 3+ Hats, Save 20%'] },
+    { format: 'email-body', count: 3, evidence: '3x Secondaries' },
+    { format: 'email-hero', count: 1, evidence: 'Email launch' },
+    { format: 'text-link', count: 3, evidence: '1 text link per offer' },
+    { format: 'paid-social-1x1', count: 1, evidence: 'Paid Social',
+      messages: ['Trail socks'] },
+  ],
+};
 for (const selected of TEMPLATES) {
   const template = templateById(selected.id);
   const outlook = specById(selected.id);
   assert.ok(template && outlook, `${selected.id}: missing registry or design spec`);
+  const countedSheet = buildSheet('Campaign Banner x3. 3x Secondaries. 1 text link per offer.',
+    selected.id, undefined, undefined, counted);
+  for (const format of ['cb', 'email-body', 'text-link'])
+    assert.equal(countedSheet.assets.filter(asset => asset.format === format).length, 3,
+      `${selected.id}/${format}: Claude count not respected`);
+  assert.deepEqual(countedSheet.assets.filter(asset => asset.format === 'cb')
+    .map(asset => asset.copy.body), counted.deliverables![0].messages,
+    `${selected.id}: offer text not scoped to counted banners`);
+  const bannerHtml = renderToStaticMarkup(<Ctx.Provider value={preview}>
+    <One asset={countedSheet.assets.find(asset => asset.format === 'cb')!}
+      doc={compose(countedSheet.brief.text, sendsOf(countedSheet))}
+      template={template} outlook={outlook} />
+  </Ctx.Provider>);
+  assert.match(bannerHtml, /Buy 3\+ Socks, Save 20%/,
+    `${selected.id}: banner did not render the exact brief offer`);
+  assert.doesNotMatch(bannerHtml, /Select Gear|3 Days Only/,
+    `${selected.id}: banner retained unrelated template copy`);
+  const emailHero = countedSheet.assets.find(asset => asset.format === 'email-hero')!;
+  const emailDoc = compose(countedSheet.brief.text, sendsOf(countedSheet));
+  const emailHtml = renderToStaticMarkup(<Ctx.Provider value={preview}>
+    <One asset={emailHero} doc={emailDoc} template={template} outlook={outlook} />
+  </Ctx.Provider>);
+  assert.match(emailHtml, /Buy 3\+ Socks, Save an Extra 20%/,
+    `${selected.id}: email did not render Claude's brief headline`);
+  assert.doesNotMatch(emailHtml, /Summer is not done/,
+    `${selected.id}: email retained old campaign copy`);
+  const social = countedSheet.assets.find(asset => asset.format === 'paid-social-1x1')!;
+  assert.equal(matchImage(social, [upload]), upload.file,
+    `${selected.id}: matching tagged upload not selected`);
+  assert.equal(matchImage(social, []), undefined,
+    `${selected.id}: unmatched library image must preserve template photo`);
+  const matchedHtml = renderToStaticMarkup(<Ctx.Provider value={{ ...preview, library: [upload] }}>
+    <One asset={social} doc={compose(countedSheet.brief.text, sendsOf(countedSheet))}
+      template={template} outlook={outlook} />
+  </Ctx.Provider>);
+  assert.match(matchedHtml, /data:image\/png;base64,AAAA/,
+    `${selected.id}: matched photo not rendered`);
   const sheet = buildSheet(brief, selected.id, 'Three-board smoke test', undefined,
     undefined, { formats: template.formats.map(format => format.format) });
   const doc = compose(sheet.brief.text, sendsOf(sheet));

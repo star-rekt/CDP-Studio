@@ -62,8 +62,8 @@ function Metadata({ s, name }: { s: Doc['sends'][number]; name: string }) {
     <div style={{ width: W, height: 644, position: 'relative', background: BRAND.white,
                   boxSizing: 'border-box', textAlign: 'left' }}>
       {row('Sender Name', `${s.id}/sender`, 'Steep & Cheap', 50)}
-      {row('Subject Line', `${s.id}/subject`, `${name} — ${s.label}`, 225)}
-      {row('Preview', `${s.id}/preview`, s.tb || `${s.label}. Shop now.`, 403)}
+      {row('Subject Line', `${s.id}/subject`, s.assetCopy?.subject || `${name} — ${s.label}`, 225)}
+      {row('Preview', `${s.id}/preview`, s.assetCopy?.preview || s.tb || `${s.label}. Shop now.`, 403)}
     </div>
   );
 }

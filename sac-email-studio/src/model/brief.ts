@@ -106,6 +106,8 @@ export type Brief = {
   formats: string[];
   /** Explicit counts in site-asset headings (Hero x2, CB x2, etc.). */
   quantities: Record<string, number>;
+  /** Distinct offer/title for each counted format, when stated in the brief. */
+  deliverableMessages?: Record<string, string[]>;
   /** Everything filled in rather than found, for the report. */
   placeholders: string[];
 };

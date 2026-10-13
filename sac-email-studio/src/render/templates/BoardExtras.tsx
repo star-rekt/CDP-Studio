@@ -53,9 +53,9 @@ export function DerivedSite({asset,templateId}: {asset:SheetAsset;templateId:str
     background:'#fff',display:'flex',alignItems:'center',justifyContent:'center',
     gap:18,padding:'0 24px',color:ink}}>
     <Editable id={`${asset.id}/message`} style={text(31,{fontWeight:500})}>
-      {asset.copy.qualifier?.match(/\b\d+\+/)
+      {asset.scope.topic || (asset.copy.qualifier?.match(/\b\d+\+/)
         ? `Buy ${asset.copy.qualifier.match(/\b\d+\+/)![0]} eligible items, save an extra ${(asset.copy.offer || '20% off').toLowerCase()}.`
-        : `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'} on select gear.`}
+        : `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'} on select gear.`)}
     </Editable>
     <Editable id={`${asset.id}/cta`} style={text(31,{color:accent,
       textDecoration:'underline',whiteSpace:'nowrap'})}>
@@ -80,7 +80,7 @@ export function DerivedSite({asset,templateId}: {asset:SheetAsset;templateId:str
     </Editable>
     <Editable id={`${asset.id}/offer`} style={{position:'absolute',left:20,top:bump?83:h*.52,
       ...text(bump?65:68,{color:bump?ink:'#fff',whiteSpace:'pre-line',maxWidth:w-34})}}>
-      {`${asset.copy.lead || 'EXTRA'}\n${asset.copy.offer || '20% OFF'}`}
+      {asset.scope.topic || `${asset.copy.lead || 'EXTRA'}\n${asset.copy.offer || '20% OFF'}`}
     </Editable>
     <Editable id={`${asset.id}/cta`} style={{position:'absolute',left:22,
       top:bump?h*.35:h*.81,...text(25,{background:bump?ink:orange,color:'#fff',
@@ -88,7 +88,7 @@ export function DerivedSite({asset,templateId}: {asset:SheetAsset;templateId:str
   </div>;
   const small = w<500;
   const bg = asset.format==='compact-mobile' ? ink : accent;
-  const offer = `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'}`;
+  const offer = asset.scope.topic || `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'}`;
   return <div className="sheet" style={{width:w,height:h,background:bg,color:'#fff',
     display:'flex',alignItems:'center',justifyContent:'center',gap:small?7:24,
     padding:small?'0 10px':'0 40px'}}>

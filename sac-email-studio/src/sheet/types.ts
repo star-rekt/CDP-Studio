@@ -14,6 +14,7 @@ import type { Edits } from '../edit/store';
 import type { AiParse } from '../ai/types';
 
 export type Scope = {
+  topic?: string;     // exact offer/title for this requested instance
   send?: string;      // 'E1'
   category?: string;  // "Men's Apparel"
   concept?: string;   // "Summer's Last Call"
@@ -24,6 +25,8 @@ export type Scope = {
 /** The named runs of type an asset can carry. A template says which of these
  *  its copy block actually uses; the brief says what they read. */
 export type Copy = {
+  subject?: string;
+  preview?: string;
   eyebrow?: string;
   lead?: string;        // 'EXTRA' -- the word above the number
   offer?: string;       // '20% OFF'
@@ -106,7 +109,7 @@ const slug = (s: string) =>
  *  id ends up in Figma as the frame's identity and in filenames on export. */
 export const assetId = (format: string, scope: Scope, variant: string) =>
   [format,
-   scope.send ?? scope.category ?? scope.concept ?? 'all',
+   scope.send ?? scope.category ?? scope.concept ?? scope.topic ?? 'all',
    scope.phase,
    scope.instance ? `v${scope.instance}` : undefined,
    variant]

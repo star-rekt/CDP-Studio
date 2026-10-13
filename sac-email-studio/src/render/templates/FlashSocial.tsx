@@ -38,12 +38,13 @@ export function FlashSocial({ asset }: { asset: SheetAsset }) {
       {asset.copy.marquee || asset.copy.eyebrow || '3 DAYS ONLY'}
     </Editable>
     <Editable id={`${id}/lead`} style={t(w-680*s,offerTop-59*s,90*s,
-      {fontWeight:800,whiteSpace:'nowrap'})}>ϟ FLASH SALE ϟ</Editable>
-    <Editable id={`${id}/prefix`} style={t(w-865*s,offerTop+69*s,58*s,
-      {whiteSpace:'pre-line',lineHeight:.9})}>{'UP\nTO'}</Editable>
-    <Editable id={`${id}/offer`} style={t(w-780*s,offerTop+62*s,163*s,
-      {fontWeight:800,letterSpacing:-5*s,whiteSpace:'nowrap'})}>
-      {asset.copy.offer || '75% OFF'}
+      {fontWeight:800,whiteSpace:'nowrap'})}>{asset.scope.topic ? asset.copy.eyebrow || '' : 'ϟ FLASH SALE ϟ'}</Editable>
+    {!asset.scope.topic && <Editable id={`${id}/prefix`} style={t(w-865*s,offerTop+69*s,58*s,
+      {whiteSpace:'pre-line',lineHeight:.9})}>{'UP\nTO'}</Editable>}
+    <Editable id={`${id}/offer`} style={t(w-780*s,offerTop+62*s,
+      (asset.scope.topic ? Math.max(48, Math.floor(770 / (asset.scope.topic.length*.58))) : 163)*s,
+      {fontWeight:800,letterSpacing:-5*s,whiteSpace:asset.scope.topic?'normal':'nowrap',width:750*s})}>
+      {asset.scope.topic || asset.copy.offer || '75% OFF'}
     </Editable>
     <div style={{position:'absolute',left:0,right:0,bottom:0,height:railH,
       background:'#79ac41',display:'flex',alignItems:'center',

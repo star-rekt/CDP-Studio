@@ -51,7 +51,7 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
   if (/^email-/.test(f.format) && sends.length) {
     // A designer asking for three emails where the brief named one gets three.
     // The extras are numbered on from the last the brief gave.
-    const want = Math.max(1, plan?.sends ?? sends.length);
+    const want = Math.max(1, plan?.sends ?? b.quantities[f.format] ?? sends.length);
     const list = Array.from({ length: want }, (_, i) =>
       sends[i] ?? { ...sends[sends.length - 1], id: `E${i + 1}`,
                     label: `${sends[sends.length - 1].label} ${i + 1}` });
@@ -59,7 +59,7 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
   }
 
   if (f.format === 'cplp-tile' && b.categories.length) {
-    const want = plan?.quantities?.[f.format] ?? b.categories.length;
+    const want = plan?.quantities?.[f.format] ?? b.quantities[f.format] ?? b.categories.length;
     return Array.from({ length: Math.max(0, want) }, (_, i) => {
       const c = b.categories[i] ?? `Category ${i + 1}`;
       return { scope: { category: c }, label: c };
@@ -67,7 +67,7 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
   }
 
   if (/^paid-social-/.test(f.format)) {
-    const want = plan?.quantities?.[f.format] ?? plan?.concepts
+    const want = plan?.quantities?.[f.format] ?? plan?.concepts ?? b.quantities[f.format]
       ?? (b.concepts.length > 1 ? b.concepts.length : 0);
     if (want > 1 || (want >= 1 && b.concepts.length))
       return Array.from({ length: Math.max(want, 1) }, (_, i) => {
@@ -82,10 +82,12 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
   // deliverables. One asset is the default; only the brief-specific axes above
   // or an explicit manual quantity add more.
   return Array.from({ length: quantity }, (_, i) => {
+    const topic = b.deliverableMessages?.[f.format]?.[i];
     const phase = quantity > 1 ? named[i] : named.length === 1 ? named[0] : undefined;
     return {
-      scope: { ...(phase ? { phase } : {}), ...(i ? { instance: i + 1 } : {}) },
-      label: phase ?? (i ? `Version ${i + 1}` : 'All'),
+      scope: { ...(topic ? { topic } : {}), ...(phase ? { phase } : {}),
+        ...(i ? { instance: i + 1 } : {}) },
+      label: topic ?? phase ?? (i ? `Version ${i + 1}` : 'All'),
     };
   });
 }
@@ -109,6 +111,11 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
         offer: t.kind === 'stacked' ? t.offer : t.offer,
         markdown: t.kind === 'stacked' ? t.markdown : undefined,
         qualifier: t.foot, code: code || undefined,
+        ...(read?.copy?.headline ? { offer: read.copy.headline } : {}),
+        ...(read?.copy?.body ? { body: read.copy.body } : {}),
+        ...(read?.copy?.cta ? { cta: read.copy.cta } : {}),
+        ...(read?.copy?.subject ? { subject: read.copy.subject } : {}),
+        ...(read?.copy?.preview ? { preview: read.copy.preview } : {}),
       },
       because: c.because,
     };
@@ -131,6 +138,13 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
       because: `the brief names this paid-social concept: ${con?.headline ?? scope.concept}`,
     };
   }
+
+  if (scope.topic) return {
+    copy: { eyebrow: b.name, lead: '', offer: scope.topic, body: scope.topic,
+      marquee: b.duration, qualifier: b.noCode ? 'No code needed' : b.code,
+      cta: 'Shop Now', code: code || undefined },
+    because: `the brief requests this exact offer: ${scope.topic}`,
+  };
 
   const urgent = scope.phase && /ends/i.test(scope.phase);
   // Every run falls back to something a campaign always has. A brief that
@@ -174,8 +188,23 @@ function merge(code: Brief, ai?: AiParse): Brief {
   const pick = <T,>(a: T, b: T, empty: (x: T) => boolean) => (empty(a) ? b : a);
   const blank = (x: string) => !x || !x.trim();
   const none = (x: unknown[]) => !x?.length;
+  const claimed = (ai.deliverables ?? []).filter(d =>
+    typeof d?.format === 'string' && /^[a-z][a-z0-9-]*$/.test(d.format)
+    && Number.isInteger(d.count) && d.count > 0 && d.count <= 50
+    && typeof d.evidence === 'string' && !!d.evidence.trim());
+  const formats = claimed.length ? [...new Set(claimed.map(d => d.format))]
+    : ai.assets?.length ? [...new Set(ai.assets.filter(x => /^[a-z][a-z0-9-]*$/.test(x)))]
+    : code.formats;
+  const quantities = { ...code.quantities };
+  const deliverableMessages: Record<string, string[]> = {};
+  for (const d of claimed) {
+    quantities[d.format] = d.count;
+    if (Array.isArray(d.messages)) deliverableMessages[d.format] = d.messages
+      .filter(x => typeof x === 'string' && !!x.trim()).slice(0, d.count);
+  }
   return {
     ...code,
+    formats, quantities, deliverableMessages,
     // Written in prose: the model leads.
     name: pick(ai.name, code.name, blank),
     categories: pick(ai.categories, code.categories, none),
@@ -223,9 +252,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   // Only what was asked for. A brief requesting a hero, a banner and email
   // does not want a logo strip and two badging mocks as well -- that was
   // fifteen formats for every campaign whatever it said.
-  const asked = plan?.formats?.length ? plan.formats
-    : brief.formats.length ? brief.formats
-    : ai?.assets?.length ? ai.assets : [];
+  const asked = plan?.formats?.length ? plan.formats : brief.formats;
   const wanted = new Set(asked);
   const building = t.formats.filter(f => wanted.has(f.format));
 
@@ -310,14 +337,18 @@ export function sendsOf(sheet: Sheet): Send[] {
   for (const a of sheet.assets) {
     const id = a.scope.send;
     if (!id || out.has(id)) continue;
-    out.set(id, { id, date: '', label: a.label, tb: '',
+    out.set(id, { id, date: '', label: a.label, tb: a.copy.preview ?? '',
+                  assetCopy: a.copy,
                   sections: (a.sections ?? []) as Send['sections'] });
   }
   // email-body carries the section stack; email-hero does not. Prefer whichever
   // asset actually has one.
   for (const a of sheet.assets) {
     const id = a.scope.send;
-    if (id && a.sections?.length) out.set(id, { ...out.get(id)!, sections: a.sections });
+    if (id && a.sections?.length) out.set(id, { ...out.get(id)!,
+      sections: a.sections,
+      assetCopy: a.format === 'email-body' ? a.copy : out.get(id)!.assetCopy,
+      tb: a.copy.preview ?? out.get(id)!.tb });
   }
   return [...out.values()];
 }

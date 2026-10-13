@@ -6,6 +6,8 @@ import type { Angle } from '../model/copy';
 export type AiSend = {
   id: string; label: string; angle: Angle; leadOn: string;
   uptoPercent: string; showStack: boolean; pursuit: string; because: string;
+  /** Only copy actually stated in the brief; absent lines stay empty. */
+  copy?: { headline?: string; body?: string; cta?: string; subject?: string; preview?: string };
 };
 
 export type AiParse = {
@@ -13,6 +15,8 @@ export type AiParse = {
   noCode: boolean; duration: string; pursuit: string;
   /** Which deliverables the brief asks for, as format names. */
   assets?: string[];
+  /** Counts come from the brief, not the examples on the selected board. */
+  deliverables?: { format: string; count: number; evidence: string; messages?: string[] }[];
   categories: string[]; phases: string[];
   concepts: { name: string; headline: string }[];
   sends: AiSend[];

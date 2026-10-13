@@ -32,14 +32,14 @@ export function CampaignBanner({ asset, templateId }: { asset: SheetAsset; templ
   const accent = templateId === 'sc26_0021' ? '#f14222' : green;
   const ends = asset.variant === 'ends-today' ||
     (asset.variant === 'base' && /end/i.test(asset.scope.phase ?? ''));
-  const message = templateId === 'sc26_0021'
+  const message = asset.scope.topic || (templateId === 'sc26_0021'
     ? `${ends ? 'Ends Today: ' : '3 Days Only: '}Up To ${asset.copy.offer || '70% OFF'} Sitewide`
     : `${ends ? 'Ends Today: ' : ''}Extra ${asset.copy.offer || '20% OFF'} ${asset.copy.qualifier?.match(/\b(\d+)\+\s+eligible\s+items/i)
-      ? `on ${asset.copy.qualifier.match(/\b(\d+)\+/)![1]}+ Eligible Items` : 'Select Gear'}`;
+      ? `on ${asset.copy.qualifier.match(/\b(\d+)\+/)![1]}+ Eligible Items` : 'Select Gear'}`);
   return <div className="sheet" style={{ width:w, height:h, background:accent,
     display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
     gap: 22, fontFamily:stack('Sofia Pro'), color:'#fff' }}>
-    {editable(`${asset.id}/message`, message, { fontSize:50, fontWeight:700,
+    {editable(`${asset.id}/message`, message, { fontSize:Math.min(50, Math.floor(w / (message.length * .57))), fontWeight:700,
       lineHeight:1.1, textAlign:'center' })}
     {editable(`${asset.id}/cta`, templateId === 'sc26_0021' && !ends
       ? 'Shop Flash Sale' : asset.copy.cta || 'Shop Now', { fontSize:50,
@@ -55,12 +55,12 @@ export function GlobalText({ asset, templateId }: { asset: SheetAsset; templateI
   const [w,h] = asset.size;
   const offer = asset.copy.offer || '20% OFF';
   const flash = templateId === 'sc26_0021';
-  const first = flash
+  const first = asset.scope.topic || (flash
     ? `${/end/i.test(asset.scope.phase ?? '') ? 'Ends Today: ' : '3 Days Only: '}Up To ${offer} Sitewide`
     : asset.copy.qualifier?.match(/\b(\d+)\+\s+eligible\s+items/i)
       ? `Extra ${offer} on ${asset.copy.qualifier.match(/\b(\d+)\+/)![1]}+ Eligible Items`
     : asset.copy.body && asset.copy.body.length < 65
-      ? asset.copy.body : `Extra ${offer} Select Gear`;
+      ? asset.copy.body : `Extra ${offer} Select Gear`);
   const last = asset.copy.code ? `Use Code ${asset.copy.code}`
     : asset.copy.cta || 'Shop Now';
   const fontSize = Math.min(48, Math.floor(1250 / Math.max(1, (first.length + last.length) * .51)));

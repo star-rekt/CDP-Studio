@@ -28,8 +28,8 @@ export function BumpSocial({ asset }: { asset: SheetAsset }) {
   const top = story ? 628 : tall ? 443 : 251;
   const left = story ? 40 : tall ? 48 : 42;
   const id = `${asset.id}/bump-social`;
-  const offer = asset.copy.offer || '20% OFF';
-  const lead = asset.copy.lead || 'EXTRA';
+  const offer = asset.scope.topic || asset.copy.offer || '20% OFF';
+  const lead = asset.scope.topic ? '' : asset.copy.lead || 'EXTRA';
   const urgency = /\b(?:DAY|ENDS|HOUR|FINAL|LAST)\b/i.test(asset.copy.marquee ?? '')
     ? asset.copy.marquee! : asset.copy.eyebrow || 'LIMITED TIME';
   const code = asset.copy.code ? `CODE ${asset.copy.code}`
@@ -60,10 +60,11 @@ export function BumpSocial({ asset }: { asset: SheetAsset }) {
         top: story ? 498 : 307, width: 245, height: 105, objectFit: 'contain', zIndex: 4 }} />}
     <Editable id={`${id}/urgency`} style={copyStyle(left + 8, top, urgencySize,
       { color: green, letterSpacing: 5, whiteSpace: 'nowrap' })}>{urgency}</Editable>
-    <Editable id={`${id}/lead`} style={copyStyle(left, top + 70, 150,
-      { letterSpacing: -2 })}>{lead}</Editable>
-    <Editable id={`${id}/offer`} style={copyStyle(left, top + 190, 150,
-      { letterSpacing: -2, whiteSpace: 'nowrap' })}>{offer}</Editable>
+    {lead && <Editable id={`${id}/lead`} style={copyStyle(left, top + 70, 150,
+      { letterSpacing: -2 })}>{lead}</Editable>}
+    <Editable id={`${id}/offer`} style={copyStyle(left, asset.scope.topic ? top + 95 : top + 190,
+      asset.scope.topic ? Math.max(55, Math.floor(760 / (offer.length * .58))) : 150,
+      { letterSpacing: -2, maxWidth: 800, whiteSpace: asset.scope.topic ? 'normal' : 'nowrap' })}>{offer}</Editable>
     <Editable id={`${id}/code`} style={copyStyle(left, top + 316, codeSize,
       { fontWeight: 500, whiteSpace: 'nowrap', letterSpacing: -1 })}>{code}</Editable>
     <Editable id={`${id}/cta`} style={{ ...copyStyle(left + 8, top + 465, 58,

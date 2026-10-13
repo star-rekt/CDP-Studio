@@ -4,13 +4,14 @@
  *  Figma's crop does and the same thing an <img> in an email does. Keeping to
  *  that means what is seen here is what the exported asset is, rather than a
  *  preview that has to be reproduced somewhere else. */
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
 import { asDataUrl } from './Media';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { byKind, PHOTOS } from '../model/media';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
+export const SuggestedImage = createContext<string | undefined>(undefined);
 
 export function Picture({ id, zone, style, label, focus, initialSrc,
   initialScale = 1, zoomOrigin }: {
@@ -26,11 +27,14 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   focus?: { x: number; y: number };
 }) {
   const api = useEdits();
+  const suggestion = useContext(SuggestedImage);
   const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
   const box = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState(false);
   const z = (p.zone && byId.get(p.zone)) || zone;
-  const src = p.url || (p.zone ? photoUrl(z.id) : initialSrc || photoUrl(z.id));
+  const primary = /\/photo$/.test(id) && !/\/(product|collage)\//.test(id);
+  const src = p.url || (p.zone ? photoUrl(z.id)
+    : primary && suggestion ? suggestion : initialSrc || photoUrl(z.id));
   const on = api.mode === 'edit';
 
   // A failed load must not be permanent.

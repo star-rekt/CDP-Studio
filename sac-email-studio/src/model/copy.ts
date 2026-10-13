@@ -38,6 +38,14 @@ export type Copy = {
 };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const mechanic = (b: Brief) => {
+  const minimum = b.minimumItems ? `${b.minimumItems}+ eligible items` : 'eligible items';
+  return b.noCode
+    ? `Add ${minimum} to cart; the extra ${b.percent || '20'}% applies automatically. No code needed.`
+    : b.code ? `Use code ${b.code} for an extra ${b.percent || '20'}% off.`
+    : '';
+};
+const offerBody = (b: Brief) => [b.offer, mechanic(b)].filter(Boolean).join(' ');
 
 /** 'Lead summer apparel on sale up to 60% off' -> what to lead on, and at what. */
 function lead(direction: string): { subject: string; upto: string } | null {
@@ -48,6 +56,20 @@ function lead(direction: string): { subject: string; upto: string } | null {
 }
 
 export function copyFor(send: Send, b: Brief): Copy {
+  if (send.assetCopy) {
+    const a = send.assetCopy;
+    const ticket: Ticket = a.markdown
+      ? { kind: 'stacked', markdown: a.markdown, lead: a.lead || '',
+          offer: a.offer || b.offer, foot: a.qualifier || '' }
+      : { kind: 'single', lead: a.lead || '', offer: a.offer || b.offer,
+          foot: a.qualifier || '' };
+    const angle: Angle = /ends?\s+today|last\s+day/i.test(a.marquee || '')
+      ? 'ends-today' : /ends?\s+tomorrow/i.test(a.marquee || '')
+      ? 'ends-tomorrow' : 'launch';
+    return { angle, eyebrow: a.eyebrow || '', marquee: a.marquee || '',
+      ticket, body: a.body || offerBody(b), cta: a.cta || 'Shop Now',
+      because: 'resolved from the brief for this email' };
+  }
   const hero = send.sections.find(s => s.kind === 'hero');
   const design = hero && hero.kind === 'hero' ? hero.design : '';
   const copy = hero && hero.kind === 'hero' ? hero.copy : '';
@@ -55,9 +77,6 @@ export function copyFor(send: Send, b: Brief): Copy {
   const pct = b.percent || '20';
   const dates = b.duration || '';
   const noCode = b.noCode;
-  const mech = noCode
-    ? `an extra ${pct}% comes off automatically in cart — no code`
-    : `use code ${b.code} for an extra ${pct}% off`;
 
   // Urgency first: a send that says it is the last day is that, whatever else
   // the direction mentions.
@@ -66,8 +85,7 @@ export function copyFor(send: Send, b: Brief): Copy {
       angle: 'ends-today', eyebrow: 'LAST DAY', marquee: 'ENDS TODAY',
       ticket: { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`,
                 foot: noCode ? 'NO CODE NEEDED' : `CODE ${b.code}` },
-      body: `Last call on summer. Buy 3 or more and ${mech}. After tonight it goes back `
-          + 'to being just a sale.',
+      body: offerBody(b),
       cta: 'Shop Now',
       because: 'the brief marks this send as the last day',
     };
@@ -77,8 +95,7 @@ export function copyFor(send: Send, b: Brief): Copy {
       angle: 'ends-tomorrow', eyebrow: 'ENDS TOMORROW', marquee: 'ENDS TOMORROW',
       ticket: { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`,
                 foot: noCode ? 'NO CODE NEEDED' : `CODE ${b.code}` },
-      body: `One more day on the summer clearout. Buy 3 or more and ${mech}. `
-          + 'Then that is the summer gone.',
+      body: offerBody(b),
       cta: 'Shop Now',
       because: 'the brief asks this send to push ends tomorrow',
     };
@@ -96,8 +113,7 @@ export function copyFor(send: Send, b: Brief): Copy {
             offer: `${pct}% IN CART`, foot: noCode ? 'ON 3+ ITEMS, NO CODE' : `CODE ${b.code}` }
         : { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`,
             foot: noCode ? 'NO CODE NEEDED' : `CODE ${b.code}` },
-      body: `${cap(L.subject)} is already down to ${L.upto}% off. The bundle is the part that `
-          + `stacks: buy 3 or more and ${mech}. Same gear, smaller number.`,
+      body: offerBody(b),
       cta: 'Shop Now',
       because: `the brief says to lead ${L.subject} at up to ${L.upto}% off`
              + (stack ? ', and to show the stack visually' : ''),
@@ -109,8 +125,7 @@ export function copyFor(send: Send, b: Brief): Copy {
       angle: 'brand', eyebrow: 'BRANDS ON SALE', marquee: `EXTRA ${pct}% OFF`,
       ticket: { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`,
                 foot: noCode ? 'NO CODE NEEDED' : `CODE ${b.code}` },
-      body: `The names you were waiting on, all in at once. Mix any three and ${mech}. `
-          + 'No code, no catch, no minimum spend.',
+      body: offerBody(b),
       cta: 'Shop Now',
       because: 'the brief frames this send as a brand spotlight',
     };
@@ -120,8 +135,7 @@ export function copyFor(send: Send, b: Brief): Copy {
       angle: 'curated', eyebrow: 'TOP PICKS', marquee: 'TOP PICKS OF THE SUMMER',
       ticket: { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`,
                 foot: noCode ? 'NO CODE NEEDED' : `CODE ${b.code}` },
-      body: `Not everything — just the ones worth carrying out. Three of them is all it takes `
-          + `and ${mech}.`,
+      body: offerBody(b),
       cta: 'Shop Now',
       because: 'the brief asks for a curated pick rather than a comprehensive one',
     };
@@ -130,8 +144,7 @@ export function copyFor(send: Send, b: Brief): Copy {
     angle: 'launch', eyebrow: send.label.toUpperCase(), marquee: dates || `EXTRA ${pct}% OFF`,
     ticket: { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`,
               foot: noCode ? 'NO CODE NEEDED' : `CODE ${b.code}` },
-    body: `Summer is not done yet, but it is close. Buy 3 or more summer items and ${mech} — `
-        + `nothing to remember at checkout.${dates ? ` ${cap(dates.toLowerCase())} only.` : ''}`,
+    body: offerBody(b),
     cta: 'Shop Now',
     because: 'no other angle is stated, so this reads as the launch send',
   };
@@ -155,9 +168,6 @@ export function copyFromAi(a: AiSendRead, b: Brief): Copy {
   const pct = b.percent || '20';
   const noCode = b.noCode;
   const foot = noCode ? 'NO CODE NEEDED' : `CODE ${b.code}`;
-  const mech = noCode
-    ? `an extra ${pct}% comes off automatically in cart — no code`
-    : `use code ${b.code} for an extra ${pct}% off`;
   const single: Ticket = { kind: 'single', lead: 'EXTRA', offer: `${pct}% OFF`, foot };
 
   const subject = (a.leadOn || '').replace(/\s+/g, ' ').trim();
@@ -166,24 +176,22 @@ export function copyFromAi(a: AiSendRead, b: Brief): Copy {
   switch (a.angle) {
     case 'ends-today':
       return { angle: 'ends-today', eyebrow: 'LAST DAY', marquee: 'ENDS TODAY', ticket: single,
-        body: `Last call. Buy 3 or more and ${mech}. After tonight it goes back to being `
-            + 'just a sale.',
+        body: offerBody(b),
         cta: 'Shop Now', because: a.because };
     case 'ends-tomorrow':
       return { angle: 'ends-tomorrow', eyebrow: 'ENDS TOMORROW', marquee: 'ENDS TOMORROW',
         ticket: single,
-        body: `One more day. Buy 3 or more and ${mech}.`,
+        body: offerBody(b),
         cta: 'Shop Now', because: a.because };
     case 'brand':
       return { angle: 'brand', eyebrow: 'BRANDS ON SALE', marquee: `EXTRA ${pct}% OFF`,
         ticket: single,
-        body: `The names you were waiting on, all in at once. Mix any three and ${mech}.`,
+        body: offerBody(b),
         cta: 'Shop Now', because: a.because };
     case 'curated':
       return { angle: 'curated', eyebrow: 'TOP PICKS', marquee: 'TOP PICKS',
         ticket: single,
-        body: `Not everything — just the ones worth carrying out. Three is all it takes `
-            + `and ${mech}.`,
+        body: offerBody(b),
         cta: 'Shop Now', because: a.because };
     case 'category':
       return { angle: 'category',
@@ -193,14 +201,12 @@ export function copyFromAi(a: AiSendRead, b: Brief): Copy {
           ? { kind: 'stacked', markdown: `UP TO ${upto}% OFF`, lead: 'PLUS EXTRA',
               offer: `${pct}% IN CART`, foot: noCode ? 'ON 3+ ITEMS, NO CODE' : foot }
           : single,
-        body: `${cap(subject || 'The gear you came for')}`
-            + (upto ? ` is already down to ${upto}% off. The bundle is the part that stacks: ` : '. ')
-            + `buy 3 or more and ${mech}.`,
+        body: offerBody(b),
         cta: 'Shop Now', because: a.because };
     default:
       return { angle: 'launch', eyebrow: (a.label || b.name || 'ON SALE').toUpperCase(),
         marquee: b.duration || `EXTRA ${pct}% OFF`, ticket: single,
-        body: `Buy 3 or more and ${mech}.`,
+        body: offerBody(b),
         cta: 'Shop Now', because: a.because };
   }
 }

@@ -21,6 +21,10 @@ export type Section =
 
 export type Send = {
   id: string; date: string; label: string; tb: string; sections: Section[];
+  /** Resolved content on a built sheet; template renderers still own layout. */
+  assetCopy?: { eyebrow?: string; marquee?: string; lead?: string; offer?: string;
+    markdown?: string; qualifier?: string; body?: string; cta?: string;
+    subject?: string; preview?: string };
 };
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
