@@ -4,5 +4,6 @@ public/photos/*.jpg
 tsconfig.tsbuildinfo
 server/.shots
 data/sessions
+data/media-library.json
 data/exports
 measured/

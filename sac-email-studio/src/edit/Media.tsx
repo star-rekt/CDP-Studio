@@ -10,10 +10,12 @@
  *  exact DOM, and the Figma plugin indexes a frame's children positionally, so
  *  a wrapper here would be felt four files away.
  */
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, sizeOf } from './store';
 import { Swatches, SizeRow } from './Controls';
-import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS, type Item } from '../model/media';
+import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS,
+         type Item, type Kind } from '../model/media';
+import { tagsFromFilename, type UserMedia } from '../model/userMedia';
 
 export function Media({ id, src, alt, style, title }: {
   id: string;
@@ -70,10 +72,6 @@ export const asDataUrl = (f: File) => new Promise<string>((ok, no) => {
   r.readAsDataURL(f);
 });
 
-/** Roughly 1.5MB of file, which is about 2MB once base64 puts a third on top.
- *  Past that a session stops being a document and starts being a photo album. */
-export const UPLOAD_CAP = 1_500_000;
-
 /** The selected slot's own controls — how big, what colour, and back to the
  *  template. The LIBRARY is a separate section with its own button; browsing
  *  what could go in a slot and adjusting what is already in it are two
@@ -82,7 +80,7 @@ export function MediaControls({ id }: { id: string }) {
   const api = useEdits();
   const kind = offeredFor(id)[0]?.kind;
   const chosen = picOf(api.edits, id).url;
-  const item = LIBRARY.find(i => i.file === chosen);
+  const item = [...LIBRARY, ...api.library].find(i => i.file === chosen);
   return (
     <>
       <h4>{kind === 'brand' ? 'Brand' : kind === 'mark' ? 'Graphic'
@@ -113,21 +111,63 @@ export function MediaControls({ id }: { id: string }) {
 
 /** The library. Its own section, because it is a place you go to look for
  *  something — not a control on whatever happens to be selected. */
-export function LibraryPanel({ selected }: { selected: string | null }) {
+function UserTags({ item }: { item: UserMedia }) {
+  const api = useEdits();
+  const [draft, setDraft] = useState(item.tags.join(', '));
+  const [error, setError] = useState('');
+  useEffect(() => setDraft(item.tags.join(', ')), [item.tags]);
+  const save = async () => {
+    const tags = draft.split(',').map(x => x.trim()).filter(Boolean);
+    if (tags.join(',') === item.tags.join(',')) return;
+    try { await api.retagLibrary(item.id, tags); setError(''); }
+    catch (e) { setError(String(e)); }
+  };
+  return <div className="user-media-controls">
+    <label>Tags
+      <input value={draft} placeholder="socks, trail, autumn"
+        onChange={e => setDraft(e.target.value)} onBlur={() => { void save(); }}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }} />
+    </label>
+    <button type="button" onClick={() => { void api.removeLibrary(item.id).catch(e => setError(String(e))); }}>
+      Remove upload
+    </button>
+    {error && <small role="alert">{error}</small>}
+  </div>;
+}
+
+export function LibraryPanel({ selected, assets }: { selected: string | null;
+  assets: { id: string; label: string; size: [number, number] }[] }) {
   const api = useEdits();
   const file = useRef<HTMLInputElement>(null);
   const slot = selected && isMediaSlot(selected) ? selected : null;
   const chosen = slot ? picOf(api.edits, slot) : undefined;
+  const [tags, setTags] = useState('');
+  const [kind, setKind] = useState<Kind>('photo');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [targetId, setTargetId] = useState(assets[0]?.id ?? '');
+  const target = assets.find(asset => asset.id === targetId) ?? assets[0];
 
   const take = async (f: File | undefined) => {
-    if (!f || !slot) return;
-    if (f.size > UPLOAD_CAP) {
-      alert(`That file is ${(f.size / 1e6).toFixed(1)}MB. Keep it under 1.5MB — `
-          + 'it travels inside the campaign file.');
-      return;
-    }
-    api.setPic(slot, { url: await asDataUrl(f) });
+    if (!f) return;
+    setBusy(true); setError('');
+    try {
+      const item = await api.addLibrary({
+        name: f.name.replace(/\.[^.]+$/, ''),
+        kind: slot ? offeredFor(slot)[0]?.kind ?? kind : kind,
+        file: await asDataUrl(f),
+        tags: tags.trim() ? tags.split(',').map(x => x.trim()).filter(Boolean)
+          : tagsFromFilename(f.name),
+      });
+      if (slot) api.setPic(slot, { url: item.file, zone: undefined });
+      setTags('');
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
   };
+
+  const allByKind = (value: Kind): Item[] => [
+    ...byKind(value), ...api.library.filter(item => item.kind === value),
+  ];
 
   const grid = (items: Item[], head: string) => items.length > 0 && (
     <section key={head}>
@@ -147,41 +187,61 @@ export function LibraryPanel({ selected }: { selected: string | null }) {
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
+            {i.kind === 'mark' && target && <button type="button" className="add-graphic"
+              onClick={() => api.addGraphic(target.id, i, target.size)}>
+              Add to {target.label}
+            </button>}
+            {'userAdded' in i && i.userAdded === true && <UserTags item={i as UserMedia} />}
           </li>
         ))}
       </ul>
     </section>
   );
 
-  if (!slot) return (
-    <>
-      <h4>Library</h4>
-      <p className="muted">Pick a logo, a graphic or a picture on the artwork,
-        then come back here to replace it.</p>
-      {grid(byKind('brand'), `Brands · ${byKind('brand').length}`)}
-      {grid(byKind('photo'), `Photographs · ${byKind('photo').length}`)}
-      {grid(byKind('product'), `Products · ${byKind('product').length}`)}
-      {grid(byKind('mark'), `Graphics · ${byKind('mark').length}`)}
-      {grid(byKind('wordmark'), 'Wordmark')}
-      {grid(byKind('social'), 'Social')}
-      {grid(byKind('texture'), 'Textures')}
-    </>
-  );
-
-  const offered = offeredFor(slot);
+  const offered = slot ? [...offeredFor(slot), ...api.library.filter(item =>
+    offeredFor(slot).some(base => base.kind === item.kind))] : [];
   return (
     <>
-      <h4>Replacing</h4>
-      <code>{slot}</code>
-      {grid(offered, `${offered.length} to choose from`)}
-      <h4>Or your own</h4>
-      <button onClick={() => file.current?.click()}>Upload a file…</button>
+      <h4>Library</h4>
+      {target && <label>Board for new graphics
+        <select value={target.id} onChange={e => setTargetId(e.target.value)}>
+          {assets.map(asset => <option key={asset.id} value={asset.id}>
+            {asset.label} · {asset.id}
+          </option>)}
+        </select>
+      </label>}
+      {slot ? <><p className="muted">Replacing <code>{slot}</code></p>
+        {grid(offered, `${offered.length} to choose from`)}</>
+      : <p className="muted">Select an image or graphic on the artwork to replace it,
+          or add an image below for later use.</p>}
+      <h4>Add your own image</h4>
+      {!slot && <label>Type
+        <select value={kind} onChange={e => setKind(e.target.value as Kind)}>
+          {(['photo','product','brand','mark','wordmark','social','texture'] as Kind[])
+            .map(value => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>}
+      <label>Tags (comma separated)
+        <input value={tags} placeholder="Auto-tag from filename if blank"
+          onChange={e => setTags(e.target.value)} />
+      </label>
+      <button disabled={busy} onClick={() => file.current?.click()}>
+        {busy ? 'Adding…' : slot ? 'Upload and use image…' : 'Add image to library…'}
+      </button>
       <input ref={file} type="file" accept="image/*,image/svg+xml" hidden
              onChange={e => { void take(e.target.files?.[0]); e.target.value = ''; }} />
-      {chosen?.url && !LIBRARY.some(i => i.file === chosen.url) && (
-        <p className="muted">Showing an uploaded file. It is saved inside this
-          campaign and travels with the export.</p>
-      )}
+      {error && <p role="alert">{error}</p>}
+      <p className="muted">Uploads are available across campaigns. Removing one from
+        the library does not remove it from artwork that already uses it.</p>
+      {!slot && <>
+        {grid(allByKind('brand'), `Brands · ${allByKind('brand').length}`)}
+        {grid(allByKind('photo'), `Photographs · ${allByKind('photo').length}`)}
+        {grid(allByKind('product'), `Products · ${allByKind('product').length}`)}
+        {grid(allByKind('mark'), `Graphics · ${allByKind('mark').length}`)}
+        {grid(allByKind('wordmark'), 'Wordmark')}
+        {grid(allByKind('social'), 'Social')}
+        {grid(allByKind('texture'), 'Textures')}
+      </>}
     </>
   );
 }

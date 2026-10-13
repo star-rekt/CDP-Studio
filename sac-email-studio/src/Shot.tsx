@@ -24,9 +24,12 @@ import { toLayers } from './render/toLayers';
 import type { Sheet } from './sheet/types';
 
 const NOOP = {
-  mode: 'preview' as const, selected: null,
+  mode: 'preview' as const, selected: null, library: [],
   select: () => {}, setText: () => {}, nudge: () => {}, resize: () => {},
   setPic: () => {}, setPaint: () => {}, reset: () => {}, resetAll: () => {},
+  addLibrary: async () => { throw new Error('preview is read only'); },
+  retagLibrary: async () => {}, removeLibrary: async () => {},
+  addGraphic: () => '', removeGraphic: () => {},
 };
 
 const Say = ({ children }: { children: string }) =>

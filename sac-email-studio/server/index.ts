@@ -38,6 +38,7 @@ import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
+import * as media from './media.ts';
 import { exportCampaign, briefOnly, figmaDocument } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
@@ -91,9 +92,9 @@ function expand(t: Tight, label: Record<number, string>, n: number) {
   };
 }
 
-const body = (req: import('node:http').IncomingMessage) => new Promise<string>((res, rej) => {
+const body = (req: import('node:http').IncomingMessage, maxChars = 4_000_000) => new Promise<string>((res, rej) => {
   let s = '';
-  req.on('data', c => { s += c; if (s.length > 4_000_000) { rej(new Error('too large')); req.destroy(); } });
+  req.on('data', c => { s += c; if (s.length > maxChars) { rej(new Error('too large')); req.destroy(); } });
   req.on('end', () => res(s));
   req.on('error', rej);
 });
@@ -214,6 +215,22 @@ createServer(async (req, res) => {
       return res.end(bytes);
     }
 
+    if (url.pathname === '/api/media' && req.method === 'GET')
+      return send(200, { items: await media.list() });
+    if (url.pathname === '/api/media' && req.method === 'POST')
+      return send(201, { item: await media.add(JSON.parse(await body(req, 64_000_000))) });
+    if (url.pathname.startsWith('/api/media/')) {
+      const id = decodeURIComponent(url.pathname.slice('/api/media/'.length));
+      if (!/^user-[a-f0-9-]{36}$/.test(id)) return send(400, { error: 'invalid media id' });
+      if (req.method === 'PATCH') {
+        const { tags } = JSON.parse(await body(req)) as { tags?: unknown };
+        const item = await media.retag(id, tags);
+        return item ? send(200, { item }) : send(404, { error: 'media not found' });
+      }
+      if (req.method === 'DELETE')
+        return send(200, { ok: await media.remove(id) });
+    }
+
     if (url.pathname === '/api/sessions' && req.method === 'GET')
       return send(200, { sessions: await sessions.list() });
 
@@ -226,7 +243,9 @@ createServer(async (req, res) => {
         return sheet ? send(200, { sheet }) : send(404, { error: `no session ${id}` });
       }
       if (req.method === 'PUT') {
-        const sheet = JSON.parse(await body(req));
+        // Uploaded images travel as data URLs inside the campaign file. The
+        // old 4MB request cap rejected an otherwise valid image on autosave.
+        const sheet = JSON.parse(await body(req, 64_000_000));
         // The id in the path is the one that counts, so a sheet cannot be
         // saved over a different session by carrying the wrong id inside.
         await sessions.put(id, { ...sheet, id });

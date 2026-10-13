@@ -11,9 +11,12 @@ import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
 import { applyOps } from './ai/apply';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, paintOf, useEdits, type Edits, type Pic, type Paint } from './edit/store';
 import { PicturePanel } from './edit/Picture';
-import { Swatches, SizeRow } from './edit/Controls';
+import { Swatches, SizeRow, PositionRow } from './edit/Controls';
 import { MediaControls, LibraryPanel } from './edit/Media';
 import { isMediaSlot } from './model/media';
+import type { Item } from './model/media';
+import { listUserMedia, addUserMedia, retagUserMedia, deleteUserMedia,
+         type UserMedia } from './model/userMedia';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
 import { listSessions, loadSession, saveSession, useAutosave, exportForFigma,
@@ -58,6 +61,13 @@ export default function App() {
    *  not say 'saved' -- which is what it said when the connector was down. */
   const [onDisk, setOnDisk] = useState(false);
   const [dialog, setDialog] = useState<'open' | 'new' | null>(null);
+  const [library, setLibrary] = useState<UserMedia[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    listUserMedia().then(items => { if (live) setLibrary(items); }, () => {});
+    return () => { live = false; };
+  }, []);
 
   // Opening the studio opens the campaign you were last in. The first time
   // there is nothing to open, so the bundled brief becomes the first campaign
@@ -180,7 +190,7 @@ export default function App() {
   }));
 
   const api = {
-    edits, mode, selected,
+    edits, mode, selected, library,
     select: useCallback((id: string | null) => {
       select(id);
       if (id) {
@@ -205,11 +215,49 @@ export default function App() {
       setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })), [setEdits]),
     setPaint: useCallback((id: string, p: Paint) =>
       setEdits(e => ({ ...e, paint: { ...e.paint, [id]: { ...(e.paint?.[id] ?? {}), ...p } } })), [setEdits]),
+    addLibrary: async (item: Parameters<typeof addUserMedia>[0]) => {
+      const saved = await addUserMedia(item);
+      setLibrary(items => [...items, saved]);
+      return saved;
+    },
+    retagLibrary: async (id: string, tags: string[]) => {
+      const saved = await retagUserMedia(id, tags);
+      setLibrary(items => items.map(item => item.id === id ? saved : item));
+    },
+    removeLibrary: async (id: string) => {
+      if (await deleteUserMedia(id))
+        setLibrary(items => items.filter(item => item.id !== id));
+    },
+    addGraphic: (assetId: string, item: Item, size: [number, number]) => {
+      const id = crypto.randomUUID();
+      const width = Math.min(180, Math.round(size[0] * .2));
+      const layer = { id, src: item.file, name: item.name,
+        left: Math.round(size[0] * .08), top: Math.round(size[1] * .08),
+        width, height: width };
+      setEdits(e => ({ ...e, graphics: { ...e.graphics,
+        [assetId]: [...(e.graphics?.[assetId] ?? []), layer] } }));
+      const slotId = `${assetId}/graphic/${id}/mark`;
+      select(slotId); setPanel(true); setSide('design');
+      return slotId;
+    },
+    removeGraphic: (assetId: string, layerId: string) => {
+      const slotId = `${assetId}/graphic/${layerId}/mark`;
+      setEdits(e => {
+        const graphics = { ...e.graphics,
+          [assetId]: (e.graphics?.[assetId] ?? []).filter(layer => layer.id !== layerId) };
+        const move = { ...e.move }, size = { ...e.size }, pic = { ...e.pic },
+              paint = { ...e.paint };
+        delete move[`${slotId}/group`]; delete size[slotId];
+        delete pic[slotId]; delete paint[slotId];
+        return { ...e, graphics, move, size, pic, paint };
+      });
+      select(null);
+    },
     reset: useCallback((id: string) => setEdits(e => {
       const t = { ...e.text }, m = { ...e.move }, p = { ...e.pic }, z = { ...e.size },
             c = { ...(e.paint ?? {}) };
       delete t[id]; delete m[id]; delete p[id]; delete z[id]; delete c[id];
-      return { text: t, move: m, pic: p, size: z, paint: c };
+      return { ...e, text: t, move: m, pic: p, size: z, paint: c };
     }), [setEdits]),
     resetAll: useCallback(() => setEdits(() => EMPTY), [setEdits]),
   };
@@ -221,7 +269,8 @@ export default function App() {
 
   const count = Object.keys(edits.text).length + Object.keys(edits.move).length
               + Object.keys(edits.pic).length + Object.keys(edits.size).length
-              + Object.keys(edits.paint ?? {}).length;
+              + Object.keys(edits.paint ?? {}).length
+              + Object.values(edits.graphics ?? {}).reduce((n, layers) => n + layers.length, 0);
 
   const formats = useMemo(() => {
     const seen = new Map<string, number>();
@@ -231,13 +280,14 @@ export default function App() {
 
   const shown = sheet.assets.filter(a => a.format === tab);
   const judged = shown.find(a => a.id === judging) ?? shown[0];
+  const selectedGraphic = selected?.match(/^(.*)\/graphic\/([^/]+)\/mark$/);
   useEffect(() => { if (!formats.some(([f]) => f === tab) && formats.length) setTab(formats[0][0]); },
     [formats, tab]);
 
   return (
     <Ctx.Provider value={api}>
       <header className={"bar" + (panel ? " with-panel" : "")}>
-        <strong>SAC Email Studio</strong>
+        <strong>SAC Studio</strong>
         <select value={templateId} onChange={e => pickTemplate(e.target.value)} title="The template decides the look; the brief decides the content">
           {SPECS.map(t => (
             <option key={t.id} value={t.id}>
@@ -369,7 +419,8 @@ export default function App() {
         </div>
 
         {side === 'library' ? (
-          <LibraryPanel selected={selected} />
+          <LibraryPanel selected={selected}
+            assets={shown.map(asset => ({ id: asset.id, label: asset.label, size: asset.size }))} />
         ) : side === 'claude' ? (
           <>
             <AiHealth />
@@ -399,8 +450,14 @@ export default function App() {
                   <Swatches id={selected} />
                   <h4>Size</h4>
                   <SizeRow id={selected} />
+                  <h4>Position within component</h4>
+                  <PositionRow id={selected} />
                 </>}
             <button onClick={() => api.reset(selected)}>Reset this</button>
+            {selectedGraphic && <button onClick={() =>
+              api.removeGraphic(selectedGraphic[1], selectedGraphic[2])}>
+              Remove graphic from this asset
+            </button>}
             <button onClick={() => api.select(null)}>Done with this one</button>
             </section>
             )}

@@ -6,6 +6,11 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useEdits, textOf, moveOf, sizeOf, paintOf } from './store';
 
+const canvasZoom = (element: Element) => {
+  const scaler = element.closest('.scaler');
+  return scaler ? Number.parseFloat(getComputedStyle(scaler).zoom) || 1 : 1;
+};
+
 export function Editable({ id, children, style, as = 'div' }: {
   id: string; children: string; style?: CSSProperties; as?: 'div' | 'span' | 'h1' | 'h2' | 'p';
 }) {
@@ -34,7 +39,9 @@ export function Editable({ id, children, style, as = 'div' }: {
     if (!on || !(e.altKey || e.shiftKey || e.metaKey)) return;
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX, y0 = e.clientY, { dx, dy } = mv;
-    const move = (m: MouseEvent) => api.nudge(id, dx + (m.clientX - x0), dy + (m.clientY - y0));
+    const zoom = canvasZoom(e.currentTarget);
+    const move = (m: MouseEvent) =>
+      api.nudge(id, dx + (m.clientX - x0) / zoom, dy + (m.clientY - y0) / zoom);
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
@@ -87,7 +94,9 @@ export function Movable({ id, children, style }: {
     if (onRun && !e.altKey) return;
     e.preventDefault();
     const x0 = e.clientX, y0 = e.clientY, { dx, dy } = mv;
-    const move = (m: MouseEvent) => api.nudge(id, dx + (m.clientX - x0), dy + (m.clientY - y0));
+    const zoom = canvasZoom(e.currentTarget);
+    const move = (m: MouseEvent) =>
+      api.nudge(id, dx + (m.clientX - x0) / zoom, dy + (m.clientY - y0) / zoom);
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };

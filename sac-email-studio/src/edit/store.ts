@@ -5,6 +5,9 @@
  *  the work, and every edit can be shown, undone and exported as a diff
  *  against what the brief asked for. */
 import { createContext, useContext } from 'react';
+import type { Kind } from '../model/media';
+import type { UserMedia } from '../model/userMedia';
+import type { Item } from '../model/media';
 
 export type Move = { dx: number; dy: number };
 export type Pic = { zone?: string; url?: string; x: number; y: number;
@@ -20,6 +23,16 @@ export const FRESH_PIC: Pic =
  *  the rule assets fail most often, has no remedy at all inside the studio. */
 export type Paint = { fg?: string; bg?: string };
 
+export type GraphicLayer = {
+  id: string;
+  src: string;
+  name: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 export type Edits = {
   text: Record<string, string>;
   paint: Record<string, Paint>;
@@ -28,12 +41,15 @@ export type Edits = {
    *  the designer still gets the last word on any one line. */
   size: Record<string, number>;
   pic: Record<string, Pic>;
+  /** Optional for older campaigns; a manual overlay never rewrites a board. */
+  graphics?: Record<string, GraphicLayer[]>;
 };
 
-export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {} };
+export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {}, graphics: {} };
 
 export type Api = {
   edits: Edits;
+  library: UserMedia[];
   mode: 'preview' | 'edit';
   selected: string | null;
   select: (id: string | null) => void;
@@ -42,6 +58,11 @@ export type Api = {
   resize: (id: string, scale: number) => void;
   setPic: (id: string, p: Partial<Pic>) => void;
   setPaint: (id: string, p: Paint) => void;
+  addLibrary: (item: { name: string; kind: Kind; file: string; tags: string[] }) => Promise<UserMedia>;
+  retagLibrary: (id: string, tags: string[]) => Promise<void>;
+  removeLibrary: (id: string) => Promise<void>;
+  addGraphic: (assetId: string, item: Item, size: [number, number]) => string;
+  removeGraphic: (assetId: string, layerId: string) => void;
   reset: (id: string) => void;
   resetAll: () => void;
 };

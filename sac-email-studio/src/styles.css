@@ -104,6 +104,17 @@ main.with-panel{padding-right:320px}
 .panel ul.lib.photos img{height:48px;width:100%;object-fit:cover}
 .panel ul.lib.photos span{padding:3px 2px;font-size:9px}
 .panel ul.lib button[disabled]{opacity:.45;cursor:default}
+.panel .user-media-controls{padding:4px 6px 8px;background:#fff;border:1px solid #ddd}
+.panel .user-media-controls label{font-size:10px;margin:2px 0}
+.panel .user-media-controls input,.panel input:not([type=range]){box-sizing:border-box;width:100%;padding:6px}
+.panel ul.lib .user-media-controls button{display:block;width:auto;padding:4px 6px;
+  font-size:10px;color:#922;background:#fff;border:1px solid #ddd}
+.panel ul.lib button.add-graphic{display:block;width:100%;padding:4px;
+  font-size:10px;background:#eef5e6;border-color:#91b369;color:#263d16}
+.panel .user-media-controls small{display:block;color:#922;overflow-wrap:anywhere}
+.panel .position-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.panel .position-row label{font-size:11px;margin:0}
+.panel .position-row input{margin-top:4px}
 .panel section h4:first-child{margin-top:16px}
 /* a media slot is picked with an outline — an inset shadow does not show on an
    <img> that fills its own box */

@@ -18,11 +18,35 @@ import { BoardHero } from './templates/BoardHero';
 import { FlashSocial } from './templates/FlashSocial';
 import { BumpTile } from './templates/BumpTile';
 import { DerivedSite, DerivedTile } from './templates/BoardExtras';
+import { useEdits } from '../edit/store';
+import { Media } from '../edit/Media';
+import { Movable } from '../edit/Editable';
 
-export function One({ asset, doc, template, outlook, direction }: {
+type Props = {
   asset: SheetAsset; doc: Doc; template: Template; outlook: TemplateSpec;
   direction?: Sheet['direction'];
-}) {
+};
+
+export function One(props: Props) {
+  const api = useEdits();
+  const graphics = api.edits.graphics?.[props.asset.id] ?? [];
+  const base = <OneBase {...props} />;
+  if (!graphics.length) return base;
+  return <div className="layered-sheet" style={{ position:'relative', width:props.asset.size[0] }}>
+    {base}
+    {graphics.map(layer => {
+      const slot = `${props.asset.id}/graphic/${layer.id}/mark`;
+      return <Movable key={layer.id} id={`${slot}/group`}
+        style={{ position:'absolute', left:layer.left, top:layer.top,
+          width:layer.width, height:layer.height, zIndex:50 }}>
+        <Media id={slot} src={layer.src} alt={layer.name}
+          style={{ width:layer.width, height:layer.height, objectFit:'contain' }} />
+      </Movable>;
+    })}
+  </div>;
+}
+
+function OneBase({ asset, doc, template, outlook, direction }: Props) {
   const i = asset.scope.send ? doc.sends.findIndex(s => s.id === asset.scope.send) : -1;
   const fam = familyOf(asset.format);
   // The class's accent, not the template's. A direction carries an accent of

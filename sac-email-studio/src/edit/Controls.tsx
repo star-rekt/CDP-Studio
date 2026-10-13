@@ -5,7 +5,7 @@
  *  two graphics and lost the size slider you had been using on it. A control
  *  that belongs to more than one kind of selection belongs in neither of them.
  */
-import { useEdits, paintOf, sizeOf } from './store';
+import { useEdits, paintOf, sizeOf, moveOf } from './store';
 import { BRAND } from '../model/compose';
 
 const PALETTE: [string, string][] = [
@@ -55,4 +55,21 @@ export function SizeRow({ id }: { id: string }) {
       </div>
     </>
   );
+}
+
+/** Offsets are relative to the component's own published position. Moving a
+ * line of type here never moves the ticket, image, or whole board around it. */
+export function PositionRow({ id }: { id: string }) {
+  const api = useEdits();
+  const { dx, dy } = moveOf(api.edits, id);
+  return <div className="position-row">
+    <label>X offset (px)
+      <input type="number" step="1" value={Math.round(dx)}
+        onChange={e => api.nudge(id, Number(e.target.value) || 0, dy)} />
+    </label>
+    <label>Y offset (px)
+      <input type="number" step="1" value={Math.round(dy)}
+        onChange={e => api.nudge(id, dx, Number(e.target.value) || 0)} />
+    </label>
+  </div>;
 }

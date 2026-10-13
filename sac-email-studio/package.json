@@ -9,7 +9,8 @@
     "ai": "node server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:templates": "node --import tsx scripts/check-templates.ts",
-    "check": "npm run typecheck && npm run check:templates && npm run build",
+    "check:boards": "node scripts/check-three-boards.mjs",
+    "check": "npm run typecheck && npm run check:templates && npm run check:boards && npm run build",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "photos": "node scripts/fetch-photos.mjs"
