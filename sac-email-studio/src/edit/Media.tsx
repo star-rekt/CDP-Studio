@@ -13,7 +13,7 @@
 import { useRef } from 'react';
 import { useEdits, picOf, sizeOf } from './store';
 import { Swatches, SizeRow } from './Controls';
-import { offeredFor, isMediaSlot, byKind, LIBRARY, type Item } from '../model/media';
+import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS, type Item } from '../model/media';
 
 export function Media({ id, src, alt, style, title }: {
   id: string;
@@ -85,7 +85,8 @@ export function MediaControls({ id }: { id: string }) {
   const item = LIBRARY.find(i => i.file === chosen);
   return (
     <>
-      <h4>{kind === 'brand' ? 'Brand' : kind === 'mark' ? 'Graphic' : 'Logo'}</h4>
+      <h4>{kind === 'brand' ? 'Brand' : kind === 'mark' ? 'Graphic'
+        : kind === 'product' ? 'Product image' : 'Logo'}</h4>
       <p className="muted">
         {chosen
           ? (item ? `${item.name}, from the library.` : 'An uploaded file.')
@@ -116,7 +117,7 @@ export function LibraryPanel({ selected }: { selected: string | null }) {
   const api = useEdits();
   const file = useRef<HTMLInputElement>(null);
   const slot = selected && isMediaSlot(selected) ? selected : null;
-  const chosen = slot ? picOf(api.edits, slot).url : undefined;
+  const chosen = slot ? picOf(api.edits, slot) : undefined;
 
   const take = async (f: File | undefined) => {
     if (!f || !slot) return;
@@ -133,10 +134,16 @@ export function LibraryPanel({ selected }: { selected: string | null }) {
       <h4>{head}</h4>
       <ul className="lib">
         {items.map(i => (
-          <li key={i.id} className={chosen === i.file ? 'on' : ''}>
+          <li key={i.id} className={chosen?.url === i.file || chosen?.zone === i.id ? 'on' : ''}>
             <button title={i.note ? `${i.name} · ${i.note}` : i.name}
                     disabled={!slot}
-                    onClick={() => slot && api.setPic(slot, { url: i.file })}>
+                    onClick={() => slot && api.setPic(slot,
+                      // A zone photograph is a crop-aware catalogue record;
+                      // a reference-board photo is an exact file. Both must
+                      // be selectable from the same library.
+                      i.kind === 'photo' && PHOTOS.some(p => p.id === i.id)
+                        ? { zone: i.id, url: undefined }
+                        : { url: i.file, zone: undefined })}>
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
@@ -152,6 +159,8 @@ export function LibraryPanel({ selected }: { selected: string | null }) {
       <p className="muted">Pick a logo, a graphic or a picture on the artwork,
         then come back here to replace it.</p>
       {grid(byKind('brand'), `Brands · ${byKind('brand').length}`)}
+      {grid(byKind('photo'), `Photographs · ${byKind('photo').length}`)}
+      {grid(byKind('product'), `Products · ${byKind('product').length}`)}
       {grid(byKind('mark'), `Graphics · ${byKind('mark').length}`)}
       {grid(byKind('wordmark'), 'Wordmark')}
       {grid(byKind('social'), 'Social')}
@@ -169,7 +178,7 @@ export function LibraryPanel({ selected }: { selected: string | null }) {
       <button onClick={() => file.current?.click()}>Upload a file…</button>
       <input ref={file} type="file" accept="image/*,image/svg+xml" hidden
              onChange={e => { void take(e.target.files?.[0]); e.target.value = ''; }} />
-      {chosen && !LIBRARY.some(i => i.file === chosen) && (
+      {chosen?.url && !LIBRARY.some(i => i.file === chosen.url) && (
         <p className="muted">Showing an uploaded file. It is saved inside this
           campaign and travels with the export.</p>
       )}

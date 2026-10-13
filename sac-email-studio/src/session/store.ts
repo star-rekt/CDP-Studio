@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Sheet } from '../sheet/types';
+import { migrateSheet } from '../sheet/build';
 
 export type Card = {
   id: string; name: string; templateId: string;
@@ -28,7 +29,7 @@ export const listSessions = (): Promise<Card[]> =>
   fetch('/api/sessions').then(json).then(j => j.sessions as Card[]);
 
 export const loadSession = (id: string): Promise<Sheet> =>
-  fetch(`/api/sessions/${encodeURIComponent(id)}`).then(json).then(j => j.sheet);
+  fetch(`/api/sessions/${encodeURIComponent(id)}`).then(json).then(j => migrateSheet(j.sheet));
 
 export const saveSession = (s: Sheet): Promise<void> =>
   fetch(`/api/sessions/${encodeURIComponent(s.id)}`,

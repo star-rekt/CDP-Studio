@@ -13,14 +13,16 @@
  */
 import { faults, BAR, classOf, type TemplateSpec, type Outlook } from './schema';
 
+import sc26_0021 from './specs/sc26_0021';
+import sc26_0058 from './specs/sc26_0058';
 import sc26_0060 from './specs/sc26_0060';
-import sc26_0047 from './specs/sc26_0047';
 
 export * from './schema';
 
 export const SPECS: TemplateSpec[] = [
+  sc26_0021,
+  sc26_0058,
   sc26_0060,
-  sc26_0047,
 ];
 
 const broken = SPECS.flatMap(faults);
@@ -31,11 +33,14 @@ if (broken.length) {
 
 const seen = new Set<string>();
 for (const s of SPECS) {
-  if (seen.has(s.id)) throw new Error(`two templates share the id "${s.id}"`);
-  seen.add(s.id);
+  for (const id of [s.id, ...(s.aliases ?? [])]) {
+    if (seen.has(id)) throw new Error(`two templates share the id or alias "${id}"`);
+    seen.add(id);
+  }
 }
 
-export const specById = (id: string) => SPECS.find(s => s.id === id);
+export const specById = (id: string) =>
+  SPECS.find(s => s.id === id || s.aliases?.includes(id));
 
 /** The outlook in play for a format: its class, with the template's own
  *  departure for that one format laid over it. */

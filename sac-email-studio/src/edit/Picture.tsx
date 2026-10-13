@@ -8,12 +8,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
 import { asDataUrl, UPLOAD_CAP } from './Media';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
-import { byKind } from '../model/media';
+import { byKind, PHOTOS } from '../model/media';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 
-export function Picture({ id, zone, style, label, focus }: {
+export function Picture({ id, zone, style, label, focus, initialSrc,
+  initialScale = 1, zoomOrigin }: {
   id: string; zone: Zone; style?: React.CSSProperties; label?: string;
+  /** Exact board asset shown until the designer chooses another photograph. */
+  initialSrc?: string;
+  /** Board crop before a designer makes a relative zoom edit. */
+  initialScale?: number;
+  zoomOrigin?: { x: number; y: number };
   /** Where to sit the crop before anyone has dragged it. Square slots take
    *  the middle; a shaped one says so, because the part of a photograph a
    *  mask keeps is not the part a centred crop shows. */
@@ -24,7 +30,7 @@ export function Picture({ id, zone, style, label, focus }: {
   const box = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState(false);
   const z = (p.zone && byId.get(p.zone)) || zone;
-  const src = p.url || photoUrl(z.id);
+  const src = p.url || (p.zone ? photoUrl(z.id) : initialSrc || photoUrl(z.id));
   const on = api.mode === 'edit';
 
   // A failed load must not be permanent.
@@ -43,9 +49,14 @@ export function Picture({ id, zone, style, label, focus }: {
     api.select(id);
     const w = box.current?.clientWidth || 1, h = box.current?.clientHeight || 1;
     const x0 = e.clientX, y0 = e.clientY, px = p.x, py = p.y;
-    const move = (m: MouseEvent) => api.setPic(id, {
-      x: Math.max(0, Math.min(100, px - ((m.clientX - x0) / w) * 100)),
-      y: Math.max(0, Math.min(100, py - ((m.clientY - y0) / h) * 100)) });
+    const move = (m: MouseEvent) => {
+      // A normal click can produce a sub-pixel mousemove before mouseup.
+      // Selecting a photograph must not silently create a crop edit.
+      if (Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return;
+      api.setPic(id, {
+        x: Math.max(0, Math.min(100, px - ((m.clientX - x0) / w) * 100)),
+        y: Math.max(0, Math.min(100, py - ((m.clientY - y0) / h) * 100)) });
+    };
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
@@ -60,12 +71,13 @@ export function Picture({ id, zone, style, label, focus }: {
   return (
     <div ref={box} data-id={id}
          className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
-         style={{ ...style, background: standIn(z) }}
+         style={{ ...style, background: initialSrc && !missing ? 'transparent' : standIn(z) }}
          onMouseDown={drag} onWheel={wheel}
          title={on ? 'Drag to crop · scroll to zoom' : undefined}>
       <img src={src} alt={label ?? z.id} draggable={false}
            onError={() => setMissing(true)} onLoad={() => setMissing(false)}
-           style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${p.scale})`, filter,
+           style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${initialScale * p.scale})`,
+                    transformOrigin: zoomOrigin ? `${zoomOrigin.x}% ${zoomOrigin.y}%` : undefined, filter,
                     opacity: missing ? 0 : 1 }} />
       {missing && (
         <div className="standin">
@@ -97,7 +109,9 @@ export function PicturePanel({ id }: { id: string }) {
         {byKind('photo').map(i => (
           <li key={i.id} className={p.zone === i.id ? 'on' : ''}>
             <button title={`${i.name} · ${i.note ?? ''}`}
-                    onClick={() => api.setPic(id, { zone: i.id, url: undefined })}>
+                    onClick={() => api.setPic(id, PHOTOS.some(p => p.id === i.id)
+                      ? { zone: i.id, url: undefined }
+                      : { url: i.file, zone: undefined })}>
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>

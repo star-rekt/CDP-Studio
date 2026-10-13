@@ -1,5 +1,5 @@
 /** Bump — cream and collage
- *
+
  *  One template, one file. Everything here is a choice over the vocabulary in
  *  ../schema.ts; a value outside it stops the registry with the field named.
  *
@@ -13,7 +13,9 @@ import type { TemplateSpec } from '../schema';
 
 const spec: TemplateSpec = {
   id: 'sc26_0060', name: 'Bump — cream and collage', type: 'bump',
+  aliases: ['CHILLY20'],
   groundedIn: 'SC26_0060 Wk35-36 Bump',
+  figma: { fileKey: 'ioB3sP8LwBiTUPQN7jlF81', nodeId: '538:15528' },
   why: 'The widest board in the corpus: 15 of the 16 measured formats, and '
      + 'the only one carrying hero-mobile. Its outlook is paper-first — cream '
      + 'with a grain, type set on the paper rather than on the photograph.',
@@ -59,6 +61,13 @@ const spec: TemplateSpec = {
     strip: { ground: 'cream-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
              offer: 'single', offerScale: 0.08, register: 'sentence', code: false,
              button: 'none', closing: 'brand-strip', tone: 'ink' },
+
+    // Email repeats the paid-social signature: one stepped photograph on the
+    // right half, green accent, and ink type in the cream negative space.
+    email: { ground: 'cream-grain', photo: 'window', copyAt: 'left', urgency: 'caps',
+             offer: 'single', offerScale: 0.174, register: 'display', code: true,
+             button: 'pill-charcoal', closing: 'none', tone: 'ink',
+             accent: '#79AC41' },
   },
 
   // Where one format departs from its class, with the measurement that says so.

@@ -1,9 +1,9 @@
 # SAC Email Studio
 
-Seven email headers and seven email bodies, composed from the campaign brief and
-grounded in the published design system. A React experiment answering one
-question: **does code beat the Figma plugin for email, where the deliverable is
-already code?**
+An editable campaign asset studio. Three Figma-linked templates compose email,
+social and site deliverables from a brief; the brief and manual plan determine
+how many assets exist. Images, product shots, marks and logos can be replaced
+from the media library without flattening the layouts.
 
 ```bash
 npm install
@@ -12,6 +12,9 @@ FIGMA_TOKEN=figd_... npm run photos   # pull the 31 catalogued photographs
 ```
 
 `npm run dev` starts both halves. To run them apart: `npm run app` and `npm run ai`.
+
+Template sources, fallbacks and the add-template workflow are documented in
+[`docs/templates.md`](docs/templates.md). Run `npm run check` before shipping.
 
 ## Why email, and why this is not the plugin again
 
@@ -38,7 +41,7 @@ Nothing here is a number somebody typed in because it looked right.
 | Words | the brief — **read as a direction, not printed** (see below) |
 | Photography | the 31 catalogued zones, chosen by each send's own Design line |
 
-The two references, both in `ioB3sP8LwBiTUPQN7jlF81`:
+The original design-system references, both in `ioB3sP8LwBiTUPQN7jlF81`:
 
 | node | what it gave |
 |---|---|

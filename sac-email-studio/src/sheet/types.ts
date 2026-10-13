@@ -18,6 +18,7 @@ export type Scope = {
   category?: string;  // "Men's Apparel"
   concept?: string;   // "Summer's Last Call"
   phase?: string;     // 'Launch' | 'Ends Today'
+  instance?: number;  // manual second/third copy of a one-off format
 };
 
 /** The named runs of type an asset can carry. A template says which of these
@@ -53,7 +54,7 @@ export type SheetAsset = {
 };
 
 export type Sheet = {
-  v: 1;
+  v: 5;
   id: string;
   createdAt: string;
   updatedAt: string;
@@ -73,6 +74,8 @@ export type Sheet = {
    *  one, and that is an ordinary request rather than a reason to edit the
    *  brief. Absent means 'whatever the brief asked for'. */
   plan?: { formats?: string[]; sends?: number; concepts?: number;
+           /** Manual adds/removals by deliverable, independent of the board. */
+           quantities?: Record<string, number>;
            /** Phases the designer set by hand, overriding the brief's. */
            phases?: string[] };
   /** Which of the three design directions is chosen, per family. Email and
@@ -105,6 +108,7 @@ export const assetId = (format: string, scope: Scope, variant: string) =>
   [format,
    scope.send ?? scope.category ?? scope.concept ?? 'all',
    scope.phase,
+   scope.instance ? `v${scope.instance}` : undefined,
    variant]
     .filter((x): x is string => !!x && !!slug(x))
     .map(slug)

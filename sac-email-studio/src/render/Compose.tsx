@@ -46,7 +46,9 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   // and its corner. Everything else about the outlook stands: a direction is a
   // design choice within the template, not a different template.
   const accent = dir?.accent ?? o.accent ?? template.accent;
-  const radius = dir ? dir.radius : undefined;
+  // "As published" must preserve the board's measured radii. Direction B/C
+  // are deliberate alternates; direction A is not a generic 26px override.
+  const radius = dir && dir.id !== 'a' ? dir.radius : undefined;
   const onPhoto = o.ground === 'photo-bleed';
   const ground = onPhoto ? zoneAt(asset.media.photo, 0) : undefined;
   const place = onPhoto ? placeOn(ground) : null;
@@ -60,9 +62,9 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   //   repeated contrast finding in the audit. The surface note has said which
   //   ones all along.
   const declared = o.tone === 'cream' ? BRAND.white : INK;
-  const tone = onPhoto && place && !place.dark ? INK
-             : o.tone === 'auto' ? (onPhoto ? BRAND.white : INK)
-             : declared;
+  const tone = o.tone === 'auto'
+    ? (onPhoto && place && !place.dark ? INK : onPhoto ? BRAND.white : INK)
+    : declared;
   const tiles = spec.elements.filter(e => /^photo/.test(e.role)).slice(0, 4);
 
   // The stepped window, and the copy that runs in behind it.
@@ -72,9 +74,12 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   //   the window, and a block placed by the generic rule finishes short of it
   //   and the occlusion that makes the design disappears.
   const windowed = o.photo === 'window';
+  const banded = o.photo === 'band';
   const winAt = spec.elements.find(e => e.role === 'photo-tile')?.rect
              ?? [WINDOW_AT[0], 0, WINDOW_AT[1], 0];
-  const copyRect = windowed ? spec.copy?.rect : undefined;
+  // Own-board copy geometry is authoritative. A standard-size fallback has no
+  // copy geometry by design, so it uses the template class placement below.
+  const copyRect = spec.basis === 'board' ? spec.copy?.rect : undefined;
 
   // Where the copy block sits, and how wide it may be.
   //
@@ -86,8 +91,8 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   //
   //   On a cream or flat ground there is nothing to avoid and the template's
   //   own choice stands.
-  const at = place?.at ?? o.copyAt;
-  const vert = place?.vert ?? 'middle';
+  const at = copyRect ? o.copyAt : place?.at ?? o.copyAt;
+  const vert = copyRect ? 'middle' : place?.vert ?? 'middle';
   const wide = at === 'centre';
 
   // The offer is sized to the width it has, not to the height of the frame.
@@ -102,15 +107,19 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
   //   also has to hold 'UP TO' and a gap beside the number.
   const offerStr = (c.markdown ?? c.offer ?? '').trim();
   const room = W * (copyRect ? copyRect[2] : wide ? 0.84 : 0.56);
-  const share = 0.58 * Math.max(offerStr.length, 1)
+  const displayStr = o.offer === 'single'
+    ? [c.lead, offerStr].filter(Boolean).join(' ')
+    : offerStr;
+  const share = 0.58 * Math.max(displayStr.length, 1)
               + (o.offer === 'prefix-stacked' ? 0.33 * 5 * 0.62 + 0.1 : 0);
   //   Against the frame's WIDTH where there is a window, because the board
   //   sets that lockup the same size on all three aspects -- it measures a
   //   224px display stack on the square, the 4x5 and the story alike, and
   //   only the frame grows around it. Taken off the height, the story got a
   //   221px line that ran so far into the window it swallowed 'OFF'.
-  const px = Math.max(11, Math.round(Math.min((windowed ? W : H) * o.offerScale,
-                                              room / share)));
+  const px = Math.max(11, Math.round(Math.min(
+    spec.copy?.offerFontSize ?? (windowed ? W : H) * o.offerScale,
+    room / share)));
 
   const box: React.CSSProperties = {
     position: 'absolute', zIndex: 4,
@@ -118,7 +127,10 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
        : vert === 'top' ? '7%' : vert === 'bottom' ? undefined
        : wide ? '50%' : '16%',
     bottom: vert === 'bottom' ? '9%' : undefined,
-    transform: !copyRect && wide && vert === 'middle' ? 'translateY(-50%)' : undefined,
+    transform: copyRect && spec.copy?.rotation
+      ? `rotate(${spec.copy.rotation}deg)`
+      : !copyRect && wide && vert === 'middle' ? 'translateY(-50%)' : undefined,
+    transformOrigin: copyRect && spec.copy?.rotation ? 'center' : undefined,
     width: copyRect ? `${copyRect[2] * 100}%` : wide ? '84%' : '56%',
     left: copyRect ? `${copyRect[0] * 100}%`
         : at === 'left' ? '5%' : wide ? '8%' : undefined,
@@ -155,6 +167,23 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
           width={winAt[2] * W} accent={accent} />
       )}
 
+      {banded && (() => {
+        const field = spec.elements.find(e => e.role === 'accent-field');
+        const photo = spec.elements.find(e => e.role === 'photo-tile');
+        const fr = field?.rect ?? [0.06, 0.47, 0.88, 0.36];
+        // Figma describes this as a boolean subtraction: the photograph is
+        // visible through the orange band. It is the SAME underlying image,
+        // not a second Picture with a fresh object-fit crop. Drawing a second
+        // image produced the obvious repeated/random rectangle in the hero.
+        const inset = photo?.rect;
+        const bx = inset ? Math.max(2, (inset[0] - fr[0]) * W) : W * 0.015;
+        return <div style={{ position: 'absolute', zIndex: 2,
+            left: `${fr[0] * 100}%`, top: `${fr[1] * 100}%`,
+            width: `${fr[2] * 100}%`, height: `${fr[3] * 100}%`,
+            boxSizing: 'border-box', border: `${bx}px solid ${accent}`,
+            borderRadius: field?.radius ?? 14, pointerEvents: 'none' }} />;
+      })()}
+
       {/* ---- copy ---- */}
       <div style={box}>
         {o.urgency === 'brush' && c.eyebrow && (
@@ -165,7 +194,7 @@ export function Compose({ spec, outlook: o, asset, template, dir }: {
         {o.urgency === 'caps' && c.eyebrow && (
           <Editable id={`${asset.id}/eyebrow`} style={{ fontFamily: stack('Quiet Sans'),
             fontWeight: 800, fontSize: px * 0.32, lineHeight: 1.1, letterSpacing: 3,
-            color: accent,
+            color: o.urgencyTone === 'copy' ? tone : accent,
             textTransform: 'uppercase' }}>{c.eyebrow}</Editable>
         )}
 

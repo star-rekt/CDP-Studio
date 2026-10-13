@@ -20,7 +20,7 @@
  *  Formats collapse into CLASSES. A hero and a mobile hero make the same
  *  decisions at different sizes; a GT, a CB and a text banner are all one bar.
  *  A template declares its outlook per class, not per format, which is what
- *  stops sixteen formats becoming sixteen special cases.
+ *  keeps format-level differences from becoming unrelated template systems.
  */
 
 export type Klass = 'hero' | 'social' | 'tile' | 'bar' | 'badge' | 'strip' | 'email';
@@ -30,7 +30,7 @@ export const CLASS_OF: Record<string, Klass> = {
   'paid-social-1x1': 'social', 'paid-social-4x5': 'social', 'paid-social-9x16': 'social',
   'cplp-tile': 'tile',
   'gt': 'bar', 'cb': 'bar', 'text-banner': 'bar',
-  'text-banner-mobile': 'bar', 'compact-mobile': 'bar',
+  'text-banner-mobile': 'bar', 'compact-mobile': 'bar', 'text-link': 'bar',
   'plp-badging-mock': 'badge', 'pdp-badging-mock': 'badge',
   'logo-strip': 'strip',
   'email-hero': 'email', 'email-body': 'email',
@@ -74,6 +74,7 @@ export type Register = 'display' | 'sentence';
 export type Photo =
   | 'bleed'     // the picture is the frame
   | 'collage'   // tiles, where the board measured them
+  | 'band'      // photograph inset into an accent band
   | 'window'    // seen through the stepped window, on paper
   | 'none';
 
@@ -82,6 +83,9 @@ export type Outlook = {
   photo: Photo;
   copyAt: 'left' | 'right' | 'centre';
   urgency: Urgency;
+  /** Photographic templates can keep urgency in the reversed copy colour;
+   * paper templates normally use the campaign accent. */
+  urgencyTone?: 'accent' | 'copy';
   offer: OfferShape;
   /** Fraction of the frame's height the offer's cap occupies. */
   offerScale: number;
@@ -101,10 +105,14 @@ export type Outlook = {
 
 export type TemplateSpec = {
   id: string;
+  /** Old ids kept readable so saved campaigns survive template cleanup. */
+  aliases?: string[];
   name: string;
   type: string;
   /** The board the vocabulary was read off, for provenance. */
   groundedIn: string;
+  /** The exact page the stored dissection came from. */
+  figma: { fileKey: string; nodeId: string };
   why: string;
   accent: string;
   /** The outlook per class. A class the template does not declare falls back
@@ -144,13 +152,14 @@ export const BAR: Outlook = {
 const GROUNDS: Ground[] = ['cream-grain', 'photo-bleed', 'accent-grain', 'white',
                            'ink', 'charcoal'];
 const REGISTERS: Register[] = ['display', 'sentence'];
-const PHOTOS: Photo[] = ['bleed', 'collage', 'window', 'none'];
+const PHOTOS: Photo[] = ['bleed', 'collage', 'band', 'window', 'none'];
 const URGENCIES: Urgency[] = ['caps', 'brush', 'none'];
 const OFFERS: OfferShape[] = ['single', 'lead-over', 'prefix-stacked', 'ticket'];
 const BUTTONS: Button[] = ['pill-charcoal', 'pill-orange', 'pill-outline', 'none'];
 const CLOSINGS: Closing[] = ['none', 'brand-strip', 'wordmark'];
 const AT = ['left', 'right', 'centre'];
 const TONES = ['ink', 'cream', 'auto'];
+const URGENCY_TONES = ['accent', 'copy'];
 const HEX = /^#[0-9A-F]{6}$/i;
 
 /** The palette the boards actually use. A template reaching outside it is
@@ -168,12 +177,16 @@ export function faults(t: TemplateSpec): string[] {
   const at = t.id || '(no id)';
   for (const k of ['id', 'name', 'type', 'groundedIn', 'why'] as const)
     if (!t[k]) bad.push(`${at}: ${k} is empty`);
+  if (!t.figma?.fileKey || !t.figma?.nodeId)
+    bad.push(`${at}: figma.fileKey and figma.nodeId are required`);
   if (!HEX.test(t.accent)) bad.push(`${at}: accent "${t.accent}" is not a hex colour`);
   else if (!KNOWN_HUE.has(t.accent.toUpperCase()))
     bad.push(`${at}: accent ${t.accent} is not in the SAC palette`);
 
   const classes = Object.keys(t.classes) as Klass[];
   if (!classes.length) bad.push(`${at}: declares no classes`);
+  for (const k of [...new Set(Object.values(CLASS_OF))])
+    if (!classes.includes(k)) bad.push(`${at}: classes.${k} is required`);
   for (const k of classes) {
     const o = t.classes[k]!;
     const where = `${at}/${k}`;
@@ -184,6 +197,7 @@ export function faults(t: TemplateSpec): string[] {
     one('photo', o.photo, PHOTOS);
     one('copyAt', o.copyAt, AT as typeof o.copyAt[]);
     one('urgency', o.urgency, URGENCIES);
+    if (o.urgencyTone) one('urgencyTone', o.urgencyTone, URGENCY_TONES);
     one('offer', o.offer, OFFERS);
     one('button', o.button, BUTTONS);
     one('closing', o.closing, CLOSINGS);
@@ -205,6 +219,8 @@ export function faults(t: TemplateSpec): string[] {
     if (o.ground && !GROUNDS.includes(o.ground)) bad.push(`${where}: ground "${o.ground}"`);
     if (o.register && !REGISTERS.includes(o.register)) bad.push(`${where}: register "${o.register}"`);
     if (o.photo && !PHOTOS.includes(o.photo)) bad.push(`${where}: photo "${o.photo}"`);
+    if (o.urgencyTone && !URGENCY_TONES.includes(o.urgencyTone))
+      bad.push(`${where}: urgencyTone "${o.urgencyTone}"`);
     if (o.offerScale !== undefined && !(o.offerScale > 0 && o.offerScale <= 1))
       bad.push(`${where}: offerScale ${o.offerScale} must be between 0 and 1`);
     if (o.accent !== undefined && !HEX.test(o.accent)) bad.push(`${where}: accent "${o.accent}"`);

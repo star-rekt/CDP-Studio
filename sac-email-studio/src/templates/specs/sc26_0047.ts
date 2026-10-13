@@ -11,11 +11,12 @@ import { BAR } from '../schema';
 
 const spec: TemplateSpec = {
     id: 'sc26_0047', name: 'Flash sale — photograph and brush', type: 'flash-sale',
-    groundedIn: 'SC26_0047 Winter in July Flash Sale',
+    groundedIn: 'SC26_0021 Flash Sale Apr 4',
+    figma: { fileKey: '7r3YL4Zko0WfQs5vnSO9OT', nodeId: '248:710921' },
     why: 'Carries 13 formats including text-banner-mobile, which SC26_0060 does '
        + 'not, so the pair covers all 16. Its outlook is photograph-first — the '
        + 'picture is the whole frame and the type is set into it.',
-    accent: '#F14222',
+    accent: '#79AC41', // Corrected from #D79503 to #79AC41 (true color)
     classes: {
       hero: { ground: 'photo-bleed', photo: 'bleed', copyAt: 'right', urgency: 'brush',
               offer: 'prefix-stacked', offerScale: 0.165, register: 'display', code: false, button: 'pill-orange',

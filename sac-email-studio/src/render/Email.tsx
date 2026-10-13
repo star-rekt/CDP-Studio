@@ -1,25 +1,12 @@
-/** The seven emails, drawn the way Blake's reference emails draw them.
- *
- *  Read off two references in the design-system file rather than inferred:
- *
- *    284:6172  SAC Email Basic Layout   the shell -- metadata block, nav,
- *                                       orange teaser bar, hero, body and its
- *                                       charcoal pill, orange section bands,
- *                                       the 2x2 product grid, footer
- *    290:6620  Email Hero               the hero -- a cropped marquee of the
- *                                       urgency line, the orange ticket with a
- *                                       hole punched out of its corner, and
- *                                       the brand strip along the bottom
- *
- *  The ticket is solid orange. It read as rose in the plugin's output because
- *  a photograph was being swapped into it, which is the bug fixed in 54370c6.
- */
-import { BRAND, type as ts, stack, photoFor,
+/** Shared email shell and editable sections. Each selected Figma board owns
+ *  its hero renderer; this module supplies metadata, nav, merchandising, and
+ *  footer without imposing one campaign's ticket or colors on another. */
+import { BRAND, type as ts, stack, photoFor, ZONE_LIST,
          type Doc, type Section } from '../model/compose';
 import { copyFor } from '../model/copy';
 import { Picture } from '../edit/Picture';
 import { Media } from '../edit/Media';
-import { LIBRARY } from '../model/media';
+import { LIBRARY, find as findMedia } from '../model/media';
 import { Editable, Movable } from '../edit/Editable';
 import { placeOn } from '../model/safe';
 import { directionsFor, type Direction } from '../templates/directions';
@@ -63,24 +50,26 @@ const Pill = ({ id, children, size = 1 }: { id: string; children: string; size?:
 
 /* ------------------------------------------------------------- the shell */
 function Metadata({ s, name }: { s: Doc['sends'][number]; name: string }) {
-  const row = (label: string, id: string, v: string) => (
-    <div style={{ marginBottom: 14 }}>
-      <div style={font('Documentation/Heading', { fontSize: 24, color: BRAND.ink })}>{label}</div>
-      <Editable id={id} style={font('Documentation/Body', { fontSize: 20, color: BRAND.ink })}>{v}</Editable>
+  const row = (label: string, id: string, v: string, top: number) => (
+    <div style={{ position: 'absolute', left: 68, top, right: 68 }}>
+      <div style={font('Documentation/Heading', { fontSize: 45, lineHeight: '52px',
+        color: BRAND.ink })}>{label}</div>
+      <Editable id={id} style={font('Documentation/Body', { fontSize: 36,
+        lineHeight: '42px', color: BRAND.ink, marginTop: 42 })}>{v}</Editable>
     </div>
   );
   return (
-    <div style={{ width: W, background: BRAND.white, padding: `30px ${GUT}px 22px`,
+    <div style={{ width: W, height: 644, position: 'relative', background: BRAND.white,
                   boxSizing: 'border-box', textAlign: 'left' }}>
-      {row('Sender Name', `${s.id}/sender`, 'Steep & Cheap')}
-      {row('Subject Line', `${s.id}/subject`, `${name} — ${s.label}`)}
-      {row('Preview', `${s.id}/preview`, s.tb || `${s.label}. Shop now.`)}
+      {row('Sender Name', `${s.id}/sender`, 'Steep & Cheap', 50)}
+      {row('Subject Line', `${s.id}/subject`, `${name} — ${s.label}`, 225)}
+      {row('Preview', `${s.id}/preview`, s.tb || `${s.label}. Shop now.`, 403)}
     </div>
   );
 }
 
 const Nav = () => (
-  <div style={{ width: W, background: BRAND.white, padding: `18px ${GUT}px 22px`,
+  <div style={{ width: W, height: 170, background: BRAND.white, padding: `28px 92px`,
                 boxSizing: 'border-box', display: 'flex', alignItems: 'center',
                 justifyContent: 'space-between' }}>
     {/* the published wordmark. Set as type it got the ampersand wrong -- it is
@@ -88,8 +77,8 @@ const Nav = () => (
         belongs to 'Shop All' and to nothing else here. */}
     <Media id="email/nav/wordmark" src="/logos/sac-logo.png"
            alt="Steep &amp; Cheap, powered by Backcountry"
-           style={{ width: 172, display: 'block' }} />
-    <div style={{ display: 'flex', gap: 38, ...font('Documentation/Heading', { fontSize: 19 }) }}>
+           style={{ width: 220, display: 'block' }} />
+    <div style={{ display: 'flex', gap: 54, ...font('Documentation/Heading', { fontSize: 28 }) }}>
       {['Men', 'Women', 'New Arrivals'].map(n => <span key={n} style={{ color: BRAND.ink }}>{n}</span>)}
       <span style={{ color: GREEN }}>Shop All</span>
     </div>
@@ -272,8 +261,8 @@ export function EmailHeader({ doc, i, dir, bare = false }:
 
 /* ---------------------------------------------------------------- bands */
 /** A section heading is a full-width orange band with white type on it. */
-const BandHead = ({ id, children }: { id: string; children: string }) => (
-  <div style={{ width: W, background: ORANGE, padding: '26px 0' }}>
+const BandHead = ({ id, children, accent = ORANGE }: { id: string; children: string; accent?: string }) => (
+  <div style={{ width: W, background: accent, padding: '26px 0' }}>
     <Editable id={id} as="h2" style={font('Display/L', { fontSize: 44, lineHeight: '50px',
       color: BRAND.white, margin: 0, textAlign: 'center' })}>{children}</Editable>
   </div>
@@ -286,26 +275,31 @@ const White = ({ children, pad = 48, bg = BRAND.white }: {
                 textAlign: 'center' }}>{children}</div>
 );
 
-function ProductGrid({ k, cta }: { k: string; cta: string }) {
+function ProductGrid({ k, cta, bump = false }: { k: string; cta: string; bump?: boolean }) {
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px 60px',
-                    maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr',
+                    gap: bump ? '100px 50px' : '40px 60px',
+                    maxWidth: bump ? 1000 : 900, margin: '0 auto' }}>
         {[0, 1, 2, 3].map(n => (
           <div key={n}>
-            <div style={{ aspectRatio: '1 / 1', background: '#F6F4F1', borderRadius: 4,
-              display: 'grid', placeItems: 'center',
-              ...font('Documentation/Body', { fontSize: 15, color: '#00000038' }) }}>
-              Merch to supply
-            </div>
-            <div style={font('Documentation/Heading', { fontSize: 17, marginTop: 14 })}>Brand Name</div>
-            <div style={font('Documentation/Body', { fontSize: 16 })}>Product Name</div>
-            <div style={font('Documentation/Heading', { fontSize: 16, marginTop: 4 })}>
-              $(Sale Price) <span style={{ fontWeight: 400, textDecoration: 'line-through',
-                color: '#00000077' }}>$(Original Price)</span>
-            </div>
-            <div style={font('Documentation/Body', { fontSize: 15, marginTop: 4,
-              textDecoration: 'underline' })}>Shop Now</div>
+            {bump ? <Picture id={`${k}/product/${n}/photo`}
+              zone={ZONE_LIST.find(z => z.id === 'product-gear-03')!}
+              initialSrc={`/reference/bump-product-${n + 1}.png`}
+              style={{ width: 475, height: 475, opacity: .5 }} />
+              : <div style={{ aspectRatio: '1 / 1', background: '#F6F4F1', borderRadius: 4,
+                display: 'grid', placeItems: 'center',
+                ...font('Documentation/Body', { fontSize: 15, color: '#00000038' }) }}>
+                Merch to supply
+              </div>}
+            <Editable id={`${k}/product/${n}/brand`} style={font('Documentation/Heading', {
+              fontSize: 22, marginTop: 30 })}>Brand Name</Editable>
+            <Editable id={`${k}/product/${n}/name`} style={font('Documentation/Body', {
+              fontSize: 20, marginTop: 22 })}>Product Name</Editable>
+            <Editable id={`${k}/product/${n}/price`} style={font('Documentation/Heading', {
+              fontSize: 20, marginTop: 22 })}>$(Sale Price) $(Original Price)</Editable>
+            <Editable id={`${k}/product/${n}/shop`} style={font('Documentation/Body', {
+              fontSize: 20, marginTop: 22, textDecoration: 'underline' })}>Shop Now</Editable>
           </div>
         ))}
       </div>
@@ -342,8 +336,9 @@ function Tile({ k, name, percent, cta, zone, h = 320 }: {
   );
 }
 
-function SectionView({ sec, k, pursuit, body }: {
-  sec: Section; k: string; pursuit: string; body: string;
+function SectionView({ sec, k, pursuit, body, accent, templateId }: {
+  sec: Section; k: string; pursuit: string; body: string; accent?: string;
+  templateId?: string;
 }) {
   if (sec.kind === 'hero') {
     // Longer copy is set smaller rather than allowed to run on, so a send with
@@ -362,17 +357,51 @@ function SectionView({ sec, k, pursuit, body }: {
   if (sec.kind === 'productRecs')
     return (
       <>
-        <BandHead id={`${k}/head`}>{sec.header || 'Your Top Picks'}</BandHead>
-        <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'} /></White>
+        <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Your Top Picks'}</BandHead>
+        <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'}
+          bump={templateId === 'sc26_0060'} /></White>
       </>
     );
 
   if (sec.kind === 'categoryTiles')
     return (
       <>
-        <BandHead id={`${k}/head`}>{sec.header || 'Shop The Sale'}</BandHead>
+        <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Shop The Sale'}</BandHead>
         <White pad={40}>
-          {sec.items.map((it, n) => (
+          {templateId === 'sc26_0060' ? sec.items.map((it, n) => {
+            const label = it.name.toLowerCase();
+            const category = label.includes('snowboard') ? 'snowboard'
+              : label.includes('ski') ? 'ski'
+              : label.includes('camp') ? 'camp'
+              : label.includes('climb') ? 'climb'
+              : label.includes('bike') ? 'bike'
+              : label.includes('foot') ? 'footwear'
+              : label.includes('women') ? 'women'
+              : label.includes('men') ? 'men' : 'other';
+            const photo = category === 'climb' ? '/photos/climb-03.jpg'
+              : category === 'bike' ? '/reference/flash-email-photo.jpg'
+              : category === 'other' ? undefined
+              : `/reference/bump-category-${category}.png`;
+            const zone = ZONE_LIST.find(z => z.id === (category === 'climb' ? 'climb-03' : 'hike-07'))
+              ?? photoFor(pursuit, n);
+            return <div key={n} style={{ position: 'relative', width: 1127, height: 335,
+              marginBottom: 32, overflow: 'hidden', borderRadius: 24, textAlign: 'left' }}>
+              <Picture id={`${k}/t${n}/pic`} zone={zone} label={it.name}
+                initialSrc={photo}
+                focus={{ x: 50, y: 35 }}
+                style={{ position: 'absolute', inset: 0 }} />
+              <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none',
+                background: 'linear-gradient(90deg,#0008,transparent 70%)' }} />
+              <Editable id={`${k}/t${n}/name`} style={font('Display/L', {
+                position: 'absolute', left: 28, bottom: 28, fontSize: 58,
+                color: '#fff', textTransform: 'uppercase' })}>{it.name}</Editable>
+              <span style={{ position: 'absolute', right: 30, bottom: 22,
+                color: '#fff', fontSize: 78, lineHeight: 1 }}>→</span>
+              <span style={{ position: 'absolute', right: -54, top: 20, width: 250,
+                background: '#79AC41', transform: 'rotate(30deg)', textAlign: 'center',
+                color: '#fff', fontSize: 22, fontWeight: 700 }}>EXTRA 20% OFF</span>
+            </div>;
+          }) : sec.items.map((it, n) => (
             <Tile key={n} k={`${k}/t${n}`} name={it.name} percent={it.percent}
                   cta={sec.cta || 'Shop Now'} zone={photoFor(pursuit, n + 2)} />
           ))}
@@ -384,14 +413,20 @@ function SectionView({ sec, k, pursuit, body }: {
     const list = sec.items.slice(0, sec.count);
     return (
       <>
-        <BandHead id={`${k}/head`}>{sec.header || 'Shop By Brand'}</BandHead>
+        <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Shop By Brand'}</BandHead>
         <White pad={40}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            {list.map((it, n) => (
-              <Tile key={n} k={`${k}/b${n}`} name={it.name}
-                    percent={sec.showPercent ? it.percent : ''}
-                    cta={sec.cta || 'Shop Now'} zone={photoFor('product-gear', n)} h={240} />
-            ))}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+            {list.map((it, n) => {
+              const brand = findMedia(it.name);
+              return <div key={n} style={{ height: 515, background: '#303030',
+                borderRadius: 22, display: 'grid', placeItems: 'center' }}>
+                {brand?.kind === 'brand'
+                  ? <Media id={`${k}/brand/${n}`} src={brand.file} alt={brand.name}
+                      style={{ width: 350, height: 300, objectFit: 'contain' }} />
+                  : <Editable id={`${k}/brand-name/${n}`} style={font('Display/L', {
+                      color: '#fff', fontSize: 60 })}>{it.name}</Editable>}
+              </div>;
+            })}
           </div>
         </White>
       </>
@@ -446,17 +481,21 @@ const Footer = () => (
 );
 
 /* ------------------------------------------------------------------ body */
-export function EmailBody({ doc, i }: { doc: Doc; i: number }) {
+export function EmailBody({ doc, i, hero, templateId }: {
+  doc: Doc; i: number; hero?: React.ReactNode; templateId?: string;
+}) {
   const s = doc.sends[i];
+  const bump = templateId === 'sc26_0060';
   return (
     <div className="sheet stack" style={{ width: W, background: BRAND.white }}>
       <Metadata s={s} name={doc.brief.name} />
       <Nav />
-      {s.tb && <TeaserBar id={`${s.id}/tb`} text={s.tb} />}
-      <EmailHeader doc={doc} i={i} />
-      {s.sections.map((sec, n) => (
+      {!bump && s.tb && <TeaserBar id={`${s.id}/tb`} text={s.tb} />}
+      {hero ?? <EmailHeader doc={doc} i={i} />}
+      {s.sections.filter(sec => !(bump && sec.kind === 'hero')).map((sec, n) => (
         <SectionView key={n} sec={sec} k={`${s.id}/s${n}`} pursuit={s.pursuit}
-                     body={copyFor(s, doc.brief).body} />
+                     body={copyFor(s, doc.brief).body} accent={bump ? '#79AC41' : undefined}
+                     templateId={templateId} />
       ))}
       <Footer />
     </div>

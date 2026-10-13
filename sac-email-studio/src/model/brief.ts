@@ -73,6 +73,8 @@ export type Brief = {
   /** The brief says there is no code — the discount applies in cart. The code
    *  line comes off the artwork entirely rather than being blanked. */
   noCode: boolean;
+  /** Bundle threshold, when the discount requires a number of items. */
+  minimumItems: number | null;
   /** A pursuit the brief's imagery direction calls for, where it names one. */
   pursuit: string;
   /** The categories a CPLP run covers. A brief listing nine text links wants
@@ -95,13 +97,15 @@ export type Brief = {
   sendsMissing: string[];
   /** Paid-social concepts. '2 sets + copy' with a headline each is two sets of
    *  every ratio, not one. */
-  concepts: { name: string; headline: string }[];
+  concepts: { name: string; headline: string; subhead?: string; cta?: string }[];
   /** How long it runs, e.g. '3 DAYS ONLY'. */
   duration: string;
   /** Phases the brief asks for, e.g. Launch, Ends Today. */
   phases: string[];
   /** Formats requested, as reference-board format names. */
   formats: string[];
+  /** Explicit counts in site-asset headings (Hero x2, CB x2, etc.). */
+  quantities: Record<string, number>;
   /** Everything filled in rather than found, for the report. */
   placeholders: string[];
 };
@@ -344,6 +348,9 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   // blanking the board's code to XXXXXX would put a blank on artwork that
   // should carry no code line at all.
   const noCode = /\bno\s+(promo\s+)?code\b|\bwithout\s+a\s+code\b|\bautomatically\s+in\s+cart\b/i.test(t);
+  const itemThreshold = t.match(/\b(?:buy|purchase|add)\s*(\d+)\s*\+\s*(?:eligible\s+|summer\s+)?(?:items?|products?)/i)
+    || t.match(/\b(?:buy|purchase|add)\s*(\d+)\s+or\s+more\s+(?:eligible\s+|summer\s+)?(?:items?|products?)/i);
+  const minimumItems = itemThreshold ? Number(itemThreshold[1]) : null;
   const code = codeM ? codeM[1].toUpperCase() : '';
   if (!code && noCode) placeholders.push('no promo code — the code line is removed, as the brief says the discount applies in cart');
   else if (!code) placeholders.push('promo code (none named) — any code on the board is blanked to XXXXXX');
@@ -352,8 +359,10 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   // themselves. SC26_0065 asks for 'October 20-26' on every site asset.
   const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december';
   const dur = t.match(/\b(\d+)\s*[- ]?\s*days?\s*only\b/i) || t.match(/\b(\d+)\s*[- ]?\s*day\s+(sale|event)\b/i);
+  const countdown = t.match(/\bcountdown\s*timer\s*:\s*(\d+)\s*hours?\b/i);
   const span = t.match(new RegExp(`\\b(${MONTHS})\\s+(\\d{1,2})\\s*[–\\-—to]+\\s*(?:(${MONTHS})\\s+)?(\\d{1,2})\\b`, 'i'));
   const duration = dur ? `${dur[1]} DAYS ONLY`
+    : countdown ? `${Math.ceil(Number(countdown[1]) / 24)} DAYS ONLY`
     : span ? `${span[1].toUpperCase()} ${span[2]}–${span[4]}`
     : (placeholders.push('duration (no day count or date range found) — omitted'), '');
 
@@ -385,29 +394,23 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
     : t.slice(0, emailAt) + (afterEmail >= 0 ? t.slice(emailAt + 1 + afterEmail) : '');
   const hasEmail = /\bemail\b/i.test(t);
 
-  // Every campaign gets the full set, whether or not the brief spells it out.
-  //
-  //   Coverage comes first. A brief that writes 'Paid Social' once, or numbers
-  //   its sends in a way no rule here has seen, must not lose the socials or
-  //   the emails over it -- and chasing each brief's phrasing one at a time is
-  //   how a run came back with seven formats out of eleven. So the standard
-  //   deliverables are always built, and reading the brief can only ADD to
-  //   them. What the brief asked for outright is still reported, so the
-  //   difference between 'you asked for this' and 'every campaign has one' is
-  //   visible rather than assumed.
-  const ALWAYS = ['hero-desktop', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16',
-                  'cplp-tile', 'gt', 'cb', 'plp-badging-mock', 'pdp-badging-mock',
-                  'text-link', 'email-hero', 'email-body'];
+  // Availability is not a request. The old ALWAYS list silently made formats
+  // the brief did not ask for, which looked like random collateral in a sheet.
   const askedFor = FORMAT_WORDS
     .filter(([f, re]) => f.startsWith('email-') ? hasEmail : re.test(siteText))
     .map(([f]) => f);
-  const formats = [...new Set([...ALWAYS, ...askedFor])]
+  const formats = [...new Set(askedFor)]
     .sort((a, b) => FORMAT_ORDER.indexOf(a) - FORMAT_ORDER.indexOf(b));
-  const extra = askedFor.filter(f => !ALWAYS.includes(f));
-  const assumed = ALWAYS.filter(f => !askedFor.includes(f));
-  if (extra.length) placeholders.push(`asked for beyond the standard set: ${extra.join(', ')}`);
-  if (assumed.length) placeholders.push(`not named in the brief but built anyway, as every `
-    + `campaign has one: ${assumed.join(', ')}`);
+  const quantities: Record<string, number> = {};
+  const countHeads: [string, RegExp][] = [
+    ['hero-desktop', /^\s*(?:HP\s*)?Hero\s*[x×]\s*(\d+)/im],
+    ['gt', /^\s*(?:Global\s*Text|GT)\s*[x×]\s*(\d+)/im],
+    ['cb', /^\s*(?:Campaign\s*Banner|CB)\s*[x×]\s*(\d+)/im],
+  ];
+  for (const [format, re] of countHeads) {
+    const count = Number(siteText.match(re)?.[1] ?? 0);
+    if (count > 0) quantities[format] = Math.min(count, 50);
+  }
 
   // The imagery direction, where the brief gives one. SC26_0065 asks for
   // hiking, climbing, biking, camping and fishing and says to avoid snow.
@@ -560,20 +563,24 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
       + 'the paste lost its line breaks.');
 
   // Paid-social concepts, where the brief names them.
-  const concepts: { name: string; headline: string }[] = [];
+  const concepts: Brief['concepts'] = [];
   const conRe = /^[ \t]*concept\s*(\d)\s*[:\-–—]\s*([^\n]{2,60})/gim;
   for (let m = conRe.exec(t); m; m = conRe.exec(t)) {
     const after = t.slice(m.index, m.index + 400);
     const head = after.match(/\bheadline\s*[:\-]\s*([^\n]{2,60})/i);
+    const sub = after.match(/\bsubhead\s*[:\-]\s*([^\n]{2,100})/i);
+    const cta = after.match(/\bCTA\s*[:\-]\s*([^\n]{2,60})/i);
     concepts.push({ name: m[2].replace(/\s*\(.*$/, '').trim(),
-                    headline: (head ? head[1] : m[2]).trim() });
+                    headline: (head ? head[1] : m[2]).trim(),
+                    subhead: sub?.[1].trim(), cta: cta?.[1].trim() });
   }
   if (concepts.length > 1) placeholders.push(`${concepts.length} paid-social concepts named `
     + `(${concepts.map(c => c.name).join(', ')}) — each ratio is built once per concept`);
 
-  return { type, percent, amounts, name, offer, code, noCode, pursuit, categories, sends, concepts,
+  return { type, percent, amounts, name, offer, code, noCode, minimumItems,
+    pursuit, categories, sends, concepts,
            sendsDeclared: declared.size, sendsMissing,
-           duration, phases, formats, placeholders };
+           duration, phases, formats, quantities, placeholders };
 }
 
 export type Match = {

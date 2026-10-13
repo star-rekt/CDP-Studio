@@ -22,6 +22,7 @@ import { readBriefWithAi } from './ai/client';
 import { OpenDialog, NewDialog } from './session/Dialogs';
 import TYPE from './data/typography.json';
 import BRIEF_TEXT from './data/brief.txt?raw';
+import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from './templates/variants';
 
 /** The campaign palette, from the design system's own tokens.
  *
@@ -108,11 +109,13 @@ export default function App() {
    *  derived, not to start again. */
   /** `undefined` keeps the current plan, `null` drops it and goes back to
    *  whatever the brief asked for. */
-  const rebuild = (plan?: Sheet['plan'] | null) => setSheet(s => ({
-    ...buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, s.brief.ai,
-                  plan === undefined ? s.plan : plan ?? undefined),
-    edits: s.edits, id: s.id, createdAt: s.createdAt,
-  }));
+  const rebuild = (plan?: Sheet['plan'] | null) => setSheet(s => {
+    const next = buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, s.brief.ai,
+                            plan === undefined ? s.plan : plan ?? undefined);
+    const old = new Map(s.assets.map(a => [a.id, a.variant]));
+    return { ...next, assets: next.assets.map(a => ({ ...a, variant: old.get(a.id) ?? a.variant })),
+      edits: s.edits, id: s.id, createdAt: s.createdAt };
+  });
 
   /** What is being built, so the deliverables list has something to tick. */
   const built = useMemo(() => new Set(sheet.assets.map(a => a.format)), [sheet.assets]);
@@ -148,8 +151,16 @@ export default function App() {
     replan({ formats: [...next] });
   };
 
+  const setFormatCount = (format: string, count: number) => {
+    const n = Math.max(1, Math.min(12, Math.round(count) || 1));
+    const next = new Set(built); next.add(format);
+    replan({ formats: [...next], quantities: { ...sheet.plan?.quantities, [format]: n } });
+  };
+
   const pickTemplate = (id: string) => {
     setTemplateId(id);
+    select(null);
+    setSide('design');
     // The template decides the look; the brief decides the content and the
     // count, so a rebuild keeps the edits rather than discarding the work.
     // The reading is kept, so changing template does not pay for it again.
@@ -157,9 +168,26 @@ export default function App() {
                      edits: s.edits, id: s.id, createdAt: s.createdAt }));
   };
 
+  const chooseEmailDesign = (send: string, variant: string) => setSheet(s => ({
+    ...s, updatedAt: new Date().toISOString(),
+    assets: s.assets.map(a => a.scope.send === send &&
+      (a.format === 'email-body' || a.format === 'email-hero')
+        ? { ...a, variant } : a),
+  }));
+  const chooseAssetDesign = (id: string, variant: string) => setSheet(s => ({
+    ...s, updatedAt: new Date().toISOString(),
+    assets: s.assets.map(a => a.id === id ? { ...a, variant } : a),
+  }));
+
   const api = {
     edits, mode, selected,
-    select: useCallback((id: string | null) => { select(id); if (id) setPanel(true); }, []),
+    select: useCallback((id: string | null) => {
+      select(id);
+      if (id) {
+        setPanel(true);
+        setSide(isMediaSlot(id) ? 'library' : 'design');
+      }
+    }, []),
     setText: useCallback((id: string, v: string) =>
       setEdits(e => {
         // The sentinel means 'this is back to what the template says', which
@@ -260,7 +288,9 @@ export default function App() {
 
       <nav className={"tabs" + (panel ? " with-panel" : "")}>
         {formats.map(([f, n]) => (
-          <button key={f} className={f === tab ? 'on' : ''} onClick={() => setTab(f)}>
+          <button key={f} className={f === tab ? 'on' : ''} onClick={() => {
+            setTab(f); select(null); setSide('design');
+          }}>
             {f}<span>{n}</span>
           </button>
         ))}
@@ -273,7 +303,29 @@ export default function App() {
               ? doc.sends.findIndex(s => s.id === a.scope.send) : -1;
             return (
               <section key={a.id} className="col">
-                <h3>{a.label}<small>{a.format} · {a.size[0]}×{a.size[1]}</small></h3>
+                <h3>{a.label}<small>{a.format} · {a.size[0]}×{
+                  a.format === 'email-hero' && sendIndex >= 0
+                    ? emailVariant(sheet.templateId, a.variant, sendIndex)?.height ?? a.size[1]
+                    : a.size[1]}</small></h3>
+                {a.scope.send && (a.format === 'email-hero' || a.format === 'email-body') &&
+                  (EMAIL_VARIANTS[sheet.templateId]?.length ?? 0) > 1 &&
+                  <label className="variant-choice">Design
+                    <select value={emailVariant(sheet.templateId, a.variant, sendIndex)?.id}
+                            onChange={e => chooseEmailDesign(a.scope.send!, e.target.value)}>
+                      {EMAIL_VARIANTS[sheet.templateId].map(v =>
+                        <option key={v.id} value={v.id}>{v.name}</option>)}
+                    </select>
+                  </label>}
+                {(SITE_VARIANTS[sheet.templateId]?.[a.format]?.length ?? 0) > 1 &&
+                  <label className="variant-choice">Design
+                    <select value={a.variant === 'base'
+                      ? /end/i.test(a.scope.phase ?? '') ? 'ends-today' : 'launch'
+                      : a.variant}
+                      onChange={e => chooseAssetDesign(a.id, e.target.value)}>
+                      {SITE_VARIANTS[sheet.templateId][a.format].map(v =>
+                        <option key={v.id} value={v.id}>{v.name}</option>)}
+                    </select>
+                  </label>}
                 {mode === 'edit' && <p className="why">{a.because}</p>}
                 {sendIndex >= 0 && a.format === 'email-hero' && <Direction doc={doc} i={sendIndex} />}
                 <div className="scaler">
@@ -306,7 +358,13 @@ export default function App() {
         <button className="shut" onClick={() => setPanel(false)} aria-label="Close">&times;</button>
         <div className="aitab">
           <button className={side === 'design' ? 'on' : ''} onClick={() => setSide('design')}>Design</button>
-          <button className={side === 'library' ? 'on' : ''} onClick={() => setSide('library')}>Library</button>
+          <button className={side === 'library' ? 'on' : ''} onClick={() => {
+            setSide('library');
+            if (!selected || !isMediaSlot(selected)) {
+              const id = document.querySelector('.board .pic[data-id]')?.getAttribute('data-id');
+              if (id) api.select(id);
+            }
+          }}>Library</button>
           <button className={side === 'claude' ? 'on' : ''} onClick={() => setSide('claude')}>Claude</button>
         </div>
 
@@ -331,10 +389,10 @@ export default function App() {
             <section className="picked">
             <h4>Selected</h4>
             <code>{selected}</code>
-            {isMediaSlot(selected)
-              ? <MediaControls id={selected} />
-              : selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
+            {selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
               ? <PicturePanel id={selected} />
+              : isMediaSlot(selected)
+              ? <MediaControls id={selected} />
               : <>
                   <p className="muted">Click and type to edit. Hold <kbd>Alt</kbd> and drag to move it.</p>
                   <h4>Colour</h4>
@@ -414,7 +472,13 @@ export default function App() {
                     <input type="checkbox" checked={built.has(f.format)}
                            onChange={() => toggleFormat(f.format)} />
                     <span>{f.format}</span>
-                    <b>{sheet.assets.filter(a => a.format === f.format).length || ''}</b>
+                    {built.has(f.format) && !/^email-|^paid-social-|^cplp-tile$/.test(f.format) ? (
+                      <input type="number" min={1} max={12}
+                             value={sheet.assets.filter(a => a.format === f.format).length || 1}
+                             title="Number of this deliverable"
+                             onClick={e => e.stopPropagation()}
+                             onChange={e => setFormatCount(f.format, Number(e.target.value))} />
+                    ) : <b>{sheet.assets.filter(a => a.format === f.format).length || ''}</b>}
                   </label>
                 </li>
               ))}

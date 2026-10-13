@@ -46,7 +46,7 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
   //   same brief on SC26_0047 built one of each. The board says what a thing
   //   looks like. It does not say how many of them a campaign has.
   const named = plan?.phases ?? b.phases;
-  const phases: (string | undefined)[] = named.length ? named : [undefined];
+  const quantity = Math.max(1, plan?.quantities?.[f.format] ?? b.quantities[f.format] ?? 1);
 
   if (/^email-/.test(f.format) && sends.length) {
     // A designer asking for three emails where the brief named one gets three.
@@ -58,11 +58,17 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
     return list.map(s => ({ scope: { send: s.id }, label: `${s.id} ${s.label}` }));
   }
 
-  if (f.format === 'cplp-tile' && b.categories.length)
-    return b.categories.map(c => ({ scope: { category: c }, label: c }));
+  if (f.format === 'cplp-tile' && b.categories.length) {
+    const want = plan?.quantities?.[f.format] ?? b.categories.length;
+    return Array.from({ length: Math.max(0, want) }, (_, i) => {
+      const c = b.categories[i] ?? `Category ${i + 1}`;
+      return { scope: { category: c }, label: c };
+    });
+  }
 
   if (/^paid-social-/.test(f.format)) {
-    const want = plan?.concepts ?? (b.concepts.length > 1 ? b.concepts.length : 0);
+    const want = plan?.quantities?.[f.format] ?? plan?.concepts
+      ?? (b.concepts.length > 1 ? b.concepts.length : 0);
     if (want > 1 || (want >= 1 && b.concepts.length))
       return Array.from({ length: Math.max(want, 1) }, (_, i) => {
         const c = b.concepts[i];
@@ -71,7 +77,17 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
       });
   }
 
-  return phases.map(p => ({ scope: p ? { phase: p } : {}, label: p ?? 'All' }));
+  // Reference boards often show Launch and Ends Today examples beside one
+  // another. Those are evidence of possible treatments, not a request for two
+  // deliverables. One asset is the default; only the brief-specific axes above
+  // or an explicit manual quantity add more.
+  return Array.from({ length: quantity }, (_, i) => {
+    const phase = quantity > 1 ? named[i] : named.length === 1 ? named[0] : undefined;
+    return {
+      scope: { ...(phase ? { phase } : {}), ...(i ? { instance: i + 1 } : {}) },
+      label: phase ?? (i ? `Version ${i + 1}` : 'All'),
+    };
+  });
 }
 
 /** What this asset says. The brief supplies the numbers; the send's own angle
@@ -109,7 +125,8 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
     const con = b.concepts.find(x => x.name === scope.concept);
     return {
       copy: { eyebrow: scope.concept, lead: 'EXTRA', offer: `${pct}% OFF`,
-              body: con?.headline, cta: 'Shop Now', qualifier: b.duration,
+              body: con?.headline, cta: con?.cta || 'Shop Now',
+              qualifier: con?.subhead || b.duration,
               marquee: b.duration, code: code || undefined },
       because: `the brief names this paid-social concept: ${con?.headline ?? scope.concept}`,
     };
@@ -124,7 +141,10 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
     copy: {
       eyebrow: (scope.phase || b.name || offerLine).toUpperCase(),
       lead: 'EXTRA', offer: `${pct}% OFF`,
-      cta: 'Shop Now', qualifier: b.noCode ? 'No code needed' : `Code ${b.code}`,
+      cta: 'Shop Now', qualifier: b.noCode
+        ? b.minimumItems ? `on ${b.minimumItems}+ eligible items · no code`
+          : 'No code needed'
+        : `Code ${b.code}`,
       marquee: (urgent ? scope.phase! : (b.duration || b.name || offerLine)).toUpperCase(),
       code: code || undefined, body: b.offer || offerLine,
     },
@@ -159,7 +179,9 @@ function merge(code: Brief, ai?: AiParse): Brief {
     // Written in prose: the model leads.
     name: pick(ai.name, code.name, blank),
     categories: pick(ai.categories, code.categories, none),
-    concepts: pick(ai.concepts, code.concepts, none),
+    concepts: pick(ai.concepts, code.concepts, none).map((c,i) => ({ ...c,
+      subhead: (code.concepts.find(x => x.name === c.name) ?? code.concepts[i])?.subhead,
+      cta: (code.concepts.find(x => x.name === c.name) ?? code.concepts[i])?.cta })),
     phases: pick(ai.phases, code.phases, none),
     offer: pick(ai.offer, code.offer, blank),
     pursuit: pick(ai.pursuit, code.pursuit, blank),
@@ -202,14 +224,13 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   // does not want a logo strip and two badging mocks as well -- that was
   // fifteen formats for every campaign whatever it said.
   const asked = plan?.formats?.length ? plan.formats
-    : ai?.assets?.length ? ai.assets
     : brief.formats.length ? brief.formats
-    : t.formats.map(f => f.format);
+    : ai?.assets?.length ? ai.assets : [];
   const wanted = new Set(asked);
   const building = t.formats.filter(f => wanted.has(f.format));
 
   const assets: SheetAsset[] = [];
-  for (const f of (building.length ? building : t.formats)) {
+  for (const f of building) {
     const scopes = scopesFor(f, brief, sends, plan);
     scopes.forEach((s, i) => {
       const { copy, because: why } = copyFor_(f, s.scope, brief, sends, aiById);
@@ -250,13 +271,27 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
 
   const now = new Date().toISOString();
   return {
-    v: 1, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
+    v: 5, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
     brief: { text: briefText, html, ai }, templateId: t.id, plan, assets, edits: EMPTY,
   };
 }
 
 export { pursuitOf };
+
+/** Re-derive old saved campaigns once when build/count rules change.
+ * Designer edits, identity and manual planning survive; only derived assets are
+ * rebuilt. This is what removes reference-board phase duplicates from existing
+ * campaigns as well as from newly created ones. */
+export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): Sheet {
+  if (old.v >= 5) return old as Sheet;
+  const next = buildSheet(old.brief.text, old.templateId, old.name,
+                          old.brief.html, old.brief.ai, old.plan);
+  const variants = new Map(old.assets.map(a => [a.id, a.variant]));
+  return { ...next, id: old.id, createdAt: old.createdAt, updatedAt: old.updatedAt,
+           edits: old.edits, direction: old.direction,
+           assets: next.assets.map(a => ({ ...a, variant: variants.get(a.id) ?? a.variant })) };
+}
 
 
 /** The sends a sheet actually has, rebuilt from its own assets.

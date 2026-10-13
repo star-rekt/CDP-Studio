@@ -55,6 +55,8 @@ main.with-panel{padding-right:320px}
 .col h3 small{color:#00000066;font-weight:400}
 .scaler{zoom:var(--z)}
 .sheet{position:relative;overflow:hidden;box-shadow:0 2px 14px #0000001f;background:#fff}
+.variant-choice{display:flex;align-items:center;gap:8px;margin:5px 0 10px;color:#555;font-size:12px}
+.variant-choice select{max-width:280px;padding:5px 8px;border:1px solid #ccc;border-radius:5px;background:#fff;color:#222}
 .stack{display:flex;flex-direction:column;height:auto}
 .direction{max-width:420px;background:#fff;border:1px solid var(--line);border-left:3px solid #F14222;
   padding:10px 12px;margin-bottom:10px;font-size:11px;line-height:1.45}
@@ -113,6 +115,17 @@ img.media.picked{outline:2px solid #F14222;outline-offset:2px}
 .panel input[type=range]{width:100%}
 .panel select,.panel button{width:100%;margin-top:8px;padding:7px 8px;font:inherit;
   border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+
+/* The in-app browser is often phone-width. A fixed right rail covered the
+   entire editable half of the canvas, so clicks landed on the Library instead
+   of on the component beneath it. Keep the artwork full-width and dock the
+   controls below the visible work area at narrow widths. */
+@media (max-width: 800px){
+  main.with-panel{padding-right:20px;padding-bottom:45vh}
+  .bar.with-panel,.tabs.with-panel{padding-right:16px}
+  .panel{left:0;right:0;top:60vh;bottom:0;width:100%;height:40vh;
+    border-left:0;border-top:1px solid var(--line);box-shadow:0 -8px 24px #00000018}
+}
 
 .nudge{display:flex;gap:6px;margin-top:8px}
 .nudge button{width:auto;flex:1;margin:0;padding:6px 0;font-size:12px}
@@ -273,6 +286,8 @@ body.shot #root{display:inline-block}
 .deliver label{display:flex;gap:8px;align-items:center;margin:0;padding:5px 0;
   font-size:11px;cursor:pointer}
 .deliver input{margin:0}
+.deliver input[type=number]{width:42px;padding:3px 4px;border:1px solid var(--line);
+  border-radius:4px;font:inherit;text-align:right}
 .deliver span{flex:1}
 .deliver b{color:#00000077;font-weight:600;min-width:14px;text-align:right}
 .counts{display:flex;gap:10px;margin:0 0 10px}

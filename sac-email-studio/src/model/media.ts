@@ -14,7 +14,7 @@
 
 import { ZONE_LIST, photoUrl } from './compose';
 
-export type Kind = 'photo' | 'brand' | 'wordmark' | 'social' | 'mark' | 'texture';
+export type Kind = 'photo' | 'product' | 'brand' | 'wordmark' | 'social' | 'mark' | 'texture';
 
 export type Item = {
   id: string;
@@ -68,6 +68,31 @@ export const PHOTOS: Item[] = ZONE_LIST.map(z => ({
 
 export const LIBRARY: Item[] = [
   ...PHOTOS,
+  { id: 'bump-social-photo', kind: 'photo', name: 'Bump social · log crossing',
+    file: '/reference/bump-social-photo.jpg', vector: false,
+    note: 'Original photograph from the Bump paid-social board' },
+  { id: 'autumn-social-photo', kind: 'photo', name: 'Autumn social · trail',
+    file: '/reference/autumn-social-photo.jpg', vector: false },
+  { id: 'autumn-email-photo', kind: 'photo', name: 'Autumn email · runners',
+    file: '/reference/autumn-email-photo.jpg', vector: false },
+  { id: 'flash-email-photo', kind: 'photo', name: 'Flash email · launch',
+    file: '/reference/flash-email-photo.jpg', vector: false },
+  { id: 'autumn-hero-photo', kind: 'photo', name: 'Autumn desktop · runners',
+    file: '/reference/autumn-hero-photo.png', vector: false },
+  { id: 'flash-hero-photo', kind: 'photo', name: 'Flash desktop and social · hikers',
+    file: '/reference/flash-hero-photo.png', vector: false },
+  ...([0,3,4,5] as const).map(n => ({ id: `bump-hero-photo-${n}`,
+    kind: 'photo' as const, name: `Bump desktop · collage ${n+1}`,
+    file: `/reference/bump-hero-img${n}.png`, vector: false })),
+  ...([
+    ['badge-jacket-blue.png', 'Blue jacket'],
+    ['badge-jacket-yellow.png', 'Yellow jacket'],
+    ['badge-jacket-black.png', 'Black jacket'],
+    ['badge-boot-brown.jpg', 'Brown hiking boot'],
+    ['badge-boot-grey.jpg', 'Grey boot'],
+    ['badge-shoe-beige.jpg', 'Beige walking shoe'],
+  ] as const).map(([file, name]) => ({ id: file, kind: 'product' as const, name,
+    file: `/reference/${file}`, vector: false })),
   // The roster, pulled as vectors off the DS file's Blake Examples page. Every
   // one is the REVERSED cut -- white, drawn to be knocked out of a dark ground
   // or an accent field, which is where a brand strip sits. A dark cut would
@@ -90,12 +115,26 @@ export const LIBRARY: Item[] = [
     vector: false },
   { id: 'sac-logo-reversed', kind: 'wordmark', name: 'Steep & Cheap, reversed',
     file: '/logos/sac-logo.svg', vector: true, reversed: true },
+  { id: 'flash-wordmark', kind: 'wordmark', name: 'Flash board Steep & Cheap',
+    file: '/reference/flash-wordmark.svg', vector: true, reversed: true },
   { id: 'social-facebook', kind: 'social', name: 'Facebook',
     file: '/logos/social-facebook.png', vector: false },
   { id: 'social-instagram', kind: 'social', name: 'Instagram',
     file: '/logos/social-instagram.png', vector: false },
 
   ...MARKS.map(([id, name]) => mark(id, name)),
+  { id: 'autumn-ticket', kind: 'mark', name: 'Autumn punched ticket',
+    file: '/reference/autumn-ticket.png', vector: false },
+  { id: 'flash-social-brush', kind: 'mark', name: 'Flash green brush',
+    file: '/reference/flash-social-brush.png', vector: false },
+  { id: 'bump-last-chance', kind: 'mark', name: 'Bump last-chance lines',
+    file: '/reference/bump-last-chance-lines.svg', vector: true },
+  { id: 'bump-tomorrow-panel', kind: 'mark', name: 'Bump tomorrow panel',
+    file: '/reference/bump-ends-tomorrow-panel.png', vector: false },
+  { id: 'chevron-left', kind: 'mark', name: 'Chevron left',
+    file: '/reference/chevron-left.svg', vector: true },
+  { id: 'chevron-right', kind: 'mark', name: 'Chevron right',
+    file: '/reference/chevron-right.svg', vector: true },
 
   { id: 'topo', kind: 'texture', name: 'Topo grain', file: '/Topo.png', vector: false },
 ];
@@ -121,6 +160,10 @@ export function find(name: string): Item | undefined {
  *  slot becomes swappable by being named -- there is no second registry of
  *  what-can-go-where to keep in step with the renderers. */
 export function offeredFor(slotId: string): Item[] {
+  // Photograph slots are rendered by Picture, not Media. They still belong to
+  // the same library; previously this omission disabled every photo choice.
+  if (/(?:\/photo|\/pic|\/el\/\d+)$/.test(slotId)) return byKind('photo');
+  if (/\/product\/\d+$/.test(slotId)) return byKind('product');
   if (/\/mark$/.test(slotId)) return byKind('mark');
   if (/\/brand\/\d+$/.test(slotId)) return byKind('brand');
   if (/\/wordmark$/.test(slotId)) return byKind('wordmark');
