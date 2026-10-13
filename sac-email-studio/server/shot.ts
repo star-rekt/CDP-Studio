@@ -20,13 +20,19 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { DATA } from './paths.ts';
 
 const CANDIDATES = [
+  process.env.SAC_CHROME_PATH,
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-];
+  ...[process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
+    .filter((dir): dir is string => !!dir)
+    .flatMap(dir => [join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+                     join(dir, 'Microsoft', 'Edge', 'Application', 'msedge.exe')]),
+].filter((path): path is string => !!path);
 
 export const chrome = () => CANDIDATES.find(existsSync) ?? null;
 
@@ -34,7 +40,7 @@ export const chrome = () => CANDIDATES.find(existsSync) ?? null;
  *  They are the export -- the thing the judge looks at is the thing you can
  *  open in Finder, attach to a ticket or hand to the Figma plugin, and there
  *  is no second rendering path to keep honest. */
-export const EXPORTS = join(import.meta.dirname, '..', 'data', 'exports');
+export const EXPORTS = join(DATA, 'exports');
 
 /** What can be changed on this asset, read off the render rather than guessed.
  *

@@ -31,8 +31,9 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { join, normalize } from 'node:path';
+import { join, normalize, relative, isAbsolute } from 'node:path';
 import { execFile } from 'node:child_process';
+import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
@@ -42,6 +43,24 @@ import * as media from './media.ts';
 import { exportCampaign, briefOnly, figmaDocument } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
+const DESKTOP = process.env.SAC_STUDIO_DESKTOP === '1';
+const within = (root: string, file: string) => {
+  const path = relative(root, file);
+  return path !== '..' && !path.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`)
+    && !isAbsolute(path);
+};
+const mime = (file: string) => {
+  if (/\.html$/i.test(file)) return 'text/html; charset=utf-8';
+  if (/\.js$/i.test(file)) return 'text/javascript; charset=utf-8';
+  if (/\.css$/i.test(file)) return 'text/css; charset=utf-8';
+  if (/\.svg$/i.test(file)) return 'image/svg+xml';
+  if (/\.png$/i.test(file)) return 'image/png';
+  if (/\.webp$/i.test(file)) return 'image/webp';
+  if (/\.jpe?g$/i.test(file)) return 'image/jpeg';
+  if (/\.json$/i.test(file)) return 'application/json';
+  return 'application/octet-stream';
+};
+const studioOrigin = () => `http://127.0.0.1:${(server.address() as { port: number } | null)?.port ?? PORT}`;
 
 /** Measured on one email hero, same rules, same image:
  *
@@ -116,22 +135,26 @@ function sheetHashOf(sheet: { templateId?: string; brief?: { text?: string }; as
 
 const safeName = (s: string) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 80) || 'shot';
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   const send = (code: number, data: unknown) => {
     res.writeHead(code, { 'content-type': 'application/json',
-                          'access-control-allow-origin': '*',
-                          'access-control-allow-headers': 'content-type' });
+                          'x-content-type-options': 'nosniff' });
     res.end(JSON.stringify(data));
   };
 
+  const host = req.headers.host ?? '';
+  const origin = req.headers.origin;
+  const allowedOrigin = !origin || origin === studioOrigin() ||
+    (!DESKTOP && origin === 'http://localhost:5178');
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || !allowedOrigin)
+    return send(403, { error: 'local studio requests only' });
+
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, { 'access-control-allow-origin': '*',
-                         'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
-                         'access-control-allow-headers': 'content-type' });
+    res.writeHead(204, { 'allow': 'GET,POST,PUT,DELETE,OPTIONS' });
     return res.end();
   }
 
-  const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
+  const url = new URL(req.url ?? '/', studioOrigin());
 
   try {
     if (url.pathname === '/ai/health') {
@@ -145,11 +168,10 @@ createServer(async (req, res) => {
     if (url.pathname.startsWith('/ai/shot/')) {
       const rel = normalize(decodeURIComponent(url.pathname.slice('/ai/shot/'.length)));
       const file = join(EXPORTS, rel.replace(/^(\.\.[/\\])+/, ''));
-      if (!file.startsWith(EXPORTS + '/')) return send(403, { error: 'outside the exports directory' });
+      if (!within(EXPORTS, file)) return send(403, { error: 'outside the exports directory' });
       const png = await readFile(file).catch(() => null);
       if (!png) return send(404, { error: 'no such shot' });
-      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store',
-                           'access-control-allow-origin': '*' });
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
       return res.end(png);
     }
 
@@ -162,7 +184,7 @@ createServer(async (req, res) => {
       const sheet = await sessions.get(session);
       if (!sheet) return send(404, { error: `no session ${session}` });
       const out = await exportCampaign(session, sheet.name ?? session, sheet.assets,
-        origin ?? 'http://localhost:5178', undefined, sheetHashOf(sheet));
+        origin ?? studioOrigin(), undefined, sheetHashOf(sheet));
       return send(200, out);
     }
 
@@ -175,11 +197,11 @@ createServer(async (req, res) => {
       const sheet = await sessions.get(id);
       if (!sheet) return send(404, { error: `no session ${id}` });
       const doc = await figmaDocument(id, sheet.name ?? id, sheetHashOf(sheet),
-        sheet.assets, 'http://localhost:5178');
+        sheet.assets, studioOrigin());
       res.writeHead(200, {
         'content-type': 'application/json',
         'content-disposition': `attachment; filename="${safeName(sheet.name ?? id)}.figma.json"`,
-        'access-control-allow-origin': '*',
+        'x-sac-media-complete': '1',
       });
       return res.end(JSON.stringify(doc));
     }
@@ -194,7 +216,7 @@ createServer(async (req, res) => {
       if (!sheet) return send(404, { error: `no session ${id}` });
       const origin = req.headers['x-studio-origin'] as string | undefined;
       return send(200, await briefOnly(id, sheet.name ?? id, sheet.assets,
-        origin ?? 'http://localhost:5178'));
+        origin ?? studioOrigin()));
     }
 
     // One picture the manifest names, by the path it names it by. The plugin
@@ -207,14 +229,14 @@ createServer(async (req, res) => {
       const leaf = rel.split('/').pop()!;
       const source = rel.startsWith('media/') ? rel.slice('media/'.length)
         : `${rel.startsWith('photographs/') ? 'photos' : rel.split('/')[0]}/${leaf}`;
-      const file = join(import.meta.dirname, '..', 'public', source);
+      const file = join(PUBLIC, source);
       const bytes = await readFile(file).catch(() => null);
       if (!bytes) return send(404, { error: `no such file: ${rel}` });
       res.writeHead(200, {
         'content-type': /\.svg$/i.test(leaf) ? 'image/svg+xml'
           : /\.png$/i.test(leaf) ? 'image/png'
           : /\.webp$/i.test(leaf) ? 'image/webp' : 'image/jpeg',
-        'access-control-allow-origin': '*', 'cache-control': 'no-store',
+        'cache-control': 'no-store',
       });
       return res.end(bytes);
     }
@@ -367,11 +389,24 @@ createServer(async (req, res) => {
         png: `/ai/shot/${session}/${leaf}`, parts: shot.parts, ms: shot.ms + r.ms });
     }
 
+    if (DESKTOP && req.method === 'GET' && !url.pathname.startsWith('/api/') &&
+        !url.pathname.startsWith('/ai/')) {
+      const leaf = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).slice(1);
+      const file = join(UI, leaf);
+      if (!within(UI, file)) return send(403, { error: 'outside the studio' });
+      const bytes = await readFile(file).catch(() => null);
+      if (!bytes) return send(404, { error: `no file ${url.pathname}` });
+      res.writeHead(200, { 'content-type': mime(file), 'x-content-type-options': 'nosniff' });
+      return res.end(bytes);
+    }
     return send(404, { error: `no route ${req.method} ${url.pathname}` });
   } catch (e) {
     return send(500, { error: e instanceof Error ? e.message : String(e) });
   }
-}).on('error', (e: NodeJS.ErrnoException) => {
+});
+
+export const ready = new Promise<number>((resolve, reject) => {
+  server.on('error', (e: NodeJS.ErrnoException) => {
   // Saying which port and what to do beats a stack trace, because the usual
   // cause is a connector from the last run that never exited.
   console.error(e.code === 'EADDRINUSE'
@@ -379,5 +414,15 @@ createServer(async (req, res) => {
       + `  lsof -nP -iTCP:${PORT} -sTCP:LISTEN     to see what has it\n`
       + `  SAC_AI_PORT=5189 npm run ai             to use a different one`
     : String(e));
-  process.exit(1);
-}).listen(PORT, () => console.log(`sac-email-studio AI connector → http://localhost:${PORT}/ai/health`));
+    reject(e);
+    if (!DESKTOP) process.exitCode = 1;
+  });
+  server.listen(PORT, '127.0.0.1', () => {
+    const port = (server.address() as { port: number }).port;
+    console.log(`SAC Studio → http://127.0.0.1:${port}/`);
+    resolve(port);
+  });
+});
+
+export const close = () => new Promise<void>((resolve, reject) =>
+  server.close(error => error ? reject(error) : resolve()));

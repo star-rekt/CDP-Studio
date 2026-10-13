@@ -13,8 +13,8 @@ export default defineConfig({
     // while quietly running against nothing.
     port: 5178, strictPort: true, open: true,
     proxy: {
-      '/ai': { target: 'http://localhost:5179', changeOrigin: true },
-      '/api': { target: 'http://localhost:5179', changeOrigin: true },
+      '/ai': { target: `http://127.0.0.1:${process.env.SAC_AI_PORT ?? 5179}`, changeOrigin: true },
+      '/api': { target: `http://127.0.0.1:${process.env.SAC_AI_PORT ?? 5179}`, changeOrigin: true },
     },
   },
 });

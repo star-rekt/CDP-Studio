@@ -34,8 +34,8 @@ export type Doc = {
   project: { id: string; name: string; revision: string };
   fontsNeeded: string[];
   variants: Variant[];
-  /** src -> base64. Decoded to bytes by the panel before it is posted over. */
-  assets: Record<string, number[]>;
+  /** src -> base64. Decode in the plugin to avoid a huge number-array message. */
+  assets: Record<string, string>;
   /** src -> svg source, for marks that should arrive as editable paths. */
   vectors: Record<string, string>;
 };

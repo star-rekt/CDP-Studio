@@ -1,5 +1,5 @@
 {
-  "name": "SAC Email Studio",
+  "name": "SAC Studio Importer",
   "id": "sac-email-studio-build",
   "api": "1.0.0",
   "main": "dist/code.js",

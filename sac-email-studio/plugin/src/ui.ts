@@ -16,16 +16,7 @@ let doc: unknown = null;
     const data = JSON.parse(await file.text()) as Doc;
     if (data.schema !== 'sac-studio/1' || !Array.isArray(data.variants))
       throw Error('Choose a SAC Email Studio .figma.json export.');
-    // Base64 to bytes here rather than in the plugin: the panel is an ordinary
-    // browser page with atob, and the plugin sandbox is not.
-    const assets: Record<string, number[]> = {};
-    for (const src of Object.keys(data.assets || {})) {
-      const bin = atob(data.assets[src]);
-      const out = new Array<number>(bin.length);
-      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      assets[src] = out;
-    }
-    doc = { ...data, assets };
+    doc = data;
     $('name').textContent = `${data.project.name} · ${data.variants.length} assets`;
     $('fonts').textContent = data.fontsNeeded?.length
       ? `Needs: ${data.fontsNeeded.join(', ')}` : '';

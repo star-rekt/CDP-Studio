@@ -215,7 +215,7 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
 
   const images: Record<string, string> = {};
   for (const src of Object.keys(doc.assets || {}))
-    images[src] = figma.createImage(new Uint8Array(doc.assets[src])).hash;
+    images[src] = figma.createImage(figma.base64Decode(doc.assets[src])).hash;
 
   const page = figma.createPage();
   page.name = `${doc.project.name} · #${doc.project.revision}`;

@@ -5,10 +5,12 @@
  *  terminals is how you end up with an app whose Claude buttons mysteriously
  *  do nothing. */
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const kids = [
-  spawn('node', ['server/index.ts'], { stdio: 'inherit' }),
-  spawn('npx', ['vite'], { stdio: 'inherit' }),
+  spawn(process.execPath, ['server/index.ts'], { stdio: 'inherit' }),
+  spawn(process.execPath, [fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url))],
+    { stdio: 'inherit' }),
 ];
 
 const stop = () => { for (const k of kids) k.kill('SIGTERM'); };

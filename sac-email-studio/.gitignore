@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-desktop
+desktop-release
 public/photos/*.jpg
 tsconfig.tsbuildinfo
 server/.shots

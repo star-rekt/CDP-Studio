@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
+import { PUBLIC } from './paths.ts';
 
 export type Asset = {
   id: string; format: string; label: string; size: [number, number];
@@ -165,7 +166,7 @@ export async function exportCampaign(
   // metadata is not necessarily the image the selected template rendered.
   const missing: string[] = [];
   for (const [to, web] of want) {
-    const from = join(import.meta.dirname, '..', 'public', web.replace(/^\//, ''));
+    const from = join(PUBLIC, web.replace(/^\//, ''));
     if (existsSync(from)) {
       await mkdir(dirname(join(dir, to)), { recursive: true });
       await copyFile(from, join(dir, to));
@@ -313,7 +314,7 @@ export async function figmaDocument(
   const vectors: Record<string, string> = {};
 
   const read = async (rel: string) => {
-    const publicRoot = join(import.meta.dirname, '..', 'public');
+    const publicRoot = PUBLIC;
     if (rel.startsWith('media/'))
       return readFile(join(publicRoot, rel.slice('media/'.length))).catch(() => null);
     // Older briefs used flattened paths. Keep those readable, but all new

@@ -4,8 +4,9 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { DATA } from './paths.ts';
 
-const FILE = join(import.meta.dirname, '..', 'data', 'media-library.json');
+const FILE = join(DATA, 'media-library.json');
 const KINDS = new Set(['photo', 'product', 'brand', 'wordmark', 'social', 'mark', 'texture']);
 
 export type UserMedia = {
