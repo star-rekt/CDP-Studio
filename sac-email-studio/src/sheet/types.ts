@@ -25,6 +25,8 @@ export type Scope = {
 /** The named runs of type an asset can carry. A template says which of these
  *  its copy block actually uses; the brief says what they read. */
 export type Copy = {
+  title?: string;         // named campaign, separate from the offer or phase
+  dates?: string;         // exact date range, for formats with room to show it
   subject?: string;
   preview?: string;
   eyebrow?: string;
@@ -51,7 +53,7 @@ export type SheetAsset = {
   label: string;
   variant: string;              // 'base' | 'direction-a' | ...
   copy: Copy;
-  media: { photo?: string };
+  media: { photo?: string; brands?: string[] };
   /** Only email-body carries these; everything else is a single composition. */
   sections?: Section[];
   /** What in the brief decided this, in words. */
@@ -59,7 +61,7 @@ export type SheetAsset = {
 };
 
 export type Sheet = {
-  v: 5;
+  v: 8;
   id: string;
   createdAt: string;
   updatedAt: string;

@@ -8,6 +8,7 @@ import { Media } from '../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../model/compose';
 import { stack } from '../../fonts';
 import type { Direction } from '../../templates/directions';
+import { BrandMark } from './BrandMark';
 
 const green = '#79ac41', ink = '#333333', paper = '#f5ecdf';
 const paths: Record<string, string> = {
@@ -83,7 +84,8 @@ export function BumpSocial({ asset, direction }: { asset: SheetAsset; direction?
     {story && <div style={{ position: 'absolute', left: 82, top: 1490, width: 920,
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 4 }}>
       {['bump-tnf.svg','bump-patagonia.svg','bump-mhw.svg'].map((file, n) =>
-        <Media key={file} id={`${id}/brand/${n}`} src={`/reference/${file}`} alt={file}
+        <BrandMark key={file} id={`${id}/brand/${n}`} name={asset.media.brands?.[n]}
+          fallback={`/reference/${file}`}
           style={{ width: [160,235,160][n], height: 86, objectFit: 'contain' }} />)}
       <Editable id={`${id}/more`} style={copyStyle(0, 0, 42,
         { position: 'relative', fontWeight: 700 })}>&amp; More</Editable>

@@ -11,7 +11,8 @@ import type { Item } from '../model/media';
 
 export type Move = { dx: number; dy: number };
 export type Pic = { zone?: string; url?: string; x: number; y: number;
-                    scale: number; brightness: number; contrast: number; saturate: number };
+                    scale: number; brightness: number; contrast: number; saturate: number;
+                    hidden?: boolean };
 
 export const FRESH_PIC: Pic =
   { x: 50, y: 50, scale: 1, brightness: 1, contrast: 1, saturate: 1 };

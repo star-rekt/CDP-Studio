@@ -12,7 +12,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { compose } from './model/compose';
 import { loadSession } from './session/store';
-import { sendsOf } from './sheet/build';
+import { resolveBrief, sendsOf } from './sheet/build';
 import { templateById } from './templates/registry';
 import { specById, outlookFor } from './templates/spec';
 import { One } from './render/One';
@@ -58,7 +58,8 @@ export default function Shot({ id, session }: { id: string; session: string }) {
     listUserMedia().then(setLibrary, () => setLibrary([]));
   }, [session]);
 
-  const doc = useMemo(() => sheet ? compose(sheet.brief.text, sendsOf(sheet)) : null, [sheet]);
+  const doc = useMemo(() => sheet ? compose(sheet.brief.text, sendsOf(sheet),
+    resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)) : null, [sheet]);
 
   const asset = sheet?.assets.find(a => a.id === id);
   const template = sheet ? templateById(sheet.templateId) : null;

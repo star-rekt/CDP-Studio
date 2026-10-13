@@ -100,6 +100,12 @@ export type Brief = {
   concepts: { name: string; headline: string; subhead?: string; cta?: string }[];
   /** How long it runs, e.g. '3 DAYS ONLY'. */
   duration: string;
+  /** Brief facts retained for every renderer, not just the quantity planner. */
+  dates?: string;
+  creativeDirection?: string;
+  imageryDirection?: string;
+  brands?: string[];
+  keyMessages?: string[];
   /** Phases the brief asks for, e.g. Launch, Ends Today. */
   phases: string[];
   /** Formats requested, as reference-board format names. */
@@ -325,10 +331,14 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   // section listing per-category maximums -- and the run came back 65% because
   // 'up to' was tested before 'extra'.
   const saidOffer = said('offer', 'promo', 'discount');
+  const primaryExtra = (saidOffer || t).match(/\bextra\s+(\d{1,2})\s*%/i);
   const pctAll = [...(saidOffer || t).matchAll(/\b(up\s*to|extra)?\s*(\d{1,2})\s*%/gi)]
     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  const pct = pctAll.length
-    ? ([pctAll[0][0], pctAll[0][2]] as unknown as RegExpMatchArray) : null;
+  // Brand/category markdown may appear before the campaign overview. For a
+  // bump, "extra N%" is the mechanic; "up to M%" on individual cards is not.
+  const pct = type === 'bump' && primaryExtra
+    ? ([primaryExtra[0], primaryExtra[1]] as unknown as RegExpMatchArray)
+    : pctAll.length ? ([pctAll[0][0], pctAll[0][2]] as unknown as RegExpMatchArray) : null;
 
   /** The amounts the offer is made of, for rewriting a board set in money. */
   const amounts = spend ? { threshold: spend[1], saving: spend[2] }
@@ -370,6 +380,24 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
     : countdown ? `${Math.ceil(Number(countdown[1]) / 24)} DAYS ONLY`
     : span ? `${span[1].toUpperCase()} ${span[2]}–${span[4]}`
     : (placeholders.push('duration (no day count or date range found) — omitted'), '');
+  const dates = (t.match(/^[ \t]*Dates?\s*:\s*([^\n]+)/im)?.[1]
+    ?? t.match(new RegExp(`\\b(${MONTHS})\\s+\\d{1,2}\\s*[–\\-—]\\s*(?:${MONTHS}\\s+)?\\d{1,2}(?:,?\\s*\\d{4})?`, 'i'))?.[0]
+    ?? '').trim();
+  const section = (heading: string) => {
+    const match = new RegExp(`^[ \\t]*${heading}\\s*:?\\s*\\n`, 'im').exec(t);
+    if (!match) return '';
+    const rest = t.slice(match.index + match[0].length);
+    const end = rest.search(/\n\s*\n[ \t]*[A-Z][A-Za-z &/]{2,50}\s*:?\s*\n/);
+    return (end >= 0 ? rest.slice(0, end) : rest).trim();
+  };
+  const creativeDirection = section('Creative Direction');
+  const imageryDirection = (creativeDirection.match(/(?:Imagery|Photography)\s*:\s*([^\n]+)/i)?.[1]
+    ?? creativeDirection.match(/Imagery\s+can\s+be[^.]+\./i)?.[0] ?? '').trim();
+  const brands = section('Top Brand Cards').split('\n')
+    .map(line => line.replace(/^[\s·•*\-]+/, '').replace(/\s*[–—-]\s*up\s*to\s*\d+%.*$/i, '').trim())
+    .filter(line => line.length > 1 && line.length < 50);
+  const keyMessages = section('Key Messages').split('\n')
+    .map(line => line.replace(/^[\s·•*\-]+/, '').trim()).filter(Boolean);
 
   const phases = PHASE_WORDS.filter(([, re]) => re.test(t)).map(([p]) => p);
   if (!phases.length) { phases.push('Launch'); placeholders.push('phases (none named) — assumed Launch'); }
@@ -606,7 +634,8 @@ export function readBrief(text: string, override?: CampaignType | '', plain?: st
   return { type, percent, amounts, name, offer, code, noCode, minimumItems,
     pursuit, categories, sends, concepts,
            sendsDeclared: declared.size, sendsMissing,
-           duration, phases, formats, quantities, placeholders };
+           duration, dates, creativeDirection, imageryDirection, brands,
+           keyMessages, phases, formats, quantities, placeholders };
 }
 
 export type Match = {

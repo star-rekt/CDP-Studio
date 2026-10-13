@@ -100,8 +100,8 @@ const PURSUIT_WORDS: [string, RegExp][] = [
   ['product-gear', /\bproduct\b|\bgear\b|\bapparel\b/i],
 ];
 
-export function compose(text = BRIEF_TEXT, extra: Send[] = []): Doc {
-  const brief = readBrief(text, '', text);
+export function compose(text = BRIEF_TEXT, extra: Send[] = [], resolved?: Brief): Doc {
+  const brief = resolved ?? readBrief(text, '', text);
   const found = readSends(text);
   const base = extra.length ? extra : found.length ? found : [impliedSend(brief.name)];
   const sends = base.map((s, i) => {

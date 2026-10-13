@@ -51,7 +51,13 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
   if (/^email-/.test(f.format) && sends.length) {
     // A designer asking for three emails where the brief named one gets three.
     // The extras are numbered on from the last the brief gave.
-    const want = Math.max(1, plan?.sends ?? b.quantities[f.format] ?? sends.length);
+    const requested = b.quantities[f.format] ?? sends.length;
+    // A full E1..En email plan needs a body for each send. A separate
+    // "3 secondaries" line is not a reason to drop E4 and E5's email bodies.
+    // Manual quantities remain an intentional override.
+    const want = Math.max(1, plan?.quantities?.[f.format] ?? plan?.sends
+      ?? (f.format === 'email-body' && b.formats.includes('email-hero')
+        ? Math.max(requested, sends.length) : requested));
     const list = Array.from({ length: want }, (_, i) =>
       sends[i] ?? { ...sends[sends.length - 1], id: `E${i + 1}`,
                     label: `${sends[sends.length - 1].label} ${i + 1}` });
@@ -90,6 +96,24 @@ function scopesFor(f: FormatSpec, b: Brief, sends: Send[],
       label: topic ?? phase ?? (i ? `Version ${i + 1}` : 'All'),
     };
   });
+}
+
+function initialEmailVariant(templateId: string, send?: Send): string {
+  if (!send) return 'base';
+  const angle = `${send.label} ${send.tb}`.toLowerCase();
+  const hero = send.sections.find(section => section.kind === 'hero');
+  const direction = hero?.kind === 'hero' ? hero.design.toLowerCase() : '';
+  if (templateId === 'sc26_0021')
+    return /ends?\s+tomorrow/.test(angle) ? 'tomorrow'
+      : /ends?\s+today|last\s+(day|chance)|final\s+hours/.test(angle) ? 'today'
+      : /sustain/.test(angle) && /brand\s+logos|brand\s+spotlight/.test(direction) ? 'tomorrow'
+      : 'launch';
+  if (templateId === 'sc26_0060')
+    return /final\s+hours|last\s+chance/.test(angle) ? 'last-chance'
+      : /ends?\s+tomorrow/.test(angle) ? 'ends-tomorrow'
+      : /ends?\s+today|last\s+day/.test(angle) ? 'ends-today'
+      : /sustain|ends?\s+soon/.test(angle) ? 'ends-soon' : 'four-days';
+  return 'base';
 }
 
 /** What this asset says. The brief supplies the numbers; the send's own angle
@@ -183,11 +207,12 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
  *  found something, that one is used; where they disagree, the panel shows it
  *  and nobody is overruled quietly.
  */
-function merge(code: Brief, ai?: AiParse): Brief {
+function merge(code: Brief, ai?: AiParse, source = ''): Brief {
   if (!ai) return code;
   const pick = <T,>(a: T, b: T, empty: (x: T) => boolean) => (empty(a) ? b : a);
   const blank = (x: string) => !x || !x.trim();
   const none = (x: unknown[]) => !x?.length;
+  const supportedExtra = !!ai?.percent && new RegExp(`\\bextra\\s+${ai.percent}\\s*%`, 'i').test(source);
   const claimed = (ai.deliverables ?? []).filter(d =>
     typeof d?.format === 'string' && /^[a-z][a-z0-9-]*$/.test(d.format)
     && Number.isInteger(d.count) && d.count > 0 && d.count <= 50
@@ -214,8 +239,15 @@ function merge(code: Brief, ai?: AiParse): Brief {
     phases: pick(ai.phases, code.phases, none),
     offer: pick(ai.offer, code.offer, blank),
     pursuit: pick(ai.pursuit, code.pursuit, blank),
+    dates: pick(ai.dates ?? '', code.dates ?? '', blank),
+    creativeDirection: pick(ai.creativeDirection ?? '', code.creativeDirection ?? '', blank),
+    imageryDirection: pick(ai.imageryDirection ?? '', code.imageryDirection ?? '', blank),
+    brands: pick(ai.brands ?? [], code.brands ?? [], none),
+    keyMessages: pick(ai.keyMessages ?? [], code.keyMessages ?? [], none),
     // Shaped, and checkable: the parser leads, and the model fills a blank.
-    percent: pick(code.percent, ai.percent, blank),
+    // A card's "up to 50%" is not the campaign's "extra 20%". Claude's
+    // number wins only when the brief itself says "extra 20%".
+    percent: supportedExtra ? ai.percent : pick(code.percent, ai.percent, blank),
     code: pick(code.code, ai.code, blank),
     duration: pick(code.duration, ai.duration, blank),
     noCode: code.noCode || ai.noCode,
@@ -223,18 +255,26 @@ function merge(code: Brief, ai?: AiParse): Brief {
   };
 }
 
+/** One canonical campaign reading for building AND rendering. */
+export function resolveBrief(text: string, html?: string, ai?: AiParse): Brief {
+  return merge(readBrief(html || text, '', text), ai, text);
+}
+
 export function buildSheet(briefText: string, templateId: string, name?: string,
                            html?: string, ai?: AiParse, plan?: Sheet['plan']): Sheet {
   const t: Template | undefined = templateById(templateId);
   if (!t) throw new Error(`unknown template: ${templateId}`);
-  const brief = merge(readBrief(html || briefText, '', briefText), ai);
+  const brief = resolveBrief(briefText, html, ai);
   const parsed = readSends(briefText);
   // The model decides how many sends there are and what each is for; the
   // section stack still comes from the brief's own structure where it has one,
   // because that is a list of parts, not a reading of intent.
   const sends: Send[] = ai?.sends?.length
-    ? ai.sends.map(a => parsed.find(x => x.id === a.id)
-        ?? { id: a.id, date: '', label: a.label, tb: '', sections: [] })
+    ? ai.sends.map(a => {
+        const found = parsed.find(x => x.id === a.id);
+        return { id: a.id, date: found?.date ?? '', label: a.label || found?.label || a.id,
+          tb: a.tb || found?.tb || '', sections: found?.sections ?? [] };
+      })
     : parsed.length ? parsed
     // A brief asking for email without numbering sends still wants an email.
     : [impliedSend(brief.name)];
@@ -298,7 +338,9 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         format: f.format, size: plan?.customSizes?.[id] ?? f.size,
         custom: t.formats.some(known => known.format === f.format) ? undefined : true,
         scope: s.scope, label: s.label,
-        variant: 'base', copy, media: photo ? { photo } : {},
+        variant: /^email-/.test(f.format) ? initialEmailVariant(t.id, send) : 'base',
+        copy: { ...copy, title: brief.name, dates: brief.dates },
+        media: { ...(photo ? { photo } : {}), brands: brief.brands },
         sections: f.format === 'email-body' ? send?.sections : undefined,
         because: because + note,
       });
@@ -307,7 +349,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
 
   const now = new Date().toISOString();
   return {
-    v: 5, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
+    v: 8, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
     brief: { text: briefText, html, ai }, templateId: t.id, plan, assets, edits: EMPTY,
   };
@@ -320,14 +362,16 @@ export { pursuitOf };
  * rebuilt. This is what removes reference-board phase duplicates from existing
  * campaigns as well as from newly created ones. */
 export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): Sheet {
-  if (old.v >= 5) return old as Sheet;
+  if (old.v >= 8) return old as Sheet;
   const next = buildSheet(old.brief.text, old.templateId, old.name,
                           old.brief.html, old.brief.ai, old.plan);
   const variants = new Map(old.assets.map(a => [a.id, a.variant]));
   return { ...next, id: old.id, createdAt: old.createdAt, updatedAt: old.updatedAt,
            edits: old.edits, direction: old.direction,
            formatDirections: old.formatDirections,
-           assets: next.assets.map(a => ({ ...a, variant: variants.get(a.id) ?? a.variant })) };
+           assets: next.assets.map(a => ({ ...a,
+             variant: variants.get(a.id) && variants.get(a.id) !== 'base'
+               ? variants.get(a.id)! : a.variant })) };
 }
 
 
@@ -344,12 +388,16 @@ export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): S
  */
 export function sendsOf(sheet: Sheet): Send[] {
   const out = new Map<string, Send>();
+  const authored = new Map(readSends(sheet.brief.text).map(send => [send.id, send]));
+  const ai = new Map((sheet.brief.ai?.sends ?? []).map(send => [send.id, send]));
   for (const a of sheet.assets) {
     const id = a.scope.send;
     if (!id || out.has(id)) continue;
-    out.set(id, { id, date: '', label: a.label, tb: a.copy.preview ?? '',
+    const fromBrief = authored.get(id);
+    out.set(id, { id, date: fromBrief?.date ?? '', label: fromBrief?.label ?? a.label,
+                  tb: ai.get(id)?.tb || fromBrief?.tb || '',
                   assetCopy: a.copy,
-                  sections: (a.sections ?? []) as Send['sections'] });
+                  sections: (a.sections?.length ? a.sections : fromBrief?.sections ?? []) as Send['sections'] });
   }
   // email-body carries the section stack; email-hero does not. Prefer whichever
   // asset actually has one.
@@ -358,7 +406,7 @@ export function sendsOf(sheet: Sheet): Send[] {
     if (id && a.sections?.length) out.set(id, { ...out.get(id)!,
       sections: a.sections,
       assetCopy: a.format === 'email-body' ? a.copy : out.get(id)!.assetCopy,
-      tb: a.copy.preview ?? out.get(id)!.tb });
+      tb: out.get(id)!.tb });
   }
   return [...out.values()];
 }

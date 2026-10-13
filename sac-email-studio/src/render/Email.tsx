@@ -79,8 +79,9 @@ const Nav = () => (
            alt="Steep &amp; Cheap, powered by Backcountry"
            style={{ width: 220, display: 'block' }} />
     <div style={{ display: 'flex', gap: 54, ...font('Documentation/Heading', { fontSize: 28 }) }}>
-      {['Men', 'Women', 'New Arrivals'].map(n => <span key={n} style={{ color: BRAND.ink }}>{n}</span>)}
-      <span style={{ color: GREEN }}>Shop All</span>
+      {['Men', 'Women', 'New Arrivals'].map((n, i) => <Editable key={n}
+        id={`email/nav/link/${i}`} as="span" style={{ color: BRAND.ink }}>{n}</Editable>)}
+      <Editable id="email/nav/link/3" as="span" style={{ color: GREEN }}>Shop All</Editable>
     </div>
   </div>
 );
@@ -275,13 +276,14 @@ const White = ({ children, pad = 48, bg = BRAND.white }: {
                 textAlign: 'center' }}>{children}</div>
 );
 
-function ProductGrid({ k, cta, bump = false }: { k: string; cta: string; bump?: boolean }) {
+function ProductGrid({ k, cta, bump = false, count = 4 }: {
+  k: string; cta: string; bump?: boolean; count?: number }) {
   return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr',
                     gap: bump ? '100px 50px' : '40px 60px',
                     maxWidth: bump ? 1000 : 900, margin: '0 auto' }}>
-        {[0, 1, 2, 3].map(n => (
+        {Array.from({ length: Math.max(1, Math.min(count, 12)) }, (_, n) => (
           <div key={n}>
             {bump ? <Picture id={`${k}/product/${n}/photo`}
               zone={ZONE_LIST.find(z => z.id === 'product-gear-03')!}
@@ -336,9 +338,9 @@ function Tile({ k, name, percent, cta, zone, h = 320 }: {
   );
 }
 
-function SectionView({ sec, k, pursuit, body, accent, templateId }: {
+function SectionView({ sec, k, pursuit, body, brief, accent, templateId }: {
   sec: Section; k: string; pursuit: string; body: string; accent?: string;
-  templateId?: string;
+  templateId?: string; brief: Doc['brief'];
 }) {
   if (sec.kind === 'hero') {
     // Longer copy is set smaller rather than allowed to run on, so a send with
@@ -358,7 +360,7 @@ function SectionView({ sec, k, pursuit, body, accent, templateId }: {
     return (
       <>
         <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Your Top Picks'}</BandHead>
-        <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'}
+        <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'} count={sec.count}
           bump={templateId === 'sc26_0060'} /></White>
       </>
     );
@@ -399,7 +401,8 @@ function SectionView({ sec, k, pursuit, body, accent, templateId }: {
                 color: '#fff', fontSize: 78, lineHeight: 1 }}>→</span>
               <span style={{ position: 'absolute', right: -54, top: 20, width: 250,
                 background: '#79AC41', transform: 'rotate(30deg)', textAlign: 'center',
-                color: '#fff', fontSize: 22, fontWeight: 700 }}>EXTRA 20% OFF</span>
+                color: '#fff', fontSize: 22, fontWeight: 700 }}><Editable id={`${k}/t${n}/ribbon`}
+                  as="span">{brief.offer || `EXTRA ${brief.percent}% OFF`}</Editable></span>
             </div>;
           }) : sec.items.map((it, n) => (
             <Tile key={n} k={`${k}/t${n}`} name={it.name} percent={it.percent}
@@ -438,9 +441,8 @@ function SectionView({ sec, k, pursuit, body, accent, templateId }: {
       <White bg={PAPER} pad={32}>
         <Editable id={`${k}/terms`} style={font('Documentation/Body', { fontSize: 14,
           lineHeight: '22px', color: '#00000099', maxWidth: 900, margin: '0 auto' })}>
-          {'Terms & Conditions — Discount applies automatically in cart on 3+ eligible summer '
-           + 'items. October 20–26, 2026 only. Cannot be combined with other offers. '
-           + 'While supplies last.'}
+          {`Terms & Conditions — ${brief.offer || 'Offer details'}${brief.code ? ` · Use code ${brief.code}`
+            : brief.noCode ? ' · No code needed' : ''}${brief.dates ? ` · ${brief.dates}` : ''}.`}
         </Editable>
       </White>
     );
@@ -494,6 +496,7 @@ export function EmailBody({ doc, i, hero, templateId }: {
       {hero ?? <EmailHeader doc={doc} i={i} />}
       {s.sections.filter(sec => !(bump && sec.kind === 'hero')).map((sec, n) => (
         <SectionView key={n} sec={sec} k={`${s.id}/s${n}`} pursuit={s.pursuit}
+                     brief={doc.brief}
                      body={copyFor(s, doc.brief).body} accent={bump ? '#79AC41' : undefined}
                      templateId={templateId} />
       ))}
@@ -503,17 +506,23 @@ export function EmailBody({ doc, i, hero, templateId }: {
 }
 
 export function Direction({ doc, i }: { doc: Doc; i: number }) {
-  const { mode } = useEdits();
+  const { mode, edits } = useEdits();
   const s = doc.sends[i];
   const hero = s.sections.find(x => x.kind === 'hero');
   const c = copyFor(s, doc.brief);
+  const chosenPhoto = Object.entries(edits.pic).find(([id]) =>
+    id.startsWith(`${s.id}/`) && id.endsWith('/photo'))?.[1];
   if (mode !== 'edit' || !hero || hero.kind !== 'hero') return null;
   return (
     <div className="direction">
       <h4>{s.id} — what the brief says</h4>
       {hero.design && <p><b>Design</b> {hero.design}</p>}
+      {doc.brief.creativeDirection && <p><b>Campaign creative</b> {doc.brief.creativeDirection}</p>}
       {hero.copy && <p><b>Copy</b> {hero.copy}</p>}
-      <p><b>Photography</b> {s.pursuit || 'any'} → {s.photo.id} ({s.photo.surface})</p>
+      <p><b>Photography</b> {chosenPhoto?.hidden ? 'removed on this asset'
+        : chosenPhoto?.zone ? `library image ${chosenPhoto.zone}`
+        : chosenPhoto?.url ? 'designer-selected image'
+        : 'selected template image retained until you choose a replacement'}</p>
       <p><b>Read as</b> {c.angle} · {c.ticket.kind} offer — {c.because}</p>
     </div>
   );

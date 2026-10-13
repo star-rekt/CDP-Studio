@@ -51,6 +51,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     if (!on) return;
     e.preventDefault(); e.stopPropagation();
     api.select(id);
+    if (p.hidden) return;
     const w = box.current?.clientWidth || 1, h = box.current?.clientHeight || 1;
     const x0 = e.clientX, y0 = e.clientY, px = p.x, py = p.y;
     const move = (m: MouseEvent) => {
@@ -66,7 +67,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   };
 
   const wheel = (e: React.WheelEvent) => {
-    if (!on) return;
+    if (!on || p.hidden) return;
     api.setPic(id, { scale: Math.max(1, Math.min(3, p.scale - e.deltaY * 0.002)) });
   };
 
@@ -74,16 +75,20 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   return (
     <div ref={box} data-id={id}
-         className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
-         style={{ ...style, background: initialSrc && !missing ? 'transparent' : standIn(z) }}
+         className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
+           + (p.hidden ? ' removed' : '')}
+         style={{ ...style, background: p.hidden ? 'transparent'
+           : initialSrc && !missing ? 'transparent' : standIn(z) }}
          onMouseDown={drag} onWheel={wheel}
-         title={on ? 'Drag to crop · scroll to zoom' : undefined}>
-      <img src={src} alt={label ?? z.id} draggable={false}
+         title={on ? p.hidden ? 'Image removed · click to restore from the editor'
+           : 'Drag to crop · scroll to zoom' : undefined}>
+      {!p.hidden && <img src={src} alt={label ?? z.id} draggable={false}
            onError={() => setMissing(true)} onLoad={() => setMissing(false)}
            style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${initialScale * p.scale})`,
                     transformOrigin: zoomOrigin ? `${zoomOrigin.x}% ${zoomOrigin.y}%` : undefined, filter,
-                    opacity: missing ? 0 : 1 }} />
-      {missing && (
+                    opacity: missing ? 0 : 1 }} />}
+      {p.hidden && on && <span className="removed-label">Image removed</span>}
+      {!p.hidden && missing && (
         <div className="standin">
           <b>{z.id}</b>
           <span>{z.surface ?? 'photograph'}</span>
@@ -109,13 +114,16 @@ export function PicturePanel({ id }: { id: string }) {
   return (
     <>
       <h4>Photograph</h4>
+      <button onClick={() => api.setPic(id, { hidden: !p.hidden })}>
+        {p.hidden ? 'Restore image on this asset' : 'Remove image from this asset'}
+      </button>
       <ul className="lib photos">
         {byKind('photo').map(i => (
           <li key={i.id} className={p.zone === i.id ? 'on' : ''}>
             <button title={`${i.name} · ${i.note ?? ''}`}
                     onClick={() => api.setPic(id, PHOTOS.some(p => p.id === i.id)
-                      ? { zone: i.id, url: undefined }
-                      : { url: i.file, zone: undefined })}>
+                      ? { zone: i.id, url: undefined, hidden: false }
+                      : { url: i.file, zone: undefined, hidden: false })}>
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
@@ -127,7 +135,7 @@ export function PicturePanel({ id }: { id: string }) {
         const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
         // Not createObjectURL: that blob: reference dies with the document, so
         // the upload was lost on reload and silently dropped from the export.
-        void asDataUrl(f).then(url => api.setPic(id, { url, zone: undefined }));
+        void asDataUrl(f).then(url => api.setPic(id, { url, zone: undefined, hidden: false }));
       }} />
       {row('scale', 1, 3, 0.01, 'Zoom')}
       {row('x', 0, 100, 1, 'Pan X')}

@@ -5,6 +5,7 @@ import { Editable } from '../../edit/Editable';
 import { Picture } from '../../edit/Picture';
 import { Media } from '../../edit/Media';
 import { stack } from '../../fonts';
+import { BrandMark } from './BrandMark';
 
 export function AutumnSocial({ asset }: { asset: SheetAsset }) {
   const [w, h] = asset.size, scale = w / 1080;
@@ -39,14 +40,15 @@ export function AutumnSocial({ asset }: { asset: SheetAsset }) {
         color: '#fff', fontFamily: stack('Quiet Sans') }}>
         <Editable id={`${id}/code`}>{asset.copy.code ? `CODE ${asset.copy.code}` : 'NO CODE NEEDED'}</Editable>
         <span>|</span>
-        <Editable id={`${id}/cta`} style={{ fontWeight: 800 }}>SHOP NOW &gt;</Editable>
+        <Editable id={`${id}/cta`} style={{ fontWeight: 800 }}>{`${(asset.copy.cta || 'Shop Now').toUpperCase()} >`}</Editable>
       </div>
     </div>
     <div style={{ position: 'absolute', left: 30*scale, right: 30*scale, bottom: 30*scale,
       height: 95*scale, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       {(['the-north-face', 'patagonia', 'mountain-hardwear'] as const).map((brand,n) =>
-        <Media key={brand} id={`${id}/brand/${n}`} src={`/logos/brand-${brand}.svg`}
-          alt={brand} style={{ width: [170,225,165][n]*scale, height: 80*scale,
+        <BrandMark key={brand} id={`${id}/brand/${n}`} name={asset.media.brands?.[n]}
+          fallback={`/logos/brand-${brand}.svg`}
+          style={{ width: [170,225,165][n]*scale, height: 80*scale,
             objectFit: 'contain' }} />)}
       <Editable id={`${id}/more`} style={{ ...text, fontSize: 42*scale }}>&amp; More</Editable>
     </div>

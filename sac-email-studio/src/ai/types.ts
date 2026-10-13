@@ -8,11 +8,21 @@ export type AiSend = {
   uptoPercent: string; showStack: boolean; pursuit: string; because: string;
   /** Only copy actually stated in the brief; absent lines stay empty. */
   copy?: { headline?: string; body?: string; cta?: string; subject?: string; preview?: string };
+  /** Authored send-level direction, not copy to print on the artwork. */
+  tb?: string;
+  designDirection?: string;
+  brands?: string[];
+  categories?: string[];
 };
 
 export type AiParse = {
   name: string; type: string; offer: string; percent: string; code: string;
   noCode: boolean; duration: string; pursuit: string;
+  dates?: string;
+  creativeDirection?: string;
+  imageryDirection?: string;
+  brands?: string[];
+  keyMessages?: string[];
   /** Which deliverables the brief asks for, as format names. */
   assets?: string[];
   /** Counts come from the brief, not the examples on the selected board. */

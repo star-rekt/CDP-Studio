@@ -74,6 +74,11 @@ main.with-panel{padding-right:320px}
 .pic img{width:100%;height:100%;object-fit:cover;display:block;user-select:none}
 .pic.on:hover{cursor:grab;box-shadow:inset 0 0 0 3px #F1422288}
 .pic.picked{box-shadow:inset 0 0 0 3px #F14222}
+.pic.removed.on{outline:2px dashed #F14222;outline-offset:-2px;cursor:pointer}
+.removed-label{position:absolute;inset:0;display:grid;place-items:center;
+  font:12px "Sofia Pro",sans-serif;color:#88382a;background:#ffffffa8}
+span.media.removed{display:grid;place-items:center;border:2px dashed #F14222;
+  color:#88382a;font-size:12px;background:#ffffffa8}
 .standin{position:absolute;inset:0;display:grid;place-content:center;gap:4px;text-align:center;
   color:#ffffffdd;font-size:13px;text-shadow:0 1px 3px #0006;padding:10px}
 .standin b{font-size:15px}
@@ -115,6 +120,8 @@ main.with-panel{padding-right:320px}
 .panel .position-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .panel .position-row label{font-size:11px;margin:0}
 .panel .position-row input{margin-top:4px}
+.panel textarea{display:block;width:100%;min-height:56px;margin-top:5px;padding:7px;
+  border:1px solid #ccc;border-radius:5px;font:inherit;resize:vertical}
 .panel section h4:first-child{margin-top:16px}
 /* a media slot is picked with an outline — an inset shadow does not show on an
    <img> that fills its own box */

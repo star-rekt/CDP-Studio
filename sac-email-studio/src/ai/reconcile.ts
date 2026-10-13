@@ -1,5 +1,5 @@
-/** Putting the model's reading of a brief next to the parser's, and never
- *  quietly preferring either.
+/** Putting the model's reading of a brief next to the parser's, with the
+ *  source used for each disagreement shown to the designer.
  *
  *  The two are good at opposite things. `brief.ts` is exact on anything with a
  *  shape -- E-numbers, percentages, a code, a date range -- and it can say how
@@ -9,10 +9,8 @@
  *  does not break the week a marketer writes 'wraps up Sunday' instead of
  *  'ends today'.
  *
- *  So neither validates the other on everything. Each is authoritative where
- *  it is strong, and every disagreement is shown rather than resolved -- the
- *  designer is sitting right there and is better placed to settle it than any
- *  rule either of us could write.
+ *  So neither validates the other on everything. Each leads where it is
+ *  strongest; any disagreement remains visible for review.
  */
 import { readBrief } from '../model/brief';
 import { readSends } from '../model/sections';
@@ -65,9 +63,13 @@ export function reconcile(ai: AiParse, briefText: string): Report {
     // Shaped facts: the parser is exact on these and a model that disagrees is
     // the one to doubt.
     row('campaign type', b.type, ai.type, 'code', 'matched against the reference boards'),
-    row('extra %', b.percent, ai.percent, 'code', 'read off the brief as digits'),
+    row('extra %', b.percent, ai.percent, 'claude',
+      'Claude wins when the brief explicitly says extra N%; brand markdown is not the campaign discount'),
     row('code', b.noCode ? 'no code' : b.code, ai.noCode ? 'no code' : ai.code, 'code'),
     row('dates', b.duration, ai.duration, 'code'),
+    row('date range', b.dates, ai.dates, 'claude'),
+    row('named brands', b.brands, ai.brands, 'claude'),
+    row('creative direction', b.creativeDirection, ai.creativeDirection, 'claude'),
     row('phases', b.phases, ai.phases, 'code'),
     row('categories', `${b.categories.length} tiles`, `${ai.categories.length} tiles`, 'code',
         'the tile count sets how many CPLP assets get built'),

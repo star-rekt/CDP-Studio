@@ -8,6 +8,7 @@ import { Media } from '../../edit/Media';
 import { useEdits } from '../../edit/store';
 import { emailVariant } from '../../templates/variants';
 import { stack } from '../../fonts';
+import { BrandMark } from './BrandMark';
 
 const green = '#79AC41', ink = '#333333';
 const display = (size: number, extra: React.CSSProperties = {}): React.CSSProperties => ({
@@ -44,15 +45,15 @@ function Button({ id, x, y, w = 470, text = 'Shop Now' }: {
     textAlign: 'center' }}>{text}</Editable>;
 }
 
-function Brands({ id, top }: { id: string; top: number }) {
+function Brands({ id, top, names }: { id: string; top: number; names?: string[] }) {
   const logos: [string, number, number][] = [
     ['bump-tnf.svg', 80, 145], ['bump-patagonia.svg', 344, 210],
     ['bump-mhw.svg', 704, 175],
   ];
   return <div style={{ ...at(0, top, 1200), height: 95 }}>
-    {logos.map(([file, x, w], n) => <Media key={file} id={`${id}/brand/${n}`}
-      src={`/reference/${file}`} alt={file} style={{ ...at(x, 8, w), maxHeight: 76,
-        objectFit: 'contain' }} />)}
+    {logos.map(([file, x, w], n) => <BrandMark key={file} id={`${id}/brand/${n}`}
+      name={names?.[n]} fallback={`/reference/${file}`}
+      style={{ ...at(x, 8, w), height: 76, objectFit: 'contain' }} />)}
     <Editable id={`${id}/more`} style={{ ...at(986, 25, 160), ...display(31) }}>&amp; More</Editable>
   </div>;
 }
@@ -95,8 +96,8 @@ export function BumpEmailHero({ doc, i, variant }: { doc: Doc; i: number; varian
   const ticket = copy.ticket;
   const offer = { lead: ticket.lead, offer: ticket.offer };
   const code = ticket.foot;
-  const urgency = doc.brief.duration || (copy.angle === 'ends-today' ? 'ENDS TODAY'
-    : copy.angle === 'ends-tomorrow' ? 'ENDS TOMORROW' : 'LIMITED TIME');
+  const urgency = /\bENDS|FINAL|LAST\b/i.test(copy.marquee) ? copy.marquee
+    : doc.brief.duration || copy.marquee || 'LIMITED TIME';
   const urgencySize = (size: number) => Math.min(size, Math.round(445 / (urgency.length * .72)));
   const noCode = doc.brief.noCode;
   const base: React.CSSProperties = { width: 1200, height: design.height, position: 'relative',
@@ -112,7 +113,7 @@ export function BumpEmailHero({ doc, i, variant }: { doc: Doc; i: number; varian
       <Offer id={id} x={77} y={147} {...offer} />
       {!noCode && <Code id={id} x={77} y={414} text={code} />}
       <Button id={`${id}/cta`} x={67} y={noCode ? 490 : 571} text={copy.cta} />
-      <Brands id={id} top={752} />
+      <Brands id={id} top={752} names={doc.brief.brands} />
       <BodyCopy id={id} text={copy.body} cta={copy.cta} y={894} buttonY={1188} />
     </>}
     {v === 'ends-soon' && <>
@@ -122,7 +123,7 @@ export function BumpEmailHero({ doc, i, variant }: { doc: Doc; i: number; varian
       <Offer id={id} x={388} y={86} size={160} align="right" {...offer} />
       {!noCode && <Code id={id} x={388} y={359} size={92} text={code} />}
       <Button id={`${id}/cta`} x={650} y={noCode ? 420 : 495} text={copy.cta} />
-      <Brands id={id} top={685} />
+      <Brands id={id} top={685} names={doc.brief.brands} />
       <BodyCopy id={id} text={copy.body} cta={copy.cta} y={855} buttonY={1163} />
     </>}
     {v === 'ends-tomorrow' && <>
@@ -137,7 +138,7 @@ export function BumpEmailHero({ doc, i, variant }: { doc: Doc; i: number; varian
       <Offer id={id} x={313} y={292} size={139} {...offer} />
       {!noCode && <Code id={id} x={260} y={535} size={82} text={code} />}
       <Button id={`${id}/cta`} x={383} y={noCode ? 590 : 657} w={434} text={copy.cta} />
-      <Brands id={id} top={967} />
+      <Brands id={id} top={967} names={doc.brief.brands} />
       <BodyCopy id={id} text={copy.body} cta={copy.cta} y={1100} buttonY={1340} />
     </>}
     {v === 'ends-today' && <>

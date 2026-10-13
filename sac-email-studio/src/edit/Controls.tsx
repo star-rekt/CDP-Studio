@@ -5,6 +5,7 @@
  *  two graphics and lost the size slider you had been using on it. A control
  *  that belongs to more than one kind of selection belongs in neither of them.
  */
+import { useEffect, useState } from 'react';
 import { useEdits, paintOf, sizeOf, moveOf } from './store';
 import { BRAND } from '../model/compose';
 
@@ -35,6 +36,23 @@ export function Swatches({ id, fill = true, type = true }: {
 }
 
 export const SIZE_MIN = 0.4, SIZE_MAX = 2.5;
+
+/** A visible text field for every React text layer. At canvas zoom, clicking
+ * and typing into a CTA can look like clicking a flattened image; this field
+ * makes the same edit discoverable without changing the template component. */
+export function TextRow({ id }: { id: string }) {
+  const api = useEdits();
+  const [value, setValue] = useState('');
+  useEffect(() => {
+    const element = [...document.querySelectorAll<HTMLElement>('.ed[data-id]')]
+      .find(node => node.dataset.id === id);
+    setValue(api.edits.text[id] ?? element?.innerText ?? '');
+  }, [id, api.edits.text[id]]);
+  return <label>Text
+    <textarea value={value} rows={Math.max(2, Math.min(5, value.split('\n').length))}
+      onChange={event => { setValue(event.target.value); api.setText(id, event.target.value); }} />
+  </label>;
+}
 
 export function SizeRow({ id }: { id: string }) {
   const api = useEdits();

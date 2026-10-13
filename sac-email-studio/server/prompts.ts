@@ -28,6 +28,11 @@ Shape:
   "code": string,            // promo code, "" if none
   "noCode": boolean,         // true when the discount applies automatically in cart
   "duration": string,        // e.g. "3 DAYS ONLY", "" if not stated
+  "dates": string,           // exact campaign date range as written, "" if absent
+  "creativeDirection": string, // concise faithful summary of the creative direction; do not print this as ad copy
+  "imageryDirection": string, // exact or near-exact imagery requirements and exclusions
+  "brands": string[],        // brands actually named in the brief, in order
+  "keyMessages": string[],   // the brief's own key messages, in order
   "pursuit": "hike"|"camp"|"climb"|"water-swim"|"product-gear"|"",
   "assets": string[],        // which deliverables the brief asks for, from the list below, and ONLY those
   "deliverables": [{"format": string, "count": number, "evidence": string, "messages": string[]}],
@@ -44,6 +49,10 @@ Shape:
     "showStack": boolean,    // true only when the direction asks the extra to read as sitting ON TOP of an existing markdown
     "pursuit": "hike"|"camp"|"climb"|"water-swim"|"product-gear"|"",
     "because": string,       // one short sentence quoting the words in the brief that decided the angle
+    "tb": string,            // display-ready teaser wording; use the brief's simple-text backup when it requests a timer
+    "designDirection": string, // imagery, composition and component notes for this send
+    "brands": string[],      // brands specifically requested in this send
+    "categories": string[],  // category tiles specifically requested in this send
     "copy": {"headline": string, "body": string, "cta": string, "subject": string, "preview": string}
                              // exact authored copy only; use "" for unstated lines
   }]
@@ -71,6 +80,8 @@ Rules:
 - Read each send's Design: and Copy: line as an INSTRUCTION TO A DESIGNER, not as text to copy out. "Lead summer apparel on sale up to 60% off" means leadOn "summer apparel" and uptoPercent "60" -- it is not a headline.
 - Every E-number the brief mentions gets an entry, in brief order, even where its detail is thin.
 - Never invent a category, brand, concept, phase or send the brief does not name. An absent field is "" or [].
+- Distinguish the campaign's extra discount from per-brand or per-category "up to" markdowns. The first percentage in the document is not necessarily the headline offer. Preserve the named campaign, dates, promo code, brands, key messages, creative/imagery direction, and each email's own sections even when they do not change the asset count.
+- For "sends", do not collapse E1..En into one generic email. Preserve each send's TB, hero direction, brand/category requests, CTA and urgency. Never substitute template copy for authored brief copy.
 - "percent" is the EXTRA the shopper gets on top. It is not the markdown ceiling: a brief reading "up to 60% off, plus an extra 20%" has percent "20".
 - Urgency wins. A send that says it is the last day is "ends-today" whatever else its direction mentions.
 - Never write generic summer or Buy 3 copy into a different campaign. Copy fields are exact phrases from this brief; if unstated, leave blank for the renderer to derive from the brief's offer.

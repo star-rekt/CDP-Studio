@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { compose, BRAND } from './model/compose';
-import { buildSheet, sendsOf } from './sheet/build';
+import { buildSheet, resolveBrief, sendsOf } from './sheet/build';
 import { sheetHash, type Sheet } from './sheet/types';
 import { TEMPLATES, templateById } from './templates/registry';
 import { SPECS, specById, accentFor } from './templates/spec';
@@ -11,7 +11,7 @@ import { BriefPanel, JudgePanel, AiHealth } from './ai/Panel';
 import { applyOps } from './ai/apply';
 import { Ctx, EMPTY, FRESH_PIC, sizeOf, paintOf, useEdits, type Edits, type Pic, type Paint } from './edit/store';
 import { PicturePanel } from './edit/Picture';
-import { Swatches, SizeRow, PositionRow } from './edit/Controls';
+import { Swatches, SizeRow, PositionRow, TextRow } from './edit/Controls';
 import { MediaControls, LibraryPanel } from './edit/Media';
 import { isMediaSlot } from './model/media';
 import type { Item } from './model/media';
@@ -44,8 +44,9 @@ export default function App() {
   const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
   const [sheet, setSheet] = useState<Sheet>(() => buildSheet(BRIEF_TEXT, TEMPLATES[0].id));
   // The sends come off the sheet, not from reading the brief a second time.
-  const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet)),
-    [sheet.brief.text, sheet.assets]);
+  const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet),
+    resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
+    [sheet.brief.text, sheet.brief.html, sheet.brief.ai, sheet.assets]);
   const template = templateById(sheet.templateId)!;
   const outlook = specById(sheet.templateId)!;
 
@@ -219,7 +220,7 @@ export default function App() {
       select(id);
       if (id) {
         setPanel(true);
-        setSide(isMediaSlot(id) ? 'library' : 'design');
+        setSide('design');
       }
     }, []),
     setText: useCallback((id: string, v: string) =>
@@ -505,6 +506,7 @@ export default function App() {
               ? <MediaControls id={selected} />
               : <>
                   <p className="muted">Click and type to edit. Hold <kbd>Alt</kbd> and drag to move it.</p>
+                  <TextRow id={selected} />
                   <h4>Colour</h4>
                   <Swatches id={selected} />
                   <h4>Size</h4>
@@ -567,6 +569,12 @@ export default function App() {
               <li>{sheet.brief.ai
                 ? 'read by Claude, checked against the parser'
                 : 'read by the pattern parser only'}</li>
+              {doc.brief.name && <li><b>Sale</b> {doc.brief.name}</li>}
+              {doc.brief.offer && <li><b>Offer</b> {doc.brief.offer}</li>}
+              {doc.brief.dates && <li><b>Dates</b> {doc.brief.dates}</li>}
+              {doc.brief.code && <li><b>Code</b> {doc.brief.code}</li>}
+              {!!doc.brief.brands?.length && <li><b>Brands</b> {doc.brief.brands.join(', ')}</li>}
+              {doc.brief.creativeDirection && <li><b>Creative</b> {doc.brief.creativeDirection}</li>}
               {([
                 ['email sends', new Set(sheet.assets.filter(a => a.scope.send)
                   .map(a => a.scope.send)).size],

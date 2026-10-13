@@ -7,6 +7,7 @@ import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../model/compose';
 import { stack } from '../../fonts';
+import { BrandMark } from './BrandMark';
 
 const white = '#fff';
 export function FlashSocial({ asset }: { asset: SheetAsset }) {
@@ -38,20 +39,25 @@ export function FlashSocial({ asset }: { asset: SheetAsset }) {
       {asset.copy.marquee || asset.copy.eyebrow || '3 DAYS ONLY'}
     </Editable>
     <Editable id={`${id}/lead`} style={t(w-680*s,offerTop-59*s,90*s,
-      {fontWeight:800,whiteSpace:'nowrap'})}>{asset.scope.topic ? asset.copy.eyebrow || '' : 'ϟ FLASH SALE ϟ'}</Editable>
+      {fontWeight:800,whiteSpace:'nowrap',
+        fontSize:Math.min(90,Math.floor(690/((asset.copy.title || 'SALE').length*.66+2)))*s})}>{asset.scope.topic ? asset.copy.eyebrow || '' : `ϟ ${asset.copy.title || 'SALE'} ϟ`}</Editable>
     {!asset.scope.topic && <Editable id={`${id}/prefix`} style={t(w-865*s,offerTop+69*s,58*s,
-      {whiteSpace:'pre-line',lineHeight:.9})}>{'UP\nTO'}</Editable>}
+      {whiteSpace:'pre-line',lineHeight:.9})}>{/\bUP\s+TO\b/i.test(asset.copy.body || '') ? 'UP\nTO' : asset.copy.lead || 'EXTRA'}</Editable>}
     <Editable id={`${id}/offer`} style={t(w-780*s,offerTop+62*s,
       (asset.scope.topic ? Math.max(48, Math.floor(770 / (asset.scope.topic.length*.58))) : 163)*s,
       {fontWeight:800,letterSpacing:-5*s,whiteSpace:asset.scope.topic?'normal':'nowrap',width:750*s})}>
       {asset.scope.topic || asset.copy.offer || '75% OFF'}
     </Editable>
+    {asset.copy.code && <Editable id={`${id}/code`} style={t(w-755*s,offerTop+255*s,48*s,
+      {fontWeight:800,whiteSpace:'nowrap'})}>{`CODE ${asset.copy.code}`}</Editable>}
+    {asset.copy.dates && <Editable id={`${id}/dates`} style={t(w-755*s,offerTop+315*s,32*s,
+      {fontWeight:700,whiteSpace:'nowrap'})}>{asset.copy.dates}</Editable>}
     <div style={{position:'absolute',left:0,right:0,bottom:0,height:railH,
       background:'#79ac41',display:'flex',alignItems:'center',
       justifyContent:'space-around',padding:`0 ${right}px`}}>
       {(['la-sportiva','outdoor-research','mountain-hardwear','osprey'] as const)
-        .map((brand,n)=><Media key={brand} id={`${id}/brand/${n}`}
-          src={`/logos/brand-${brand}.svg`} alt={brand}
+        .map((brand,n)=><BrandMark key={brand} id={`${id}/brand/${n}`}
+          name={asset.media.brands?.[n]} fallback={`/logos/brand-${brand}.svg`}
           style={{width:[168,150,164,150][n]*s,height:83*s,objectFit:'contain'}} />)}
       <Editable id={`${id}/more`} style={{fontFamily:stack('Quiet Sans'),
         fontSize:39*s,color:white,fontWeight:700,whiteSpace:'nowrap'}}>&amp; MORE</Editable>

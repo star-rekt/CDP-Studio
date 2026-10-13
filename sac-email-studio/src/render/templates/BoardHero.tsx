@@ -103,17 +103,19 @@ function Flash({ asset }: { asset: SheetAsset }) {
         {asset.copy.marquee || asset.copy.eyebrow || '3 DAYS ONLY'}
       </Editable>
       <Editable id={`${asset.id}/lead`} style={txt(700,304,86,
-        {color:'#fff',fontWeight:800,whiteSpace:'nowrap'})}>{asset.scope.topic ? asset.copy.eyebrow || '' : 'ϟ FLASH SALE ϟ'}</Editable>
+        {color:'#fff',fontWeight:800,whiteSpace:'nowrap',
+          fontSize:Math.min(86,Math.floor(620/((asset.copy.title || 'SALE').length*.65+2)))})}>{asset.scope.topic ? asset.copy.eyebrow || '' : `ϟ ${asset.copy.title || 'SALE'} ϟ`}</Editable>
       {!asset.scope.topic && <Editable id={`${asset.id}/prefix`} style={txt(518,417,52,
-        {color:'#fff',whiteSpace:'pre-line',lineHeight:.85})}>{'UP\nTO'}</Editable>}
+        {color:'#fff',whiteSpace:'pre-line',lineHeight:.85})}>{/\bUP\s+TO\b/i.test(asset.copy.body || '') ? 'UP\nTO' : asset.copy.lead || 'EXTRA'}</Editable>}
       <Editable id={`${asset.id}/offer`} style={txt(613,391,166,
         {color:'#fff',fontWeight:800,whiteSpace:'nowrap',letterSpacing:-6,
           fontSize:asset.scope.topic ? Math.min(166,Math.floor(730/(asset.scope.topic.length*.55))) : 166})}>{asset.scope.topic || offer}</Editable>
       <Editable id={`${asset.id}/qualifier`} style={txt(742,578,58,
         {color:'#fff',whiteSpace:'nowrap'})}>
-        {asset.copy.qualifier && asset.copy.qualifier.length < 42
-          ? asset.copy.qualifier : 'Spring gear, apparel & more'}
+        {asset.copy.qualifier && asset.copy.qualifier.length < 42 ? asset.copy.qualifier : ''}
       </Editable>
+      {asset.copy.dates && <Editable id={`${asset.id}/dates`} style={txt(744,650,34,
+        {color:'#fff',fontWeight:700,whiteSpace:'nowrap'})}>{asset.copy.dates}</Editable>}
       <Editable id={`${asset.id}/cta`} style={txt(930,713,53,
         {color:'#fff',background:orange,borderRadius:19,padding:'28px 72px',
           fontWeight:700})}>{asset.copy.cta || 'Shop Now'}</Editable>

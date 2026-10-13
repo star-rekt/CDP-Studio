@@ -63,7 +63,7 @@ export function copyFor(send: Send, b: Brief): Copy {
           offer: a.offer || b.offer, foot: a.qualifier || '' }
       : { kind: 'single', lead: a.lead || '', offer: a.offer || b.offer,
           foot: a.qualifier || '' };
-    const angle: Angle = /ends?\s+today|last\s+day/i.test(a.marquee || '')
+    const angle: Angle = /ends?\s+today|last\s+(?:day|chance)|final\s+hours/i.test(a.marquee || '')
       ? 'ends-today' : /ends?\s+tomorrow/i.test(a.marquee || '')
       ? 'ends-tomorrow' : 'launch';
     return { angle, eyebrow: a.eyebrow || '', marquee: a.marquee || '',
@@ -175,7 +175,9 @@ export function copyFromAi(a: AiSendRead, b: Brief): Copy {
 
   switch (a.angle) {
     case 'ends-today':
-      return { angle: 'ends-today', eyebrow: 'LAST DAY', marquee: 'ENDS TODAY', ticket: single,
+      return { angle: 'ends-today', eyebrow: 'LAST DAY',
+        marquee: /final\s+hours|last\s+chance/i.test(a.label)
+          ? a.label.replace(/^.*?[–—-]\s*/, '').toUpperCase() : 'ENDS TODAY', ticket: single,
         body: offerBody(b),
         cta: 'Shop Now', because: a.because };
     case 'ends-tomorrow':

@@ -6,12 +6,15 @@ import { Editable } from '../../edit/Editable';
 import { Picture } from '../../edit/Picture';
 import { Media } from '../../edit/Media';
 import { stack } from '../../fonts';
+import { BrandMark } from './BrandMark';
 
 export function AutumnEmailHero({ doc, i }: { doc: Doc; i: number }) {
   const send = doc.sends[i], id = `${send.id}/autumn-email`;
-  const t = copyFor(send, doc.brief).ticket;
+  const copy = copyFor(send, doc.brief);
+  const t = copy.ticket;
   const lead = t.lead || 'EXTRA', offer = t.offer || '20% OFF';
-  const urgency = doc.brief.duration || 'LIMITED TIME';
+  const urgency = /\bENDS|FINAL|LAST\b/i.test(copy.marquee) ? copy.marquee
+    : doc.brief.duration || copy.marquee || 'LIMITED TIME';
   return <div className="sheet" style={{ width: 1200, height: 826, position: 'relative',
     overflow: 'hidden', background: '#282521' }}>
     <Picture id={`${id}/photo`} zone={send.photo} initialSrc="/reference/autumn-email-photo.jpg"
@@ -38,14 +41,15 @@ export function AutumnEmailHero({ doc, i }: { doc: Doc; i: number }) {
         fontSize: 37, lineHeight: 1 }}>
         <Editable id={`${id}/code`}>{t.foot || 'CODE AUTUMN20'}</Editable>
         <span>|</span>
-        <Editable id={`${id}/cta`} style={{ fontWeight: 800, letterSpacing: 1 }}>SHOP NOW &gt;</Editable>
+        <Editable id={`${id}/cta`} style={{ fontWeight: 800, letterSpacing: 1 }}>{`${copy.cta.toUpperCase()} >`}</Editable>
       </div>
     </div>
     <div style={{ position: 'absolute', left: 84, right: 84, bottom: 25, height: 94,
       display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       {(['the-north-face', 'patagonia', 'mountain-hardwear'] as const).map((brand, n) =>
-        <Media key={brand} id={`${id}/brand/${n}`} src={`/logos/brand-${brand}.svg`}
-          alt={brand} style={{ width: [165, 230, 170][n], maxHeight: 86, objectFit: 'contain' }} />)}
+        <BrandMark key={brand} id={`${id}/brand/${n}`} name={doc.brief.brands?.[n]}
+          fallback={`/logos/brand-${brand}.svg`}
+          style={{ width: [165, 230, 170][n], height: 86, objectFit: 'contain' }} />)}
       <Editable id={`${id}/more`} style={{ color: '#fff', fontFamily: stack('Quiet Sans'),
         fontWeight: 800, fontSize: 39 }}>&amp; More</Editable>
     </div>

@@ -35,17 +35,17 @@ export function CampaignBanner({ asset, templateId, direction }: {
     : templateId === 'sc26_0021' ? '#f14222' : green;
   const ends = asset.variant === 'ends-today' ||
     (asset.variant === 'base' && /end/i.test(asset.scope.phase ?? ''));
-  const message = asset.scope.topic || (templateId === 'sc26_0021'
-    ? `${ends ? 'Ends Today: ' : '3 Days Only: '}Up To ${asset.copy.offer || '70% OFF'} Sitewide`
-    : `${ends ? 'Ends Today: ' : ''}Extra ${asset.copy.offer || '20% OFF'} ${asset.copy.qualifier?.match(/\b(\d+)\+\s+eligible\s+items/i)
-      ? `on ${asset.copy.qualifier.match(/\b(\d+)\+/)![1]}+ Eligible Items` : 'Select Gear'}`);
+  const message = asset.scope.topic || `${ends ? 'Ends Today: ' : ''}${asset.copy.body
+    || `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'}`}`;
   return <div className="sheet" style={{ width:w, height:h, background:accent,
     display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
     gap: 22, fontFamily:stack('Sofia Pro'), color:'#fff' }}>
     {editable(`${asset.id}/message`, message, { fontSize:Math.min(50, Math.floor(w / (message.length * .57))), fontWeight:700,
       lineHeight:1.1, textAlign:'center' })}
-    {editable(`${asset.id}/cta`, templateId === 'sc26_0021' && !ends && !asset.scope.topic
-      ? 'Shop Flash Sale' : asset.copy.cta || 'Shop Now', { fontSize:50,
+    {(asset.copy.code || asset.copy.dates) && editable(`${asset.id}/details`,
+      [asset.copy.code ? `Code ${asset.copy.code}` : '', asset.copy.dates].filter(Boolean).join(' · '),
+      { fontSize:30, fontWeight:500, lineHeight:1.1, textAlign:'center' })}
+    {editable(`${asset.id}/cta`, asset.copy.cta || 'Shop Now', { fontSize:50,
       lineHeight:1, textDecoration:'underline', textAlign:'center' })}
     <div style={{ display:'flex', gap:70, marginTop:0 }} aria-label="Carousel position">
       {[0,1,2].map(n=><i key={n} style={{ width:18, height:18, borderRadius:'50%',
@@ -59,13 +59,13 @@ export function GlobalText({ asset, templateId }: { asset: SheetAsset; templateI
   const offer = asset.copy.offer || '20% OFF';
   const flash = templateId === 'sc26_0021';
   const first = asset.scope.topic || (flash
-    ? `${/end/i.test(asset.scope.phase ?? '') ? 'Ends Today: ' : '3 Days Only: '}Up To ${offer} Sitewide`
+    ? `${/end/i.test(asset.scope.phase ?? '') ? 'Ends Today: ' : ''}${asset.copy.body || offer}`
     : asset.copy.qualifier?.match(/\b(\d+)\+\s+eligible\s+items/i)
       ? `Extra ${offer} on ${asset.copy.qualifier.match(/\b(\d+)\+/)![1]}+ Eligible Items`
     : asset.copy.body && asset.copy.body.length < 65
       ? asset.copy.body : `Extra ${offer} Select Gear`);
-  const last = asset.copy.code ? `Use Code ${asset.copy.code}`
-    : asset.copy.cta || 'Shop Now';
+  const last = [asset.copy.code ? `Use Code ${asset.copy.code}`
+    : asset.copy.cta || 'Shop Now', asset.copy.dates].filter(Boolean).join(' · ');
   const fontSize = Math.min(48, Math.floor(1250 / Math.max(1, (first.length + last.length) * .51)));
   return <div className="sheet" style={{ width:w,height:h,background:'#fff',
     display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 58px',

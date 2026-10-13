@@ -2,17 +2,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { buildSheet, sendsOf } from '../src/sheet/build';
+import { buildSheet, migrateSheet, resolveBrief, sendsOf } from '../src/sheet/build';
+import { readBrief } from '../src/model/brief';
+import { readSends } from '../src/model/sections';
 import { compose } from '../src/model/compose';
 import { TEMPLATES, templateById } from '../src/templates/registry';
 import { specById } from '../src/templates/spec';
 import { One } from '../src/render/One';
-import { Ctx, EMPTY, type Api } from '../src/edit/store';
-import { LibraryPanel } from '../src/edit/Media';
-import { PositionRow } from '../src/edit/Controls';
+import { Ctx, EMPTY, FRESH_PIC, type Api } from '../src/edit/store';
+import { LibraryPanel, Media, MediaControls } from '../src/edit/Media';
+import { Picture, PicturePanel } from '../src/edit/Picture';
+import { PositionRow, TextRow } from '../src/edit/Controls';
 import type { UserMedia } from '../src/model/userMedia';
 import type { AiParse } from '../src/ai/types';
 import { matchImage } from '../src/model/matchImage';
+import { photoFor } from '../src/model/compose';
+import { PARSE } from '../server/prompts';
 
 const preview: Api = {
   edits: EMPTY, mode: 'preview', selected: null, library: [],
@@ -60,10 +65,87 @@ const counted: AiParse = {
       messages: ['Socks', 'Kids items', 'Hats and beanies'] },
   ],
 };
+const spookyBrief = `Top Brand Cards:
+· The North Face – up to 50% off
+· Patagonia – up to 60% off
+
+Summary of Site Changes / Promo Overview:
+SAC Bump — Spooky Good Deals: Extra 20% Off Select Gear (October 29–November 1, 2026)
+
+Dates: October 29–November 1, 2026
+Coupon Code: SPOOKY20
+Creative Direction
+Keep a subtle Halloween nod. Use fall or winter outdoor imagery.
+
+Hero x1
+Global Text x1
+Campaign Banner x1
+Email:
+E1: 10/29 – Launch
+· TB: Countdown Timer (simple text "Sale Starts Now" option as backup)
+· Hero: Fall outdoor lifestyle with Spooky Good Deals and code SPOOKY20
+· Bluecore SKUs with header and CTA
+· Category Tiles: Men's Clothing, Women's Clothing, Footwear
+· T&C Disclaimer
+`;
+const spookyRead = readBrief(spookyBrief, '', spookyBrief);
+for (const field of ['dates', 'creativeDirection', 'brands', 'keyMessages', 'tb', 'designDirection'])
+  assert.match(PARSE(spookyBrief), new RegExp(`"${field}"`),
+    `Claude parse prompt does not request ${field}`);
+assert.equal(spookyRead.percent, '20', 'brand-card markdown displaced the campaign extra discount');
+assert.equal(spookyRead.dates, 'October 29–November 1, 2026');
+assert.deepEqual(spookyRead.brands, ['The North Face', 'Patagonia']);
+assert.match(spookyRead.creativeDirection || '', /Halloween nod/);
+const spookySends = readSends(spookyBrief);
+assert.equal(spookySends[0]?.tb, 'Sale Starts Now');
+assert.deepEqual(spookySends[0]?.sections.map(section => section.kind),
+  ['hero', 'productRecs', 'categoryTiles', 'terms']);
+const spookyAi: AiParse = { ...counted, name: 'SPOOKY GOOD DEALS', type: 'bump',
+  offer: 'EXTRA 20% OFF SELECT GEAR', percent: '20', code: 'SPOOKY20', noCode: false,
+  duration: '4 DAYS ONLY', dates: 'October 29–November 1, 2026',
+  creativeDirection: 'Keep a subtle Halloween nod. Use fall or winter outdoor imagery.',
+  brands: ['The North Face', 'Patagonia'],
+  assets: ['hero-desktop', 'gt', 'cb', 'email-hero', 'email-body'],
+  deliverables: ['hero-desktop', 'gt', 'cb', 'email-hero', 'email-body']
+    .map(format => ({ format, count: 1, evidence: `${format} requested` })),
+  sends: [{ ...counted.sends[0], label: 'Launch', copy: undefined }],
+};
 for (const selected of TEMPLATES) {
   const template = templateById(selected.id);
   const outlook = specById(selected.id);
   assert.ok(template && outlook, `${selected.id}: missing registry or design spec`);
+  const spooky = buildSheet(spookyBrief, selected.id, 'Spooky', undefined, spookyAi);
+  const resolved = resolveBrief(spookyBrief, undefined, spookyAi);
+  const spookyDoc = compose(spookyBrief, sendsOf(spooky), resolved);
+  assert.equal(spookyDoc.brief.name, 'SPOOKY GOOD DEALS');
+  assert.equal(spookyDoc.brief.percent, '20');
+  assert.equal(spookyDoc.sends[0]?.tb, 'Sale Starts Now');
+  assert.equal(spookyDoc.sends[0]?.sections.length, 4);
+  assert.ok(spooky.assets.every(asset => asset.copy.offer !== '50% OFF'),
+    `${selected.id}: a brand markdown became the primary offer`);
+  const spookyHero = spooky.assets.find(asset => asset.format === 'email-hero')!;
+  assert.equal(spookyHero.copy.dates, 'October 29–November 1, 2026',
+    `${selected.id}: campaign dates were not carried into the asset copy`);
+  const spookyHtml = renderToStaticMarkup(<Ctx.Provider value={preview}>
+    <One asset={spookyHero} doc={spookyDoc} template={template} outlook={outlook} />
+  </Ctx.Provider>);
+  assert.match(spookyHtml, /20% OFF/, `${selected.id}: email lost the primary offer`);
+  assert.match(spookyHtml, /SPOOKY20/, `${selected.id}: email lost the promo code`);
+  assert.doesNotMatch(spookyHtml, /50% OFF/, `${selected.id}: email used brand markdown`);
+  const oldSpooky = { ...spooky, v: 5, assets: spooky.assets.map(asset => ({ ...asset,
+    copy: { ...asset.copy, offer: '50% OFF' } })) };
+  const migrated = migrateSheet(oldSpooky);
+  assert.equal(migrated.v, 8);
+  assert.ok(migrated.assets.every(asset => asset.copy.offer !== '50% OFF'),
+    `${selected.id}: saved campaign did not repair stale copy`);
+  const migrated7 = migrateSheet({ ...spooky, v: 7,
+    assets: spooky.assets.map(asset => ({ ...asset,
+      copy: { ...asset.copy, dates: undefined } })),
+    edits: { ...EMPTY, text: { 'E1/flash-email/cta': 'Shop selected gear' } } });
+  assert.equal(migrated7.assets.find(asset => asset.format === 'email-hero')?.copy.dates,
+    'October 29–November 1, 2026');
+  assert.equal(migrated7.edits.text['E1/flash-email/cta'], 'Shop selected gear',
+    `${selected.id}: campaign migration lost a manual text edit`);
   const fallback = buildSheet('Homepage "Bundle Deals" Row — 3 Cards (4:3 ratio)\n'
     + 'Campaign Banner x3\nPLP & PDP Badging\nRules Pages (one per offer)\n'
     + 'Email\nLifecycle Assets: 3x Text Banners, 3x Secondaries\n'
@@ -212,5 +294,29 @@ for (const selected of TEMPLATES) {
   </Ctx.Provider>);
   assert.match(controls, /X offset \(px\)/);
   assert.match(controls, /Y offset \(px\)/);
+  const textControl = renderToStaticMarkup(<Ctx.Provider value={moved}>
+    <TextRow id={firstText} />
+  </Ctx.Provider>);
+  assert.match(textControl, /<textarea/, `${selected.id}: selected text lacks a direct edit field`);
   console.log(`${selected.id}: ${rendered.size} formats rendered`);
 }
+
+const removedApi: Api = { ...preview, mode: 'edit', selected: 'test/photo', edits: {
+  ...EMPTY, pic: { 'test/photo': { ...FRESH_PIC, hidden: true },
+    'test/brand/0': { ...FRESH_PIC, hidden: true } },
+} };
+const removedPicture = renderToStaticMarkup(<Ctx.Provider value={removedApi}>
+  <Picture id="test/photo" zone={photoFor('hike', 0)} initialSrc="/reference/flash-email-photo.jpg"
+    style={{ width: 200, height: 100 }} />
+  <PicturePanel id="test/photo" />
+</Ctx.Provider>);
+assert.match(removedPicture, /Image removed/);
+assert.doesNotMatch(removedPicture.split('<h4>')[0], /<img/);
+assert.match(removedPicture, /Restore image on this asset/);
+const removedMedia = renderToStaticMarkup(<Ctx.Provider value={{ ...removedApi,
+  selected: 'test/brand/0' }}>
+  <Media id="test/brand/0" src="/logos/brand-patagonia.svg" style={{ width: 100, height: 50 }} />
+  <MediaControls id="test/brand/0" />
+</Ctx.Provider>);
+assert.doesNotMatch(removedMedia, /src="\/logos\/brand-patagonia.svg"/);
+assert.match(removedMedia, /Restore image on this asset/);

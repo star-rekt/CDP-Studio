@@ -15,7 +15,7 @@ export type Section =
   | { kind: 'categoryTiles'; title: string; header: string; items: Item[]; cta: string }
   | { kind: 'brandTiles'; title: string; header: string; items: Item[]; count: number;
       showPercent: boolean; cta: string }
-  | { kind: 'productRecs'; title: string; header: string; cta: string }
+  | { kind: 'productRecs'; title: string; header: string; cta: string; count?: number }
   | { kind: 'terms'; title: string }
   | { kind: 'unknown'; title: string; body: string };
 
@@ -100,13 +100,38 @@ export function readSends(text: string): Send[] {
   }
 
   return heads.map((h, i) => {
-    const block = t.slice(h.at, i + 1 < heads.length ? heads[i + 1].at : undefined);
+    const whole = t.slice(h.at, i + 1 < heads.length ? heads[i + 1].at : undefined);
+    const stop = whole.slice(1).search(/^[ \t]*(?:Email Secondaries|Lifecycle|Affiliates|Paid Social)\s*:/im);
+    const block = stop >= 0 ? whole.slice(0, stop + 1) : whole;
     const parts = [...block.matchAll(/^[ \t]*Section\s*\d+\s*[-–—:]\s*([^\n]+)/gim)];
-    const sections = parts.map((p, k) => {
+    const numbered = parts.map((p, k) => {
       const from = p.index! + p[0].length;
       const to = k + 1 < parts.length ? parts[k + 1].index! : block.length;
       return sectionOf(clean(p[1]), block.slice(from, to));
     });
-    return { id: h.id, date: h.date, label: h.label, tb: said(block, 'TB'), sections };
+    // Many campaign briefs use a compact component checklist instead of
+    // "Section 1 / Section 2". Read those lines as the same component model
+    // so five emails do not turn into five bare hero images.
+    const lines = block.split('\n').map(line => line.replace(/^[\s·•*\-]+/, '').trim());
+    const teaser = lines.find(line => /^TB\s*:/i.test(line))?.replace(/^TB\s*:\s*/i, '')
+      || said(block, 'TB');
+    const tb = teaser.match(/["“]([^"”]+)["”]/)?.[1] || teaser;
+    const inferred: Section[] = [];
+    const hero = lines.find(line => /^Hero\s*:/i.test(line));
+    if (hero) inferred.push({ kind: 'hero', title: 'Hero', design: hero.replace(/^Hero\s*:\s*/i, ''),
+      copy: '', cta: '' });
+    const recs = lines.find(line => /\bBluecore\s+SKUs\b|\bproduct\s+recs\b/i.test(line));
+    if (recs) inferred.push({ kind: 'productRecs', title: 'Product recommendations',
+      header: 'Your Top Picks', cta: 'See More',
+      count: Number(recs.match(/\b(\d+)\s+Bluecore/i)?.[1] ?? 4) });
+    const tiles = lines.find(line => /^Category\s+Tiles\s*:/i.test(line));
+    if (tiles) inferred.push({ kind: 'categoryTiles', title: 'Category Tiles',
+      header: 'Top Categories', cta: 'Shop Now',
+      items: tiles.replace(/^Category\s+Tiles\s*:\s*/i, '')
+        .split(/,\s*(?![^()]*\))/).map(item).filter(value => value.name) });
+    if (lines.some(line => /\bT\s*&\s*C\b|\bterms\s*(?:and|&)\s*conditions\b/i.test(line)))
+      inferred.push({ kind: 'terms', title: 'Terms & Conditions' });
+    const sections = numbered.length ? numbered : inferred;
+    return { id: h.id, date: h.date, label: h.label, tb, sections };
   });
 }

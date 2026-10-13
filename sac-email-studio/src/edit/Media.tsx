@@ -32,15 +32,20 @@ export function Media({ id, src, alt, style, title }: {
   // transform: scale() would grow it from the middle and push it out of the
   // row it sits in.
   const sc = sizeOf(api.edits, id);
+  const pic = picOf(api.edits, id);
   const sized = sc === 1 ? style : {
     ...style,
     width: typeof style?.width === 'number' ? style.width * sc : style?.width,
     height: typeof style?.height === 'number' ? style.height * sc : style?.height,
   };
+  if (pic.hidden) return on ? <span data-id={id}
+    className={'pic media removed' + (api.selected === id ? ' picked' : '')}
+    style={sized} title="Image removed · click to restore from the editor"
+    onClick={e => { e.stopPropagation(); api.select(id); }}>Image removed</span> : null;
   return (
     <img
       data-id={id}
-      src={picOf(api.edits, id).url || src}
+      src={pic.url || src}
       alt={alt ?? ''}
       draggable={false}
       className={'pic media' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
@@ -54,7 +59,7 @@ export function Media({ id, src, alt, style, title }: {
 /** The file a media slot is actually showing, for slots that are not an <img>
  *  — a CSS mask or a background. Same edit, read directly. */
 export const mediaSrc = (edits: Parameters<typeof picOf>[0], id: string, fallback: string) =>
-  picOf(edits, id).url || fallback;
+  picOf(edits, id).hidden ? '' : picOf(edits, id).url || fallback;
 
 
 /** Read an upload as a data URL, not an object URL.
@@ -80,6 +85,7 @@ export function MediaControls({ id }: { id: string }) {
   const api = useEdits();
   const kind = offeredFor(id)[0]?.kind;
   const chosen = picOf(api.edits, id).url;
+  const hidden = !!picOf(api.edits, id).hidden;
   const item = [...LIBRARY, ...api.library].find(i => i.file === chosen);
   return (
     <>
@@ -91,6 +97,9 @@ export function MediaControls({ id }: { id: string }) {
           : 'As the template chose it.'}
         {' '}Open <b>Library</b> to replace it.
       </p>
+      <button onClick={() => api.setPic(id, { hidden: !hidden })}>
+        {hidden ? 'Restore image on this asset' : 'Remove image from this asset'}
+      </button>
       <h4>Size</h4>
       <SizeRow id={id} />
       {kind === 'mark' && (
@@ -159,7 +168,7 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
         tags: tags.trim() ? tags.split(',').map(x => x.trim()).filter(Boolean)
           : tagsFromFilename(f.name),
       });
-      if (slot) api.setPic(slot, { url: item.file, zone: undefined });
+      if (slot) api.setPic(slot, { url: item.file, zone: undefined, hidden: false });
       setTags('');
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -184,8 +193,8 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
                       // a reference-board photo is an exact file. Both must
                       // be selectable from the same library.
                       i.kind === 'photo' && PHOTOS.some(p => p.id === i.id)
-                        ? { zone: i.id, url: undefined }
-                        : { url: i.file, zone: undefined })}>
+                        ? { zone: i.id, url: undefined, hidden: false }
+                        : { url: i.file, zone: undefined, hidden: false })}>
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
