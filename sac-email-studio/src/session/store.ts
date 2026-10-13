@@ -82,3 +82,21 @@ export const exportForFigma = (session: string): Promise<ExportReport> =>
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ session, origin: location.origin }),
   }).then(json);
+
+/** The plugin needs only this one self-contained file; the review folder is
+ * optional and should not be created as a side effect of downloading it. */
+export async function downloadFigmaFile(session: string, name: string): Promise<void> {
+  const response = await fetch(`/api/figma/${encodeURIComponent(session)}`);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: response.statusText }));
+    throw Error(error.error || `${response.status} ${response.statusText}`);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || session}.figma.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}

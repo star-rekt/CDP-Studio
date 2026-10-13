@@ -55,7 +55,7 @@ export function DerivedSite({asset,templateId,direction}: {
   if (asset.format==='text-link') return <div className="sheet" style={{width:w,height:h,
     background:'#fff',display:'flex',alignItems:'center',justifyContent:'center',
     gap:18,padding:'0 24px',color:ink}}>
-    <Editable id={`${asset.id}/message`} style={text(31,{fontWeight:500})}>
+    <Editable id={`${asset.id}/message`} style={text(31,{fontWeight:400})}>
       {asset.scope.topic || (asset.copy.qualifier?.match(/\b\d+\+/)
         ? `Buy ${asset.copy.qualifier.match(/\b\d+\+/)![0]} eligible items, save an extra ${(asset.copy.offer || '20% off').toLowerCase()}.`
         : `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'} on select gear.`)}

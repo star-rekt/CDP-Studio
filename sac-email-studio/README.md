@@ -492,22 +492,26 @@ That shape is borrowed from `Social_Static`'s `illustrator_brief`, which hands
 Illustrator an artboard spec and a locked reference image rather than trying to
 produce an `.ai` file.
 
-**Export a folder for Figma** writes:
+**Download assets for Figma** creates one self-contained `.figma.json` file.
+The file contains one frame per asset currently on the campaign sheet, plus
+only the media those frames use. It does not create an export folder.
+
+The optional **Export review folder (SVG + PNG)** writes:
 
 ```
 <campaign>.figma.json   THE ONE TO USE — the whole campaign, for the plugin
 reference/              what each frame should look like, as PNG
 editable/               the same assets as SVG, for dragging in without it
-photographs/            every photograph used
-logos/                  every brand mark used
+media/                  only referenced photos, reference art, graphics and logos
 figma-brief.json        the same layers as plain JSON
 manifest.json           file -> exact assetId, format, label, rendered size
 HOW TO USE.txt
 ```
 
-The `.figma.json` goes in the folder you exported, not only on a URL. Pressing
-Export and then finding the one file that builds the campaign is somewhere else
-is a trap worth not setting.
+The `.figma.json` in that folder is identical in purpose to the single-file
+download; the SVGs, PNGs and manifest are review/support files, not additional
+Figma frames. The plugin refuses a file with missing media or missing font
+faces instead of silently substituting grey boxes or off-brand type.
 
 A layer in the brief:
 

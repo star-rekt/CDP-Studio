@@ -18,7 +18,7 @@ const KIT: Record<string, string> = {
 /** The CSS stack for a family named the way the type scale names it. */
 export const stack = (family: string) => {
   const kit = KIT[family];
-  return (kit ? `"${kit}", ` : '') + `"${family}", "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  return (kit ? `"${kit}", ` : '') + `"${family}", sans-serif`;
 };
 
 export type FontReport = {

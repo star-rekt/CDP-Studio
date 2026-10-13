@@ -178,6 +178,8 @@ for (const selected of TEMPLATES) {
       template={template} outlook={outlook} />
   </Ctx.Provider>);
   assert.match(customHtml, /data-custom-board="homepage-card-4x3"/);
+  assert.doesNotMatch(customHtml, /Arial/i,
+    `${selected.id}: custom text used an off-brand font`);
   assert.match(customHtml, /background:#f0e0c0/);
   assert.match(customHtml, /custom-text\/intro/);
   assert.doesNotMatch(customHtml, /bump-window|autumn-ticket|flash-social-brush/,
@@ -252,6 +254,12 @@ for (const selected of TEMPLATES) {
         <One asset={asset} doc={doc} template={template} outlook={outlook} />
       </Ctx.Provider>);
     assert.ok(html.length > 50, `${selected.id}/${asset.format}: empty render`);
+    assert.doesNotMatch(html, /Arial/i,
+      `${selected.id}/${asset.format}: off-brand Arial in rendered asset`);
+    for (const [, style] of html.matchAll(/style="([^"]+)"/g))
+      assert.ok(!(/font-family:&quot;quiet-sans&quot;/i.test(style)
+        && /font-weight:500(?:;|$)/.test(style)),
+        `${selected.id}/${asset.format}: unavailable Quiet Sans 500`);
     rendered.add(asset.format);
   }
   for (const format of template.formats)

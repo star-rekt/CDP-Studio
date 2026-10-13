@@ -201,15 +201,19 @@ createServer(async (req, res) => {
     // turns these into Figma images itself, so there is no upload step.
     if (url.pathname.startsWith('/api/export-file/') && req.method === 'GET') {
       const rel = normalize(decodeURIComponent(url.pathname.slice('/api/export-file/'.length)));
-      if (!/^(photographs|logos|graphics)\//.test(rel) || rel.includes('..'))
-        return send(400, { error: 'only photographs, logos and graphics' });
+      if (!/^(media\/(photos|reference|logos|graphics)|photographs|logos|graphics)\//.test(rel)
+          || rel.includes('..'))
+        return send(400, { error: 'only exported media' });
       const leaf = rel.split('/').pop()!;
-      const dir = rel.startsWith('photographs') ? 'photos' : rel.split('/')[0];
-      const file = join(import.meta.dirname, '..', 'public', dir, leaf);
+      const source = rel.startsWith('media/') ? rel.slice('media/'.length)
+        : `${rel.startsWith('photographs/') ? 'photos' : rel.split('/')[0]}/${leaf}`;
+      const file = join(import.meta.dirname, '..', 'public', source);
       const bytes = await readFile(file).catch(() => null);
       if (!bytes) return send(404, { error: `no such file: ${rel}` });
       res.writeHead(200, {
-        'content-type': /\.png$/i.test(leaf) ? 'image/png' : 'image/jpeg',
+        'content-type': /\.svg$/i.test(leaf) ? 'image/svg+xml'
+          : /\.png$/i.test(leaf) ? 'image/png'
+          : /\.webp$/i.test(leaf) ? 'image/webp' : 'image/jpeg',
         'access-control-allow-origin': '*', 'cache-control': 'no-store',
       });
       return res.end(bytes);

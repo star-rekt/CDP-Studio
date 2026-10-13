@@ -6,6 +6,7 @@ import { Editable } from '../edit/Editable';
 import { asDataUrl } from '../edit/Media';
 import { LIBRARY } from '../model/media';
 import { tagsFromFilename } from '../model/userMedia';
+import { stack } from '../fonts';
 
 export async function addDroppedCustomMedia(asset: SheetAsset, api: Api, e: React.DragEvent) {
     e.preventDefault(); e.stopPropagation();
@@ -32,7 +33,7 @@ export function CustomBoard({ asset }: { asset: SheetAsset }) {
       id={`${asset.id}/custom-text/${layer.id}`}
       style={{ position:'absolute', left:layer.left, top:layer.top,
         width:layer.width, minHeight:layer.height, zIndex:60,
-        color:'#222222', fontFamily:'Arial, sans-serif', fontSize:54,
+        color:'#222222', fontFamily:stack('Sofia Pro'), fontSize:54,
         lineHeight:1.15, fontWeight:700, whiteSpace:'pre-wrap' }}>
       {layer.text}
     </Editable>)}

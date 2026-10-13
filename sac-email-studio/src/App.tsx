@@ -19,7 +19,7 @@ import { listUserMedia, addUserMedia, retagUserMedia, deleteUserMedia,
          type UserMedia } from './model/userMedia';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
-import { listSessions, loadSession, saveSession, useAutosave, exportForFigma,
+import { listSessions, loadSession, saveSession, useAutosave, exportForFigma, downloadFigmaFile,
          type ExportReport } from './session/store';
 import { readBriefWithAi } from './ai/client';
 import { OpenDialog, NewDialog } from './session/Dialogs';
@@ -146,6 +146,8 @@ export default function App() {
   const [reReading, setReReading] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<ExportReport | null>(null);
+  const [exportNotice, setExportNotice] = useState('');
+  const [exportError, setExportError] = useState(false);
   const reRead = async () => {
     setReReading(true);
     try {
@@ -659,23 +661,39 @@ export default function App() {
             )}
 
             <h4>Take it to Figma</h4>
+            <p className="muted">{sheet.assets.length} selected assets → {sheet.assets.length} Figma frames.
+              The plugin file contains only those frames and their used media.</p>
             <button onClick={async () => {
-              setSending(true); setSent(null);
-              try { setSent(await exportForFigma(sheet.id)); }
-              catch (e) { setSent({ dir: '', files: 0, ms: 0,
-                failed: [{ id: '', why: e instanceof Error ? e.message : String(e) }] }); }
+              setSending(true); setSent(null); setExportNotice(''); setExportError(false);
+              try {
+                await saveSession(sheet);
+                await downloadFigmaFile(sheet.id, sheet.name);
+                setExportNotice(`${sheet.assets.length} assets downloaded as one Figma plugin file.`);
+              } catch (e) {
+                setExportError(true);
+                setExportNotice(e instanceof Error ? e.message : String(e));
+              }
               setSending(false);
             }} disabled={sending}>
               {sending ? `Rendering ${sheet.assets.length} assets…`
-                       : 'Export a folder for Figma'}
+                       : `Download ${sheet.assets.length} assets for Figma`}
             </button>
-            {sending && <p className="muted">About a second and a half each, four at a
-              time — roughly {Math.ceil(sheet.assets.length / 4) * 2}s.</p>}
+            <button onClick={async () => {
+              setSending(true); setSent(null); setExportNotice(''); setExportError(false);
+              try { await saveSession(sheet); setSent(await exportForFigma(sheet.id)); }
+              catch (e) { setSent({ dir: '', files: 0, ms: 0,
+                failed: [{ id: '', why: e instanceof Error ? e.message : String(e) }] }); }
+              setSending(false);
+            }} disabled={sending}>Export optional review folder (SVG + PNG)</button>
+            {exportNotice && <p className={exportError ? 'aierr' : 'muted'}>{exportNotice}</p>}
+            {sending && <p className="muted">Rendering the selected assets; long emails
+              may take a few minutes.</p>}
             {sent && (sent.files > 0 ? (
               <>
                 <p className="muted">{sent.files} assets in <code>{sent.dir.split('/').slice(-1)[0]}</code>
                   — an SVG each in <b>editable</b>, the same as PNG in <b>reference</b>,
-                  plus the photographs and a manifest.</p>
+                  plus media used by those assets and a manifest. Only the
+                  <code>.figma.json</code> is needed by the plugin.</p>
                 <p className="muted">In Figma: <b>Plugins → Development → SAC Email Studio</b>,
                   choose the <code>.figma.json</code> in that folder, build. Text stays text,
                   and each photograph can be swapped without rebuilding the asset.</p>

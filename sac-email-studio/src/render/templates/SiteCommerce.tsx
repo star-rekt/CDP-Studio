@@ -97,14 +97,17 @@ function Phone({ asset, children }: { asset: SheetAsset; children: React.ReactNo
           borderRadius:'0 0 42px 42px',background:'#000',zIndex:5 }} />
         <div style={{ position:'absolute',left:0,right:0,top:0,height:105,
           background:'#fff',zIndex:2 }} />
-        <div style={{ position:'absolute',left:58,top:43,zIndex:6,font:'bold 23px Arial' }}>9:19</div>
-        <div style={{ position:'absolute',right:28,top:43,zIndex:6,font:'bold 20px Arial' }}>▮▮ 5G ▰</div>
+        <div style={{ position:'absolute',left:58,top:43,zIndex:6,
+          fontFamily:stack('Sofia Pro'),fontSize:23,fontWeight:700 }}>9:19</div>
+        <div style={{ position:'absolute',right:28,top:43,zIndex:6,
+          fontFamily:stack('Sofia Pro'),fontSize:20,fontWeight:700 }}>▮▮ 5G ▰</div>
         <div style={{ position:'absolute',left:0,right:0,top:89,bottom:90,
-          overflow:'hidden',background:'#fff',fontFamily:'Arial, sans-serif',color:'#222' }}>
+          overflow:'hidden',background:'#fff',fontFamily:stack('Sofia Pro'),color:'#222' }}>
           {children}
         </div>
         <div style={{ position:'absolute',left:0,right:0,bottom:0,height:87,
-          background:'#fff',zIndex:4,textAlign:'center',font:'18px Arial',paddingTop:19,
+          background:'#fff',zIndex:4,textAlign:'center',fontFamily:stack('Sofia Pro'),
+          fontSize:18,fontWeight:400,paddingTop:19,
           color:'#444' }}>♙ backcountry.com <span style={{color:'#aaa'}}>— Private</span>
           <div style={{height:6,width:168,borderRadius:4,background:'#000',margin:'21px auto 0'}} />
         </div>
@@ -114,7 +117,7 @@ function Phone({ asset, children }: { asset: SheetAsset; children: React.ReactNo
 }
 
 const siteText = (size:number, weight=400, extra?:React.CSSProperties):React.CSSProperties =>
-  ({fontFamily:'Arial, sans-serif',fontSize:size,fontWeight:weight,lineHeight:1.18,...extra});
+  ({fontFamily:stack('Sofia Pro'),fontSize:size,fontWeight:weight,lineHeight:1.18,...extra});
 
 function PDP({ asset, accent }: { asset: SheetAsset; accent: string }) {
   const id = `${asset.id}/pdp`;
@@ -125,11 +128,11 @@ function PDP({ asset, accent }: { asset: SheetAsset; accent: string }) {
     <div style={{padding:'12px 34px'}}>
       {editable(`${id}/brand`,'Backcountry',siteText(25,400,{marginBottom:22}))}
       {editable(`${id}/title`,'Cottonwoods Gore-Tex Jacket - Women’s',
-        siteText(36,800,{width:550,marginBottom:20}))}
+        siteText(36,700,{width:550,marginBottom:20}))}
       <div style={siteText(31,700,{marginBottom:39})}>★★★★<span style={{color:'#aaa'}}>★</span>
         <span style={siteText(26,400,{color:'#777',textDecoration:'underline',marginLeft:24})}>11 reviews</span>
       </div>
-      {editable(`${id}/price`,'$449.00',siteText(36,800,{marginBottom:16}))}
+      {editable(`${id}/price`,'$449.00',siteText(36,700,{marginBottom:16}))}
       {editable(`${id}/promo`,promo,siteText(25,700,{display:'inline-block',
         background:accent,color:'#fff',padding:'11px 15px',marginBottom:36}))}
       <div style={siteText(25,400,{marginBottom:28})}><b>Color:</b> Blue Haze</div>
@@ -148,7 +151,7 @@ function PDP({ asset, accent }: { asset: SheetAsset; accent: string }) {
       </div>
       <div style={siteText(25,700,{marginBottom:25})}>Quantity</div>
       <div style={{display:'flex',gap:7,marginBottom:24}}>
-        {['−','1','+'].map(s=><span key={s} style={siteText(28,600,{width:66,height:77,
+        {['−','1','+'].map(s=><span key={s} style={siteText(28,700,{width:66,height:77,
           display:'grid',placeItems:'center',border:'2px solid #777',borderRadius:5})}>{s}</span>)}
       </div>
       {editable(`${id}/cart`,'Add to Cart',siteText(35,700,{background:'#368783',

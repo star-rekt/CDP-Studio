@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:templates": "node --import tsx scripts/check-templates.ts",
     "check:boards": "node scripts/check-three-boards.mjs",
-    "check": "npm run typecheck && npm run check:templates && npm run check:boards && npm run build",
+    "check:export": "node --import tsx scripts/check-figma-export.ts",
+    "check": "npm run typecheck && npm run check:templates && npm run check:boards && npm run check:export && npm run build",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "photos": "node scripts/fetch-photos.mjs"

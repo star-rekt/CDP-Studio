@@ -7,14 +7,15 @@
  *  forty-one layers already named for the asset they are, without anything
  *  having written plugin data.
  *
- *  The folder also carries the photographs, so a designer who wants to
- *  re-crop something in Figma has the source rather than a flattened render,
+ *  The folder also carries photographs used by the rendered assets, so a
+ *  designer who wants to re-crop something in Figma has the source,
  *  and a manifest that says exactly what each file is, which is the thing a
  *  filename cannot hold losslessly.
  */
-import { mkdir, writeFile, copyFile, rm, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, copyFile, rm, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
@@ -30,6 +31,21 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 const nameFor = (a: Asset, n: number) =>
   `${String(n + 1).padStart(2, '0')}-${slug(a.format)}-${slug(a.label)}`.slice(0, 70);
 
+/** Preserve the web source directory in the bundle. Reference art and photos
+ * often have the same extension, but only one of those directories has the
+ * actual file; flattening both into photographs made Figma use grey boxes. */
+export function bundledImage(layer: Record<string, unknown>, want?: Map<string, string>) {
+  if (layer.type !== 'image' || typeof layer.src !== 'string' || layer.src.startsWith('data:'))
+    return layer;
+  const web = layer.src;
+  const relative = web.replace(/^\/+/, '');
+  if (!/^(photos|reference|logos|graphics)\//.test(relative))
+    throw Error(`Cannot export image outside the media library: ${web}`);
+  const bundled = `media/${relative}`;
+  want?.set(bundled, web);
+  return { ...layer, src: bundled };
+}
+
 export type Report = {
   dir: string; zip?: string; files: number; failed: { id: string; why: string }[];
   brief?: Record<string, unknown>; ms: number;
@@ -43,8 +59,39 @@ export type Report = {
 export async function briefOnly(
   session: string, name: string, assets: Asset[], origin: string,
 ): Promise<Record<string, unknown>> {
-  const out = await exportCampaign(session, name, assets, origin);
-  return out.brief ?? { v: 1, campaign: name, session, frames: 0, fontsNeeded: [], build: [] };
+  // The single-file Figma download needs measured layers, not a duplicate
+  // folder of SVGs, PNGs, photographs and a zip. Capture into our own temp
+  // directory and remove it even if one frame fails.
+  const scratch = await mkdtemp(join(tmpdir(), 'sac-figma-'));
+  try {
+    const build: NonNullable<BriefShape['build']> = [];
+    const queue = assets.map((asset, index) => ({ asset, index }));
+    const workers = await Promise.allSettled(Array.from({ length: Math.min(4, queue.length) }, async () => {
+      for (let job = queue.shift(); job; job = queue.shift()) {
+        const { asset, index } = job;
+        const url = `${origin}/?shot=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(session)}`;
+        const file = join(scratch, `${index}.png`);
+        let shot = await shoot(url, asset.size[0], asset.size[1], file,
+          { small: false, layers: true });
+        if (!shot.ok && /never finished|did not return|did not produce/.test(shot.error))
+          shot = await shoot(url, asset.size[0], asset.size[1], file,
+            { small: false, layers: true });
+        if (!shot.ok) throw Error(`${asset.id}: ${shot.error}`);
+        const got = shot.layers as { layers?: Record<string, unknown>[] } | undefined;
+        if (!got?.layers) throw Error(`${asset.id}: no editable layers returned`);
+        build.push({ frame: nameFor(asset, index), assetId: asset.id,
+          width: shot.w, height: shot.h, layers: got.layers.map(l => bundledImage(l)) });
+      }
+    }));
+    const failed = workers.find(r => r.status === 'rejected');
+    if (failed?.status === 'rejected') throw failed.reason;
+    build.sort((a, b) => a.frame.localeCompare(b.frame));
+    const fontsNeeded = [...new Set(build.flatMap(f => f.layers
+      .filter(l => l.type === 'text').map(l => `${l.font} ${l.weight}`)))].sort();
+    return { v: 1, campaign: name, session, frames: build.length, fontsNeeded, build };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }
 
 export async function exportCampaign(
@@ -57,13 +104,12 @@ export async function exportCampaign(
   await rm(dir, { recursive: true, force: true });
   await mkdir(join(dir, 'editable'), { recursive: true });
   await mkdir(join(dir, 'reference'), { recursive: true });
-  await mkdir(join(dir, 'photographs'), { recursive: true });
+  await mkdir(join(dir, 'media'), { recursive: true });
 
   const failed: Report['failed'] = [];
   const index: Record<string, unknown>[] = [];
   const build: Record<string, unknown>[] = [];
   const fonts = new Set<string>();
-  const photos = new Set<string>();
   /** bundled path -> the web path it came from, for everything to copy in. */
   const want = new Map<string, string>();
   let done = 0;
@@ -99,14 +145,7 @@ export async function exportCampaign(
         // brief uses. They were web paths -- /photos/hike-07.jpg -- which do
         // not exist in the folder, so a brief that looked complete pointed at
         // nothing and the logos were not even copied.
-        const used = (got?.layers ?? []).map(l => {
-          if (l.type !== 'image' || typeof l.src !== 'string') return l;
-          const web = l.src;
-          const leaf = web.split('/').pop()!;
-          const where = /\/logos\//.test(web) ? 'logos' : 'photographs';
-          want.set(`${where}/${leaf}`, web);
-          return { ...l, src: `${where}/${leaf}` };
-        });
+        const used = (got?.layers ?? []).map(l => bundledImage(l, want));
         index.push({ file: `editable/${nameFor(a, i)}.svg`,
                      reference: `reference/${nameFor(a, i)}.png`, assetId: a.id,
                      format: a.format, label: a.label,
@@ -117,21 +156,20 @@ export async function exportCampaign(
           reference: `reference/${nameFor(a, i)}.png`,
           layers: used,
         });
-        if (a.media?.photo) photos.add(a.media.photo);
       }
       onProgress?.(++done, assets.length);
     }
   }));
 
-  // Everything any layer points at, under the name the brief uses, plus the
-  // source photographs so a crop can be redone against the original rather
-  // than against a flattened render.
-  for (const id of photos) want.set(`photographs/${id}.jpg`, `/photos/${id}.jpg`);
-  await mkdir(join(dir, 'logos'), { recursive: true });
+  // Include only media used by exported layers. A suggested photo in asset
+  // metadata is not necessarily the image the selected template rendered.
   const missing: string[] = [];
   for (const [to, web] of want) {
     const from = join(import.meta.dirname, '..', 'public', web.replace(/^\//, ''));
-    if (existsSync(from)) await copyFile(from, join(dir, to));
+    if (existsSync(from)) {
+      await mkdir(dirname(join(dir, to)), { recursive: true });
+      await copyFile(from, join(dir, to));
+    }
     else missing.push(web);
   }
   if (missing.length) failed.push({ id: 'media', why: `not found: ${missing.join(', ')}` });
@@ -275,10 +313,19 @@ export async function figmaDocument(
   const vectors: Record<string, string> = {};
 
   const read = async (rel: string) => {
+    const publicRoot = join(import.meta.dirname, '..', 'public');
+    if (rel.startsWith('media/'))
+      return readFile(join(publicRoot, rel.slice('media/'.length))).catch(() => null);
+    // Older briefs used flattened paths. Keep those readable, but all new
+    // exports retain the real source directory above.
     const leaf = rel.split('/').pop()!;
-    const dir = rel.startsWith('photographs') ? 'photos' : rel.split('/')[0];
-    const file = join(import.meta.dirname, '..', 'public', dir, leaf);
-    return readFile(file).catch(() => null);
+    const dirs = rel.startsWith('photographs/') ? ['photos', 'reference', 'graphics']
+      : rel.startsWith('logos/') ? ['logos'] : [];
+    for (const dir of dirs) {
+      const raw = await readFile(join(publicRoot, dir, leaf)).catch(() => null);
+      if (raw) return raw;
+    }
+    return null;
   };
 
   // An upload arrives as the picture itself. It is given a name on the way
@@ -309,7 +356,7 @@ export async function figmaDocument(
     const src = l.src;
     if (bytes[src] || vectors[src]) continue;
     const raw = await read(src);
-    if (!raw) continue;
+    if (!raw) throw Error(`Export image not found: ${src}`);
     // An SVG arrives as editable vector paths rather than a picture of a
     // shape, which is the difference between a mark a designer can recolour
     // and one they have to replace.

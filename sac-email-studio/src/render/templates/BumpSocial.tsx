@@ -73,7 +73,7 @@ export function BumpSocial({ asset, direction }: { asset: SheetAsset; direction?
       asset.scope.topic ? Math.max(55, Math.floor(760 / (offer.length * .58))) : 150,
       { letterSpacing: -2, maxWidth: 800, whiteSpace: asset.scope.topic ? 'normal' : 'nowrap' })}>{offer}</Editable>
     <Editable id={`${id}/code`} style={copyStyle(left, top + 316, codeSize,
-      { fontWeight: 500, whiteSpace: 'nowrap', letterSpacing: -1 })}>{code}</Editable>
+      { fontWeight: 400, whiteSpace: 'nowrap', letterSpacing: -1 })}>{code}</Editable>
     <Editable id={`${id}/cta`} style={{ ...copyStyle(left + 8, top + 465, 58,
       { color: '#fff', fontWeight: 700, textAlign: 'center' }),
       background: ink, width: 435, height: 111, borderRadius: 28,

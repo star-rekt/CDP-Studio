@@ -108,7 +108,7 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
           <div key={name} style={{ width: '100%', height: 140, background: orange,
             borderRadius: 20, marginBottom: 22, display: 'flex', alignItems: 'center',
             boxSizing: 'border-box', padding: '0 35px', color: '#fff' }}>
-            <Editable id={`${id}/category/${n}`} style={{ ...type(dual ? 45 : 50, 500), flex: 1 }}>{label}</Editable>
+            <Editable id={`${id}/category/${n}`} style={{ ...type(dual ? 45 : 50, 700), flex: 1 }}>{label}</Editable>
             {dual ? <div style={{ display: 'flex', gap: 18, ...type(28, 700) }}>
               <Editable id={`${id}/category/${n}/men`}>Men →</Editable>
               <Editable id={`${id}/category/${n}/women`}>Women →</Editable>

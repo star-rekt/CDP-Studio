@@ -66,8 +66,9 @@ async function loadFaces(doc: Doc): Promise<FontName[]> {
   }
   if (missing.length)
     throw Error(`Missing font${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}.\n\n`
-      + `Install the licensed face on this machine, or ask an admin to upload it `
-      + `as an organisation font in Figma, then run this again. Nothing was built — `
+      + `In Figma web, install the licensed font files and Figma Font Installer, `
+      + `or upload licensed TTF/OTF faces to your Figma account or organisation. `
+      + `Reload Figma, then run this again. Nothing was built — `
       + `substituting a face would change the design without saying so.`);
 
   await Promise.all(found.map(fn => figma.loadFontAsync(fn)));
@@ -201,6 +202,14 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
     if (!(v.width > 0 && v.height > 0 && v.width <= 8192 && v.height <= 8192))
       throw Error(`${v.name}: ${v.width}x${v.height} is not a frame size.`);
   }
+
+  const missingMedia = new Set<string>();
+  for (const v of doc.variants) for (const l of v.layers)
+    if (l.type === 'image' && !(l.src in (doc.assets || {}))
+      && !(l.src in (doc.vectors || {}))) missingMedia.add(l.src);
+  if (missingMedia.size)
+    throw Error(`${missingMedia.size} images are missing from this export. `
+      + `Re-export the campaign from SAC Studio. First missing: ${missingMedia.values().next().value}`);
 
   const have = await loadFaces(doc);
 

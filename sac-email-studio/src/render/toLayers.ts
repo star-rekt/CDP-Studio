@@ -129,7 +129,6 @@ function clipOf(el: Element, root: HTMLElement) {
 export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] } {
   const base = root.getBoundingClientRect();
   const layers: Layer[] = [];
-  const fonts = new Set<string>();
   let n = 0;
 
   const name = (el: Element, fallback: string) =>
@@ -174,7 +173,6 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
       const text = broken(el as HTMLElement, lead);
       if (text) {
         const font = faceName(cs.fontFamily);
-        fonts.add(`${font} ${cs.fontWeight}`);
         const colour = hex(cs.color) ?? { fill: '#000000', opacity: 1 };
         // The content box, not the border box. Padding belongs to the pill, and
         // a run pinned to the padded corner sits up and left of where the
@@ -205,5 +203,7 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
   const W = base.width, H = base.height;
   const inside = layers.filter(l => l.x < W && l.y < H
                                  && l.x + l.width > 0 && l.y + l.height > 0);
-  return { layers: inside.map((l, i) => ({ ...l, n: i + 1 })), fonts: [...fonts].sort() };
+  const fonts = [...new Set(inside.filter(l => l.type === 'text')
+    .map(l => `${l.font} ${l.weight}`))].sort();
+  return { layers: inside.map((l, i) => ({ ...l, n: i + 1 })), fonts };
 }
