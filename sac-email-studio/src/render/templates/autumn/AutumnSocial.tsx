@@ -1,11 +1,11 @@
 /** The AUTUMN20 board's social composition, extended to requested ratios. */
-import type { SheetAsset } from '../../sheet/types';
-import { ZONE_LIST, photoFor } from '../../model/compose';
-import { Editable } from '../../edit/Editable';
-import { Picture } from '../../edit/Picture';
-import { Media } from '../../edit/Media';
-import { stack } from '../../fonts';
-import { BrandMark } from './BrandMark';
+import type { SheetAsset } from '../../../sheet/types';
+import { ZONE_LIST, photoFor } from '../../../model/compose';
+import { Editable } from '../../../edit/Editable';
+import { Picture } from '../../../edit/Picture';
+import { Media } from '../../../edit/Media';
+import { stack } from '../../../fonts';
+import { BrandMark } from '../BrandMark';
 
 export function AutumnSocial({ asset }: { asset: SheetAsset }) {
   const [w, h] = asset.size, scale = w / 1080;
@@ -23,8 +23,9 @@ export function AutumnSocial({ asset }: { asset: SheetAsset }) {
       background: 'linear-gradient(180deg,#0000 45%,#0008 100%)' }} />
     <div style={{ position: 'absolute', left: x, top, width: ticketW, height: ticketH,
       transform: 'rotate(-4deg)' }}>
-      <Media id={`${id}/mark`} src="/reference/autumn-ticket.png" alt="Autumn ticket"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+      <Media id={`${id}/ticket/mark`} src="/graphics/ticket-tag.svg" alt="Ticket"
+        title="Click to recolour, resize or swap the ticket shape from the library"
+        style={{ position: 'absolute', left: 0, top: 0, width: ticketW, height: ticketH }} />
       <Media id={`${id}/wordmark`} src="/logos/sac-logo.svg" alt="Steep & Cheap"
         style={{ position: 'absolute', left: 48*scale, top: 75*scale,
           width: 240*scale, height: 80*scale, objectFit: 'contain',
@@ -38,8 +39,14 @@ export function AutumnSocial({ asset }: { asset: SheetAsset }) {
       <div style={{ position: 'absolute', left: 245*scale, bottom: 30*scale, display: 'flex',
         gap: 14*scale, alignItems: 'baseline', whiteSpace: 'nowrap', fontSize: 38*scale,
         color: '#fff', fontFamily: stack('Quiet Sans') }}>
-        <Editable id={`${id}/code`}>{asset.copy.code ? `CODE ${asset.copy.code}` : 'NO CODE NEEDED'}</Editable>
-        <span>|</span>
+        {/* Split so the code WORD can be bold without "CODE" also being bold
+            -- Editable is plain-string-only (no mixed-weight runs within one
+            field). "NO CODE NEEDED" is free text, not a label+word pair. */}
+        {asset.copy.code ? <>
+          <Editable as="span" id={`${id}/code/label`}>{'CODE '}</Editable>
+          <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{asset.copy.code}</Editable>
+        </> : <Editable id={`${id}/code`}>NO CODE NEEDED</Editable>}
+        <Editable as="span" id={`${id}/divider`}>|</Editable>
         <Editable id={`${id}/cta`} style={{ fontWeight: 800 }}>{`${(asset.copy.cta || 'Shop Now').toUpperCase()} >`}</Editable>
       </div>
     </div>
