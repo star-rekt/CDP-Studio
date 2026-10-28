@@ -142,7 +142,7 @@ mirror until reviewed on the web dev servers.
   `scripts/check-autoframe.ts`.
 - **Revert:** `git revert 52f5653`.
 
-## Step 2f — Claude second look when the detectors find nothing (`<step-2f sha>`)
+## Step 2f — Claude second look when the detectors find nothing (`6eb98a1`)
 - **What:** a photo where MediaPipe finds no person, gear or face (landscapes, far-off
   swimmers) is sent once to Claude through the existing connector (`POST /ai/photo`) as a
   512 px JPEG. Claude returns boxes for people/gear (`p`), heads (`h`) and the main subject
@@ -155,4 +155,4 @@ mirror until reviewed on the web dev servers.
   returned the subject in 5–7 s, and the copy side flipped from right to left.
 - **Files:** `server/prompts.ts` (`LOCATE`), `server/index.ts` (`/ai/photo`),
   `src/model/analysePhoto.ts`.
-- **Revert:** `git revert <step-2f sha>`.
+- **Revert:** `git revert 6eb98a1`.
