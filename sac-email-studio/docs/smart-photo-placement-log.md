@@ -191,7 +191,7 @@ mirror until reviewed on the web dev servers.
 - **Files:** `server/figmaGallery.ts`.
 - **Revert:** `git revert 95c5c97`.
 
-## v2 Step 1 — body-part analysis (`<v2-1 sha>`)
+## v2 Step 1 — body-part analysis (`83de911`)
 - **What:** MediaPipe **Pose** (lite, on-device, `public/models/pose_landmarker_lite.task`
   5.8 MB) gives each person **regions**: `head`, `torso`, `arms` (hands padded for what they
   hold), `legs`. Non-person detections become `gear`.
@@ -207,4 +207,4 @@ mirror until reviewed on the web dev servers.
 - **Checked:** the hiker (1 person: head, torso, arms with hands, legs), a swimmer with a board
   (board as gear) and `hike-01` (no false heads in the bushes) render correct regions.
 - **Files:** `src/model/analysePhoto.ts`, `public/models/pose_landmarker_lite.task`.
-- **Revert:** `git revert <v2-1 sha>`.
+- **Revert:** `git revert 83de911`.
