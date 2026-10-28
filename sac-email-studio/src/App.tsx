@@ -18,6 +18,7 @@ import { isMediaSlot } from './model/media';
 import type { Item } from './model/media';
 import { listUserMedia, addUserMedia, retagUserMedia, deleteUserMedia,
          type UserMedia } from './model/userMedia';
+import { analysisFor } from './model/analysePhoto';
 import { outlookFor } from './templates/spec';
 import { fontCheck, type FontReport } from './fonts';
 import { listSessions, loadSession, saveSession, useAutosave, exportForFigma, downloadFigmaFile,
@@ -269,6 +270,8 @@ export default function App() {
     addLibrary: async (item: Parameters<typeof addUserMedia>[0]) => {
       const saved = await addUserMedia(item);
       setLibrary(items => [...items, saved]);
+      // Analysed now, in the background, so placing it later costs nothing.
+      if (saved.kind === 'photo') void analysisFor(saved.file);
       return saved;
     },
     retagLibrary: async (id: string, tags: string[]) => {

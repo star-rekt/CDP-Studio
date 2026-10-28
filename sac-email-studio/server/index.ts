@@ -28,6 +28,8 @@
  *    GET    /api/brief/:id   the same manifest, for the Figma plugin to build
  *    GET    /api/export-file/:path  one image the manifest names
  *    GET    /api/figma/:id    the campaign as one .figma.json for the plugin
+ *    GET    /api/photo-analysis        every cached photo analysis, by src hash
+ *    PUT    /api/photo-analysis/:hash  keep one (worked out in the studio)
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -40,6 +42,7 @@ import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
 import * as media from './media.ts';
+import * as photoAnalysis from './photoAnalysis.ts';
 import { exportCampaign, briefOnly, figmaDocument } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
@@ -265,6 +268,15 @@ const server = createServer(async (req, res) => {
       }
       if (req.method === 'DELETE')
         return send(200, { ok: await media.remove(id) });
+    }
+
+    if (url.pathname === '/api/photo-analysis' && req.method === 'GET')
+      return send(200, { items: await photoAnalysis.all() });
+    if (url.pathname.startsWith('/api/photo-analysis/') && req.method === 'PUT') {
+      const hash = url.pathname.slice('/api/photo-analysis/'.length);
+      if (!/^[a-f0-9]{64}$/.test(hash)) return send(400, { error: 'invalid photo hash' });
+      await photoAnalysis.put(hash, JSON.parse(await body(req)));
+      return send(200, { ok: true });
     }
 
     if (url.pathname === '/api/sessions' && req.method === 'GET')

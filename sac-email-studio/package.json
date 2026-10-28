@@ -26,6 +26,7 @@
     "preview:bump": "vite --config vite.bump-preview.config.ts"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.1.1",
     "isomorphic-git": "^1.44.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
