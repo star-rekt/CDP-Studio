@@ -17,7 +17,7 @@ mirror until reviewed on the web dev servers.
   (desktop). Safe to delete at any time; photos are re-analysed on demand.
 - **Revert:** `git revert 327e56f`, then `npm install` to drop the package.
 
-## Step 2 — framing solver, copy-block placement, Bump lockups (`<step-2 sha>`)
+## Step 2 — framing solver, copy-block placement, Bump lockups (`f0fd177`)
 - **What:**
   - A photo swapped in from the library, or uploaded via "Replace with a file…", is framed
     automatically. So is any photo after the new **Auto-place (copy and crop)** button is clicked.
@@ -36,4 +36,4 @@ mirror until reviewed on the web dev servers.
   (card wrapped in `<CopyBlock>`), `scripts/check-autoframe.ts` (new, in `npm run check`),
   `package.json`, `.gitignore` (`data/photo-analysis.json`).
 - **Off-switch without a revert:** set `SMART_PLACEMENT = false` in `src/model/autoFrame.ts`.
-- **Revert:** `git revert <step-2 sha>`.
+- **Revert:** `git revert f0fd177`.
