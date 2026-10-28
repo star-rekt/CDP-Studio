@@ -47,7 +47,7 @@ undoes exactly that step. Newest last.
 - **Files:** `src/App.tsx`, `src/edit/CopyFit.tsx`.
 - **Revert:** `git revert 30a05e6`.
 
-## Step 5 — editing fixes (`<cf-5 sha>`)
+## Step 5 — editing fixes (`071aebe`)
 - **Trailing space was eaten:** the panel compared text to the template's after trimming, so
   "Shop Now " counted as unchanged and reset to "Shop Now". It now compares exactly.
 - **Copy can't be removed from this tab:** an emptied box commits nothing (the asset keeps its
@@ -63,4 +63,4 @@ undoes exactly that step. Newest last.
   re-size them on the canvas.
 - **Files:** `src/edit/CopyFit.tsx`, `src/styles.css`,
   `src/render/templates/bump/{EmailHeader1,EmailHeader3,EmailHero,Social1x1,Social4x5,Social9x16}.tsx`.
-- **Revert:** `git revert <cf-5 sha>`.
+- **Revert:** `git revert 071aebe`.
