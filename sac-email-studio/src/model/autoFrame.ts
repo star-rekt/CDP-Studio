@@ -49,6 +49,16 @@ export const isCentred = (left: number, right: number, canvasLeft: number, canva
 
 const STEPS = Array.from({ length: 51 }, (_, i) => i * 2);
 
+/** A person's reach: detector boxes hug the body and leave out what they're
+ *  holding (a float, a ball, poles), so copy keeps clear of a quarter of
+ *  their width either side. */
+const reach = (r: Rect): Rect => ({ x: r.x - r.w * 0.25, y: r.y - r.h * 0.08, w: r.w * 1.5, h: r.h * 1.16 });
+/** A face or head, with breathing room all round. */
+const halo = (r: Rect): Rect => ({ x: r.x - r.w * 0.3, y: r.y - r.h * 0.3, w: r.w * 1.6, h: r.h * 1.6 });
+/** Shortest distance between two rects (0 when they touch or overlap). */
+const gap = (a: Rect, b: Rect) => Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)),
+  Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)));
+
 export function solveFrame(input: FrameInput): Frame {
   const { box, avoid } = input;
   const frameRect = { x: 0, y: 0, w: box.w, h: box.h };
@@ -73,8 +83,8 @@ export function solveFrame(input: FrameInput): Frame {
         const visible = Math.min(...parts.map(r =>
           intersect(r, frameRect) / Math.max(Math.min(r.w, box.w) * Math.min(r.h, box.h), 1e-6)));
         const overlap = avoid.reduce((sum, a) => sum
-          + parts.reduce((t, r) => t + intersect(a, r), 0)
-          + keep.reduce((t, r) => t + intersect(a, r), 0), 0) / area;
+          + parts.reduce((t, r) => t + intersect(a, reach(r)), 0)
+          + keep.reduce((t, r) => t + intersect(a, halo(r)), 0), 0) / area;
         const clean = overlap === 0 && visible >= 0.95;
         // A subject taller than the box keeps its top (heads) in view.
         const vertical = s.h > box.h ? Math.abs(s.y) / box.h : Math.abs(s.y + s.h / 2 - box.h / 2) / box.h;
@@ -104,15 +114,17 @@ export type LayoutInput = Omit<FrameInput, 'avoid'> & {
 export type Layout = { frame: Frame; card: { cx: number; cy: number; s: number }; clean: boolean };
 
 /** Busy frames: search the card's size and position together with the
- *  photo's zoom and pan. Every person stays whole and nothing touches; then
- *  the least shrink wins, then the least zoom, then the calmest patch of
+ *  photo's zoom and pan. Every person stays whole and nothing touches them,
+ *  what they hold, or their heads; then the least shrink wins, then the
+ *  least zoom, then real clearance from people, then the calmest patch of
  *  photo under the card, then the spot closest to the design. A coarse pass
  *  finds the layout and solveFrame then refines the crop for it. */
 export function solveLayout(input: LayoutInput): Layout {
   const { box, card, bounds, obstacles, grid, gridW, gridH } = input;
   const fi: FrameInput = { ...input, avoid: [] };
   const frameRect = { x: 0, y: 0, w: box.w, h: box.h };
-  const sizes = [1, 0.95, 0.9, 0.85, 0.8, 0.75].filter(s => s >= input.minScale - 1e-9);
+  const sizes = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6].filter(s => s >= input.minScale - 1e-9);
+  const comfort = box.w * 0.08; // a clear gap this wide between card and people costs nothing
   const diag = Math.hypot(bounds.w, bounds.h);
   const parts = input.parts?.length ? input.parts : [input.subject];
   // Card positions that clear the fixed elements don't depend on the photo,
@@ -139,6 +151,7 @@ export function solveLayout(input: LayoutInput): Layout {
         const keep = input.keep.map(k => project(fi, scale, x, y, k));
         if (keep.some(k => k.x < 0 || k.y < 0 || k.x + k.w > box.w || k.y + k.h > box.h)) continue;
         const people = parts.map(b => project(fi, scale, x, y, b));
+        const near = [...people.map(reach), ...keep.map(halo)];
         const visible = Math.min(...people.map(r =>
           intersect(r, frameRect) / Math.max(Math.min(r.w, box.w) * Math.min(r.h, box.h), 1e-6)));
         if (visible < 0.95) continue;
@@ -150,11 +163,13 @@ export function solveLayout(input: LayoutInput): Layout {
         for (let i = 0; i < sizes.length; i++) {
           const s = sizes[i];
           for (const r of spots[i]) {
-            if (people.some(p => intersect(p, r) > 0) || keep.some(k => intersect(k, r) > 0)) continue;
+            if (near.some(p => intersect(p, r) > 0)) continue;
+            const close = Math.max(0, 1 - Math.min(Infinity, ...near.map(p => gap(p, r))) / comfort);
             let calm = 0;
             for (const fx of [0.2, 0.5, 0.8]) for (const fy of [0.2, 0.5, 0.8]) calm += busy(r.x + r.w * fx, r.y + r.h * fy) / 9;
             const moved = Math.hypot(r.x + r.w / 2 - card.cx, r.y + r.h / 2 - card.cy) / diag;
-            const cost = (1 - s) * 40 + (scale - 1) * 8 + calm * 4 + moved * 3;
+            // Shrinking 20% is worth it to get properly clear of people.
+            const cost = (1 - s) * 40 + (scale - 1) * 8 + close * 8 + calm * 4 + moved * 3;
             if (!best || cost < best.cost)
               best = { cost, clean: true, frame: { x, y, scale, clean: true, cost },
                 card: { cx: r.x + r.w / 2, cy: r.y + r.h / 2, s } };

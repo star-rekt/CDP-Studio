@@ -20,7 +20,7 @@ import { solveFrame, solveLayout, isCentred, type Rect, type Frame } from '../mo
 
 const CLEARANCE = 0.02; // of the photo box width, around the copy block
 const CARD_MARGIN = 0.03; // of the frame width: how close a card may come to the edge
-const MIN_CARD = 0.75; // the smallest a card may shrink to
+const MIN_CARD = 0.6; // the smallest a card may shrink to
 
 /** Wraps a lockup's copy block. Zero-size and at the frame's origin, so
  *  children keep the exact absolute positions they had, and clicks still

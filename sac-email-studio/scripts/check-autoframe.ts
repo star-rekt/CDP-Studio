@@ -63,10 +63,10 @@ const personOn = project({ ...busyBase, subject: [0.6, 0.2, 0.2, 0.7], avoid: []
 expect(onPerson.clean && onPerson.card.s === 1 && intersect(placedOn, personOn) === 0 && placedOn.y >= 95,
   `card should move off the person, below the band, at full size: ${JSON.stringify(onPerson)}`);
 
-const squeezed = solveLayout({ ...busyBase, subject: [0.02, 0.15, 0.96, 0.8],
-  parts: [[0.02, 0.15, 0.3, 0.8], [0.68, 0.15, 0.3, 0.8]], card: { w: 520, h: 300, cx: 600, cy: 450 } });
-expect(squeezed.clean && squeezed.card.s < 1 && squeezed.card.s >= 0.75,
-  `card between two people should shrink, not below 75%: ${JSON.stringify(squeezed)}`);
+const squeezed = solveLayout({ ...busyBase, minScale: 0.6, subject: [0.02, 0.15, 0.96, 0.8],
+  parts: [[0.02, 0.15, 0.2, 0.8], [0.78, 0.15, 0.2, 0.8]], card: { w: 640, h: 300, cx: 600, cy: 450 } });
+expect(squeezed.clean && squeezed.card.s < 1 && squeezed.card.s >= 0.6,
+  `card between two people (and what they hold) should shrink, not below 60%: ${JSON.stringify(squeezed)}`);
 
 const noRoom = solveLayout({ ...busyBase, subject: [0, 0.1, 1, 0.9], parts: [[0, 0.1, 1, 0.9]],
   card: { w: 500, h: 300, cx: 600, cy: 450 } });

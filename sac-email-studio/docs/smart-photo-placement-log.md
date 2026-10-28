@@ -123,3 +123,21 @@ mirror until reviewed on the web dev servers.
   - **Server** (`server/index.ts`, `body()`): an oversized request now returns a JSON error
     ("That upload is too large…") instead of a dropped connection.
 - **Revert:** `git revert 21a9aa8`.
+
+## Step 2e — more aggressive card placement on email headers (`<step-2e sha>`)
+- **Why:** on real headers the card was technically clear of the detector's person boxes, but
+  those boxes hug the body. Cards covered what people held (the swimmer's float and beach ball)
+  and sat right against heads. They also barely shrank (90% at most).
+- **What:**
+  - Each person counts with a quarter of their width extra either side and 8% above/below
+    (`reach`), so held objects are covered.
+  - Faces and heads get 30% breathing room (`halo`).
+  - A card closer than 8% of the frame width to anyone is penalised, enough that shrinking up
+    to ~20% is preferred to sitting tight.
+  - The shrink floor drops from 75% to **60%**.
+  - Hero-desktop framing (`solveFrame`) uses the same padding.
+- **Checked:** replayed read-only on five real headers (beach, surf, bike, skier). All clean,
+  with cards at 60–100%, clear of people and what they hold, in 5–56 ms.
+- **Files:** `src/model/autoFrame.ts`, `src/edit/autoPlace.tsx` (`MIN_CARD`),
+  `scripts/check-autoframe.ts`.
+- **Revert:** `git revert <step-2e sha>`.
