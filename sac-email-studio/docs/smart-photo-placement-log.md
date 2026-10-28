@@ -209,7 +209,7 @@ mirror until reviewed on the web dev servers.
 - **Files:** `src/model/analysePhoto.ts`, `public/models/pose_landmarker_lite.task`.
 - **Revert:** `git revert 83de911`.
 
-## v2 Step 2 — `composeCard`: composition by design rules (`<v2-2 sha>`)
+## v2 Step 2 — `composeCard`: composition by design rules (`cf20275`)
 - **What:** a new pure solver in `src/model/autoFrame.ts`, not yet wired in.
   - **`cardOptions`:** deliberate card slots (as designed, mirror, bottom-left/right,
     middle-left/right) at 100/90/80/70%, inside the free band and off every obstacle. Slots on
@@ -234,4 +234,4 @@ mirror until reviewed on the web dev servers.
   touched). E2 bottom-left 80% at zoom 1.00; E3 bottom-left 90% at 1.10; E4 bottom-left 90% at
   1.30. 6–11 ms each. Fixed crop returns unchanged.
 - **Files:** `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
-- **Revert:** `git revert <v2-2 sha>`.
+- **Revert:** `git revert cf20275`.
