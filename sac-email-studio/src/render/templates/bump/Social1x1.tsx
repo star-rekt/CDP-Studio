@@ -72,8 +72,11 @@ export function BumpSocial1x1({ asset, direction }: { asset: SheetAsset; directi
   // that it's positioned off the real Group 2910/2909 data, this needs to be
   // the real number too, or the two drift back out of sync with each other.
   const cardTextLeft = pct(26.33, FRAME) - CARD.left;
-  const leadFit = fitText(lead, 'hero.title', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 });
-  const offerFit = fitText(offer, 'hero.offer', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 });
+  // "EXTRA" and "20% OFF" share one field: once it's been edited, the
+  // lines being fitted are that field's own, not the brief's.
+  const [fitLead, fitOffer = ''] = (edits.text[`${id}/extra`] ?? `${lead}\n${offer}`).split('\n');
+  const leadFit = fitText(fitLead, 'hero.title', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 });
+  const offerFit = fitText(fitOffer, 'hero.offer', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 });
   const extraFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
   const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);

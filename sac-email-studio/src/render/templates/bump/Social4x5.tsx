@@ -62,8 +62,11 @@ export function BumpSocial4x5({ asset, direction }: { asset: SheetAsset; directi
 
   // Shared left edge for the stacked offer text and the CODE|CTA row below it.
   const cardTextLeft = (26.09 / 100) * FRAME_W - CARD.left;
-  const leadFit = fitText(lead, 'hero.title', { widthBudget: 650, fontMax: 107.74, charFactor: .6 });
-  const offerFit = fitText(offer, 'hero.offer', { widthBudget: 650, fontMax: 107.74, charFactor: .6 });
+  // "EXTRA" and "20% OFF" share one field: once it's been edited, the
+  // lines being fitted are that field's own, not the brief's.
+  const [fitLead, fitOffer = ''] = (edits.text[`${id}/extra`] ?? `${lead}\n${offer}`).split('\n');
+  const leadFit = fitText(fitLead, 'hero.title', { widthBudget: 650, fontMax: 107.74, charFactor: .6 });
+  const offerFit = fitText(fitOffer, 'hero.offer', { widthBudget: 650, fontMax: 107.74, charFactor: .6 });
   const extraFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
   const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);

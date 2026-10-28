@@ -52,8 +52,11 @@ export function BumpSocial9x16({ asset, direction }: { asset: SheetAsset; direct
 
   const lead = textOf(edits, `${id}/lead`, asset.copy.lead || 'EXTRA');
   const offer = textOf(edits, `${id}/offer`, asset.copy.offer || '20% OFF');
-  const leadFit = fitText(lead, 'hero.title', { widthBudget: 650, fontMax: 121.056, charFactor: .6 });
-  const offerFit = fitText(offer, 'hero.offer', { widthBudget: 650, fontMax: 121.056, charFactor: .6 });
+  // "EXTRA" and "20% OFF" share one field: once it's been edited, the
+  // lines being fitted are that field's own, not the brief's.
+  const [fitLead, fitOffer = ''] = (edits.text[`${id}/extra`] ?? `${lead}\n${offer}`).split('\n');
+  const leadFit = fitText(fitLead, 'hero.title', { widthBudget: 650, fontMax: 121.056, charFactor: .6 });
+  const offerFit = fitText(fitOffer, 'hero.offer', { widthBudget: 650, fontMax: 121.056, charFactor: .6 });
   const extraFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
   const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
   // Split so the code WORD can be bold without the label "CODE" also being

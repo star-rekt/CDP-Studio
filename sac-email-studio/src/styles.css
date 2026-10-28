@@ -370,6 +370,8 @@ body.shot #root{display:inline-block}
 .copyfit-where{all:unset;cursor:pointer;font-size:11px;color:#00000099;display:flex;align-items:center;gap:6px}
 .copyfit-where i{width:8px;height:8px;border-radius:50%;flex:none}
 .copyfit-row textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;resize:vertical;min-height:28px}
+.copyfit-box{display:flex;gap:6px;align-items:flex-start}
+.copyfit-restore{all:unset;cursor:pointer;font-size:11px;color:#00000099;text-decoration:underline;padding-top:6px}
 .copyfit-count{font-size:11px;color:#00000099}
 .copyfit-note{font-size:11px;color:#5a3b00}
 .copyfit-row.wrap .copyfit-note{color:#8a1c12}

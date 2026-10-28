@@ -46,3 +46,21 @@ undoes exactly that step. Newest last.
   tab. The hidden measuring stage renders only those assets too, so it's faster.
 - **Files:** `src/App.tsx`, `src/edit/CopyFit.tsx`.
 - **Revert:** `git revert 30a05e6`.
+
+## Step 5 — editing fixes (`<cf-5 sha>`)
+- **Trailing space was eaten:** the panel compared text to the template's after trimming, so
+  "Shop Now " counted as unchanged and reset to "Shop Now". It now compares exactly.
+- **Copy can't be removed from this tab:** an emptied box commits nothing (the asset keeps its
+  last text) and puts that text back on blur. Rows are listed from the template's text, so a
+  cleared field never disappears. Edited fields get a **Restore** link back to the design's
+  text. Removing an element stays the Design tab's job.
+- **Size didn't come back after trimming (Bump email headers 1–3 and socials):**
+  "EXTRA / 20% OFF" is one field sized from two fits, but once edited, the whole two-line edit
+  was fitted as the offer. The font stayed small even after trimming back. The fits now read
+  the field's own two lines.
+- **Known gap, not changed here:** Flash, Autumn and the board-extra templates size several
+  fields from the brief's text (`asset.copy`), not the live edit, so editing those doesn't
+  re-size them on the canvas.
+- **Files:** `src/edit/CopyFit.tsx`, `src/styles.css`,
+  `src/render/templates/bump/{EmailHeader1,EmailHeader3,EmailHero,Social1x1,Social4x5,Social9x16}.tsx`.
+- **Revert:** `git revert <cf-5 sha>`.

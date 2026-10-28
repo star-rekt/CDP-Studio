@@ -77,7 +77,9 @@ function measureAll(stage: HTMLElement, assets: SheetAsset[], edits: Api['edits'
     for (const el of wrap ? [...wrap.querySelectorAll<HTMLElement>('.ed[data-id]')] : []) {
       const id = el.dataset.id!, fallback = el.dataset.default ?? '';
       const text = textOf(edits, id, fallback);
-      if (!text.trim() || /^[\p{P}\p{S}\s]*$/u.test(text)) continue; // dividers, bullets
+      // Whether a field is listed depends on the template's text, never on
+      // what's typed -- so clearing a field can't make its row disappear.
+      if (/^[\p{P}\p{S}\s]*$/u.test(fallback)) continue; // dividers, bullets
       // Repeats of one line (a marquee's four copies) are one row.
       const key = id.replace(/\/\d+$/, '');
       const known = rows.get(key);
@@ -87,6 +89,25 @@ function measureAll(stage: HTMLElement, assets: SheetAsset[], edits: Api['edits'
     }
     return { asset, rows: [...rows.values()] };
   });
+}
+
+/** A field's text box. Copy is edited here, never removed: an emptied box
+ *  commits nothing (the asset keeps its last text) and puts that text back
+ *  when it loses focus. Removing an element is the Design tab's job. */
+function CopyBox({ committed, onCommit, onRestore, edited }: {
+  committed: string; onCommit: (value: string) => void; onRestore: () => void; edited: boolean;
+}) {
+  const [draft, setDraft] = useState(committed);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => { if (!focused) setDraft(committed); }, [committed, focused]);
+  return <div className="copyfit-box">
+    <textarea rows={1} value={draft}
+      onFocus={() => setFocused(true)}
+      onBlur={() => { setFocused(false); setDraft(committed); }}
+      onChange={e => { setDraft(e.target.value); if (e.target.value.trim()) onCommit(e.target.value); }} />
+    {edited && <button className="copyfit-restore" onClick={onRestore}
+      title="Put back the design's own text">Restore</button>}
+  </div>;
 }
 
 const DOT = { ok: '#2E9E5B', contract: '#E0A800', wrap: '#D93025' } as const;
@@ -112,8 +133,10 @@ export function CopyPanel({ assets, tab, render, onJump }: {
     return () => { live = false; clearTimeout(timer); };
   }, [api.edits, assets]);
 
+  // Exactly the template's text means "no edit"; anything else -- a
+  // trailing space while a word is being typed included -- is kept as typed.
   const write = (row: Row, value: string) => {
-    for (const id of row.ids) api.setText(id, value.trim() === row.fallback.trim() ? CLEAR : value);
+    for (const id of row.ids) api.setText(id, value === row.fallback ? CLEAR : value);
   };
   const counts = (rows: Row[]) => ({ wrap: rows.filter(r => r.fit.status === 'wrap').length,
     contract: rows.filter(r => r.fit.status === 'contract').length });
@@ -141,8 +164,9 @@ export function CopyPanel({ assets, tab, render, onJump }: {
         {shown.map(row => <div key={row.ids[0]} className={`copyfit-row ${row.fit.status}`}>
           <button className="copyfit-where" onClick={() => onJump(asset, row.ids[0])} title="Show this field on the canvas">
             <i style={{ background: DOT[row.fit.status] }} />{row.where}</button>
-          <textarea rows={1} value={textOf(api.edits, row.ids[0], row.fallback)}
-            onChange={e => write(row, e.target.value)} />
+          <CopyBox committed={textOf(api.edits, row.ids[0], row.fallback)}
+            onCommit={value => write(row, value)}
+            onRestore={() => write(row, row.fallback)} edited={row.ids[0] in api.edits.text} />
           <span className="copyfit-count">{row.fit.chars} / {row.fit.ideal} ideal
             {row.fit.max > row.fit.ideal ? ` · ${row.fit.max} max` : ''}</span>
           {row.fit.note && <span className="copyfit-note">{row.fit.note}</span>}

@@ -44,8 +44,11 @@ export function BumpEmailHeader3({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo)
     ?? ZONE_LIST.find(z => z.id === 'climb-03') ?? photoFor('hike', 0);
   const offerWidthBudget = CARD.width - 39.5 * 2;
-  const leadFit = fitText(lead, 'hero.title', { widthBudget: offerWidthBudget, fontMax: 133.845, charFactor: .6 });
-  const offerFit = fitText(offer, 'hero.offer', { widthBudget: offerWidthBudget, fontMax: 133.845, charFactor: .6 });
+  // "EXTRA" and "20% OFF" share one field: once it's been edited, the
+  // lines being fitted are that field's own, not the brief's.
+  const [fitLead, fitOffer = ''] = (edits.text[`${id}/offer`] ?? `${lead}\n${offer}`).split('\n');
+  const leadFit = fitText(fitLead, 'hero.title', { widthBudget: offerWidthBudget, fontMax: 133.845, charFactor: .6 });
+  const offerFit = fitText(fitOffer, 'hero.offer', { widthBudget: offerWidthBudget, fontMax: 133.845, charFactor: .6 });
   const offerFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
   const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
 
