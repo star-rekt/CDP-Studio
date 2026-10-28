@@ -11,3 +11,6 @@ data/photo-analysis.json
 data/figma-gallery/
 data/exports
 measured/
+
+# Figma frame renders for the position overlay (npm run figma:pull)
+dev/bump-preview/figma/

@@ -7,153 +7,127 @@ import { Editable, Ground } from '../../../edit/Editable';
 import { Picture } from '../../../edit/Picture';
 import { Media } from '../../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
-import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
 import { fitText } from './textContracts';
+import { layerOf, boxOf, anchorOf, typeOf, cropOf, type FigmaLayout } from '../../figma/layout';
+import flashHero from '../../../data/figma/flash-hero.json';
 
-const ink = '#333333';
+const LAYOUT = flashHero as unknown as FigmaLayout;
 const base = (w: number, h: number, bw: number, bh: number): React.CSSProperties => ({
   position: 'absolute', width: bw, height: bh,
   transform: `scale(${w / bw},${h / bh})`, transformOrigin: 'top left',
 });
-// Figma trims every text box to cap-height (its own 'leading-trim: both;
-// text-edge: cap'); the CSS equivalent is text-box-trim/text-box-edge, which
-// this Chromium supports. Without it, a normal line-height box is taller
-// than Figma's and adds phantom leading above the glyphs, which is what put
-// every headline and bolt a visible amount too low.
-const txt = (left: number, top: number, fontSize: number,
-  extra?: React.CSSProperties): React.CSSProperties => ({ position: 'absolute', left, top,
-  fontFamily: stack('Quiet Sans'), fontSize, lineHeight: 1,
-  textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic', ...extra } as React.CSSProperties);
 
 /** The bolt flanking Flash's title: the library's own "bolt" mark, not a
- *  text-glyph stand-in. It ships in white and in ink -- the board's own
- *  bolt is whichever one matches the title it sits beside, not always white. */
-function Bolt({ id, size, pale = true }: { id: string; size: number; pale?: boolean }) {
-  return <Media id={id} src={pale ? '/graphics/bolt.svg' : '/graphics/bolt-ink.svg'} alt=""
-    style={{ width: size * 40 / 88, height: size, display: 'block' }} />;
+ *  text-glyph stand-in, at the size Figma draws the board's own bolt. */
+function Bolt({ id, width, height }: { id: string; width: number; height: number }) {
+  return <Media id={id} src="/graphics/bolt.svg" alt="" style={{ width, height, display: 'block', flex: 'none' }} />;
 }
 
-function photo(asset: SheetAsset, slot: string, src: string,
-  style: React.CSSProperties, focus?: { x: number; y: number }, initialScale?: number) {
-  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
-  return <Picture id={`${asset.id}/${slot}/photo`} zone={zone} initialSrc={src}
-    focus={focus} initialScale={initialScale}
-    style={{ ...style, borderRadius: 14, overflow: 'hidden' }} />;
-}
+/** Which Figma layer (src/data/figma/flash-hero.json) each editable layer
+ *  is, by the part of its id after the asset's. The position check
+ *  (dev/bump-preview/positions.html) holds the render to these. */
+export const FLASH_HERO_FIGMA = {
+  'urgency/mark': '248:711488', urgency: '248:711491',
+  'lead/bolt-left': '248:711480', lead: '248:711479', 'lead/bolt-right': '248:711484',
+  prefix: '248:711471', offer: '248:711469', qualifier: '248:711472', dates: '248:711473',
+  'cta/mark': '248:711474', cta: '248:711475',
+} as const;
 
-/** Every number below is transcribed straight from the board's own
- *  "Copy as CSS" output for hero-desktop (1418x906, SC26_0021 Flash Sale
- *  Apr 4) -- literal top/left/width/height per layer, not re-derived from
- *  nested Figma auto-layout percentages. */
+const L = (part: keyof typeof FLASH_HERO_FIGMA) => layerOf(LAYOUT, FLASH_HERO_FIGMA[part]);
+/** The design's own photo, and its pixel size for working out Figma's crop. */
+const PHOTO = '/reference/flash-hero-photo.png', PHOTO_SIZE: [number, number] = [3179, 2000];
+
+/** Every box, size, colour and crop comes from the board's own Figma frame
+ *  (src/data/figma/flash-hero.json, compiled by `npm run figma:pull`); only
+ *  behaviour is decided here:
+ *   - Fitted runs shrink from Figma's size to fit their room (fitText).
+ *   - The column shares one right edge (brush, title row, offer row,
+ *     qualifier, CTA all end at x=1346), so rows grow to the left.
+ *   - The urgency line stays centred in its brush; the CTA in its button.
+ *  The dates line is hidden on the board; a brief's dates still show, in
+ *  its type, right-aligned under the qualifier. */
 export function Flash({ asset }: { asset: SheetAsset }) {
-  const [w,h] = asset.size;
-  const offer = asset.copy.offer || '70% OFF';
+  const [w, h] = asset.size;
+  const [fw, fh] = LAYOUT.size;
   const { edits } = useEdits();
-  const liveTitle = textOf(edits, `${asset.id}/lead`, asset.copy.title || 'SALE');
-  const titleFit = asset.scope.topic ? undefined : fitText(liveTitle, 'hero.title', { widthBudget: 760 });
-  const titleSize = titleFit ? titleFit.fontSize! : 105;
-  return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,position:'relative',overflow:'hidden',
-    background:'#565831'}}>
-    <div style={base(w,h,1418,906)}>
-      {/* Tuned by hand against this board's default photo (two hikers in a
-          grass area) -- a swapped-in photo falls back to Picture's own
-          generic center crop, not this. */}
-      {photo(asset,'background','/reference/flash-hero-photo.png',
-        {position:'absolute',inset:0,width:1418,height:906,borderRadius:0}, {x:93.59,y:98.70}, 1.06)}
-      {/* The real vector outline (Figma node 804:13668, "Brush Stroke"), not
-          the flattened orange PNG this used to point at -- a genuine library
-          mark now, recolourable and swappable like every other graphic. */}
-      <Media id={`${asset.id}/urgency/mark`} src="/graphics/brush-stroke.svg"
-        alt="Orange brush" title="Click to recolour, resize or swap the brush mark from the library"
-        style={{position:'absolute',left:909,top:190,width:437,height:78.75}} />
-      {(() => {
-        const urgency = asset.copy.marquee || asset.copy.eyebrow
-          || (/end/i.test(asset.scope.phase ?? '') ? 'ENDS TODAY' : '3 DAYS ONLY');
-        // The ink-brush mark is a fixed 437px graphic with nothing to clip
-        // longer urgency text -- shrink to fit it instead of overrunning it.
-        const fit = fitText(urgency, 'hero.urgency', { widthBudget: 437 - 60 });
-        const { fontSize } = fit;
-        return <Editable id={`${asset.id}/urgency`} fit={fit.contract} style={txt(940,207,fontSize!,
-          {fontFamily:stack('Sofia Pro'),fontWeight:500,lineHeight:(fontSize!*.97)+'px',
-            letterSpacing:-1.97,color:'#fff',whiteSpace:'nowrap'})}>{urgency}</Editable>;
-      })()}
-      {asset.scope.topic ? (
-        <Editable id={`${asset.id}/lead`} style={txt(739,307,105,
-          {lineHeight:'69px',color:'#fff',fontWeight:800,whiteSpace:'nowrap'})}>{asset.copy.eyebrow || ''}</Editable>
-      ) : (() => {
-        // The board's own bolt-to-bolt span (691 to 1315+31) only holds for
-        // the exact headline it measured ("FLASH SALE"); centred with a
-        // size-proportional gap reproduces the same look for any length.
-        return <div style={{position:'absolute',left:350,top:307,width:1418,height:69,
-          display:'flex',alignItems:'center',justifyContent:'center',gap:titleSize*.16}}>
-          <Bolt id={`${asset.id}/lead/bolt-left`} size={69} />
-          <Editable id={`${asset.id}/lead`} fit={titleFit?.contract} style={{fontFamily:stack('Quiet Sans'),lineHeight:'69px',
-            textBoxTrim:'trim-both',textBoxEdge:'cap alphabetic',
-            color:'#fff',fontWeight:800,letterSpacing:-3.15,whiteSpace:'nowrap',fontSize:titleSize} as React.CSSProperties}>{asset.copy.title || 'SALE'}</Editable>
-          <Bolt id={`${asset.id}/lead/bolt-right`} size={69} />
-        </div>;
-      })()}
-      {!asset.scope.topic && <Editable id={`${asset.id}/prefix`} style={txt(516,414,59,
-        {color:'#fff',fontWeight:400,letterSpacing:-1.77,whiteSpace:'pre-line',lineHeight:'57px'})}>{/\bUP\s+TO\b/i.test(asset.copy.body || '') ? 'UP\nTO' : asset.copy.lead || 'EXTRA'}</Editable>}
-      {(() => {
-        const offerText = asset.scope.topic || offer;
-        const fit = fitText(offerText, 'hero.offer', { widthBudget: 820 });
-        const { fontSize } = fit;
-        return <Editable id={`${asset.id}/offer`} fit={fit.contract} style={txt(601,414,fontSize!,
-          {color:'#fff',fontWeight:800,whiteSpace:'nowrap',letterSpacing:-5.59,
-            lineHeight:(fontSize!*.97)+'px'})}>{offerText}</Editable>;
-      })()}
-      {asset.copy.code && (() => {
-        const fit = fitText(asset.copy.qualifier ?? '', 'hero.qualifier');
-        const { text: qualifier, fontSize } = fit;
-        return <Editable id={`${asset.id}/qualifier`} fit={fit.contract} style={txt(743,575,fontSize!,
-          {fontWeight:400,lineHeight:(fontSize!*1.07)+'px',letterSpacing:-1.7,color:'#fff',textAlign:'right',
-            left:undefined,right:72,whiteSpace:'nowrap'})}>{qualifier}</Editable>;
-      })()}
-      {/* Right-anchored to the same 72px margin as the qualifier line above
-          it and the CTA button below -- a literal left:744 (an old guess at
-          this one example's width) didn't end where either of those didw
-          Sized off the title (SALE text), not a fixed 34px, so it scales
-          with a shorter/longer campaign name the same way the title does. */}
-      {asset.copy.dates && (() => {
-        // Was sized off titleSize*.9 -- fine for the one example this board
-        // measured, but a title's own fitted size (up to 105px) has nothing
-        // to do with how big a short date range should render; it just made
-        // the dates line huge whenever the title itself sat near its max.
-        const fit = fitText(asset.copy.dates, 'hero.dates');
-        const { fontSize } = fit;
-        return <Editable id={`${asset.id}/dates`} fit={fit.contract} style={txt(744,616,fontSize!,
-          {color:'#fff',fontWeight:700,whiteSpace:'nowrap',left:undefined,right:72,textAlign:'right'})}>{asset.copy.dates}</Editable>;
-      })()}
-      {(() => {
-        const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
-        // A fixed 417x104.5 button with no shrink: a CTA longer than "Shop
-        // Now" would wrap messily inside this small box since nothing here
-        // clips it either. Sized off the live (post-edit) text.
-        const fit = fitText(cta, 'hero.cta', { widthBudget: 417 - 108 });
-        const { fontSize } = fit;
-        // The orange backing used to be drawn straight onto the Editable
-        // itself (`background: orange`) -- a flat placement, not a graphic
-        // component: no swap, no recolour-as-a-mark, and (same bug Bump's
-        // own CTA had) aligning the text moved the "box" along with it
-        // since there was no background shape independent of the text to
-        // measure. `/graphics/pill.svg` is the same rounded-pill mark Bump's
-        // hero CTA already uses -- its corner radius is the same 24.4% of
-        // its own height in both boards, not a coincidence worth a second
-        // shape for -- stretched to this board's own 417x104.5 box.
-        return <div style={{position:'absolute',left:929,top:712,width:417,height:104.5,
-          display:'grid',placeItems:'center'}}>
-          <Media id={`${asset.id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
-            title="Click to recolour, resize or swap the button shape from the library"
-            style={{position:'absolute',inset:0,width:'100%',height:'100%'}} />
-          <Editable id={`${asset.id}/cta`} fit={fit.contract} style={{position:'relative',
-            fontFamily:stack('Sofia Pro'),fontWeight:800,fontSize,letterSpacing:-0.54,lineHeight:(fontSize!*.68)+'px',
-            whiteSpace:'nowrap',
-            textBoxTrim:'trim-both',textBoxEdge:'cap alphabetic',
-            color:'#fff',textAlign:'center'} as React.CSSProperties}>{cta}</Editable>
-        </div>;
-      })()}
+  const fitted = (part: keyof typeof FLASH_HERO_FIGMA, text: string, role: Parameters<typeof fitText>[1],
+    widthBudget?: number) => fitText(text, role, { fontMax: L(part).text!.size, ...(widthBudget ? { widthBudget } : null) });
+
+  const urgency = asset.copy.marquee || asset.copy.eyebrow
+    || (/end/i.test(asset.scope.phase ?? '') ? 'ENDS TODAY' : '3 DAYS ONLY');
+  // The brush is a fixed graphic with nothing to clip longer text: shrink to it.
+  const urgencyFit = fitted('urgency', urgency, 'hero.urgency', L('urgency/mark').w - 60);
+
+  const title = asset.copy.title || 'SALE';
+  const titleFit = asset.scope.topic ? undefined
+    : fitted('lead', textOf(edits, `${asset.id}/lead`, title), 'hero.title');
+  const titleSize = titleFit?.fontSize ?? L('lead').text!.size;
+  // The bolts' gaps and size travel with the title's fitted size.
+  const k = titleSize / L('lead').text!.size;
+  const boltGap = (L('lead').x - L('lead/bolt-left').x - L('lead/bolt-left').w) * k;
+
+  const offerText = asset.scope.topic || asset.copy.offer || '70% OFF';
+  const offerFit = fitted('offer', offerText, 'hero.offer');
+  const prefixGap = L('offer').x - L('prefix').x - L('prefix').w;
+
+  const qualifierFit = asset.copy.code ? fitted('qualifier', asset.copy.qualifier ?? '', 'hero.qualifier') : undefined;
+  const datesFit = asset.copy.dates ? fitted('dates', asset.copy.dates, 'hero.dates') : undefined;
+  const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
+  const ctaFit = fitted('cta', cta, 'hero.cta', L('cta/mark').w - 108);
+
+  const right = (part: keyof typeof FLASH_HERO_FIGMA): React.CSSProperties => ({ ...anchorOf(L(part), 'RIGHT'),
+    left: undefined, width: undefined, right: fw - L('qualifier').x - L('qualifier').w });
+  const photo = cropOf(LAYOUT.frame.crop!, [fw, fh], PHOTO_SIZE);
+  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
+
+  return <Ground id={`${asset.id}/fill`} className="sheet" style={{ width: w, height: h, position: 'relative',
+    overflow: 'hidden', background: '#565831' }}>
+    <div style={base(w, h, fw, fh)}>
+      <Picture id={`${asset.id}/background/photo`} zone={zone} initialSrc={PHOTO}
+        focus={photo.focus} initialScale={photo.initialScale}
+        style={{ position: 'absolute', inset: 0, width: fw, height: fh, overflow: 'hidden' }} />
+
+      <Media id={`${asset.id}/urgency/mark`} src="/graphics/brush-stroke.svg" alt="Orange brush"
+        title="Click to recolour, resize or swap the brush mark from the library" style={boxOf(L('urgency/mark'))} />
+      <div style={anchorOf(L('urgency'), 'CENTER')}>
+        <Editable id={`${asset.id}/urgency`} fit={urgencyFit.contract}
+          style={typeOf(L('urgency'), urgencyFit.fontSize)}>{urgency}</Editable>
+      </div>
+
+      <div style={{ ...right('lead'), alignItems: 'center', height: L('lead').h }}>
+        {asset.scope.topic
+          ? <Editable id={`${asset.id}/lead`} style={typeOf(L('lead'))}>{asset.copy.eyebrow || ''}</Editable>
+          : <>
+            <Bolt id={`${asset.id}/lead/bolt-left`} width={L('lead/bolt-left').w * k} height={L('lead/bolt-left').h * k} />
+            <Editable id={`${asset.id}/lead`} fit={titleFit?.contract}
+              style={{ ...typeOf(L('lead'), titleSize), margin: `0 ${boltGap}px` }}>{title}</Editable>
+            <Bolt id={`${asset.id}/lead/bolt-right`} width={L('lead/bolt-right').w * k} height={L('lead/bolt-right').h * k} />
+          </>}
+      </div>
+
+      <div style={right('offer')}>
+        {!asset.scope.topic && <Editable id={`${asset.id}/prefix`}
+          style={{ ...typeOf(L('prefix')), whiteSpace: 'pre', marginRight: prefixGap }}>
+          {/\bUP\s+TO\b/i.test(asset.copy.body || '') ? 'UP\nTO' : asset.copy.lead || 'EXTRA'}</Editable>}
+        <Editable id={`${asset.id}/offer`} fit={offerFit.contract}
+          style={typeOf(L('offer'), offerFit.fontSize)}>{offerText}</Editable>
+      </div>
+
+      {qualifierFit && <div style={anchorOf(L('qualifier'))}>
+        <Editable id={`${asset.id}/qualifier`} fit={qualifierFit.contract}
+          style={typeOf(L('qualifier'), qualifierFit.fontSize)}>{qualifierFit.text}</Editable>
+      </div>}
+      {datesFit && <div style={right('dates')}>
+        <Editable id={`${asset.id}/dates`} fit={datesFit.contract}
+          style={{ ...typeOf(L('dates'), datesFit.fontSize), color: '#fff' }}>{asset.copy.dates!}</Editable>
+      </div>}
+
+      <Media id={`${asset.id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
+        title="Click to recolour, resize or swap the button shape from the library" style={boxOf(L('cta/mark'))} />
+      <div style={anchorOf(L('cta'))}>
+        <Editable id={`${asset.id}/cta`} fit={ctaFit.contract} style={typeOf(L('cta'), ctaFit.fontSize)}>{cta}</Editable>
+      </div>
     </div>
   </Ground>;
 }

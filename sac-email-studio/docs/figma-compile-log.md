@@ -1,0 +1,45 @@
+# Figma compile — change log
+
+Templates were transcribed from Figma by hand (CSS export, screenshots), and their positions drifted.
+This replaces transcription with data: a compiler reads each frame's node JSON from the Figma
+REST API, and a position check holds the render to it. Branch `figma-compile`, off `copy-fit`.
+
+## Pieces
+| Piece | File | What it does |
+|---|---|---|
+| Frame list | `src/data/figma/frames.json` | Which Figma frames to compile (slug, file, node). |
+| Compiler | `scripts/figma-pull.ts` (`npm run figma:pull [slug]`) | Writes `src/data/figma/<slug>.json`: every layer's box relative to the frame, rotation, fill, image crop, and text style (font, size, line height, tracking, alignment, leading trim, per-character runs). Also writes a 1x render to `dev/bump-preview/figma/<slug>.png` (gitignored). Uses the `.env` FIGMA_TOKEN; geometry only is committed. |
+| Layout helpers | `src/render/figma/layout.ts` | `layerOf`, `boxOf` (a layer's box), `anchorOf` (a text box that grows the way Figma aligns it), `typeOf` (Figma's type, scaled when fitted), `cropOf` (Picture focus/zoom for a Figma image crop). |
+| Mapping | `FLASH_HERO_FIGMA` in `src/render/templates/flash/BoardHero.tsx` | Editable id → Figma layer id. |
+| Position check | `dev/bump-preview/positions.html` (overlay + table, port 5181) and `scripts/check-positions.mjs` (`npm run check:positions`, headless) | Measures every mapped layer's box and fails past 4px. Needs `npm run preview:bump` and Chrome, so it isn't in `npm run check`. |
+
+## Step 1 — pilot: Flash hero desktop (`248:711465`)
+**Before** (hand-transcribed), five layers more than 2px off:
+- Title row (bolts + FLASH SALE): 39–42px right. It was centred on x=1059; Figma right-aligns the
+  whole column to x=1346.
+- `70 % OFF`: 16px wide. `UP TO`: 2.6px.
+- Photo crop guessed (focus 93.6/98.7, zoom 1.06); Figma's crop is focus 100/100, zoom 1.29.
+- Dates line drawn, but hidden on the board.
+
+**After** (rendered from `flash-hero.json`): everything within 3.4px, except one layer.
+- `70 % OFF` is still 16px wide, and `UP TO` is pushed 16px left by it. In Figma the space after
+  "70" has its own tracking (−26px instead of −5.6px), a hand tweak that one editable text run
+  can't carry. The check notes it on the row.
+- The ~3px left on the title is Chrome versus Figma laying out the same font. Typekit's Quiet Sans
+  and the locally installed one differ by about 1% too.
+
+Behaviour that stays in code (Figma can't say it):
+- Fitted runs shrink from Figma's size.
+- The column grows left from its shared right edge.
+- The urgency line stays centred on its brush, and the CTA on its button.
+- Dates (when a brief has them) use Figma's dates type, right-aligned under the qualifier.
+
+Verified with:
+- `npm run check` (exit 0);
+- `npm run check:positions`;
+- render of the plain, dates + code and topic variants.
+
+**Rollback:** `git revert <step 1 sha>`. That puts the hand-transcribed `Flash` back; the compiler
+and check stay harmless.
+
+sha: (pending)

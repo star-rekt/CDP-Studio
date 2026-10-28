@@ -1,0 +1,88 @@
+/** A Figma frame compiled to layout data (scripts/figma-pull.ts), and the CSS
+ *  that puts a layer exactly where Figma has it.
+ *
+ *  Templates place layers from these numbers instead of retyping them. What
+ *  Figma can't say -- which text shrinks to fit, which way a row grows when
+ *  the copy is longer -- stays in the template; where Figma does say it
+ *  (a text box's alignment), that's what decides. */
+import type { CSSProperties } from 'react';
+import { stack } from '../../fonts';
+
+export type FigmaText = {
+  chars: string; family: string; weight: number; size: number;
+  lineHeight: number; letterSpacing: number;
+  align: 'LEFT' | 'CENTER' | 'RIGHT' | 'JUSTIFIED'; valign: 'TOP' | 'CENTER' | 'BOTTOM';
+  resize: 'NONE' | 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE';
+  /** Figma's leading trim to cap height: the box runs cap top to baseline. */
+  trim: boolean;
+  /** Characters styled apart from the run, [from, to) -- hand kerning, a
+   *  tightened space. An editable run can't carry these. */
+  runs?: { from: number; to: number; style: Record<string, unknown> }[];
+};
+export type FigmaLayer = {
+  name: string; type: string; parent: string | null; visible: boolean;
+  /** The box, relative to the frame's top left. */
+  x: number; y: number; w: number; h: number;
+  rotation?: number; radius?: number; text?: FigmaText;
+} & Fill;
+/** An image fill; `crop` is Figma's imageTransform when it's cropped. */
+type Fill = { fill?: string; image?: boolean; crop?: number[][] };
+export type FigmaLayout = {
+  source: { file: string; node: string; name: string };
+  size: [number, number];
+  /** The frame's own fill: a colour, or the photo filling it. */
+  frame: Fill;
+  layers: Record<string, FigmaLayer>;
+};
+
+export function layerOf(layout: FigmaLayout, id: string): FigmaLayer {
+  const l = layout.layers[id];
+  if (!l) throw new Error(`${layout.source.name}: no layer ${id} -- re-run npm run figma:pull?`);
+  return l;
+}
+
+/** The layer's own box, absolutely positioned in the frame. */
+export const boxOf = (l: FigmaLayer): CSSProperties =>
+  ({ position: 'absolute', left: l.x, top: l.y, width: l.w, height: l.h });
+
+const JUSTIFY = { LEFT: 'flex-start', JUSTIFIED: 'flex-start', CENTER: 'center', RIGHT: 'flex-end' } as const;
+const ITEMS = { TOP: 'flex-start', CENTER: 'center', BOTTOM: 'flex-end' } as const;
+
+type Align = FigmaText['align'];
+
+/** A box that holds a run the way Figma anchors it: a left-aligned run
+ *  grows right, a centred one both ways, a right-aligned one left. `align`
+ *  overrides Figma's where the design means something else -- a row that
+ *  shares a right margin with the rest of its column, say. */
+export const anchorOf = (l: FigmaLayer, align: Align = l.text?.align ?? 'LEFT'): CSSProperties => ({
+  ...boxOf(l), display: 'flex', whiteSpace: 'nowrap',
+  justifyContent: JUSTIFY[align], alignItems: ITEMS[l.text?.valign ?? 'TOP'],
+});
+
+/** The run's type, exactly as Figma sets it. `fontSize` overrides the size
+ *  (a fitted run); line height and tracking scale with it. */
+export function typeOf(l: FigmaLayer, fontSize?: number): CSSProperties {
+  const t = l.text!;
+  const k = (fontSize ?? t.size) / t.size;
+  return {
+    fontFamily: stack(t.family), fontWeight: t.weight, fontSize: fontSize ?? t.size,
+    lineHeight: `${t.lineHeight * k}px`, letterSpacing: t.letterSpacing * k,
+    color: l.fill, whiteSpace: t.chars.includes('\n') ? 'pre' : 'nowrap',
+    textAlign: t.align === 'RIGHT' ? 'right' : t.align === 'CENTER' ? 'center' : 'left',
+    ...(t.trim ? { textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic' } : null),
+  } as CSSProperties;
+}
+
+/** The `focus` and `initialScale` that make Picture show exactly the crop a
+ *  Figma image fill has (its imageTransform), for an image `natural` px in
+ *  size filling a `box`. The same maths Picture draws with (autoFrame's
+ *  geometry): a cover fit, zoomed, then panned by focus % of the overflow. */
+export function cropOf(crop: number[][], box: [number, number], natural: [number, number]) {
+  const [a, , tx] = crop[0], [, d, ty] = crop[1];
+  const rw = box[0] / a, rh = box[1] / d;
+  const cover = Math.max(box[0] / natural[0], box[1] / natural[1]);
+  const at = (t: number, rendered: number, side: number) =>
+    rendered > side ? Math.min(100, Math.max(0, t * rendered / (rendered - side) * 100)) : 50;
+  return { initialScale: rw / (natural[0] * cover),
+    focus: { x: at(tx, rw, box[0]), y: at(ty, rh, box[1]) } };
+}

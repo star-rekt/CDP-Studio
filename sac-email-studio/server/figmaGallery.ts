@@ -46,7 +46,7 @@ const token = () => {
   return t;
 };
 
-async function api<T>(path: string): Promise<T> {
+export async function api<T>(path: string): Promise<T> {
   const res = await fetch(`https://api.figma.com/v1${path}`, { headers: { 'X-Figma-Token': token() } });
   if (!res.ok) throw new Error(`Figma ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.json() as Promise<T>;
