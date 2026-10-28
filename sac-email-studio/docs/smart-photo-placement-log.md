@@ -236,7 +236,7 @@ mirror until reviewed on the web dev servers.
 - **Files:** `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
 - **Revert:** `git revert cf20275`.
 
-## v2 Steps 3 + 4 — wired in; the copy follows a hand crop (`<v2-34 sha>`)
+## v2 Steps 3 + 4 — wired in; the copy follows a hand crop (`b66bbd5`)
 - **Wiring:** `autoPlace` now runs every case through `composeCard`:
   - **no copy block:** crop only;
   - **ticket card:** `cardOptions` slots at 100–70%, moved and scaled as one through
@@ -257,4 +257,4 @@ mirror until reviewed on the web dev servers.
 - **Store:** `Pic.autoTough`, `Pic.follow`, `Pic.autoSig`.
 - **Files:** `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`, `src/edit/store.ts`,
   `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
-- **Revert:** `git revert <v2-34 sha>`.
+- **Revert:** `git revert b66bbd5`.
