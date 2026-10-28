@@ -190,3 +190,21 @@ mirror until reviewed on the web dev servers.
   ~7 s on first pick, instant after.
 - **Files:** `server/figmaGallery.ts`.
 - **Revert:** `git revert 95c5c97`.
+
+## v2 Step 1 — body-part analysis (`<v2-1 sha>`)
+- **What:** MediaPipe **Pose** (lite, on-device, `public/models/pose_landmarker_lite.task`
+  5.8 MB) gives each person **regions**: `head`, `torso`, `arms` (hands padded for what they
+  hold), `legs`. Non-person detections become `gear`.
+  - People the pose model misses are split from their detector box.
+  - Claude's boxes and the saliency box become `subject`.
+  - Also added: `people` (whole bodies) and a deterministic **`copySide`** (opposite the
+    people, or the calmer half when they're centred), so every format of a photo shares one
+    intent.
+  - Analysis version 7.
+- **Clean-ups:** ghost duplicate poses are dropped (a torso inside a person already found).
+  "Person" detections under 0.5 confidence are ignored (bushes and rocks). A detected face
+  only counts on a found body.
+- **Checked:** the hiker (1 person: head, torso, arms with hands, legs), a swimmer with a board
+  (board as gear) and `hike-01` (no false heads in the bushes) render correct regions.
+- **Files:** `src/model/analysePhoto.ts`, `public/models/pose_landmarker_lite.task`.
+- **Revert:** `git revert <v2-1 sha>`.

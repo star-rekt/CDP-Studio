@@ -19,11 +19,26 @@
  *  placement or restart ever pays for the same photo twice. */
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
-import type { ObjectDetector, FaceDetector } from '@mediapipe/tasks-vision';
+import type { ObjectDetector, FaceDetector, PoseLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
 
 export type Box = [number, number, number, number];
+/** A part of the photo that matters, by how much it matters: a head is never
+ *  covered, torso and arms (and what the hands hold) hardly ever, legs and
+ *  loose gear only when nothing better exists. `subject` is a whole subject
+ *  with no body parts known (Claude's or saliency's box). */
+export type RegionKind = 'head' | 'torso' | 'arms' | 'legs' | 'gear' | 'subject';
+export type Region = { kind: RegionKind; box: Box };
 export type PhotoAnalysis = {
   v: number;
+  /** Body parts (from MediaPipe Pose, or split from a person box when pose
+   *  isn't sure), held gear, and faces -- what composition protects. */
+  regions: Region[];
+  /** Each person's whole body, for framing (headroom, size, thirds). */
+  people: Box[];
+  /** Which side the copy belongs on for this photo -- opposite the subject,
+   *  or the calmer side when the subject is centred. The same for every
+   *  format the photo is used in, so all sends tell one story. */
+  copySide: 'left' | 'right';
   subject: Box;
   /** Each person or piece of gear on its own -- every one is kept whole and
    *  clear of the copy, without the empty gap between two people counting. */
@@ -39,7 +54,7 @@ export type PhotoAnalysis = {
 
 // Bump when the analysis itself changes, so cached results from an older
 // version are recomputed rather than trusted.
-const VERSION = 6;
+const VERSION = 7;
 const SUBJECTS = new Set(['person', 'skis', 'snowboard', 'surfboard', 'bicycle', 'kite',
   'boat', 'backpack', 'dog', 'horse', 'skateboard', 'sports ball']);
 // Detections smaller than this share of the frame are noise, not a subject.
@@ -47,17 +62,19 @@ const MIN_AREA = 0.002;
 const MAP_W = 128;
 export const GRID_W = 16, GRID_H = 10;
 
-let detectors: Promise<{ objects: ObjectDetector; faces: FaceDetector } | null> | null = null;
+let detectors: Promise<{ objects: ObjectDetector; faces: FaceDetector; poses: PoseLandmarker } | null> | null = null;
 const loadDetectors = () => detectors ??= (async () => {
-  const { ObjectDetector, FaceDetector } = await import('@mediapipe/tasks-vision');
+  const { ObjectDetector, FaceDetector, PoseLandmarker } = await import('@mediapipe/tasks-vision');
   const fileset = { wasmLoaderPath, wasmBinaryPath };
-  const [objects, faces] = await Promise.all([
+  const [objects, faces, poses] = await Promise.all([
     ObjectDetector.createFromOptions(fileset, { runningMode: 'IMAGE', scoreThreshold: 0.35, maxResults: 10,
       baseOptions: { modelAssetPath: '/models/efficientdet_lite0.tflite', delegate: 'CPU' } }),
     FaceDetector.createFromOptions(fileset, { runningMode: 'IMAGE', minDetectionConfidence: 0.5,
       baseOptions: { modelAssetPath: '/models/blaze_face_short_range.tflite', delegate: 'CPU' } }),
+    PoseLandmarker.createFromOptions(fileset, { runningMode: 'IMAGE', numPoses: 6, minPoseDetectionConfidence: 0.4,
+      baseOptions: { modelAssetPath: '/models/pose_landmarker_lite.task', delegate: 'CPU' } }),
   ]);
-  return { objects, faces };
+  return { objects, faces, poses };
 })().catch(error => { // no detectors -> saliency only, never a failed analysis
   console.warn('Smart placement: photo detectors failed to load, using saliency only.', error);
   return null;
@@ -72,6 +89,56 @@ const pad = ([x, y, w, h]: Box, by: number): Box => {
   const x0 = Math.max(0, x - w * by), y0 = Math.max(0, y - h * by);
   return [x0, y0, Math.min(1, x + w * (1 + by)) - x0, Math.min(1, y + h * (1 + by)) - y0];
 };
+
+/** A person's body parts from their pose landmarks, built in pixels so the
+ *  padding is the same in both directions whatever the photo's shape. Only
+ *  landmarks the model is reasonably sure of are used; a part with none is
+ *  left out. MediaPipe's indices: 0-10 face, 11-12 shoulders, 13-16 elbows
+ *  and wrists, 17-22 hands, 23-24 hips, 25-28 knees and ankles, 29-32 feet. */
+function bodyFromPose(lm: NormalizedLandmark[], nw: number, nh: number): Region[] {
+  const at = (i: number) => lm[i] && (lm[i].visibility ?? 1) > 0.5 ? [lm[i].x * nw, lm[i].y * nh] : null;
+  const pts = (ids: number[]) => ids.map(at).filter((p): p is number[] => !!p);
+  const s0 = at(11), s1 = at(12);
+  const shoulder = s0 && s1 ? Math.hypot(s0[0] - s1[0], s0[1] - s1[1]) : 0;
+  const boxOf = (ps: number[][], padX: number, padTop: number, padBottom = padTop): Box | null => {
+    if (!ps.length) return null;
+    const x0 = Math.min(...ps.map(p => p[0])) - padX, x1 = Math.max(...ps.map(p => p[0])) + padX;
+    const y0 = Math.min(...ps.map(p => p[1])) - padTop, y1 = Math.max(...ps.map(p => p[1])) + padBottom;
+    const bx = Math.max(0, x0 / nw), by = Math.max(0, y0 / nh);
+    return [bx, by, Math.min(1, x1 / nw) - bx, Math.min(1, y1 / nh) - by];
+  };
+  const face = pts([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  // A head is bigger than its landmarks: hair, a hat, a helmet above them.
+  const unit = Math.max(shoulder * 0.3, face.length > 1
+    ? Math.max(...face.map(p => p[0])) - Math.min(...face.map(p => p[0])) : 0, Math.min(nw, nh) * 0.015);
+  const parts: [RegionKind, Box | null][] = [
+    ['head', boxOf(face, unit * 0.35, unit * 0.9, unit * 0.45)],
+    ['torso', boxOf(pts([11, 12, 23, 24]), shoulder * 0.15, shoulder * 0.1)],
+    // Hands padded wide: what they hold (a pole, a float, a ball) is theirs.
+    ['arms', boxOf(pts([11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]), shoulder * 0.35, shoulder * 0.25)],
+    ['legs', boxOf(pts([23, 24, 25, 26, 27, 28, 29, 30, 31, 32]), shoulder * 0.15, shoulder * 0.05, shoulder * 0.15)],
+  ];
+  return parts.filter((p): p is [RegionKind, Box] => !!p[1]).map(([kind, box]) => ({ kind, box }));
+}
+
+/** A person box split the way a body usually stacks, for when pose isn't
+ *  sure (far away, partly hidden, or a box from Claude). */
+const bodyFromBox = ([x, y, w, h]: Box): Region[] => [
+  { kind: 'head', box: [x + w * 0.2, y, w * 0.6, h * 0.18] },
+  { kind: 'torso', box: [x, y + h * 0.12, w, h * 0.45] },
+  { kind: 'legs', box: [x, y + h * 0.55, w, h * 0.45] },
+];
+
+/** Copy goes opposite the people; when they're centred, on the calmer half. */
+function copySideFor(people: Box[], subject: Box, grid: number[]): 'left' | 'right' {
+  const [x, , w] = people.length ? union(people) : subject;
+  const cx = x + w / 2;
+  if (cx < 0.45) return 'right';
+  if (cx > 0.55) return 'left';
+  let left = 0, right = 0;
+  grid.forEach((v, i) => { if (i % GRID_W < GRID_W / 2) left += v; else right += v; });
+  return left <= right ? 'left' : 'right';
+}
 
 /** Luma and a 0-1 saliency energy per cell of a MAP_W-wide downscale. */
 function energyMap(img: HTMLImageElement) {
@@ -185,16 +252,35 @@ export async function analysePhoto(img: HTMLImageElement,
     [b.originX / nw, b.originY / nh, b.width / nw, b.height / nh];
   const found = await loadDetectors();
   const subjects: Box[] = [], keep: Box[] = [], people: Box[] = [];
+  const regions: Region[] = [], bodies: Box[] = [];
   if (found) {
+    for (const lm of found.poses.detect(img).landmarks) {
+      const body = bodyFromPose(lm, nw, nh);
+      const torso = body.find(r => r.kind === 'torso')?.box;
+      if (!torso) continue;
+      // The pose model sometimes reports one person twice, the second time
+      // badly (legs up at arm height): a torso inside someone already found
+      // is that ghost, not a second person.
+      const tx = torso[0] + torso[2] / 2, ty = torso[1] + torso[3] / 2;
+      if (bodies.some(([x, y, w, h]) => tx > x && tx < x + w && ty > y && ty < y + h)) continue;
+      regions.push(...body);
+      bodies.push(union(body.map(r => r.box)));
+    }
     for (const d of found.objects.detect(img).detections) {
       const name = d.categories[0]?.categoryName;
       if (!d.boundingBox || !name || !SUBJECTS.has(name)) continue;
-      subjects.push(toBox(d.boundingBox));
-      if (name === 'person') people.push(toBox(d.boundingBox));
+      const box = toBox(d.boundingBox);
+      // A weak "person" is usually a bush or a rock; only a confident one is
+      // somebody whose head has to be protected.
+      if (name === 'person' && (d.categories[0]?.score ?? 0) < 0.5) continue;
+      subjects.push(box);
+      if (name === 'person') people.push(box);
+      else if (box[2] * box[3] >= MIN_AREA) regions.push({ kind: 'gear', box });
     }
     for (const d of found.faces.detect(img).detections)
       if (d.boundingBox) keep.push(pad(toBox(d.boundingBox), 0.15));
   }
+  const faces = [...keep]; // detected faces only, before the guessed heads below
   // A head is as untouchable as a face, and helmets, goggles and turned
   // heads hide faces from BlazeFace: the top of every person box without a
   // detected face in it is kept too, so no crop ever loses someone's head.
@@ -202,6 +288,21 @@ export async function analysePhoto(img: HTMLImageElement,
     const head: Box = [x + w * 0.2, y, w * 0.6, h * 0.18];
     const hasFace = keep.some(([fx, fy, fw, fh]) => fx + fw / 2 > x && fx + fw / 2 < x + w && fy + fh / 2 < y + h * 0.4);
     if (!hasFace) keep.push(head);
+  }
+  // People the pose model missed (small, far, half-hidden) still count, by
+  // their box split into head / torso / legs.
+  for (const person of people.filter(b => b[2] * b[3] >= MIN_AREA)) {
+    const cx = person[0] + person[2] / 2, cy = person[1] + person[3] / 2;
+    if (bodies.some(([x, y, w, h]) => cx > x && cx < x + w && cy > y && cy < y + h)) continue;
+    regions.push(...bodyFromBox(person));
+    bodies.push(person);
+  }
+  // A face only counts on a body we found (or when we found nobody): a lone
+  // "face" in a bush is BlazeFace being optimistic.
+  for (const face of faces) {
+    const cx = face[0] + face[2] / 2, cy = face[1] + face[3] / 2;
+    if (!bodies.length || bodies.some(([x, y, w, h]) => cx > x && cx < x + w && cy > y - h * 0.1 && cy < y + h))
+      regions.push({ kind: 'head', box: face });
   }
   let parts = subjects.filter(b => b[2] * b[3] >= MIN_AREA);
   let real = [...parts, ...keep.filter(b => b[2] * b[3] >= MIN_AREA)];
@@ -211,12 +312,18 @@ export async function analysePhoto(img: HTMLImageElement,
     if (found) {
       parts = found.p.length ? found.p : found.s ? [found.s] : [];
       keep.push(...found.h);
+      for (const p of found.p) { regions.push(...bodyFromBox(p as Box)); bodies.push(p as Box); }
+      for (const h of found.h) regions.push({ kind: 'head', box: h as Box });
+      if (!found.p.length && found.s) regions.push({ kind: 'subject', box: found.s as Box });
       real = [...parts, ...found.h];
       via = 'claude';
     }
   }
   const subject = real.length ? union(real) : energyBox(map);
-  return { v: VERSION, subject, parts: parts.length ? parts : [subject], keep, grid: gridOf(map),
+  if (!regions.length) regions.push({ kind: 'subject', box: subject });
+  const grid = gridOf(map);
+  return { v: VERSION, regions, people: bodies, copySide: copySideFor(bodies, subject, grid),
+    subject, parts: parts.length ? parts : [subject], keep, grid,
     ...sideFor(map, subject),
     via };
 }
