@@ -42,4 +42,4 @@ Verified with:
 **Rollback:** `git revert <step 1 sha>`. That puts the hand-transcribed `Flash` back; the compiler
 and check stay harmless.
 
-sha: (pending)
+sha: 6990a49
