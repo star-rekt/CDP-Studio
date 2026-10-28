@@ -38,7 +38,7 @@ mirror until reviewed on the web dev servers.
 - **Off-switch without a revert:** set `SMART_PLACEMENT = false` in `src/model/autoFrame.ts`.
 - **Revert:** `git revert f0fd177`.
 
-## Step 2a — fixes from the first test (SC26_0071 Bump Alpine20, hero-desktop) (`<step-2a sha>`)
+## Step 2a — fixes from the first test (SC26_0071 Bump Alpine20, hero-desktop) (`478629d`)
 - **Bug: detectors never ran in dev.** Vite's dep optimizer only discovered
   `@mediapipe/tasks-vision` at the first dynamic import, re-optimized, and that import failed.
   Every photo silently fell back to saliency, which returned the same centred ~70% box for
@@ -57,4 +57,4 @@ mirror until reviewed on the web dev servers.
   now avoids the text.
 - **Files:** `vite.config.ts`, `src/model/analysePhoto.ts`, `src/model/autoFrame.ts`,
   `src/render/templates/bump/Hero.tsx`.
-- **Revert:** `git revert <step-2a sha>`.
+- **Revert:** `git revert 478629d`.
