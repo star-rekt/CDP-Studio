@@ -87,7 +87,7 @@ mirror until reviewed on the web dev servers.
 - **Files:** `src/edit/Editable.tsx`.
 - **Revert:** `git revert 7648acb`.
 
-## Step 2d — busy frames: the card shrinks and moves to the best free space (`<step-2d sha>`)
+## Step 2d — busy frames: the card shrinks and moves to the best free space (`c40b0ab`)
 - **What:** on ticket-card lockups (Bump email headers and socials), auto-placement now
   searches the card's **size (100% → 75% floor)** and **position (anywhere in the frame, 3%
   from the edges)** together with the photo's zoom and pan (`solveLayout`).
@@ -108,4 +108,4 @@ mirror until reviewed on the web dev servers.
   `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`, `src/render/toLayers.ts`,
   `src/render/templates/bump/{EmailHeader3,EmailHero}.tsx` (`data-keepout` on the band),
   `scripts/check-autoframe.ts`.
-- **Revert:** `git revert <step-2d sha>`.
+- **Revert:** `git revert c40b0ab`.
