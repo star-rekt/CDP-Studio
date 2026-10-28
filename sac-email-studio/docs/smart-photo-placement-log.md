@@ -178,7 +178,7 @@ mirror until reviewed on the web dev servers.
   and the desktop app's per-user token field.
 - **Revert:** `git revert d29fc18`.
 
-## Step 4a — gallery token location and tags (`<step-4a sha>`)
+## Step 4a — gallery token location and tags (`95c5c97`)
 - **Token:** also read from the workspace-root `.env` (one level above `sac-email-studio/`).
   Either file may hold `FIGMA_TOKEN=…` or a bare `figd_…` line. Both are gitignored.
 - **Tags:** layer names like `Climb1` / `Hike5` run the pursuit into the number, so tags are
@@ -189,4 +189,4 @@ mirror until reviewed on the web dev servers.
   (2 min 41 s on the very first load). Thumbnail 164×246 (~60 KB). Full image 2131×3195,
   ~7 s on first pick, instant after.
 - **Files:** `server/figmaGallery.ts`.
-- **Revert:** `git revert <step-4a sha>`.
+- **Revert:** `git revert 95c5c97`.
