@@ -76,3 +76,13 @@ mirror until reviewed on the web dev servers.
 - **Files:** `src/edit/align.ts`, `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`,
   `src/model/analysePhoto.ts`, `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
 - **Revert:** `git revert 6e3ca0e`.
+
+## Step 2c — CODE line didn't move (`<step-2c sha>`)
+- **Bug:** a moved `<Editable as="span">` (CODE label/value) was given a `transform`, which
+  browsers ignore on inline elements. The move was saved but never drawn, so on hero-desktop
+  CODE stayed behind while the rest of the copy moved. The align panel had the same problem
+  for any span.
+- **Fix:** inline spans move with `position: relative; left/top` instead, which works inline
+  and keeps the spacing between CODE and its value.
+- **Files:** `src/edit/Editable.tsx`.
+- **Revert:** `git revert <step-2c sha>`.

@@ -73,13 +73,18 @@ export function Editable({ id, children, style, as = 'div' }: {
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
 
+  // A transform is ignored on an inline <span> (CODE / its value), so a
+  // move there was saved but never drawn -- relative offsets do work inline,
+  // and leave the space between the two runs exactly as it was.
+  const inline = as === 'span' && !st.display && !st.position;
   const Tag = as as 'div';
   return (
     <Tag
       ref={ref as never}
       className={'ed' + (on ? ' on' : '') + (picked ? ' picked' : '') + (grouped ? ' in-group' : '')}
       data-id={id}
-      style={{ ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
+      style={inline ? { ...st, position: 'relative', left: mv.dx, top: mv.dy }
+        : { ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
       contentEditable={on}
       suppressContentEditableWarning
       spellCheck={false}
