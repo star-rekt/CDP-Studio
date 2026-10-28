@@ -37,3 +37,24 @@ mirror until reviewed on the web dev servers.
   `package.json`, `.gitignore` (`data/photo-analysis.json`).
 - **Off-switch without a revert:** set `SMART_PLACEMENT = false` in `src/model/autoFrame.ts`.
 - **Revert:** `git revert f0fd177`.
+
+## Step 2a — fixes from the first test (SC26_0071 Bump Alpine20, hero-desktop) (`<step-2a sha>`)
+- **Bug: detectors never ran in dev.** Vite's dep optimizer only discovered
+  `@mediapipe/tasks-vision` at the first dynamic import, re-optimized, and that import failed.
+  Every photo silently fell back to saliency, which returned the same centred ~70% box for
+  everything (so "humans not detected"). Fix: `optimizeDeps.exclude` in `vite.config.ts`, plus
+  a console warning if the detectors ever fail to load.
+- **Bug: subjects pushed out of frame.** Portrait photos in landscape boxes put the person
+  taller than the box, so the 90%-visible test could never pass. Visibility is now measured
+  against the most of the subject that can fit, a tall subject keeps its top in view, and
+  losing the subject now weighs 4× more than overlapping the copy.
+- **Heads:** the top of every detected person counts as a keep box when no face was found
+  (helmets, goggles, turned heads), so a crop never cuts off a head.
+- **Saliency fallback** now uses the busiest 10% of the image instead of 70% of all
+  texture.
+- **Analysis version 3:** stale cached analyses are recomputed automatically.
+- **Bump hero-desktop** (`bump/Hero.tsx`): lockup wrapped in `<CopyBlock>`, so its photo
+  now avoids the text.
+- **Files:** `vite.config.ts`, `src/model/analysePhoto.ts`, `src/model/autoFrame.ts`,
+  `src/render/templates/bump/Hero.tsx`.
+- **Revert:** `git revert <step-2a sha>`.

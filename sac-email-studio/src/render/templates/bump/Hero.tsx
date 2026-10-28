@@ -11,6 +11,7 @@ import type { SheetAsset } from '../../../sheet/types';
 import { Editable, Ground } from '../../../edit/Editable';
 import { Media } from '../../../edit/Media';
 import { Picture } from '../../../edit/Picture';
+import { CopyBlock } from '../../../edit/autoPlace';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
@@ -111,6 +112,7 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
         backgroundBlendMode:'multiply',mixBlendMode:'normal'}} />
 
       {/* Lockup group - positioned absolutely at lockupLeft, lockupTop */}
+      <CopyBlock id={`${asset.id}/copy`} edits={edits}>
       <div style={{position:'absolute',left:lockupLeft,top:lockupTop,width:lockupWidth,height:lockupHeight}}>
 
         {/* Drop-shadow wrapper (Group 3400) - positioned at 0% of lockup */}
@@ -232,6 +234,7 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
             color:'#FFFFFF',whiteSpace:'nowrap'}}>Shop Now</Editable>
         </div>
       </div>
+      </CopyBlock>
     </div>
   </Ground>;
 }

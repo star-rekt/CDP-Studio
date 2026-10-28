@@ -5,7 +5,8 @@
  *  offline and inside the desktop app's CSP): EfficientDet-Lite0 for people
  *  and the COCO gear classes our pursuits actually show (skis, snowboard,
  *  surfboard, bicycle, kite, boat, backpack), and BlazeFace for faces, which
- *  become `keep` boxes -- never cropped, never covered. A photo with nothing
+ *  become `keep` boxes -- never cropped, never covered (as does the head of
+ *  any person whose face it can't see). A photo with nothing
  *  detectable (a landscape, a swimmer far out on the water) falls back to a
  *  cheap saliency map: edge energy plus colour distance from the image mean,
  *  on a 128px downscale.
@@ -31,7 +32,7 @@ export type PhotoAnalysis = {
 
 // Bump when the analysis itself changes, so cached results from an older
 // version are recomputed rather than trusted.
-const VERSION = 1;
+const VERSION = 3;
 const SUBJECTS = new Set(['person', 'skis', 'snowboard', 'surfboard', 'bicycle', 'kite',
   'boat', 'backpack', 'dog', 'horse', 'skateboard', 'sports ball']);
 // Detections smaller than this share of the frame are noise, not a subject.
@@ -49,7 +50,10 @@ const loadDetectors = () => detectors ??= (async () => {
       baseOptions: { modelAssetPath: '/models/blaze_face_short_range.tflite', delegate: 'CPU' } }),
   ]);
   return { objects, faces };
-})().catch(() => null); // no detectors -> saliency only, never a failed analysis
+})().catch(error => { // no detectors -> saliency only, never a failed analysis
+  console.warn('Smart placement: photo detectors failed to load, using saliency only.', error);
+  return null;
+});
 
 const union = (boxes: Box[]): Box => {
   const x0 = Math.min(...boxes.map(b => b[0])), y0 = Math.min(...boxes.map(b => b[1]));
@@ -94,21 +98,24 @@ function energyMap(img: HTMLImageElement) {
   return { w, h, luma, energy };
 }
 
-/** The box holding the middle 70% of the energy along each axis. */
+/** Where the busiest tenth of the image sits: the centroid of its
+ *  highest-energy cells, plus or minus 1.2 standard deviations. (The middle
+ *  70% of ALL energy came back as the same centred ~70% box for every photo
+ *  -- texture is everywhere in an outdoor shot -- which made it useless.) */
 function energyBox({ w, h, energy }: ReturnType<typeof energyMap>): Box {
-  const cols = new Float32Array(w), rows = new Float32Array(h);
-  let total = 0;
+  const cut = [...energy].sort((a, b) => b - a)[Math.floor(energy.length * 0.1)] ?? 0;
+  let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0;
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) { const e = energy[y * w + x]; cols[x] += e; rows[y] += e; total += e; }
-  const span = (sums: Float32Array) => {
-    let acc = 0, lo = 0, hi = sums.length - 1;
-    for (let i = 0; i < sums.length; i++) { acc += sums[i]; if (acc < total * 0.15) lo = i + 1; }
-    acc = 0;
-    for (let i = sums.length - 1; i >= 0; i--) { acc += sums[i]; if (acc < total * 0.15) hi = i - 1; }
-    return [lo / sums.length, Math.max(1, hi - lo + 1) / sums.length];
-  };
-  const [x, bw] = span(cols), [y, bh] = span(rows);
-  return [x, y, bw, bh];
+    for (let x = 0; x < w; x++) {
+      if (energy[y * w + x] < cut) continue;
+      const u = (x + 0.5) / w, v = (y + 0.5) / h;
+      n++; sx += u; sy += v; sxx += u * u; syy += v * v;
+    }
+  if (!n) return [0.25, 0.25, 0.5, 0.5];
+  const cx = sx / n, cy = sy / n;
+  const dx = 1.2 * Math.sqrt(Math.max(0, sxx / n - cx * cx)), dy = 1.2 * Math.sqrt(Math.max(0, syy / n - cy * cy));
+  const x0 = Math.max(0, cx - dx), y0 = Math.max(0, cy - dy);
+  return [x0, y0, Math.min(1, cx + dx) - x0, Math.min(1, cy + dy) - y0];
 }
 
 /** The third with the least subject and least busy texture is where copy goes;
@@ -136,14 +143,24 @@ export async function analysePhoto(img: HTMLImageElement): Promise<PhotoAnalysis
   const toBox = (b: { originX: number; originY: number; width: number; height: number }): Box =>
     [b.originX / nw, b.originY / nh, b.width / nw, b.height / nh];
   const found = await loadDetectors();
-  const subjects: Box[] = [], keep: Box[] = [];
+  const subjects: Box[] = [], keep: Box[] = [], people: Box[] = [];
   if (found) {
     for (const d of found.objects.detect(img).detections) {
       const name = d.categories[0]?.categoryName;
-      if (d.boundingBox && name && SUBJECTS.has(name)) subjects.push(toBox(d.boundingBox));
+      if (!d.boundingBox || !name || !SUBJECTS.has(name)) continue;
+      subjects.push(toBox(d.boundingBox));
+      if (name === 'person') people.push(toBox(d.boundingBox));
     }
     for (const d of found.faces.detect(img).detections)
       if (d.boundingBox) keep.push(pad(toBox(d.boundingBox), 0.15));
+  }
+  // A head is as untouchable as a face, and helmets, goggles and turned
+  // heads hide faces from BlazeFace: the top of every person box without a
+  // detected face in it is kept too, so no crop ever loses someone's head.
+  for (const [x, y, w, h] of people) {
+    const head: Box = [x + w * 0.2, y, w * 0.6, h * 0.18];
+    const hasFace = keep.some(([fx, fy, fw, fh]) => fx + fw / 2 > x && fx + fw / 2 < x + w && fy + fh / 2 < y + h * 0.4);
+    if (!hasFace) keep.push(head);
   }
   const real = [...subjects, ...keep].filter(b => b[2] * b[3] >= MIN_AREA);
   const subject = real.length ? union(real) : energyBox(map);

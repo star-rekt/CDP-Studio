@@ -7,7 +7,8 @@
  *  frame solved here is the crop the asset will actually show.
  *
  *  `solveFrame` grid-searches zoom 1-2x and pan 0-100 in both axes. A frame
- *  is clean when the subject is at least 90% in view, no face (`keep`) is cut
+ *  is clean when at least 90% of as much of the subject as can fit is in view
+ *  (heads first when it is taller than the box), no face (`keep`) is cut
  *  off, and neither touches anything in `avoid`. Among clean frames the least
  *  zoom wins, then the subject nearest the third away from the copy. When no
  *  frame is clean the least-bad one comes back with `clean: false`, so the
@@ -63,13 +64,20 @@ export function solveFrame(input: FrameInput): Frame {
         if (keep.some(k => k.x < 0 || k.y < 0 || k.x + k.w > box.w || k.y + k.h > box.h)) continue;
         const s = project(input, scale, x, y, input.subject);
         const area = Math.max(s.w * s.h, 1e-6);
-        const visible = intersect(s, frameRect) / area;
+        // Measured against the most of the subject that CAN be in view: a
+        // person in a portrait photo cover-fitted to a landscape box is
+        // taller than the box at any zoom, so "90% visible" could never pass.
+        const visible = intersect(s, frameRect) / Math.max(Math.min(s.w, box.w) * Math.min(s.h, box.h), 1e-6);
         const overlap = avoid.reduce((sum, a) =>
           sum + intersect(a, s) + keep.reduce((k, r) => k + intersect(a, r), 0), 0) / area;
         const clean = overlap === 0 && visible >= 0.9;
-        const thirds = Math.abs(s.x + s.w / 2 - targetX) / box.w + 0.5 * Math.abs(s.y + s.h / 2 - box.h / 2) / box.h;
+        // A subject taller than the box keeps its top (heads) in view.
+        const vertical = s.h > box.h ? Math.abs(s.y) / box.h : Math.abs(s.y + s.h / 2 - box.h / 2) / box.h;
+        const thirds = Math.abs(s.x + s.w / 2 - targetX) / box.w + 0.5 * vertical;
         const cost = clean ? (scale - 1) * 10 + thirds
-          : 1000 + overlap * 100 + (1 - visible) * 100 + (scale - 1);
+          // Not clean: losing the subject out of frame is worse than some
+          // overlap with the copy, and zooming in to dodge it rarely helps.
+          : 1000 + overlap * 100 + (1 - visible) * 400 + (scale - 1) * 5;
         if (cost < best.cost) best = { x, y, scale, clean, cost };
       }
   }
