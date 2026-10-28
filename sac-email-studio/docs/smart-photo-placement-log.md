@@ -177,3 +177,16 @@ mirror until reviewed on the web dev servers.
 - **Not yet:** brief → auto-matching of gallery photos (they aren't in the media library list),
   and the desktop app's per-user token field.
 - **Revert:** `git revert d29fc18`.
+
+## Step 4a — gallery token location and tags (`<step-4a sha>`)
+- **Token:** also read from the workspace-root `.env` (one level above `sac-email-studio/`).
+  Either file may hold `FIGMA_TOKEN=…` or a bare `figd_…` line. Both are gitignored.
+- **Tags:** layer names like `Climb1` / `Hike5` run the pursuit into the number, so tags are
+  now split on anything that isn't a letter. They're worked out on every read, so the fix
+  applies to the cached listing without re-fetching.
+- **Checked against the real file:** 100 photos. Chips: camp 13 · hike 12 · climb 3 · swim 1
+  (the other ~70 are photographer filenames with no pursuit word). Listing 0.7 s cached
+  (2 min 41 s on the very first load). Thumbnail 164×246 (~60 KB). Full image 2131×3195,
+  ~7 s on first pick, instant after.
+- **Files:** `server/figmaGallery.ts`.
+- **Revert:** `git revert <step-4a sha>`.

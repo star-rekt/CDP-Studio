@@ -7,14 +7,22 @@
  *  long edge) on demand. Everything is cached under DATA/figma-gallery and
  *  the listing is only rebuilt when the Figma file's version changes.
  *
- *  The token comes from FIGMA_TOKEN (sac-email-studio/.env in dev, gitignored).
+ *  The token comes from FIGMA_TOKEN (a gitignored .env in sac-email-studio/ or the workspace above it).
  *  It is never written anywhere by this module and never sent to the studio. */
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA, ROOT } from './paths.ts';
 
-try { process.loadEnvFile(join(ROOT, '.env')); } catch { /* no .env: FIGMA_TOKEN may come from the shell */ }
+// sac-email-studio/.env, then the workspace's own .env one level up. Either
+// may hold FIGMA_TOKEN=…, or just the bare figd_… token on a line of its own.
+for (const file of [join(ROOT, '.env'), join(ROOT, '..', '.env')]) {
+  try { process.loadEnvFile(file); } catch { /* not there: FIGMA_TOKEN may come from the shell */ }
+  if (!process.env.FIGMA_TOKEN && existsSync(file)) {
+    const bare = readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.trim()).find(l => /^figd_[\w-]+$/.test(l));
+    if (bare) process.env.FIGMA_TOKEN = bare;
+  }
+}
 
 const FILE_KEY = 'ZbmNd04wAFBvGUpE7AQsKD';
 const PAGE = '0:1';
@@ -34,7 +42,7 @@ export class NoToken extends Error {}
 
 const token = () => {
   const t = process.env.FIGMA_TOKEN?.trim();
-  if (!t) throw new NoToken('Add FIGMA_TOKEN=… to sac-email-studio/.env and restart the studio.');
+  if (!t) throw new NoToken('Add FIGMA_TOKEN=… to a .env in sac-email-studio/ or the workspace root, then restart the studio.');
   return t;
 };
 
@@ -57,12 +65,20 @@ async function save(path: string, data: Buffer | string) {
 type Node = { id: string; name: string; visible?: boolean; children?: Node[];
   fills?: { type: string; visible?: boolean }[]; absoluteBoundingBox?: { width: number; height: number } };
 
+/** Tags from a layer name, split on anything that isn't a letter -- the
+ *  gallery names its photos "Climb1", "Hike5", so a pursuit word runs
+ *  straight into its number. Worked out on every read, not cached, so a
+ *  change here applies without re-fetching the file. */
+const tagged = (item: Omit<GalleryItem, 'tags' | 'pursuits'>): GalleryItem => {
+  const tags = [...new Set(item.name.toLowerCase().match(/[a-z]{2,}/g) ?? [])];
+  return { ...item, tags, pursuits: tags.filter(t => PURSUITS.includes(t)) };
+};
+
 function photosIn(node: Node, out: GalleryItem[] = []): GalleryItem[] {
   if (node.visible === false) return out;
   if (node.fills?.some(f => f.type === 'IMAGE' && f.visible !== false) && node.absoluteBoundingBox) {
-    const tags = [...new Set(node.name.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 1))];
-    out.push({ id: node.id, name: node.name, tags, pursuits: tags.filter(t => PURSUITS.includes(t)),
-      w: node.absoluteBoundingBox.width, h: node.absoluteBoundingBox.height });
+    out.push(tagged({ id: node.id, name: node.name,
+      w: node.absoluteBoundingBox.width, h: node.absoluteBoundingBox.height }));
     return out;
   }
   for (const child of node.children ?? []) photosIn(child, out);
@@ -103,8 +119,9 @@ export function list(): Promise<Index> {
     const cached: Index | null = await readFile(INDEX, 'utf8').then(JSON.parse).catch(() => null);
     const { version } = await api<{ version: string }>(`/files/${FILE_KEY}?depth=1`);
     if (cached?.version === version && cached.items.every(item => existsSync(fileOf(item.id, 'thumb')))) {
-      fresh = { at: Date.now(), index: cached };
-      return cached;
+      const index = { version, items: cached.items.map(tagged) };
+      fresh = { at: Date.now(), index };
+      return index;
     }
     const { nodes } = await api<{ nodes: Record<string, { document: Node } | null> }>(
       `/files/${FILE_KEY}/nodes?ids=${encodeURIComponent(PAGE)}`);
