@@ -59,7 +59,7 @@ mirror until reviewed on the web dev servers.
   `src/render/templates/bump/Hero.tsx`.
 - **Revert:** `git revert 478629d`.
 
-## Step 2b — every person whole; copy aligned with the align panel's own logic (`<step-2b sha>`)
+## Step 2b — every person whole; copy aligned with the align panel's own logic (`6e3ca0e`)
 - **Every person whole, all of them:** the analysis now keeps each detected person or piece of
   gear separately (`parts`). A frame is clean only when every one of them is fully in view
   (or as much as can fit, heads first) and none touches the copy. The empty gap between two
@@ -75,4 +75,4 @@ mirror until reviewed on the web dev servers.
   are kept.
 - **Files:** `src/edit/align.ts`, `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`,
   `src/model/analysePhoto.ts`, `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
-- **Revert:** `git revert <step-2b sha>`.
+- **Revert:** `git revert 6e3ca0e`.
