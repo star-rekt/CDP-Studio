@@ -208,3 +208,30 @@ mirror until reviewed on the web dev servers.
   (board as gear) and `hike-01` (no false heads in the bushes) render correct regions.
 - **Files:** `src/model/analysePhoto.ts`, `public/models/pose_landmarker_lite.task`.
 - **Revert:** `git revert 83de911`.
+
+## v2 Step 2 — `composeCard`: composition by design rules (`<v2-2 sha>`)
+- **What:** a new pure solver in `src/model/autoFrame.ts`, not yet wired in.
+  - **`cardOptions`:** deliberate card slots (as designed, mirror, bottom-left/right,
+    middle-left/right) at 100/90/80/70%, inside the free band and off every obstacle. Slots on
+    the photo's `copySide` outrank the other side.
+  - **`safeBand`:** the free band between the marquee/band and the brand strip, inside 5%
+    margins.
+  - **`composeCard`:** searches the photo crop from the **plain cover fit** (below the template's
+    own zoom when it has one) up to **1.35×**, and ranks strictly, in order:
+    1. overlap tier: nothing → legs/gear → arms → torso → head;
+    2. card size;
+    3. slot (designed, then the copy side);
+    4. least zoom;
+    5. composition: subject on the far third, headroom, size.
+  - **Hard rules:** heads whole, in frame and clear of the marquee and brand strip. Torso, arms
+    and subject at least 85% in view. Head, torso and arms get breathing room and count on any
+    contact.
+  - **Tough call:** if the best still touches arms or worse, the card goes to a bottom corner
+    at the plain cover fit with the least weighted overlap.
+  - **Fixed-crop mode:** with the designer's crop fixed, only the copy is placed (for live
+    follow).
+- **Checked:** the Alpine20 hiker in all three Bump email frames is clean (no part of him
+  touched). E2 bottom-left 80% at zoom 1.00; E3 bottom-left 90% at 1.10; E4 bottom-left 90% at
+  1.30. 6–11 ms each. Fixed crop returns unchanged.
+- **Files:** `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
+- **Revert:** `git revert <v2-2 sha>`.
