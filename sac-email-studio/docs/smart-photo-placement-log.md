@@ -258,3 +258,22 @@ mirror until reviewed on the web dev servers.
 - **Files:** `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`, `src/edit/store.ts`,
   `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
 - **Revert:** `git revert b66bbd5`.
+
+## v2 Step 5 — placement lab (`<v2-5 sha>`)
+- **What:** `http://localhost:5181/lab.html`, a dev-only page on the Bump preview server.
+  - Shows every Bump lockup (E1 header 1, E2 email hero, E3 header 3, socials 1x1/4x5/9x16,
+    hero desktop) × Figma-gallery photos, each tile auto-placed exactly as in the studio.
+  - Each tile has its own throwaway edit state; no session is read or written.
+  - `?n=20` picks more photos; `?ids=428:29,3:2` picks exact gallery nodes.
+  - Captions show clean / legs-gear / TOUGH, card % and photo scale. `window.__placementReport`
+    carries the same for headless runs.
+  - The preview server now proxies `/api` and `/ai` to the studio's server and excludes
+    MediaPipe from the dep optimizer. The server accepts the dev preview origin
+    (`localhost:5181`, dev only).
+- **First run (8 photos × 7 lockups = 56 tiles, 23 s):** 22 clean, 17 legs/gear only,
+  17 tough calls (tight close-ups such as a full-frame backpack or a portrait, and the tall
+  9:16 socials). The Alpine20 hiker (`428:29`) is clean in 6 of 7 formats, legs-only in 9:16,
+  zoom 1.0–1.3, and tells one story (subject right, copy bottom-left).
+- **Files:** `dev/bump-preview/lab.html`, `dev/bump-preview/lab.tsx` (new),
+  `vite.bump-preview.config.ts`, `server/index.ts`.
+- **Revert:** `git revert <v2-5 sha>`.

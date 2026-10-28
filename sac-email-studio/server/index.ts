@@ -160,7 +160,8 @@ const server = createServer(async (req, res) => {
   const host = req.headers.host ?? '';
   const origin = req.headers.origin;
   const allowedOrigin = !origin || origin === studioOrigin() ||
-    (!DESKTOP && origin === 'http://localhost:5178');
+    // The dev placement lab (vite.bump-preview, :5181) proxies here too.
+    (!DESKTOP && (origin === 'http://localhost:5178' || origin === 'http://localhost:5181'));
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || !allowedOrigin)
     return send(403, { error: 'local studio requests only' });
 
