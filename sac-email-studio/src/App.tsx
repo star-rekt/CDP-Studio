@@ -24,6 +24,7 @@ import { fontCheck, type FontReport } from './fonts';
 import { listSessions, loadSession, saveSession, useAutosave, exportForFigma, downloadFigmaFile,
          type ExportReport } from './session/store';
 import { readBriefWithAi } from './ai/client';
+import { CopyPanel } from './edit/CopyFit';
 import { OpenDialog, NewDialog } from './session/Dialogs';
 import TYPE from './data/typography.json';
 import BRIEF_TEXT from './data/brief.txt?raw';
@@ -59,7 +60,7 @@ export default function App() {
   const [panel, setPanel] = useState(false);
   const [zoom, setZoom] = useState(0.34);
   const [tab, setTab] = useState('email-hero');
-  const [side, setSide] = useState<'design' | 'library' | 'claude'>('design');
+  const [side, setSide] = useState<'design' | 'library' | 'claude' | 'copy'>('design');
   const [judging, setJudging] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   /** Whether this campaign is actually on disk. Until it is, the badge must
@@ -507,6 +508,8 @@ export default function App() {
           onCreate={(brief, html, tid, name, ai) => {
             const fresh = buildSheet(brief, tid, name, html, ai);
             setSheet(fresh); setTemplateId(tid); setJudging(null);
+            // A new campaign opens on Copy fit: what fits where, before any design work.
+            setPanel(true); setSide('copy');
             saveSession(fresh).then(() => setOnDisk(true), () => setOnDisk(false));
           }} />
       )}
@@ -525,9 +528,20 @@ export default function App() {
             }
           }}>Library</button>
           <button className={side === 'claude' ? 'on' : ''} onClick={() => setSide('claude')}>Claude</button>
+          <button className={side === 'copy' ? 'on' : ''} onClick={() => setSide('copy')}>Copy</button>
         </div>
 
-        {side === 'library' ? (
+        {side === 'copy' ? (
+          <CopyPanel assets={sheet.assets}
+            render={a => <One asset={a} doc={doc} template={template} outlook={outlook}
+              direction={sheet.direction} formatDirections={sheet.formatDirections} />}
+            onJump={(a, field) => {
+              // Show the field on the canvas without leaving this panel.
+              setTab(a.format); select(field);
+              requestAnimationFrame(() => document.querySelector(`.board [data-id="${CSS.escape(field)}"]`)
+                ?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+            }} />
+        ) : side === 'library' ? (
           <LibraryPanel selected={selected}
             assets={shown.map(asset => ({ id: asset.id, label: asset.label,
               size: asset.size, custom: asset.custom }))} />
