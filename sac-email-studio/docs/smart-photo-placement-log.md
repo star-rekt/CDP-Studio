@@ -58,3 +58,21 @@ mirror until reviewed on the web dev servers.
 - **Files:** `vite.config.ts`, `src/model/analysePhoto.ts`, `src/model/autoFrame.ts`,
   `src/render/templates/bump/Hero.tsx`.
 - **Revert:** `git revert 478629d`.
+
+## Step 2b — every person whole; copy aligned with the align panel's own logic (`<step-2b sha>`)
+- **Every person whole, all of them:** the analysis now keeps each detected person or piece of
+  gear separately (`parts`). A frame is clean only when every one of them is fully in view
+  (or as much as can fit, heads first) and none touches the copy. The empty gap between two
+  people no longer counts as subject. Analysis version 4.
+- **Copy alignment uses `alignGroup` AUTO** (the align panel's own left / centre / right):
+  lines that share a row move together, and separate lines each align to the 5% margin or the
+  centre line. A right-aligned stack is no longer slid across the canvas as one block.
+  `align.ts` gains `alignShifts()`, which previews an alignment without applying it;
+  `alignGroup()` behaves as before.
+- **Ticket-card lockups** (one element covering ≥60% of the copy block, e.g. Bump email
+  headers and socials) still move card and copy as one block, so text never leaves its card.
+- **Reset this photograph** now restores copy *positions* only; text edits on those lines
+  are kept.
+- **Files:** `src/edit/align.ts`, `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`,
+  `src/model/analysePhoto.ts`, `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
+- **Revert:** `git revert <step-2b sha>`.

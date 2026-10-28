@@ -42,6 +42,13 @@ const faceAt = project(wide, face.scale, face.x, face.y, [0.45, 0.2, 0.08, 0.12]
 expect(faceAt.x >= 0 && faceAt.x + faceAt.w <= 1200 && faceAt.y >= 0 && faceAt.y + faceAt.h <= 800,
   `a keep box must stay fully in frame: ${JSON.stringify(faceAt)}`);
 
+// 5b. Two people at either edge with the copy between them: each is checked
+//     on their own, so the empty gap between them is free for the copy.
+const pair = solveFrame({ natural: { w: 1200, h: 800 }, box: { w: 1200, h: 800 }, initialScale: 1,
+  subject: [0.05, 0.2, 0.9, 0.6], parts: [[0.05, 0.2, 0.15, 0.6], [0.8, 0.2, 0.15, 0.6]], keep: [],
+  avoid: [{ x: 360, y: 200, w: 480, h: 400 }] });
+expect(pair.clean && pair.scale === 1, `two people around the copy should be clean at 1x: ${JSON.stringify(pair)}`);
+
 // 6. Centred lockups are left alone; off-centre ones may move.
 expect(isCentred(400, 800, 0, 1200), 'a block centred on the canvas is centred');
 expect(isCentred(372, 1132, 0, 1200) === false, 'Bump email 1 (card right of centre) is not centred');
@@ -51,4 +58,4 @@ if (faults.length) {
   console.error(`autoframe: ${faults.length} failure(s)\n - ${faults.join('\n - ')}`);
   process.exit(1);
 }
-console.log('autoframe clean: crop maths, zero-zoom, pan-out, impossible, keep boxes, centred lockups');
+console.log("autoframe clean: crop maths, zero-zoom, pan-out, impossible, keep boxes, two people, centred lockups");

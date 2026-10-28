@@ -11,7 +11,7 @@ import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { byKind, PHOTOS } from '../model/media';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT } from '../model/autoFrame';
-import { autoPlace, copyIdFor, srcKey } from './autoPlace';
+import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
@@ -224,10 +224,10 @@ export function PicturePanel({ id }: { id: string }) {
           merge above), which is the "original as-shipped" state a reset
           should restore. */}
       <button onClick={() => {
-        // An auto-placed photo may have moved its copy block too; put both back.
-        const copy = p.auto ? copyIdFor(id) : undefined;
+        // An auto-placed photo may have moved its copy too; put that back
+        // (positions only -- text edits stay).
+        if (p.auto) for (const copy of copyIdsFor(id)) api.nudge(copy, 0, 0);
         api.reset(id);
-        if (copy) api.reset(copy);
       }}>Reset this photograph</button>
     </>
   );

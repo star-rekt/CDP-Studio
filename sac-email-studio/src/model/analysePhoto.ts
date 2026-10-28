@@ -24,6 +24,9 @@ export type Box = [number, number, number, number];
 export type PhotoAnalysis = {
   v: number;
   subject: Box;
+  /** Each person or piece of gear on its own -- every one is kept whole and
+   *  clear of the copy, without the empty gap between two people counting. */
+  parts: Box[];
   keep: Box[];
   side: 'left' | 'right' | 'centre';
   dark: boolean;
@@ -32,7 +35,7 @@ export type PhotoAnalysis = {
 
 // Bump when the analysis itself changes, so cached results from an older
 // version are recomputed rather than trusted.
-const VERSION = 3;
+const VERSION = 4;
 const SUBJECTS = new Set(['person', 'skis', 'snowboard', 'surfboard', 'bicycle', 'kite',
   'boat', 'backpack', 'dog', 'horse', 'skateboard', 'sports ball']);
 // Detections smaller than this share of the frame are noise, not a subject.
@@ -162,9 +165,11 @@ export async function analysePhoto(img: HTMLImageElement): Promise<PhotoAnalysis
     const hasFace = keep.some(([fx, fy, fw, fh]) => fx + fw / 2 > x && fx + fw / 2 < x + w && fy + fh / 2 < y + h * 0.4);
     if (!hasFace) keep.push(head);
   }
-  const real = [...subjects, ...keep].filter(b => b[2] * b[3] >= MIN_AREA);
+  const parts = subjects.filter(b => b[2] * b[3] >= MIN_AREA);
+  const real = [...parts, ...keep.filter(b => b[2] * b[3] >= MIN_AREA)];
   const subject = real.length ? union(real) : energyBox(map);
-  return { v: VERSION, subject, keep, ...sideFor(map, subject), via: real.length ? 'detector' : 'saliency' };
+  return { v: VERSION, subject, parts: parts.length ? parts : [subject], keep, ...sideFor(map, subject),
+    via: real.length ? 'detector' : 'saliency' };
 }
 
 let table: Promise<Record<string, PhotoAnalysis>> | null = null;
