@@ -124,7 +124,7 @@ mirror until reviewed on the web dev servers.
     ("That upload is too large…") instead of a dropped connection.
 - **Revert:** `git revert 21a9aa8`.
 
-## Step 2e — more aggressive card placement on email headers (`<step-2e sha>`)
+## Step 2e — more aggressive card placement on email headers (`52f5653`)
 - **Why:** on real headers the card was technically clear of the detector's person boxes, but
   those boxes hug the body. Cards covered what people held (the swimmer's float and beach ball)
   and sat right against heads. They also barely shrank (90% at most).
@@ -140,4 +140,4 @@ mirror until reviewed on the web dev servers.
   with cards at 60–100%, clear of people and what they hold, in 5–56 ms.
 - **Files:** `src/model/autoFrame.ts`, `src/edit/autoPlace.tsx` (`MIN_CARD`),
   `scripts/check-autoframe.ts`.
-- **Revert:** `git revert <step-2e sha>`.
+- **Revert:** `git revert 52f5653`.
