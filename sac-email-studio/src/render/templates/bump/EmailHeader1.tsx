@@ -17,6 +17,7 @@ import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { useEdits, textOf } from '../../../edit/store';
 import { fitText } from '../../../model/textContracts';
 import { BrandMark } from '../BrandMark';
+import { CopyBlock } from '../../../edit/autoPlace';
 
 const FRAME_W = 1200, FRAME_H = 826;
 const CARD = { left: 372, top: FRAME_H / 2 - 336.79 / 2 - 17.45, width: 759.56, height: 336.79 };
@@ -70,6 +71,7 @@ export function BumpEmailHeader1({ asset }: { asset: SheetAsset }) {
             style={{ margin: '0 24px', fontWeight: 400 }}>|</Editable></span>)}
       </div>
 
+      <CopyBlock id={`${id}/copy`} edits={edits}>
       <div style={{ position: 'absolute', ...CARD,
         filter: 'drop-shadow(3.86718px 3.86718px 111.568px rgba(0,0,0,.25)) '
           + 'drop-shadow(3.86718px 3.86718px 6.38084px rgba(0,0,0,.25))',
@@ -98,6 +100,7 @@ export function BumpEmailHeader1({ asset }: { asset: SheetAsset }) {
           <Editable id={`${id}/cta`} style={{ fontWeight: 800, letterSpacing: 1 }}>{`${cta} >`}</Editable>
         </div>
       </div>
+      </CopyBlock>
 
       <div style={{ position: 'absolute', left: 84, right: 84, bottom: 25, height: 94,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

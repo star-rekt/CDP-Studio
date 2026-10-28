@@ -17,6 +17,7 @@ import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
 import { fitText } from '../../../model/textContracts';
 import { BrandMark } from '../BrandMark';
+import { CopyBlock } from '../../../edit/autoPlace';
 
 const FRAME_W = 1200, FRAME_H = 1125;
 // Card box: 903.42x400.58, left:137.3, top:477, rotate(-3.31deg).
@@ -79,6 +80,7 @@ export function BumpEmailHero({ asset }: { asset: SheetAsset }) {
 
       {/* The ticket: one rotated wrapper, everything inside it in its own
           0,0-origin space so the single transform is the only tilt. */}
+      <CopyBlock id={`${id}/copy`} edits={edits}>
       <div style={{ position: 'absolute', ...CARD, transform: 'rotate(-3.31deg)' }}>
         <Media id={`${id}/ticket/mark`} src="/graphics/ticket-tag.svg" alt="Ticket"
           title="Click to recolour, resize or swap the ticket shape from the library"
@@ -100,6 +102,7 @@ export function BumpEmailHero({ asset }: { asset: SheetAsset }) {
           <Editable id={`${id}/cta`} style={{ fontWeight: 700 }}>{`${cta} >`}</Editable>
         </div>
       </div>
+      </CopyBlock>
 
       {/* Brand strip, same box Autumn uses -- this is the one piece of this
           design that genuinely doesn't move between the two boards

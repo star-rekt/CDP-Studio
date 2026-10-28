@@ -22,6 +22,7 @@ import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
 import { fitText } from '../../../model/textContracts';
 import { BrandMark } from '../BrandMark';
+import { CopyBlock } from '../../../edit/autoPlace';
 import type { Direction } from '../../../templates/directions';
 
 const FRAME = 1080;
@@ -88,6 +89,7 @@ export function BumpSocial1x1({ asset, direction }: { asset: SheetAsset; directi
       {/* The card: one rotated wrapper, same as email-hero -- everything
           inside sits in its own 0,0-origin space and inherits the single
           tilt, nothing re-declares it. */}
+      <CopyBlock id={`${id}/copy`} edits={edits}>
       <div style={{ position: 'absolute', ...CARD,
         filter: 'drop-shadow(3.24098px 3.24098px 93.5022px rgba(0,0,0,.25)) '
           + 'drop-shadow(3.24098px 3.24098px 5.34761px rgba(0,0,0,.25))',
@@ -154,6 +156,7 @@ export function BumpSocial1x1({ asset, direction }: { asset: SheetAsset; directi
           <Editable id={`${id}/cta`} style={{ fontSize: 35.01, fontWeight: 800, letterSpacing: 1 }}>{`${cta} >`}</Editable>
         </div>
       </div>
+      </CopyBlock>
 
       {/* Brand strip: flat, unrotated, below the card -- space-between so
           the three logos + "& More" spread evenly across the row instead of

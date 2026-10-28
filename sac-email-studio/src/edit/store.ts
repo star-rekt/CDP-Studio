@@ -12,7 +12,11 @@ import type { Item } from '../model/media';
 export type Move = { dx: number; dy: number };
 export type Pic = { zone?: string; url?: string; x: number; y: number;
                     scale: number; brightness: number; contrast: number; saturate: number;
-                    hidden?: boolean };
+                    hidden?: boolean;
+                    /** Crop chosen by smart placement (autoPlace.tsx), not by hand;
+                     *  `autoFor` is the src it was solved for, `autoClean` whether
+                     *  the subject ended up fully clear of the copy. */
+                    auto?: boolean; autoFor?: string; autoClean?: boolean };
 
 export const FRESH_PIC: Pic =
   { x: 50, y: 50, scale: 1, brightness: 1, contrast: 1, saturate: 1 };

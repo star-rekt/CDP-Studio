@@ -7,5 +7,6 @@ tsconfig.tsbuildinfo
 server/.shots
 data/sessions
 data/media-library.json
+data/photo-analysis.json
 data/exports
 measured/

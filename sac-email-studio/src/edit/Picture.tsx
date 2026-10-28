@@ -10,6 +10,8 @@ import { asDataUrl } from './Media';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { byKind, PHOTOS } from '../model/media';
 import { canvasZoom } from './Editable';
+import { SMART_PLACEMENT } from '../model/autoFrame';
+import { autoPlace, copyIdFor, srcKey } from './autoPlace';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
@@ -71,6 +73,14 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
       tx: (50 - p.x) / 100 * overflowX, ty: (50 - p.y) / 100 * overflowY };
   })() : null;
 
+  // Smart placement: a photo flagged `auto` (a swap, an upload, the
+  // Auto-place button) is framed once per src, after its natural size is
+  // known. Any hand crop clears the flag, so a designer always wins.
+  useEffect(() => {
+    if (!SMART_PLACEMENT || !p.auto || p.autoFor === srcKey(src) || !natural || !box.current || zoomOrigin) return;
+    void autoPlace({ id, box: box.current, natural, initialScale, src, api });
+  }, [p.auto, p.autoFor, src, natural]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const drag = (e: React.MouseEvent) => {
     if (!on) return;
     e.preventDefault(); e.stopPropagation();
@@ -92,7 +102,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
       const dx = (m.clientX - x0) / screenZoom, dy = (m.clientY - y0) / screenZoom;
       api.setPic(id, {
         x: !overflowX ? px : Math.max(0, Math.min(100, px - (dx / overflowX) * 100)),
-        y: !overflowY ? py : Math.max(0, Math.min(100, py - (dy / overflowY) * 100)) });
+        y: !overflowY ? py : Math.max(0, Math.min(100, py - (dy / overflowY) * 100)), auto: false });
     };
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
@@ -100,7 +110,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   const wheel = (e: React.WheelEvent) => {
     if (!on || p.hidden) return;
-    api.setPic(id, { scale: Math.max(1, Math.min(3, p.scale - e.deltaY * 0.002)) });
+    api.setPic(id, { scale: Math.max(1, Math.min(3, p.scale - e.deltaY * 0.002)), auto: false });
   };
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
@@ -148,6 +158,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   );
 }
 
+// A swapped-in photo is framed automatically; `autoFor` cleared so it re-solves.
+const AUTO: Partial<Pic> = SMART_PLACEMENT ? { auto: true, autoFor: undefined } : {};
+
 /** The controls for whichever picture is selected. */
 export function PicturePanel({ id }: { id: string }) {
   const api = useEdits();
@@ -157,7 +170,8 @@ export function PicturePanel({ id }: { id: string }) {
     <label key={k}>
       <span>{name}<b>{(p[k] as number).toFixed(2)}</b></span>
       <input type="range" min={lo} max={hi} step={step} value={p[k] as number}
-             onChange={e => api.setPic(id, { [k]: Number(e.target.value) } as Partial<Pic>)} />
+             onChange={e => api.setPic(id, { [k]: Number(e.target.value),
+               ...(k === 'scale' || k === 'x' || k === 'y' ? { auto: false } : null) } as Partial<Pic>)} />
     </label>
   );
   return (
@@ -174,8 +188,8 @@ export function PicturePanel({ id }: { id: string }) {
                 x/y/scale reset alongside the swap, same as a fresh upload. */}
             <button title={`${i.name} · ${i.note ?? ''}`}
                     onClick={() => api.setPic(id, PHOTOS.some(p => p.id === i.id)
-                      ? { zone: i.id, url: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale }
-                      : { url: i.file, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale })}>
+                      ? { zone: i.id, url: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO }
+                      : { url: i.file, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO })}>
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
@@ -188,8 +202,15 @@ export function PicturePanel({ id }: { id: string }) {
         // Not createObjectURL: that blob: reference dies with the document, so
         // the upload was lost on reload and silently dropped from the export.
         void asDataUrl(f).then(url => api.setPic(id,
-          { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale }));
+          { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO }));
       }} />
+      {SMART_PLACEMENT && <>
+        <button onClick={() => api.setPic(id, { auto: true, autoFor: undefined, hidden: false })}>
+          Auto-place (copy and crop)</button>
+        {p.auto && p.autoClean === false && <p className="muted">
+          No crop keeps the subject fully clear of the copy here -- this is the
+          closest; it needs a manual nudge.</p>}
+      </>}
       {row('scale', 1, 3, 0.01, 'Zoom')}
       {row('x', 0, 100, 1, 'Pan X')}
       {row('y', 0, 100, 1, 'Pan Y')}
@@ -202,7 +223,12 @@ export function PicturePanel({ id }: { id: string }) {
           to the template's own default (see Picture's p = {...picOf(), ...}
           merge above), which is the "original as-shipped" state a reset
           should restore. */}
-      <button onClick={() => api.reset(id)}>Reset this photograph</button>
+      <button onClick={() => {
+        // An auto-placed photo may have moved its copy block too; put both back.
+        const copy = p.auto ? copyIdFor(id) : undefined;
+        api.reset(id);
+        if (copy) api.reset(copy);
+      }}>Reset this photograph</button>
     </>
   );
 }

@@ -16,3 +16,24 @@ mirror until reviewed on the web dev servers.
 - **Runtime data:** `data/photo-analysis.json` (dev) or `~/Documents/SAC_Studio/photo-analysis.json`
   (desktop). Safe to delete at any time; photos are re-analysed on demand.
 - **Revert:** `git revert 327e56f`, then `npm install` to drop the package.
+
+## Step 2 — framing solver, copy-block placement, Bump lockups (`<step-2 sha>`)
+- **What:**
+  - A photo swapped in from the library, or uploaded via "Replace with a file…", is framed
+    automatically. So is any photo after the new **Auto-place (copy and crop)** button is clicked.
+  - The copy block moves as one unit to the left, centre or right of the canvas, or stays where
+    the design put it when that already works. The photo is zoomed (1–2×) and panned so its
+    subject and faces stay clear of the block.
+  - Centred lockups (block within 5% of the canvas centre, or `fixed`) never move their copy;
+    only the photo is framed.
+  - Any hand crop (drag, wheel, Zoom/Pan sliders) turns auto off for that photo.
+  - "Reset this photograph" also puts an auto-moved copy block back.
+  - Template default photos are left exactly as designed; only a swap triggers auto.
+- **Files:** `src/model/autoFrame.ts` (new: solver, `SMART_PLACEMENT` flag),
+  `src/edit/autoPlace.tsx` (new: `CopyBlock`, `autoPlace`), `src/edit/Picture.tsx` (auto-run,
+  button, manual-wins, reset), `src/edit/store.ts` (`Pic.auto/autoFor/autoClean`),
+  `src/render/templates/bump/{EmailHeader1,EmailHeader3,EmailHero,Social1x1,Social4x5,Social9x16}.tsx`
+  (card wrapped in `<CopyBlock>`), `scripts/check-autoframe.ts` (new, in `npm run check`),
+  `package.json`, `.gitignore` (`data/photo-analysis.json`).
+- **Off-switch without a revert:** set `SMART_PLACEMENT = false` in `src/model/autoFrame.ts`.
+- **Revert:** `git revert <step-2 sha>`.
