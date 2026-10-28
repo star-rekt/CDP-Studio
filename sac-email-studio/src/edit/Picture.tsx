@@ -76,11 +76,22 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   // Smart placement: a photo flagged `auto` (a swap, an upload, the
   // Auto-place button) is framed once per src, after its natural size is
-  // known. Any hand crop clears the flag, so a designer always wins.
+  // known. Any hand crop clears the flag, so a designer's crop always wins.
   useEffect(() => {
     if (!SMART_PLACEMENT || !p.auto || p.autoFor === srcKey(src) || !natural || !box.current || zoomOrigin) return;
     void autoPlace({ id, box: box.current, natural, initialScale, src, api });
   }, [p.auto, p.autoFor, src, natural]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Follow: while a designer crops by hand, the copy re-places itself around
+  // that crop, once per animation frame -- the photo itself is never moved.
+  useEffect(() => {
+    if (!SMART_PLACEMENT || !p.follow || p.auto || !natural || !box.current || zoomOrigin) return;
+    const frame = requestAnimationFrame(() => {
+      if (box.current) void autoPlace({ id, box: box.current, natural, initialScale, src, api,
+        fixed: { x: p.x, y: p.y, scale: p.scale } });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [p.x, p.y, p.scale, p.follow, p.auto, natural]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const drag = (e: React.MouseEvent) => {
     if (!on) return;
@@ -111,7 +122,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   const wheel = (e: React.WheelEvent) => {
     if (!on || p.hidden) return;
-    api.setPic(id, { scale: Math.max(1, Math.min(3, p.scale - e.deltaY * 0.002)), auto: false });
+    // Down to the plain cover fit -- below 1 when the template starts zoomed in.
+    api.setPic(id, { scale: Math.max(Math.min(1, 1 / initialScale), Math.min(3, p.scale - e.deltaY * 0.002)), auto: false });
   };
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
@@ -208,11 +220,17 @@ export function PicturePanel({ id }: { id: string }) {
           { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO }));
       }} />
       {SMART_PLACEMENT && <>
-        <button onClick={() => api.setPic(id, { auto: true, autoFor: undefined, hidden: false })}>
+        <button onClick={() => api.setPic(id, { auto: true, autoFor: undefined, hidden: false, follow: true, autoSig: undefined })}>
           Auto-place (copy and crop)</button>
-        {p.auto && p.autoClean === false && <p className="muted">
-          No crop keeps the subject fully clear of the copy here -- this is the
-          closest; it needs a manual nudge.</p>}
+        {p.autoTough ? <p className="muted">Tough call: there was no clean spot for the
+          copy, so it took the bottom corner with the least overlap. Check it.</p>
+          : p.autoClean === false && <p className="muted">The copy touches the
+          subject's legs or gear -- the cleanest option here.</p>}
+        {(p.auto || p.follow !== undefined) && <label className="group-mode">
+          <input type="checkbox" checked={p.follow ?? true}
+                 onChange={e => api.setPic(id, { follow: e.target.checked, autoSig: undefined })} />
+          Copy follows the photo when you crop by hand (moving the copy yourself
+          turns this off)</label>}
       </>}
       {row('scale', 1, 3, 0.01, 'Zoom')}
       {row('x', 0, 100, 1, 'Pan X')}

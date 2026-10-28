@@ -235,3 +235,26 @@ mirror until reviewed on the web dev servers.
   1.30. 6–11 ms each. Fixed crop returns unchanged.
 - **Files:** `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
 - **Revert:** `git revert cf20275`.
+
+## v2 Steps 3 + 4 — wired in; the copy follows a hand crop (`<v2-34 sha>`)
+- **Wiring:** `autoPlace` now runs every case through `composeCard`:
+  - **no copy block:** crop only;
+  - **ticket card:** `cardOptions` slots at 100–70%, moved and scaled as one through
+    `CopyBlock`;
+  - **free hero copy:** your align panel's AUTO left / centre / right, with the photo's
+    `copySide` first.
+
+  The free band comes from the page (marquee, `data-keepout` band, brand strip). Photos can
+  zoom **out** to the plain cover fit (`pic.scale` below 1 when the template starts zoomed in),
+  and the wheel can too. The `solveLayout` and old `solveFrame` solvers and their tests are
+  removed; the hiker/E-frame cases replace them.
+- **Follow (step 4):** after auto-placement, cropping by hand (drag, wheel, sliders) re-places
+  the copy around your crop, once per animation frame; the photo itself never moves. Moving
+  the copy yourself turns follow off (detected by a fingerprint of the copy's position edits,
+  `autoSig`). The panel has a **"Copy follows the photo"** toggle; Auto-place re-arms it.
+- **Panel:** "Tough call…" when no clean spot existed; "touches legs or gear" when that was
+  the cleanest option.
+- **Store:** `Pic.autoTough`, `Pic.follow`, `Pic.autoSig`.
+- **Files:** `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`, `src/edit/store.ts`,
+  `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
+- **Revert:** `git revert <v2-34 sha>`.
