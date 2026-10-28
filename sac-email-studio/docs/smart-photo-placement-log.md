@@ -278,7 +278,7 @@ mirror until reviewed on the web dev servers.
   `vite.bump-preview.config.ts`, `server/index.ts`.
 - **Revert:** `git revert f2ecbe0`.
 
-## v2 Step 6 — runs on more photos automatically; template guide (`<v2-6 sha>`)
+## v2 Step 6 — runs on more photos automatically; template guide (`614ddfd`)
 - **Why:** in the Alpine20 session, E1, the socials and hero-desktop never got v2 placement.
   They'd been placed by the old solver (a placed photo never re-ran), had no edit at all (a
   brief photo), or were cropped by hand before follow existed.
@@ -291,4 +291,4 @@ mirror until reviewed on the web dev servers.
   `<CopyBlock>`, `data-keepout`, lab), when it runs, and which templates are covered.
 - **Files:** `src/model/autoFrame.ts`, `src/edit/{autoPlace.tsx,Picture.tsx,store.ts}`,
   `docs/smart-placement.md`.
-- **Revert:** `git revert <v2-6 sha>`.
+- **Revert:** `git revert 614ddfd`.
