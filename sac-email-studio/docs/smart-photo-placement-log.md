@@ -109,3 +109,17 @@ mirror until reviewed on the web dev servers.
   `src/render/templates/bump/{EmailHeader3,EmailHero}.tsx` (`data-keepout` on the band),
   `scripts/check-autoframe.ts`.
 - **Revert:** `git revert c40b0ab`.
+
+## Fix — "Unexpected end of JSON input" when uploading a photo (`<fix-upload sha>`)
+- **Bug:** a very large photo (an original camera file whose base64 tops the server's 64 MB
+  request limit) made the server drop the connection mid-upload (`EPIPE` in the dev log), so
+  the studio got an empty reply. The campaign save that carries the same image failed the same
+  way. This predates smart placement, but uploads are its main path in.
+- **Fix:**
+  - **Studio** (`src/edit/Media.tsx`, `asDataUrl`): JPEG/PNG/WebP uploads larger than
+    3200 px on the long edge or 4 MB are downscaled to 3200 px before storing. They're saved
+    as JPEG 0.9, or PNG only when the image has transparency. SVGs and small files are
+    untouched.
+  - **Server** (`server/index.ts`, `body()`): an oversized request now returns a JSON error
+    ("That upload is too large…") instead of a dropped connection.
+- **Revert:** `git revert <fix-upload sha>`.

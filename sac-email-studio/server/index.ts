@@ -115,9 +115,13 @@ function expand(t: Tight, label: Record<number, string>, n: number) {
 }
 
 const body = (req: import('node:http').IncomingMessage, maxChars = 4_000_000) => new Promise<string>((res, rej) => {
-  let s = '';
-  req.on('data', c => { s += c; if (s.length > maxChars) { rej(new Error('too large')); req.destroy(); } });
-  req.on('end', () => res(s));
+  // Past the limit, stop keeping the bytes but let the request finish, so the
+  // studio gets a real error back instead of a dropped connection (which it
+  // could only report as "Unexpected end of JSON input").
+  let s = '', over = false;
+  req.on('data', c => { if (over) return; s += c; if (s.length > maxChars) { over = true; s = ''; } });
+  req.on('end', () => over
+    ? rej(new Error(`That upload is too large (over ${Math.round(maxChars / 1_000_000)} MB).`)) : res(s));
   req.on('error', rej);
 });
 
