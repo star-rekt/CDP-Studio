@@ -110,7 +110,7 @@ mirror until reviewed on the web dev servers.
   `scripts/check-autoframe.ts`.
 - **Revert:** `git revert c40b0ab`.
 
-## Fix — "Unexpected end of JSON input" when uploading a photo (`<fix-upload sha>`)
+## Fix — "Unexpected end of JSON input" when uploading a photo (`21a9aa8`)
 - **Bug:** a very large photo (an original camera file whose base64 tops the server's 64 MB
   request limit) made the server drop the connection mid-upload (`EPIPE` in the dev log), so
   the studio got an empty reply. The campaign save that carries the same image failed the same
@@ -122,4 +122,4 @@ mirror until reviewed on the web dev servers.
     untouched.
   - **Server** (`server/index.ts`, `body()`): an oversized request now returns a JSON error
     ("That upload is too large…") instead of a dropped connection.
-- **Revert:** `git revert <fix-upload sha>`.
+- **Revert:** `git revert 21a9aa8`.
