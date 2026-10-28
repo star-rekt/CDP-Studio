@@ -16,7 +16,7 @@ import { moveOf, sizeOf, type Api, type Edits } from './store';
 import { alignShifts, type Align } from './align';
 import { canvasZoom } from './Editable';
 import { analysisFor } from '../model/analysePhoto';
-import { composeCard, cardOptions, safeBand, isCentred, type Rect, type CopyOption, type Composition } from '../model/autoFrame';
+import { composeCard, cardOptions, safeBand, isCentred, PLACEMENT_VERSION, type Rect, type CopyOption, type Composition } from '../model/autoFrame';
 
 const CLEARANCE = 0.02; // of the photo box width, around the copy block
 const MIN_CARD = 0.7; // the smallest a card may shrink to
@@ -157,7 +157,7 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
     if (v.s !== undefined) { api.resize(key, v.s); sizes[key] = v.s; }
   }
   api.setPic(id, { ...(fixed ? {} : { x: comp.frame.x, y: comp.frame.y, scale: comp.frame.scale, auto: true }),
-    autoFor: srcKey(src), autoClean: comp.tier === 0, autoTough: comp.tough, follow: p?.follow ?? true,
+    autoFor: srcKey(src), autoV: PLACEMENT_VERSION, autoClean: comp.tier === 0, autoTough: comp.tough, follow: p?.follow ?? true,
     autoSig: sigOf(moves, sizes, ids) });
   return comp;
 }

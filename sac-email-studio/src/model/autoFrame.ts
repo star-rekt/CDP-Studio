@@ -12,6 +12,9 @@ import type { Box, Region, RegionKind } from './analysePhoto';
 
 /** Off-switch for the whole feature: false and nothing is ever auto-placed. */
 export const SMART_PLACEMENT = true;
+/** Bumped whenever placement itself improves: a photo auto-placed by an
+ *  older version is placed again with the current rules (hand crops never). */
+export const PLACEMENT_VERSION = 2;
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type FrameInput = { natural: { w: number; h: number }; box: { w: number; h: number };

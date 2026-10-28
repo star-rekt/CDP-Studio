@@ -11,7 +11,7 @@ import { FigmaGallery } from './FigmaGallery';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { byKind, PHOTOS } from '../model/media';
 import { canvasZoom } from './Editable';
-import { SMART_PLACEMENT } from '../model/autoFrame';
+import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
@@ -74,13 +74,20 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
       tx: (50 - p.x) / 100 * overflowX, ty: (50 - p.y) / 100 * overflowY };
   })() : null;
 
-  // Smart placement: a photo flagged `auto` (a swap, an upload, the
-  // Auto-place button) is framed once per src, after its natural size is
-  // known. Any hand crop clears the flag, so a designer's crop always wins.
+  // Smart placement runs once per src, after its natural size is known, for:
+  //  - a photo flagged `auto` (a swap, an upload, the Auto-place button), and
+  //    again whenever placement itself has improved since (PLACEMENT_VERSION);
+  //  - a photo the brief chose (not the template's own designed photo) that
+  //    nobody has touched yet.
+  // Any hand crop clears `auto`, so a designer's crop is never redone.
+  const untouched = !api.edits.pic[id];
+  const briefPhoto = untouched && primary && src !== initialSrc;
   useEffect(() => {
-    if (!SMART_PLACEMENT || !p.auto || p.autoFor === srcKey(src) || !natural || !box.current || zoomOrigin) return;
+    if (!SMART_PLACEMENT || !natural || !box.current || zoomOrigin) return;
+    const stale = p.auto && (p.autoFor !== srcKey(src) || p.autoV !== PLACEMENT_VERSION);
+    if (!stale && !briefPhoto) return;
     void autoPlace({ id, box: box.current, natural, initialScale, src, api });
-  }, [p.auto, p.autoFor, src, natural]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.auto, p.autoFor, p.autoV, briefPhoto, src, natural]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow: while a designer crops by hand, the copy re-places itself around
   // that crop, once per animation frame -- the photo itself is never moved.

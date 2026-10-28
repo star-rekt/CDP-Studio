@@ -22,7 +22,9 @@ export type Pic = { zone?: string; url?: string; x: number; y: number;
                     autoTough?: boolean;
                     /** The copy re-places itself around a hand crop, until the copy
                      *  itself is moved by hand (`autoSig` is how that's told apart). */
-                    follow?: boolean; autoSig?: string };
+                    follow?: boolean; autoSig?: string;
+                    /** The PLACEMENT_VERSION that placed it. */
+                    autoV?: number };
 
 export const FRESH_PIC: Pic =
   { x: 50, y: 50, scale: 1, brightness: 1, contrast: 1, saturate: 1 };
