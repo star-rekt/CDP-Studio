@@ -226,7 +226,10 @@ export function PicturePanel({ id }: { id: string }) {
       <button onClick={() => {
         // An auto-placed photo may have moved its copy too; put that back
         // (positions only -- text edits stay).
-        if (p.auto) for (const copy of copyIdsFor(id)) api.nudge(copy, 0, 0);
+        if (p.auto) copyIdsFor(id).forEach((copy, i) => {
+          api.nudge(copy, 0, 0);
+          if (i === 0) api.resize(copy, 1); // the block wrapper's shrink
+        });
         api.reset(id);
       }}>Reset this photograph</button>
     </>

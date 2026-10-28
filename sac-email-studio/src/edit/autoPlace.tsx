@@ -12,24 +12,27 @@
  *  own frame scale need no per-template geometry. A rotated card is taken by
  *  its bounding box, which only ever errs towards more clearance. */
 import type { ReactNode } from 'react';
-import { moveOf, type Api, type Edits } from './store';
+import { moveOf, sizeOf, type Api, type Edits } from './store';
 import { ALIGN_MARGIN, alignGroup, alignShifts, type Align } from './align';
 import { canvasZoom } from './Editable';
-import { analysisFor } from '../model/analysePhoto';
-import { solveFrame, isCentred, type Rect, type Frame } from '../model/autoFrame';
+import { analysisFor, GRID_W, GRID_H } from '../model/analysePhoto';
+import { solveFrame, solveLayout, isCentred, type Rect, type Frame } from '../model/autoFrame';
 
 const CLEARANCE = 0.02; // of the photo box width, around the copy block
+const CARD_MARGIN = 0.03; // of the frame width: how close a card may come to the edge
+const MIN_CARD = 0.75; // the smallest a card may shrink to
 
 /** Wraps a lockup's copy block. Zero-size and at the frame's origin, so
  *  children keep the exact absolute positions they had, and clicks still
- *  land on them rather than on a box spread over the photo. */
+ *  land on them rather than on a box spread over the photo. Its move and
+ *  size edits translate and scale the whole block as one, about that origin. */
 export function CopyBlock({ id, fixed, edits, children }: {
   id: string; fixed?: boolean; edits: Edits; children: ReactNode;
 }) {
-  const { dx, dy } = moveOf(edits, id);
+  const { dx, dy } = moveOf(edits, id), s = sizeOf(edits, id);
   return <div data-copy={fixed ? 'fixed' : ''} data-copy-id={id}
-    style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0,
-             transform: dx || dy ? `translate(${dx}px, ${dy}px)` : undefined }}>{children}</div>;
+    style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, transformOrigin: '0 0',
+             transform: dx || dy || s !== 1 ? `translate(${dx}px, ${dy}px) scale(${s})` : undefined }}>{children}</div>;
 }
 
 /** A short stand-in for a src in saved edits -- an upload's src is a
@@ -85,26 +88,48 @@ export async function autoPlace({ id, box, natural, initialScale, src, api }: {
   // a right-aligned stack being slid across the canvas.
   const blockArea = (now.right - now.left) * (now.bottom - now.top);
   const carded = parts.some(r => r.width * r.height >= blockArea * 0.6);
+  if (carded && copy.dataset.copy !== 'fixed') {
+    // Busy frames: the card (ticket + copy) shrinks as one, down to
+    // MIN_CARD, and moves to the best free space -- clear of every person,
+    // of the marquee, its band, the brand strip -- with the photo's crop
+    // searched at the same time (solveLayout).
+    const parent = copy.parentElement!;
+    const pr = parent.getBoundingClientRect();
+    const per = pr.width / (parent.clientWidth || 1); // screen px per wrapper px
+    const moved = moveOf(api.edits, copyId), was = sizeOf(api.edits, copyId);
+    // The card as designed, in wrapper px: undo the current translate+scale.
+    const local = (sx: number, sy: number) => [(sx - pr.left) / per, (sy - pr.top) / per];
+    const [nl, nt] = local(now.left, now.top), [nr, nb] = local(now.right, now.bottom);
+    const home = { l: (nl - moved.dx) / was, t: (nt - moved.dy) / was, r: (nr - moved.dx) / was, b: (nb - moved.dy) / was };
+    const inBox = (lx: number, ly: number) => ({ x: (pr.left + lx * per - b.left) * k, y: (pr.top + ly * per - b.top) * k });
+    const h0 = inBox(home.l, home.t), h1 = inBox(home.r, home.b);
+    const card = { w: h1.x - h0.x + 2 * pad, h: h1.y - h0.y + 2 * pad, cx: (h0.x + h1.x) / 2, cy: (h0.y + h1.y) / 2 };
+    const sheetEl = box.closest('.sheet')!;
+    const inset = sheet.width * CARD_MARGIN;
+    const bounds = { x: (sheet.left + inset - b.left) * k, y: (sheet.top + inset - b.top) * k,
+      w: (sheet.width - 2 * inset) * k, h: (sheet.height - 2 * inset) * k };
+    const obstacles = [...sheetEl.querySelectorAll<HTMLElement>('[data-id], [data-keepout]')]
+      .filter(e => e !== sheetEl && !copy.contains(e) && e !== box && !box.contains(e) && !e.contains(box))
+      .map(e => e.getBoundingClientRect())
+      .filter(r => r.width && r.height && r.width * r.height < sheet.width * sheet.height * 0.5)
+      .map(r => toBox(r.left, r.top, r.width, r.height));
+    const layout = solveLayout({ ...input, grid: analysis.grid, gridW: GRID_W, gridH: GRID_H,
+      card, bounds, obstacles, minScale: MIN_CARD });
+    // translate(t) scale(s) about the wrapper's origin: the designed centre
+    // hc lands on the target when t = target - s * hc.
+    const s = layout.card.s;
+    const target = local(layout.card.cx / k + b.left, layout.card.cy / k + b.top);
+    const hc = [(home.l + home.r) / 2, (home.t + home.b) / 2];
+    api.resize(copyId, s);
+    api.nudge(copyId, target[0] - s * hc[0], target[1] - s * hc[1]);
+    api.setPic(id, { x: layout.frame.x, y: layout.frame.y, scale: layout.frame.scale,
+      auto: true, autoFor: srcKey(src), autoClean: layout.clean });
+    return layout.frame;
+  }
+
   type Option = { side: Align | null; avoid: Rect[]; apply: () => void };
   let options: Option[];
-
-  if (carded) {
-    // Screen px per one px of the copy wrapper's own move, so a shift
-    // measured on screen becomes the dx the wrapper is translated by.
-    const parent = copy.parentElement!;
-    const per = parent.getBoundingClientRect().width / (parent.clientWidth || 1);
-    const moved = moveOf(api.edits, copyId);
-    const home = { left: now.left - moved.dx * per, right: now.right - moved.dx * per };
-    const fixed = copy.dataset.copy === 'fixed' || isCentred(home.left, home.right, sheet.left, sheet.width);
-    const margin = sheet.width * ALIGN_MARGIN, width = home.right - home.left;
-    const at = { left: sheet.left + margin, center: sheet.left + (sheet.width - width) / 2,
-                 right: sheet.right - margin - width };
-    const option = (side: Align | null, shift: number): Option => ({ side,
-      avoid: [toBox(home.left + shift, now.top, width, now.bottom - now.top)],
-      apply: () => api.nudge(copyId, shift / per, moved.dy) });
-    options = [option(null, 0), ...fixed ? [] : (['left', 'center', 'right'] as const)
-      .map(side => option(side, at[side] - home.left))];
-  } else {
+  {
     const ids = [...copy.querySelectorAll<HTMLElement>('[data-id]')].map(e => e.dataset.id!);
     const zoom = canvasZoom(box);
     const fixed = copy.dataset.copy === 'fixed' || isCentred(now.left, now.right, sheet.left, sheet.width);

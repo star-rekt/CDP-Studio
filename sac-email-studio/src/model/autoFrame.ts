@@ -88,3 +88,89 @@ export function solveFrame(input: FrameInput): Frame {
   }
   return best;
 }
+
+export type LayoutInput = Omit<FrameInput, 'avoid'> & {
+  /** analysePhoto's busyness grid (gridW x gridH over the source, 0-1). */
+  grid: number[]; gridW: number; gridH: number;
+  /** The card's footprint as designed (bounding box, scale 1), box px. */
+  card: { w: number; h: number; cx: number; cy: number };
+  /** Where the card may sit at all (the frame, inset by a margin), box px. */
+  bounds: Rect;
+  /** Everything else in the frame the card must not touch -- marquee, its
+   *  band, brand strip, wordmarks -- box px, already padded. */
+  obstacles: Rect[];
+  minScale: number;
+};
+export type Layout = { frame: Frame; card: { cx: number; cy: number; s: number }; clean: boolean };
+
+/** Busy frames: search the card's size and position together with the
+ *  photo's zoom and pan. Every person stays whole and nothing touches; then
+ *  the least shrink wins, then the least zoom, then the calmest patch of
+ *  photo under the card, then the spot closest to the design. A coarse pass
+ *  finds the layout and solveFrame then refines the crop for it. */
+export function solveLayout(input: LayoutInput): Layout {
+  const { box, card, bounds, obstacles, grid, gridW, gridH } = input;
+  const fi: FrameInput = { ...input, avoid: [] };
+  const frameRect = { x: 0, y: 0, w: box.w, h: box.h };
+  const sizes = [1, 0.95, 0.9, 0.85, 0.8, 0.75].filter(s => s >= input.minScale - 1e-9);
+  const diag = Math.hypot(bounds.w, bounds.h);
+  const parts = input.parts?.length ? input.parts : [input.subject];
+  // Card positions that clear the fixed elements don't depend on the photo,
+  // so they're found once per size.
+  const spots = sizes.map(s => {
+    const w = card.w * s, h = card.h * s, out: Rect[] = [];
+    const xs = Array.from({ length: 25 }, (_, i) => bounds.x + w / 2 + (bounds.w - w) * i / 24);
+    const ys = Array.from({ length: 17 }, (_, i) => bounds.y + h / 2 + (bounds.h - h) * i / 16);
+    if (w > bounds.w || h > bounds.h) return out;
+    const home = { x: card.cx - w / 2, y: card.cy - h / 2, w, h };
+    for (const r of [home, ...xs.flatMap(cx => ys.map(cy => ({ x: cx - w / 2, y: cy - h / 2, w, h })))])
+      if (r.x >= bounds.x - 0.5 && r.y >= bounds.y - 0.5 && r.x + r.w <= bounds.x + bounds.w + 0.5
+          && r.y + r.h <= bounds.y + bounds.h + 0.5 && !obstacles.some(o => intersect(o, r) > 0)) out.push(r);
+    return out;
+  });
+
+  let best: (Layout & { cost: number }) | null = null;
+  for (let z = 0; z <= 10; z++) {
+    const scale = 1 + z * 0.1;
+    if (best && (scale - 1) * 8 > best.cost) break; // nothing at this zoom can win
+    const { rw, rh, ox, oy } = geometry(fi, scale);
+    for (const x of ox ? STEPS.filter(v => v % 10 === 0) : [50])
+      for (const y of oy ? STEPS.filter(v => v % 10 === 0) : [50]) {
+        const keep = input.keep.map(k => project(fi, scale, x, y, k));
+        if (keep.some(k => k.x < 0 || k.y < 0 || k.x + k.w > box.w || k.y + k.h > box.h)) continue;
+        const people = parts.map(b => project(fi, scale, x, y, b));
+        const visible = Math.min(...people.map(r =>
+          intersect(r, frameRect) / Math.max(Math.min(r.w, box.w) * Math.min(r.h, box.h), 1e-6)));
+        if (visible < 0.95) continue;
+        const left = box.w / 2 - rw / 2 + (50 - x) / 100 * ox, top = box.h / 2 - rh / 2 + (50 - y) / 100 * oy;
+        const busy = (px: number, py: number) => {
+          const gx = Math.floor((px - left) / rw * gridW), gy = Math.floor((py - top) / rh * gridH);
+          return grid[Math.max(0, Math.min(gridH - 1, gy)) * gridW + Math.max(0, Math.min(gridW - 1, gx))] ?? 0;
+        };
+        for (let i = 0; i < sizes.length; i++) {
+          const s = sizes[i];
+          for (const r of spots[i]) {
+            if (people.some(p => intersect(p, r) > 0) || keep.some(k => intersect(k, r) > 0)) continue;
+            let calm = 0;
+            for (const fx of [0.2, 0.5, 0.8]) for (const fy of [0.2, 0.5, 0.8]) calm += busy(r.x + r.w * fx, r.y + r.h * fy) / 9;
+            const moved = Math.hypot(r.x + r.w / 2 - card.cx, r.y + r.h / 2 - card.cy) / diag;
+            const cost = (1 - s) * 40 + (scale - 1) * 8 + calm * 4 + moved * 3;
+            if (!best || cost < best.cost)
+              best = { cost, clean: true, frame: { x, y, scale, clean: true, cost },
+                card: { cx: r.x + r.w / 2, cy: r.y + r.h / 2, s } };
+          }
+        }
+      }
+  }
+  const found = best;
+  if (!found) {
+    // Nothing fits cleanly: keep the card as designed and frame the photo
+    // as well as it can around it.
+    const home = { x: card.cx - card.w / 2, y: card.cy - card.h / 2, w: card.w, h: card.h };
+    return { frame: solveFrame({ ...input, avoid: [home] }), card: { cx: card.cx, cy: card.cy, s: 1 }, clean: false };
+  }
+  const { cx, cy, s } = found.card;
+  const placed = { x: cx - card.w * s / 2, y: cy - card.h * s / 2, w: card.w * s, h: card.h * s };
+  const fine = solveFrame({ ...input, avoid: [placed] });
+  return { frame: fine.clean ? fine : found.frame, card: found.card, clean: true };
+}

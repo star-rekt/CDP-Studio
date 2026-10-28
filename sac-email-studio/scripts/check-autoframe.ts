@@ -6,7 +6,7 @@
  *
  *  Exits 1 and names every failure, the same contract every other
  *  `check:*` script keeps. */
-import { project, solveFrame, intersect, isCentred, type FrameInput } from '../src/model/autoFrame.ts';
+import { project, solveFrame, solveLayout, intersect, isCentred, type FrameInput } from '../src/model/autoFrame.ts';
 
 const faults: string[] = [];
 const expect = (ok: boolean, what: string) => { if (!ok) faults.push(what); };
@@ -49,6 +49,29 @@ const pair = solveFrame({ natural: { w: 1200, h: 800 }, box: { w: 1200, h: 800 }
   avoid: [{ x: 360, y: 200, w: 480, h: 400 }] });
 expect(pair.clean && pair.scale === 1, `two people around the copy should be clean at 1x: ${JSON.stringify(pair)}`);
 
+// 7. Busy frames (solveLayout): the card leaves the person and the marquee
+//    band alone, shrinking only as far as it has to, and says when it can't.
+const busyBase = { natural: { w: 1200, h: 800 }, box: { w: 1200, h: 800 }, initialScale: 1, keep: [] as [number, number, number, number][],
+  grid: new Array(160).fill(0.5), gridW: 16, gridH: 10, bounds: { x: 36, y: 36, w: 1128, h: 728 },
+  obstacles: [{ x: 0, y: 0, w: 1200, h: 95 }], minScale: 0.75 };
+const onPerson = solveLayout({ ...busyBase, subject: [0.6, 0.2, 0.2, 0.7], parts: [[0.6, 0.2, 0.2, 0.7]],
+  card: { w: 500, h: 300, cx: 850, cy: 450 } });
+const placedOn = { x: onPerson.card.cx - 250 * onPerson.card.s, y: onPerson.card.cy - 150 * onPerson.card.s,
+  w: 500 * onPerson.card.s, h: 300 * onPerson.card.s };
+const personOn = project({ ...busyBase, subject: [0.6, 0.2, 0.2, 0.7], avoid: [] },
+  onPerson.frame.scale, onPerson.frame.x, onPerson.frame.y, [0.6, 0.2, 0.2, 0.7]);
+expect(onPerson.clean && onPerson.card.s === 1 && intersect(placedOn, personOn) === 0 && placedOn.y >= 95,
+  `card should move off the person, below the band, at full size: ${JSON.stringify(onPerson)}`);
+
+const squeezed = solveLayout({ ...busyBase, subject: [0.02, 0.15, 0.96, 0.8],
+  parts: [[0.02, 0.15, 0.3, 0.8], [0.68, 0.15, 0.3, 0.8]], card: { w: 520, h: 300, cx: 600, cy: 450 } });
+expect(squeezed.clean && squeezed.card.s < 1 && squeezed.card.s >= 0.75,
+  `card between two people should shrink, not below 75%: ${JSON.stringify(squeezed)}`);
+
+const noRoom = solveLayout({ ...busyBase, subject: [0, 0.1, 1, 0.9], parts: [[0, 0.1, 1, 0.9]],
+  card: { w: 500, h: 300, cx: 600, cy: 450 } });
+expect(!noRoom.clean && noRoom.card.s === 1, `no free space should keep the card as designed and say so: ${JSON.stringify(noRoom)}`);
+
 // 6. Centred lockups are left alone; off-centre ones may move.
 expect(isCentred(400, 800, 0, 1200), 'a block centred on the canvas is centred');
 expect(isCentred(372, 1132, 0, 1200) === false, 'Bump email 1 (card right of centre) is not centred');
@@ -58,4 +81,4 @@ if (faults.length) {
   console.error(`autoframe: ${faults.length} failure(s)\n - ${faults.join('\n - ')}`);
   process.exit(1);
 }
-console.log("autoframe clean: crop maths, zero-zoom, pan-out, impossible, keep boxes, two people, centred lockups");
+console.log("autoframe clean: crop maths, zero-zoom, pan-out, impossible, keep boxes, two people, busy-frame layout, centred lockups");

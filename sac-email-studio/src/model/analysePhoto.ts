@@ -28,6 +28,9 @@ export type PhotoAnalysis = {
    *  clear of the copy, without the empty gap between two people counting. */
   parts: Box[];
   keep: Box[];
+  /** How busy each cell of a GRID_W x GRID_H grid over the source is, 0-1 --
+   *  calm cells (sky, snow, rock) are where a card reads best. Row-major. */
+  grid: number[];
   side: 'left' | 'right' | 'centre';
   dark: boolean;
   via: 'detector' | 'saliency';
@@ -35,12 +38,13 @@ export type PhotoAnalysis = {
 
 // Bump when the analysis itself changes, so cached results from an older
 // version are recomputed rather than trusted.
-const VERSION = 4;
+const VERSION = 5;
 const SUBJECTS = new Set(['person', 'skis', 'snowboard', 'surfboard', 'bicycle', 'kite',
   'boat', 'backpack', 'dog', 'horse', 'skateboard', 'sports ball']);
 // Detections smaller than this share of the frame are noise, not a subject.
 const MIN_AREA = 0.002;
 const MAP_W = 128;
+export const GRID_W = 16, GRID_H = 10;
 
 let detectors: Promise<{ objects: ObjectDetector; faces: FaceDetector } | null> | null = null;
 const loadDetectors = () => detectors ??= (async () => {
@@ -121,6 +125,20 @@ function energyBox({ w, h, energy }: ReturnType<typeof energyMap>): Box {
   return [x0, y0, Math.min(1, cx + dx) - x0, Math.min(1, cy + dy) - y0];
 }
 
+/** Mean saliency energy per cell of a GRID_W x GRID_H grid, normalised so
+ *  the busiest cell is 1. */
+function gridOf({ w, h, energy }: ReturnType<typeof energyMap>): number[] {
+  const sums = new Array(GRID_W * GRID_H).fill(0), counts = new Array(GRID_W * GRID_H).fill(0);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const cell = Math.min(GRID_H - 1, Math.floor(y * GRID_H / h)) * GRID_W + Math.min(GRID_W - 1, Math.floor(x * GRID_W / w));
+      sums[cell] += energy[y * w + x]; counts[cell]++;
+    }
+  const means = sums.map((sum, i) => sum / Math.max(1, counts[i]));
+  const top = Math.max(...means, 1e-6);
+  return means.map(m => +(m / top).toFixed(3));
+}
+
 /** The third with the least subject and least busy texture is where copy goes;
  *  `dark` is whether that third is dark enough for white type. */
 function sideFor(map: ReturnType<typeof energyMap>, subject: Box): Pick<PhotoAnalysis, 'side' | 'dark'> {
@@ -168,7 +186,8 @@ export async function analysePhoto(img: HTMLImageElement): Promise<PhotoAnalysis
   const parts = subjects.filter(b => b[2] * b[3] >= MIN_AREA);
   const real = [...parts, ...keep.filter(b => b[2] * b[3] >= MIN_AREA)];
   const subject = real.length ? union(real) : energyBox(map);
-  return { v: VERSION, subject, parts: parts.length ? parts : [subject], keep, ...sideFor(map, subject),
+  return { v: VERSION, subject, parts: parts.length ? parts : [subject], keep, grid: gridOf(map),
+    ...sideFor(map, subject),
     via: real.length ? 'detector' : 'saliency' };
 }
 

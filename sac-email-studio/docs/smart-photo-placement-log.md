@@ -86,3 +86,26 @@ mirror until reviewed on the web dev servers.
   and keeps the spacing between CODE and its value.
 - **Files:** `src/edit/Editable.tsx`.
 - **Revert:** `git revert 7648acb`.
+
+## Step 2d — busy frames: the card shrinks and moves to the best free space (`<step-2d sha>`)
+- **What:** on ticket-card lockups (Bump email headers and socials), auto-placement now
+  searches the card's **size (100% → 75% floor)** and **position (anywhere in the frame, 3%
+  from the edges)** together with the photo's zoom and pan (`solveLayout`).
+  - Hard rules: every person whole and untouched, heads kept, and no overlap with anything else
+    in the frame: marquee text, the orange band behind it (`data-keepout`), brand strip,
+    wordmarks.
+  - Then: least shrink, least zoom, calmest patch of photo under the card (new 16×10 busyness
+    grid in the analysis, version 5), closest to the design.
+  - The card shrinks as one unit (`CopyBlock` translate + scale), so ticket, offer, CODE and
+    CTA keep their proportions and gaps. If nothing fits, the card stays as designed and the
+    panel says it needs a manual nudge.
+- Hero-desktop (free copy) is unchanged: line-by-line left/centre/right.
+- **Figma export:** `toLayers` now multiplies width, height, font size, line height, letter
+  spacing, padding and corner radius by any ancestor `scale()`, so a shrunk card exports at
+  its shrunk size. With no scaling, output is identical to before.
+- **Reset this photograph** also resets the card's shrink.
+- **Files:** `src/model/autoFrame.ts` (`solveLayout`), `src/model/analysePhoto.ts` (grid),
+  `src/edit/autoPlace.tsx`, `src/edit/Picture.tsx`, `src/render/toLayers.ts`,
+  `src/render/templates/bump/{EmailHeader3,EmailHero}.tsx` (`data-keepout` on the band),
+  `scripts/check-autoframe.ts`.
+- **Revert:** `git revert <step-2d sha>`.

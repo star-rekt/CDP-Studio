@@ -65,7 +65,7 @@ export function BumpEmailHero({ asset }: { asset: SheetAsset }) {
 
       {/* Solid colour band behind the ticker -- this variant's marquee sits
           on a flat orange strip, not directly on the photo. */}
-      <div style={{ position: 'absolute', left: 0, top: 0, width: FRAME_W, height: 95, background: '#F14222' }} />
+      <div data-keepout style={{ position: 'absolute', left: 0, top: 0, width: FRAME_W, height: 95, background: '#F14222' }} />
 
       {/* Looping ticker -- four repeats wide enough that the seam never
           shows inside the 1200px frame, same approach as Autumn's. */}
