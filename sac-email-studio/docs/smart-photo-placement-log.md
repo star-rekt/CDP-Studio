@@ -157,7 +157,7 @@ mirror until reviewed on the web dev servers.
   `src/model/analysePhoto.ts`.
 - **Revert:** `git revert 6eb98a1`.
 
-## Step 4 — Figma image gallery in the photo panel (`<step-4 sha>`)
+## Step 4 — Figma image gallery in the photo panel (`d29fc18`)
 - **What:** a photo slot's panel gains a **Figma gallery** section, reading
   `SAC-IMAGE-GALLERY` (file `ZbmNd04wAFBvGUpE7AQsKD`, page `0:1`).
   - Every node with an image fill is a photo. Its layer name gives searchable tags, and words
@@ -176,4 +176,4 @@ mirror until reviewed on the web dev servers.
   `src/styles.css`, `.gitignore`.
 - **Not yet:** brief → auto-matching of gallery photos (they aren't in the media library list),
   and the desktop app's per-user token field.
-- **Revert:** `git revert <step-4 sha>`.
+- **Revert:** `git revert d29fc18`.
