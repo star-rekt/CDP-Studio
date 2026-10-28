@@ -259,7 +259,7 @@ mirror until reviewed on the web dev servers.
   `src/model/autoFrame.ts`, `scripts/check-autoframe.ts`.
 - **Revert:** `git revert b66bbd5`.
 
-## v2 Step 5 — placement lab (`<v2-5 sha>`)
+## v2 Step 5 — placement lab (`f2ecbe0`)
 - **What:** `http://localhost:5181/lab.html`, a dev-only page on the Bump preview server.
   - Shows every Bump lockup (E1 header 1, E2 email hero, E3 header 3, socials 1x1/4x5/9x16,
     hero desktop) × Figma-gallery photos, each tile auto-placed exactly as in the studio.
@@ -276,4 +276,4 @@ mirror until reviewed on the web dev servers.
   zoom 1.0–1.3, and tells one story (subject right, copy bottom-left).
 - **Files:** `dev/bump-preview/lab.html`, `dev/bump-preview/lab.tsx` (new),
   `vite.bump-preview.config.ts`, `server/index.ts`.
-- **Revert:** `git revert <v2-5 sha>`.
+- **Revert:** `git revert f2ecbe0`.
