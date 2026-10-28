@@ -10,6 +10,7 @@
  *  up the same rule, and so the brief-reading prompt can tell Claude the
  *  budget *before* it writes a line, rather than us shrinking it after.
  */
+import type { Contract } from '../../../model/textContracts';
 
 export type Overflow = 'shrink' | 'wrap' | 'truncate' | 'suppress' | 'none';
 
@@ -76,8 +77,13 @@ export type ContractRole = keyof typeof CONTRACTS;
  *  more exact than the contract's own calibrated default (e.g. a box whose
  *  width is the asset's own, not a constant). */
 export function fitText(text: string, role: ContractRole,
-  override?: { widthBudget?: number; charFactor?: number; fontMax?: number; fontMin?: number }): { text: string; fontSize?: number } {
+  override?: { widthBudget?: number; charFactor?: number; fontMax?: number; fontMin?: number }): { text: string; fontSize?: number; contract?: Contract } {
   const c: TextContract = { ...CONTRACTS[role], ...override };
+  // What Copy fit reads off the element: only a field that shrinks has a
+  // budget to report against.
+  const contract: Contract | undefined = c.onOverflow === 'shrink' && c.fontMax != null
+    ? { key: role, budget: override?.widthBudget ?? c.widthBudget ?? 1000, designSize: c.fontMax,
+        minSize: c.fontMin ?? c.fontMax, charFactor: c.charFactor ?? 0.58 } : undefined;
   const over = text.length > c.maxChars;
   if (c.onOverflow === 'suppress') return over ? { text: '' } : { text, fontSize: c.fontMax };
   if (c.onOverflow === 'truncate' && over)
@@ -86,9 +92,9 @@ export function fitText(text: string, role: ContractRole,
     const widthBudget = override?.widthBudget ?? c.widthBudget ?? 1000;
     const fontSize = Math.round(Math.max(c.fontMin ?? c.fontMax, Math.min(c.fontMax,
       widthBudget / (Math.max(1, text.length) * (c.charFactor ?? 0.58)))));
-    return { text, fontSize };
+    return { text, fontSize, contract };
   }
-  return { text, fontSize: c.fontMax };
+  return { text, fontSize: c.fontMax, contract };
 }
 
 /** The actual rendered width of a line, not a guessed length*factor formula

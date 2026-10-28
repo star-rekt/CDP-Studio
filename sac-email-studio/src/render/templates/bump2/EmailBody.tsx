@@ -11,7 +11,7 @@ import { Picture } from '../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from '../../../model/textContracts';
+import { fitText, fitAttr } from '../../../model/textContracts';
 
 // Constants
 const ink = '#333';
@@ -310,8 +310,10 @@ export function EmailBody({ asset }: { asset: SheetAsset }) {
     'Make like the forest and prep for winter. Leaf your sun hoodie behind and grab an extra 20% off cool-weather clothing, camp, ski, and more with code CHILLY20.');
 
   // Fit text sizes
-  const { fontSize: offerFontSize } = fitText(offer, 'hero.title', { widthBudget: 700, fontMax: 162 });
-  const { fontSize: codeFontSize } = fitText(code, 'hero.code', { widthBudget: 732, fontMax: 100 });
+  const offerFit = fitText(offer, 'hero.title', { widthBudget: 700, fontMax: 162 });
+  const { fontSize: offerFontSize } = offerFit;
+  const codeFit = fitText(code, 'hero.code', { widthBudget: 732, fontMax: 100 });
+  const { fontSize: codeFontSize } = codeFit;
 
   // Product data (from sheet or defaults)
   const products = [
@@ -493,6 +495,7 @@ export function EmailBody({ asset }: { asset: SheetAsset }) {
         {/* Offer */}
         <Editable
           id={`${asset.id}/offer`}
+          fit={offerFit.contract}
           style={txt(77, 146.6, offerFontSize!, {
             fontFamily: stack('Quiet Sans'),
             fontWeight: 800,
@@ -511,14 +514,14 @@ export function EmailBody({ asset }: { asset: SheetAsset }) {
           left: 77, top: 413.87,
           width: 732,
         }}>
-          <span style={{
+          <span {...fitAttr(codeFit.contract)} style={{
             fontFamily: stack('Quiet Sans'),
             fontWeight: 400,
             fontSize: codeFontSize!,
             color: ink,
             lineHeight: 1,
           }}>CODE </span>
-          <span style={{
+          <span {...fitAttr(codeFit.contract)} style={{
             fontFamily: stack('Quiet Sans'),
             fontWeight: 700,
             fontSize: codeFontSize!,

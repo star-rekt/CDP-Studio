@@ -51,7 +51,8 @@ export function Flash({ asset }: { asset: SheetAsset }) {
   const offer = asset.copy.offer || '70% OFF';
   const { edits } = useEdits();
   const liveTitle = textOf(edits, `${asset.id}/lead`, asset.copy.title || 'SALE');
-  const titleSize = asset.scope.topic ? 105 : fitText(liveTitle, 'hero.title', { widthBudget: 760 }).fontSize!;
+  const titleFit = asset.scope.topic ? undefined : fitText(liveTitle, 'hero.title', { widthBudget: 760 });
+  const titleSize = titleFit ? titleFit.fontSize! : 105;
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,position:'relative',overflow:'hidden',
     background:'#565831'}}>
     <div style={base(w,h,1418,906)}>
@@ -71,8 +72,9 @@ export function Flash({ asset }: { asset: SheetAsset }) {
           || (/end/i.test(asset.scope.phase ?? '') ? 'ENDS TODAY' : '3 DAYS ONLY');
         // The ink-brush mark is a fixed 437px graphic with nothing to clip
         // longer urgency text -- shrink to fit it instead of overrunning it.
-        const { fontSize } = fitText(urgency, 'hero.urgency', { widthBudget: 437 - 60 });
-        return <Editable id={`${asset.id}/urgency`} style={txt(940,207,fontSize!,
+        const fit = fitText(urgency, 'hero.urgency', { widthBudget: 437 - 60 });
+        const { fontSize } = fit;
+        return <Editable id={`${asset.id}/urgency`} fit={fit.contract} style={txt(940,207,fontSize!,
           {fontFamily:stack('Sofia Pro'),fontWeight:500,lineHeight:(fontSize!*.97)+'px',
             letterSpacing:-1.97,color:'#fff',whiteSpace:'nowrap'})}>{urgency}</Editable>;
       })()}
@@ -86,7 +88,7 @@ export function Flash({ asset }: { asset: SheetAsset }) {
         return <div style={{position:'absolute',left:350,top:307,width:1418,height:69,
           display:'flex',alignItems:'center',justifyContent:'center',gap:titleSize*.16}}>
           <Bolt id={`${asset.id}/lead/bolt-left`} size={69} />
-          <Editable id={`${asset.id}/lead`} style={{fontFamily:stack('Quiet Sans'),lineHeight:'69px',
+          <Editable id={`${asset.id}/lead`} fit={titleFit?.contract} style={{fontFamily:stack('Quiet Sans'),lineHeight:'69px',
             textBoxTrim:'trim-both',textBoxEdge:'cap alphabetic',
             color:'#fff',fontWeight:800,letterSpacing:-3.15,whiteSpace:'nowrap',fontSize:titleSize} as React.CSSProperties}>{asset.copy.title || 'SALE'}</Editable>
           <Bolt id={`${asset.id}/lead/bolt-right`} size={69} />
@@ -96,14 +98,16 @@ export function Flash({ asset }: { asset: SheetAsset }) {
         {color:'#fff',fontWeight:400,letterSpacing:-1.77,whiteSpace:'pre-line',lineHeight:'57px'})}>{/\bUP\s+TO\b/i.test(asset.copy.body || '') ? 'UP\nTO' : asset.copy.lead || 'EXTRA'}</Editable>}
       {(() => {
         const offerText = asset.scope.topic || offer;
-        const { fontSize } = fitText(offerText, 'hero.offer', { widthBudget: 820 });
-        return <Editable id={`${asset.id}/offer`} style={txt(601,414,fontSize!,
+        const fit = fitText(offerText, 'hero.offer', { widthBudget: 820 });
+        const { fontSize } = fit;
+        return <Editable id={`${asset.id}/offer`} fit={fit.contract} style={txt(601,414,fontSize!,
           {color:'#fff',fontWeight:800,whiteSpace:'nowrap',letterSpacing:-5.59,
             lineHeight:(fontSize!*.97)+'px'})}>{offerText}</Editable>;
       })()}
       {asset.copy.code && (() => {
-        const { text: qualifier, fontSize } = fitText(asset.copy.qualifier ?? '', 'hero.qualifier');
-        return <Editable id={`${asset.id}/qualifier`} style={txt(743,575,fontSize!,
+        const fit = fitText(asset.copy.qualifier ?? '', 'hero.qualifier');
+        const { text: qualifier, fontSize } = fit;
+        return <Editable id={`${asset.id}/qualifier`} fit={fit.contract} style={txt(743,575,fontSize!,
           {fontWeight:400,lineHeight:(fontSize!*1.07)+'px',letterSpacing:-1.7,color:'#fff',textAlign:'right',
             left:undefined,right:72,whiteSpace:'nowrap'})}>{qualifier}</Editable>;
       })()}
@@ -117,8 +121,9 @@ export function Flash({ asset }: { asset: SheetAsset }) {
         // measured, but a title's own fitted size (up to 105px) has nothing
         // to do with how big a short date range should render; it just made
         // the dates line huge whenever the title itself sat near its max.
-        const { fontSize } = fitText(asset.copy.dates, 'hero.dates');
-        return <Editable id={`${asset.id}/dates`} style={txt(744,616,fontSize!,
+        const fit = fitText(asset.copy.dates, 'hero.dates');
+        const { fontSize } = fit;
+        return <Editable id={`${asset.id}/dates`} fit={fit.contract} style={txt(744,616,fontSize!,
           {color:'#fff',fontWeight:700,whiteSpace:'nowrap',left:undefined,right:72,textAlign:'right'})}>{asset.copy.dates}</Editable>;
       })()}
       {(() => {
@@ -126,7 +131,8 @@ export function Flash({ asset }: { asset: SheetAsset }) {
         // A fixed 417x104.5 button with no shrink: a CTA longer than "Shop
         // Now" would wrap messily inside this small box since nothing here
         // clips it either. Sized off the live (post-edit) text.
-        const { fontSize } = fitText(cta, 'hero.cta', { widthBudget: 417 - 108 });
+        const fit = fitText(cta, 'hero.cta', { widthBudget: 417 - 108 });
+        const { fontSize } = fit;
         // The orange backing used to be drawn straight onto the Editable
         // itself (`background: orange`) -- a flat placement, not a graphic
         // component: no swap, no recolour-as-a-mark, and (same bug Bump's
@@ -141,7 +147,7 @@ export function Flash({ asset }: { asset: SheetAsset }) {
           <Media id={`${asset.id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
             title="Click to recolour, resize or swap the button shape from the library"
             style={{position:'absolute',inset:0,width:'100%',height:'100%'}} />
-          <Editable id={`${asset.id}/cta`} style={{position:'relative',
+          <Editable id={`${asset.id}/cta`} fit={fit.contract} style={{position:'relative',
             fontFamily:stack('Sofia Pro'),fontWeight:800,fontSize,letterSpacing:-0.54,lineHeight:(fontSize!*.68)+'px',
             whiteSpace:'nowrap',
             textBoxTrim:'trim-both',textBoxEdge:'cap alphabetic',

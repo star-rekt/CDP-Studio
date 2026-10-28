@@ -12,7 +12,7 @@ import { Picture } from '../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from '../../../model/textContracts';
+import { fitText, fitAttr } from '../../../model/textContracts';
 
 // Constants
 const ink = '#333';
@@ -299,9 +299,12 @@ export function EmailBody4({ asset }: { asset: SheetAsset }) {
     'Temps are dropping and so are the prices. Grab clothing, camp, ski, and snowboard gear before code CHILLY20 packs up for the season.');
 
   // Fit text sizes
-  const { fontSize: urgencyFontSize } = fitText(urgency, 'hero.urgency', { widthBudget: 400, fontMax: 48 });
-  const { fontSize: offerFontSize } = fitText(offer, 'hero.title', { widthBudget: 600, fontMax: 150 });
-  const { fontSize: codeFontSize } = fitText(code, 'hero.code', { widthBudget: 677, fontMax: 93 });
+  const urgencyFit = fitText(urgency, 'hero.urgency', { widthBudget: 400, fontMax: 48 });
+  const { fontSize: urgencyFontSize } = urgencyFit;
+  const offerFit = fitText(offer, 'hero.title', { widthBudget: 600, fontMax: 150 });
+  const { fontSize: offerFontSize } = offerFit;
+  const codeFit = fitText(code, 'hero.code', { widthBudget: 677, fontMax: 93 });
+  const { fontSize: codeFontSize } = codeFit;
 
   // Category data
   const categories = [
@@ -512,6 +515,7 @@ export function EmailBody4({ asset }: { asset: SheetAsset }) {
             {/* Urgency */}
             <Editable
               id={`${asset.id}/urgency`}
+              fit={urgencyFit.contract}
               style={txt(0, 0, urgencyFontSize!, {
                 fontFamily: stack('Quiet Sans'),
                 fontWeight: 800,
@@ -526,6 +530,7 @@ export function EmailBody4({ asset }: { asset: SheetAsset }) {
             {/* Offer */}
             <Editable
               id={`${asset.id}/offer`}
+              fit={offerFit.contract}
               style={txt(530.5, 70.83, offerFontSize!, {
                 fontFamily: stack('Quiet Sans'),
                 fontWeight: 800,
@@ -546,14 +551,14 @@ export function EmailBody4({ asset }: { asset: SheetAsset }) {
               left: 192, top: 317.97,
               width: 676.859,
             }}>
-              <span style={{
+              <span {...fitAttr(codeFit.contract)} style={{
                 fontFamily: stack('Quiet Sans'),
                 fontWeight: 400,
                 fontSize: codeFontSize!,
                 color: ink,
                 lineHeight: 1,
               }}>CODE </span>
-              <span style={{
+              <span {...fitAttr(codeFit.contract)} style={{
                 fontFamily: stack('Quiet Sans'),
                 fontWeight: 700,
                 fontSize: codeFontSize!,

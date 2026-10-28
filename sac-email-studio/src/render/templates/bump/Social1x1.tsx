@@ -72,10 +72,10 @@ export function BumpSocial1x1({ asset, direction }: { asset: SheetAsset; directi
   // that it's positioned off the real Group 2910/2909 data, this needs to be
   // the real number too, or the two drift back out of sync with each other.
   const cardTextLeft = pct(26.33, FRAME) - CARD.left;
-  const extraFontSize = Math.min(
-    fitText(lead, 'hero.title', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 }).fontSize,
-    fitText(offer, 'hero.offer', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 }).fontSize,
-  );
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 });
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: FRAME * (1 - 0.2633 - 0.2034), fontMax: 125.246, charFactor: .6 });
+  const extraFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
+  const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
 
   return <Ground id={`${id}/fill`} className="sheet" style={{ width: w, height: h,
@@ -122,7 +122,7 @@ export function BumpSocial1x1({ asset, direction }: { asset: SheetAsset; directi
             top of it): extra +50,-17.65; the code/divider/cta row carries
             code's own +52.94,-8.82, with divider/cta's own small additional
             deltas applied as their own transform. */}
-        <Editable id={`${id}/extra`} style={txt(
+        <Editable id={`${id}/extra`} fit={offerContract} style={txt(
           cardTextLeft + 50, pct(51.37, FRAME) - CARD.top - 17.65, extraFontSize,
           { fontWeight: 800, lineHeight: '115px', letterSpacing: '-0.02em',
             color: '#FFFFFF', whiteSpace: 'pre-line',

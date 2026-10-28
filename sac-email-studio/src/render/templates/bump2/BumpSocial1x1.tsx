@@ -12,7 +12,7 @@ import { Picture } from '../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from '../../../model/textContracts';
+import { fitText, fitAttr } from '../../../model/textContracts';
 import WINDOW from '../../../data/bump2-window.json';
 
 // Base styles and constants
@@ -62,11 +62,16 @@ export function BumpSocial1x1({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
 
   // Fit text to available space
-  const { fontSize: urgencyFontSize } = fitText(urgency, 'hero.urgency', { widthBudget: 400, fontMax: 48 });
-  const { fontSize: leadFontSize } = fitText(lead, 'hero.title', { widthBudget: 600, fontMax: 150 });
-  const { fontSize: offerFontSize } = fitText(offer, 'hero.offer', { widthBudget: 700, fontMax: 150 });
-  const { fontSize: codeFontSize } = fitText((codeLabel ?? '') + codeWord, 'hero.code', { widthBudget: 676, fontMax: 93 });
-  const { fontSize: ctaFontSize } = fitText(cta, 'hero.cta', { widthBudget: 434, fontMax: 59 });
+  const urgencyFit = fitText(urgency, 'hero.urgency', { widthBudget: 400, fontMax: 48 });
+  const { fontSize: urgencyFontSize } = urgencyFit;
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: 600, fontMax: 150 });
+  const { fontSize: leadFontSize } = leadFit;
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: 700, fontMax: 150 });
+  const { fontSize: offerFontSize } = offerFit;
+  const codeFit = fitText((codeLabel ?? '') + codeWord, 'hero.code', { widthBudget: 676, fontMax: 93 });
+  const { fontSize: codeFontSize } = codeFit;
+  const ctaFit = fitText(cta, 'hero.cta', { widthBudget: 434, fontMax: 59 });
+  const { fontSize: ctaFontSize } = ctaFit;
 
   // Each line's top follows the line above it rather than a measured
   // absolute: the board was measured with one copy length, but lead/offer/
@@ -151,18 +156,18 @@ export function BumpSocial1x1({ asset }: { asset: SheetAsset }) {
             hand-guessed relative tops, which drifted out of sync with the
             real line heights the moment the offer's two lines wrapped at
             their actual (~150px) size, and "CODE" ran straight into "OFF". */}
-        <Editable id={`${asset.id}/urgency`} style={txt(49.82, 252, urgencyFontSize!, {
+        <Editable id={`${asset.id}/urgency`} fit={urgencyFit.contract} style={txt(49.82, 252, urgencyFontSize!, {
           fontFamily: stack('Quiet Sans'), fontWeight: 800, color: green,
           whiteSpace: 'nowrap', letterSpacing: 5.36 })}>{urgency}</Editable>
 
-        <Editable id={`${asset.id}/lead`} style={txt(39.25, leadTop, leadFontSize!, {
+        <Editable id={`${asset.id}/lead`} fit={leadFit.contract} style={txt(39.25, leadTop, leadFontSize!, {
           fontFamily: stack('Quiet Sans'), fontWeight: 800, color: ink,
           whiteSpace: 'nowrap', letterSpacing: -1.34 })}>{lead}</Editable>
-        <Editable id={`${asset.id}/offer`} style={txt(39.25, offerTop, offerFontSize!, {
+        <Editable id={`${asset.id}/offer`} fit={offerFit.contract} style={txt(39.25, offerTop, offerFontSize!, {
           fontFamily: stack('Quiet Sans'), fontWeight: 800, color: ink,
           whiteSpace: 'nowrap', letterSpacing: -1.34, marginTop: 24 })}>{offer}</Editable>
 
-        <div style={txt(39.25, codeTop, codeFontSize!, {
+        <div {...fitAttr(codeFit.contract)} style={txt(39.25, codeTop, codeFontSize!, {
           fontFamily: stack('Quiet Sans'), fontWeight: 400, color: ink,
           whiteSpace: 'nowrap', width: 676.859, marginTop: 24 })}>
           {codeLabel !== undefined ? <>
@@ -177,7 +182,7 @@ export function BumpSocial1x1({ asset }: { asset: SheetAsset }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Media id={`${asset.id}/cta/mark`} src="/graphics/pill.svg" fill={ink}
             style={{ position: 'absolute', inset: 0 }} />
-          <Editable id={`${asset.id}/cta`} style={{ position: 'relative', fontFamily: stack('Quiet Sans'),
+          <Editable id={`${asset.id}/cta`} fit={ctaFit.contract} style={{ position: 'relative', fontFamily: stack('Quiet Sans'),
             fontWeight: 700, fontSize: ctaFontSize!, color: '#fff', height: 96,
             textTransform: 'capitalize', whiteSpace: 'nowrap', letterSpacing: -0.59 }}>
             {cta}

@@ -12,7 +12,7 @@ import { Picture } from '../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from '../../../model/textContracts';
+import { fitText, fitAttr } from '../../../model/textContracts';
 
 // Constants
 const ink = '#333';
@@ -79,10 +79,14 @@ export function HeroEndsToday({ asset }: { asset: SheetAsset }) {
   const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
 
   // Fit text to available space
-  const { fontSize: urgencyFontSize } = fitText(urgency, 'hero.urgency', { widthBudget: 1310, fontMax: 36 });
-  const { fontSize: offerFontSize } = fitText(offer, 'hero.title', { widthBudget: 900, fontMax: 97 });
-  const { fontSize: codeFontSize } = fitText(code, 'hero.code', { widthBudget: 694, fontMax: 60 });
-  const { fontSize: ctaFontSize } = fitText(cta, 'hero.cta', { widthBudget: 120, fontMax: 47 });
+  const urgencyFit = fitText(urgency, 'hero.urgency', { widthBudget: 1310, fontMax: 36 });
+  const { fontSize: urgencyFontSize } = urgencyFit;
+  const offerFit = fitText(offer, 'hero.title', { widthBudget: 900, fontMax: 97 });
+  const { fontSize: offerFontSize } = offerFit;
+  const codeFit = fitText(code, 'hero.code', { widthBudget: 694, fontMax: 60 });
+  const { fontSize: codeFontSize } = codeFit;
+  const ctaFit = fitText(cta, 'hero.cta', { widthBudget: 120, fontMax: 47 });
+  const { fontSize: ctaFontSize } = ctaFit;
 
   // Offer and code follow the line above them rather than a measured
   // absolute: both are shrink-to-fit, so a fixed top only held for the
@@ -120,6 +124,7 @@ export function HeroEndsToday({ asset }: { asset: SheetAsset }) {
           {/* Urgency text */}
           <Editable
             id={`${asset.id}/urgency`}
+            fit={urgencyFit.contract}
             style={txt(72, 48, urgencyFontSize!, {
               fontFamily: stack('Quiet Sans'),
               fontWeight: 800,
@@ -134,6 +139,7 @@ export function HeroEndsToday({ asset }: { asset: SheetAsset }) {
           {/* Offer text */}
           <Editable
             id={`${asset.id}/offer`}
+            fit={offerFit.contract}
             style={txt(72, offerTop, offerFontSize!, {
               fontFamily: stack('Quiet Sans'),
               fontWeight: 800,
@@ -146,7 +152,7 @@ export function HeroEndsToday({ asset }: { asset: SheetAsset }) {
           </Editable>
 
           {/* Code text */}
-          <div style={txt(72, codeTop, codeFontSize!, {
+          <div {...fitAttr(codeFit.contract)} style={txt(72, codeTop, codeFontSize!, {
             fontFamily: stack('Quiet Sans'),
             fontWeight: 400,
             color: ink,
@@ -169,6 +175,7 @@ export function HeroEndsToday({ asset }: { asset: SheetAsset }) {
               style={{ position: 'absolute', inset: 0 }} />
             <Editable
               id={`${asset.id}/cta`}
+              fit={ctaFit.contract}
               style={{
                 position: 'relative',
                 fontFamily: stack('Sofia Pro'),

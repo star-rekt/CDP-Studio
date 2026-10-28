@@ -47,10 +47,10 @@ export function BumpEmailHeader1({ asset }: { asset: SheetAsset }) {
 
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const offerWidthBudget = CARD.width - 39 * 2;
-  const offerFontSize = Math.min(
-    fitText(lead, 'hero.title', { widthBudget: offerWidthBudget, fontMax: 139.6, charFactor: .6 }).fontSize,
-    fitText(offer, 'hero.offer', { widthBudget: offerWidthBudget, fontMax: 139.6, charFactor: .6 }).fontSize,
-  );
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: offerWidthBudget, fontMax: 139.6, charFactor: .6 });
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: offerWidthBudget, fontMax: 139.6, charFactor: .6 });
+  const offerFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
+  const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
 
   return <Ground id={`${id}/fill`} className="sheet" style={{ width: w, height: h,
     position: 'relative', overflow: 'hidden', background: '#6D6D6D' }}>
@@ -84,7 +84,7 @@ export function BumpEmailHeader1({ asset }: { asset: SheetAsset }) {
             no fixed cap otherwise, and a fixed 139.6px size would spill
             straight into the CODE/CTA row below it. Fit both lines, use the
             smaller result so neither overflows the card's own width. */}
-        <Editable id={`${id}/offer`} as="h1" style={{ position: 'absolute', left: 39, top: 18,
+        <Editable id={`${id}/offer`} as="h1" fit={offerContract} style={{ position: 'absolute', left: 39, top: 18,
           margin: 0, whiteSpace: 'pre-line', color: '#fff', fontFamily: stack('Quiet Sans'),
           fontWeight: 800, fontSize: offerFontSize, letterSpacing: -3,
           lineHeight: .83 }}>{`${lead}\n${offer}`}</Editable>

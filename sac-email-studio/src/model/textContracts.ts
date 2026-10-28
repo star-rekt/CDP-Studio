@@ -15,6 +15,19 @@
  *  context instead of guessing from character count. */
 const DEFAULT_FONT_MAX = 60, DEFAULT_FONT_MIN = 14, DEFAULT_CHAR_FACTOR = 0.55;
 
+/** What a contracted field promises, carried onto its element (`data-fit`)
+ *  so Copy fit (src/model/copyFit.ts) can say how much text it holds before
+ *  it shrinks or wraps: `budget` px wide, `designSize` the size it is drawn
+ *  at when the text fits, never below `minSize`. `charFactor` is the
+ *  heuristic's average glyph width; `font` instead means the field is
+ *  measured for real (measureAndFit). */
+export type Contract = { key: string; budget: number; designSize: number; minSize: number;
+  charFactor?: number; font?: { family: string; weight: number } };
+
+/** The attribute that carries a contract, for a plain element (a row of
+ *  spans) the fitted size is applied to; an <Editable> takes `fit` instead. */
+export const fitAttr = (contract: Contract) => ({ 'data-fit': JSON.stringify(contract) });
+
 export type FitOpts = {
   /** Available width, in px, the fitted text must stay inside. */
   widthBudget: number;
@@ -29,13 +42,19 @@ export type FitOpts = {
  *  by the formula itself, but kept so a future brief-prompt generator (see
  *  the text-contracts plan) can enumerate every field a template actually
  *  uses without re-deriving the list by hand. */
-export function fitText(text: string, _key: string, opts: FitOpts): { fontSize: number } {
+export function fitText(text: string, key: string, opts: FitOpts): { fontSize: number; contract: Contract } {
   const { widthBudget, fontMax = DEFAULT_FONT_MAX, fontMin = DEFAULT_FONT_MIN,
     charFactor = DEFAULT_CHAR_FACTOR } = opts;
   const len = Math.max(text.length, 1);
   const fontSize = Math.min(fontMax, Math.max(fontMin, Math.floor(widthBudget / (len * charFactor))));
-  return { fontSize };
+  return { fontSize, contract: { key, budget: widthBudget, designSize: fontMax, minSize: fontMin, charFactor } };
 }
+
+/** measureAndFit's contract, for the field it sizes. */
+export const measuredContract = (key: string, font: { family: string; weight: number },
+  opts: { widthBudget: number; fontMax?: number; fontMin?: number }): Contract =>
+  ({ key, budget: opts.widthBudget, designSize: opts.fontMax ?? DEFAULT_FONT_MAX,
+     minSize: opts.fontMin ?? DEFAULT_FONT_MIN, font });
 
 let measureCanvas: HTMLCanvasElement | null = null;
 

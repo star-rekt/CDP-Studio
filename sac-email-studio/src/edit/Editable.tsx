@@ -5,6 +5,7 @@
  *  the field useless for the thing it is mainly for. */
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useEdits, textOf, moveOf, sizeOf, paintOf, picOf } from './store';
+import type { Contract } from '../model/textContracts';
 
 /** Shift/cmd-click toggles group membership instead of the usual single
  *  select -- the same modifiers a plain drag already answers to, but a click
@@ -37,8 +38,11 @@ export const canvasZoom = (element: Element) => {
   return scaler ? Number.parseFloat(getComputedStyle(scaler).zoom) || 1 : 1;
 };
 
-export function Editable({ id, children, style, as = 'div' }: {
+export function Editable({ id, children, style, as = 'div', fit }: {
   id: string; children: string; style?: CSSProperties; as?: 'div' | 'span' | 'h1' | 'h2' | 'p';
+  /** The text contract this run's size came from (fitText / measureAndFit),
+   *  so Copy fit can report how much text it holds. */
+  fit?: Contract;
 }) {
   const api = useEdits();
   const ref = useRef<HTMLElement>(null);
@@ -83,6 +87,9 @@ export function Editable({ id, children, style, as = 'div' }: {
       ref={ref as never}
       className={'ed' + (on ? ' on' : '') + (picked ? ' picked' : '') + (grouped ? ' in-group' : '')}
       data-id={id}
+      data-fit={fit ? JSON.stringify(fit) : undefined}
+      // The template's own text, so Copy fit knows how many lines it was designed to take.
+      data-default={children}
       style={inline ? { ...st, position: 'relative', left: mv.dx, top: mv.dy }
         : { ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
       contentEditable={on}

@@ -293,11 +293,12 @@ const FlashHeader = ({ id, children }: { id: string; children: string }) => {
   // not the original prop, which Editable itself ignores once edited.
   const { edits } = useEdits();
   const live = textOf(edits, id, children);
-  const { fontSize } = fitText(live, 'section.header', { widthBudget: W - 128 });
+  const fit = fitText(live, 'section.header', { widthBudget: W - 128 });
+  const { fontSize } = fit;
   return (
     <div style={{ width: W, height: 187, background: BRAND.white, display: 'flex',
       alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-      <Editable id={id} as="h2" style={{ fontFamily: stack('Quiet Sans'), fontWeight: 700,
+      <Editable id={id} as="h2" fit={fit.contract} style={{ fontFamily: stack('Quiet Sans'), fontWeight: 700,
         fontSize, lineHeight: (fontSize! * .95) + 'px', letterSpacing: -1.04, color: '#333', ...flashTrim,
         margin: 0, textAlign: 'center', whiteSpace: 'nowrap' }}>{children}</Editable>
     </div>
@@ -329,7 +330,8 @@ const FlashPill = ({ k, name, zone, image }: { k: string; name: string;
   // six-category set. Sized off the live (post-edit) text, as above.
   const { edits } = useEdits();
   const live = textOf(edits, `${k}/name`, name);
-  const { fontSize } = fitText(live, 'section.pillName', { widthBudget: 945 - 269 - 20 });
+  const fit = fitText(live, 'section.pillName', { widthBudget: 945 - 269 - 20 });
+  const { fontSize } = fit;
   return (
   <div style={{ position: 'relative', width: 1072, height: 173, margin: '0 auto 32px',
     background: '#F14222', borderRadius: 25, boxSizing: 'border-box' }}>
@@ -342,7 +344,7 @@ const FlashPill = ({ k, name, zone, image }: { k: string; name: string;
           default to instead of a pursuit-matched stock photo. */}
       <Picture id={`${k}/icon`} zone={zone} initialSrc={image} style={{ position: 'absolute', inset: 0 }} />
     </div>
-    <Editable id={`${k}/name`} style={{ position: 'absolute', left: 269, top: 63, ...flashTrim,
+    <Editable id={`${k}/name`} fit={fit.contract} style={{ position: 'absolute', left: 269, top: 63, ...flashTrim,
       fontFamily: stack('Quiet Sans'), fontWeight: 600, fontSize, lineHeight: (fontSize!*1.26) + 'px',
       letterSpacing: -2.16, color: BRAND.white, whiteSpace: 'nowrap' }}>{name}</Editable>
     <span style={{ position: 'absolute', left: 945, top: 64, width: 70, height: 46,
@@ -412,8 +414,9 @@ function Tile({ k, name, percent, cta, zone, h = 320, photo }: {
           <Editable id={`${k}/pct`} style={font('Display/L', { fontSize: 58, lineHeight: '58px',
             color: BRAND.white })}>{percent + '% OFF'}</Editable>
         </>}
-        {(() => { const { fontSize } = fitText(liveName, 'section.tileName', { widthBudget: 1000 });
-          return <Editable id={`${k}/name`} style={font('Display/L', { fontSize, lineHeight: (fontSize!*1.13) + 'px',
+        {(() => { const fit = fitText(liveName, 'section.tileName', { widthBudget: 1000 });
+          const { fontSize } = fit;
+          return <Editable id={`${k}/name`} fit={fit.contract} style={font('Display/L', { fontSize, lineHeight: (fontSize!*1.13) + 'px',
             color: BRAND.white, marginTop: percent ? 6 : 0 })}>{name}</Editable>; })()}
       </div>
       <div style={{ position: 'absolute', left: 32, bottom: 28, zIndex: 2 }}>
@@ -576,8 +579,9 @@ function SectionView({ sec, k, pursuit, body, brief, accent, templateId, recsInd
                   ? <Media id={`${k}/brand/${n}`} src={brand.file} alt={brand.name}
                       style={{ width: 350, height: 300, objectFit: 'contain' }} />
                   : (() => { const live = textOf(edits, `${k}/brand-name/${n}`, it.name);
-                      const { fontSize } = fitText(live, 'brand.fallbackName', { widthBudget: 480 });
-                      return <Editable id={`${k}/brand-name/${n}`} style={font('Display/L', {
+                      const fit = fitText(live, 'brand.fallbackName', { widthBudget: 480 });
+                      const { fontSize } = fit;
+                      return <Editable id={`${k}/brand-name/${n}`} fit={fit.contract} style={font('Display/L', {
                         color: '#fff', fontSize })}>{it.name}</Editable>; })()}
               </div>;
             })}

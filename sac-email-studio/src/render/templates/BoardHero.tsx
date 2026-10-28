@@ -9,7 +9,7 @@ import { Media } from '../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../model/compose';
 import { stack } from '../../fonts';
 import { useEdits, textOf } from '../../edit/store';
-import { fitText } from '../../model/textContracts';
+import { fitText, fitAttr } from '../../model/textContracts';
 import { Flash } from './flash/BoardHero';
 import { BumpHero } from './bump/Hero';
 import { HeroEndsToday as Bump2HeroEndsToday } from './bump2/HeroEndsToday';
@@ -55,14 +55,16 @@ function Autumn({ asset }: { asset: SheetAsset }) {
       <Media id={`${asset.id}/urgency/mark`} src="/graphics/brush-strip.svg"
         alt="Orange brush" style={{position:'absolute',left:900,top:215,width:462,height:86}} />
       {(() => { const urgency = asset.copy.marquee || asset.copy.eyebrow || '3 DAYS ONLY';
-        const { fontSize } = fitText(urgency, 'hero.urgency', { widthBudget: 440 });
-        return <Editable id={`${asset.id}/urgency`} style={txt(935,222,fontSize!,
+        const fit = fitText(urgency, 'hero.urgency', { widthBudget: 440 });
+        const { fontSize } = fit;
+        return <Editable id={`${asset.id}/urgency`} fit={fit.contract} style={txt(935,222,fontSize!,
           {color:'#fff',fontWeight:800,whiteSpace:'nowrap'})}>{urgency}</Editable>; })()}
       {!asset.scope.topic && <Editable id={`${asset.id}/lead`} style={txt(822,331,148,
         {color:'#fff',fontWeight:800})}>{asset.copy.lead || 'EXTRA'}</Editable>}
       {(() => { const offerText = asset.scope.topic || asset.copy.offer || '20% OFF';
-        const { fontSize } = fitText(offerText, 'hero.offer', { widthBudget: 710, fontMax: 153 });
-        return <Editable id={`${asset.id}/offer`} style={txt(649,469,fontSize!,
+        const fit = fitText(offerText, 'hero.offer', { widthBudget: 710, fontMax: 153 });
+        const { fontSize } = fit;
+        return <Editable id={`${asset.id}/offer`} fit={fit.contract} style={txt(649,469,fontSize!,
           {color:'#fff',fontWeight:800,whiteSpace:'nowrap'})}>{offerText}</Editable>; })()}
       {(() => {
         // Split so the code WORD can be bold without the label "CODE" also
@@ -72,16 +74,18 @@ function Autumn({ asset }: { asset: SheetAsset }) {
         const codeLabel = asset.copy.code ? 'CODE ' : undefined;
         const codeWord = asset.copy.code || asset.copy.qualifier || 'NO CODE NEEDED';
         const codeText = `${codeLabel ?? ''}${codeWord}`;
-        const { fontSize } = fitText(codeText, 'hero.code', { widthBudget: 500, fontMax: 61 });
-        return <div style={txt(824,630,fontSize!,{color:'#fff',whiteSpace:'nowrap'})}>
+        const fit = fitText(codeText, 'hero.code', { widthBudget: 500, fontMax: 61 });
+        const { fontSize } = fit;
+        return <div {...fitAttr(fit.contract)} style={txt(824,630,fontSize!,{color:'#fff',whiteSpace:'nowrap'})}>
           {codeLabel !== undefined ? <>
             <Editable as="span" id={`${asset.id}/code/label`}>{codeLabel}</Editable>
             <Editable as="span" id={`${asset.id}/code/value`} style={{fontWeight:800}}>{codeWord}</Editable>
           </> : <Editable as="span" id={`${asset.id}/code`}>{codeWord}</Editable>}
         </div>; })()}
       {(() => { const cta = asset.copy.cta || 'Shop Now';
-        const { fontSize } = fitText(cta, 'hero.cta', { widthBudget: 420, fontMax: 49 });
-        return <Editable id={`${asset.id}/cta`} style={txt(992,745,fontSize!,
+        const fit = fitText(cta, 'hero.cta', { widthBudget: 420, fontMax: 49 });
+        const { fontSize } = fit;
+        return <Editable id={`${asset.id}/cta`} fit={fit.contract} style={txt(992,745,fontSize!,
           {color:'#fff',background:orange,borderRadius:20,padding:'26px 71px',
             fontWeight:700,whiteSpace:'nowrap'})}>{cta}</Editable>; })()}
     </div>

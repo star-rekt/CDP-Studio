@@ -12,7 +12,7 @@ import { Picture } from '../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { stack } from '../../../fonts';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from '../../../model/textContracts';
+import { fitText, fitAttr } from '../../../model/textContracts';
 import WINDOW from '../../../data/bump2-window.json';
 
 // Base styles and constants
@@ -62,11 +62,16 @@ export function BumpSocial4x5({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
 
   // Fit text to available space
-  const { fontSize: urgencyFontSize } = fitText(urgency, 'hero.urgency', { widthBudget: 400, fontMax: 48 });
-  const { fontSize: leadFontSize } = fitText(lead, 'hero.title', { widthBudget: 600, fontMax: 115 });
-  const { fontSize: offerFontSize } = fitText(offer, 'hero.offer', { widthBudget: 700, fontMax: 115 });
-  const { fontSize: codeFontSize } = fitText((codeLabel ?? '') + codeWord, 'hero.code', { widthBudget: 676, fontMax: 93 });
-  const { fontSize: ctaFontSize } = fitText(cta, 'hero.cta', { widthBudget: 434, fontMax: 59 });
+  const urgencyFit = fitText(urgency, 'hero.urgency', { widthBudget: 400, fontMax: 48 });
+  const { fontSize: urgencyFontSize } = urgencyFit;
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: 600, fontMax: 115 });
+  const { fontSize: leadFontSize } = leadFit;
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: 700, fontMax: 115 });
+  const { fontSize: offerFontSize } = offerFit;
+  const codeFit = fitText((codeLabel ?? '') + codeWord, 'hero.code', { widthBudget: 676, fontMax: 93 });
+  const { fontSize: codeFontSize } = codeFit;
+  const ctaFit = fitText(cta, 'hero.cta', { widthBudget: 434, fontMax: 59 });
+  const { fontSize: ctaFontSize } = ctaFit;
 
   // Exact measured positions off node 569:8 (get_design_context), not a
   // derived ratio: urgency top 446, lead/offer top 516.83, code top 763.97,
@@ -135,6 +140,7 @@ export function BumpSocial4x5({ asset }: { asset: SheetAsset }) {
         {/* Urgency text - "4 DAYS ONLY" */}
         <Editable
           id={`${asset.id}/urgency`}
+          fit={urgencyFit.contract}
           style={txt(52.57, 446, urgencyFontSize!, {
             fontFamily: stack('Quiet Sans'),
             fontWeight: 800,
@@ -149,6 +155,7 @@ export function BumpSocial4x5({ asset }: { asset: SheetAsset }) {
         {/* Lead + Offer text - stacked "EXTRA 20% OFF" */}
         <Editable
           id={`${asset.id}/lead`}
+          fit={leadFit.contract}
           style={txt(47, 516.83, leadFontSize!, {
             fontFamily: stack('Quiet Sans'),
             fontWeight: 800,
@@ -161,6 +168,7 @@ export function BumpSocial4x5({ asset }: { asset: SheetAsset }) {
         </Editable>
         <Editable
           id={`${asset.id}/offer`}
+          fit={offerFit.contract}
           style={txt(47, 516.83 + leadFontSize! * 0.95, offerFontSize!, {
             fontFamily: stack('Quiet Sans'),
             fontWeight: 800,
@@ -173,7 +181,7 @@ export function BumpSocial4x5({ asset }: { asset: SheetAsset }) {
         </Editable>
 
         {/* Code text - "CODE CHILLY20" */}
-        <div style={txt(47, 763.97, codeFontSize!, {
+        <div {...fitAttr(codeFit.contract)} style={txt(47, 763.97, codeFontSize!, {
           fontFamily: stack('Quiet Sans'),
           fontWeight: 400,
           color: ink,
@@ -200,6 +208,7 @@ export function BumpSocial4x5({ asset }: { asset: SheetAsset }) {
             style={{ position: 'absolute', inset: 0 }} />
           <Editable
             id={`${asset.id}/cta`}
+            fit={ctaFit.contract}
             style={{
               position: 'relative',
               fontFamily: stack('Quiet Sans'),

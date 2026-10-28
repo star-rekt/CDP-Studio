@@ -48,10 +48,10 @@ export function BumpEmailHero({ asset }: { asset: SheetAsset }) {
     ? asset.media.brands : ['the-north-face', 'patagonia', 'mountain-hardwear'];
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const offerWidthBudget = 739.32;
-  const offerFontSize = Math.min(
-    fitText(lead, 'hero.title', { widthBudget: offerWidthBudget, fontMax: 166.05, charFactor: .6 }).fontSize,
-    fitText(offer, 'hero.offer', { widthBudget: offerWidthBudget, fontMax: 166.05, charFactor: .6 }).fontSize,
-  );
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: offerWidthBudget, fontMax: 166.05, charFactor: .6 });
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: offerWidthBudget, fontMax: 166.05, charFactor: .6 });
+  const offerFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
+  const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
 
   return <Ground id={`${id}/fill`} className="sheet" style={{ width: w, height: h,
     position: 'relative', overflow: 'hidden', background: '#6D6D6D' }}>
@@ -86,7 +86,7 @@ export function BumpEmailHero({ asset }: { asset: SheetAsset }) {
           title="Click to recolour, resize or swap the ticket shape from the library"
           style={{ position: 'absolute', inset: 0, width: CARD.width, height: CARD.height }} />
 
-        <Editable id={`${id}/offer`} as="h1" style={{ position: 'absolute', left: 48.22, top: 30,
+        <Editable id={`${id}/offer`} as="h1" fit={offerContract} style={{ position: 'absolute', left: 48.22, top: 30,
           margin: 0, whiteSpace: 'pre-line', color: '#fff', fontFamily: stack('Quiet Sans'),
           fontWeight: 800, fontSize: offerFontSize, lineHeight: '137px',
           width: 739.32 }}>{`${lead}\n${offer}`}</Editable>

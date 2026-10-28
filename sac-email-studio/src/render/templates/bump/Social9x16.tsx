@@ -52,10 +52,10 @@ export function BumpSocial9x16({ asset, direction }: { asset: SheetAsset; direct
 
   const lead = textOf(edits, `${id}/lead`, asset.copy.lead || 'EXTRA');
   const offer = textOf(edits, `${id}/offer`, asset.copy.offer || '20% OFF');
-  const extraFontSize = Math.min(
-    fitText(lead, 'hero.title', { widthBudget: 650, fontMax: 121.056, charFactor: .6 }).fontSize,
-    fitText(offer, 'hero.offer', { widthBudget: 650, fontMax: 121.056, charFactor: .6 }).fontSize,
-  );
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: 650, fontMax: 121.056, charFactor: .6 });
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: 650, fontMax: 121.056, charFactor: .6 });
+  const extraFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
+  const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
   // Split so the code WORD can be bold without the label "CODE" also being
   // bold -- Editable is plain-string-only (no mixed-weight runs within one
   // field), so the two need their own ids. Only when a real code exists:
@@ -111,7 +111,7 @@ export function BumpSocial9x16({ asset, direction }: { asset: SheetAsset; direct
             overlapping it again once the wordmark moved to its real box.
             Nudged by the same relative amounts baked into Social1x1.tsx's
             default, for the same breathing room from the wordmark. */}
-        <Editable id={`${id}/extra`} style={txt(
+        <Editable id={`${id}/extra`} fit={offerContract} style={txt(
           241.6 + 50 - 5.88, 44.16, extraFontSize,
           { fontWeight: 800, lineHeight: '117px', color: '#FFFFFF', whiteSpace: 'pre-line',
             width: 650 })}>{`${lead}\n${offer}`}</Editable>

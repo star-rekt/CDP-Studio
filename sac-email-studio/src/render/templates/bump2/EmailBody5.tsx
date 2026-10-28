@@ -110,7 +110,8 @@ function SectionHeader({
 }: {
   id: string; title: string; textureSrc?: string;
 }) {
-  const { fontSize } = fitText(title, 'section.header', { widthBudget: 1035, fontMax: 85 });
+  const fit = fitText(title, 'section.header', { widthBudget: 1035, fontMax: 85 });
+  const { fontSize } = fit;
 
   return (
     <div style={{
@@ -155,6 +156,7 @@ function SectionHeader({
           <div style={{ transform: 'skewX(-0.22deg)' }}>
             <Editable
               id={`${id}/title`}
+              fit={fit.contract}
               as="p"
               style={{
                 margin: 0,

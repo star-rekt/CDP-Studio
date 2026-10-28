@@ -93,12 +93,14 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
   // ~98.86-100% of the lockup) -- EXTRA/20% OFF right-align to that same
   // edge instead of hanging off their own left-aligned 24.09%.
   const textRightWidth = toLockupPx(98.86, 'width');
-  const extraFontSize = fitText(extra, 'hero.title',
+  const extraFit = fitText(extra, 'hero.title',
     { widthBudget: textRightWidth,
-      fontMax: Math.min(177.068, extraGap / LINE_RATIO), charFactor: .6 }).fontSize;
-  const offerFontSize = fitText(offer, 'hero.offer',
+      fontMax: Math.min(177.068, extraGap / LINE_RATIO), charFactor: .6 });
+  const extraFontSize = extraFit.fontSize;
+  const offerFit = fitText(offer, 'hero.offer',
     { widthBudget: textRightWidth,
-      fontMax: Math.min(177.068, offerGap / LINE_RATIO), charFactor: .6 }).fontSize;
+      fontMax: Math.min(177.068, offerGap / LINE_RATIO), charFactor: .6 });
+  const offerFontSize = offerFit.fontSize;
 
   // Calculate the actual text positions and sizes within the lockup
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,position:'relative',overflow:'hidden',
@@ -122,7 +124,7 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
         {/* "EXTRA" text -- right-aligned to the same right edge CODE, the
             urgency badge and the CTA pill all share (~98.86-100%), not its
             own left-aligned 24.09%. */}
-        <Editable id={`${asset.id}/extra`} style={txt(
+        <Editable id={`${asset.id}/extra`} fit={extraFit.contract} style={txt(
           toLockupPx(0, 'width'),
           toLockupPx(20.59, 'height'),
           extraFontSize,
@@ -140,7 +142,7 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
         )}>{extra}</Editable>
 
         {/* "20% OFF" text -- same right edge as EXTRA/CODE. */}
-        <Editable id={`${asset.id}/offer`} style={txt(
+        <Editable id={`${asset.id}/offer`} fit={offerFit.contract} style={txt(
           toLockupPx(0, 'width'),
           toLockupPx(44.22, 'height'),
           offerFontSize,
@@ -193,9 +195,10 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
             let longer urgency text wrap onto a second line and spill out of
             the brush-stroke badge instead of shrinking to fit it. */}
         {(() => {
-          const { fontSize } = fitText(urgency, 'hero.urgency',
+          const fit = fitText(urgency, 'hero.urgency',
             { widthBudget: toLockupPx(53.88, 'width'), fontMax: 67.1346 });
-          return <Editable id={`${asset.id}/urgency`} style={txt(
+          const { fontSize } = fit;
+          return <Editable id={`${asset.id}/urgency`} fit={fit.contract} style={txt(
             toLockupPx(41.66, 'width'),
             toLockupPx(4.03, 'height'),
             fontSize!,

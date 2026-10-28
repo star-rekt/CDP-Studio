@@ -62,10 +62,10 @@ export function BumpSocial4x5({ asset, direction }: { asset: SheetAsset; directi
 
   // Shared left edge for the stacked offer text and the CODE|CTA row below it.
   const cardTextLeft = (26.09 / 100) * FRAME_W - CARD.left;
-  const extraFontSize = Math.min(
-    fitText(lead, 'hero.title', { widthBudget: 650, fontMax: 107.74, charFactor: .6 }).fontSize,
-    fitText(offer, 'hero.offer', { widthBudget: 650, fontMax: 107.74, charFactor: .6 }).fontSize,
-  );
+  const leadFit = fitText(lead, 'hero.title', { widthBudget: 650, fontMax: 107.74, charFactor: .6 });
+  const offerFit = fitText(offer, 'hero.offer', { widthBudget: 650, fontMax: 107.74, charFactor: .6 });
+  const extraFontSize = Math.min(leadFit.fontSize, offerFit.fontSize);
+  const offerContract = leadFit.fontSize <= offerFit.fontSize ? leadFit.contract : offerFit.contract;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
 
   return <Ground id={`${id}/fill`} className="sheet" style={{ width: w, height: h,
@@ -107,7 +107,7 @@ export function BumpSocial4x5({ asset, direction }: { asset: SheetAsset; directi
             Nudged by the same relative amounts baked into Social1x1.tsx's
             default, carried over here now that the wordmark sits in its real
             box too and the two need the same breathing room from it. */}
-        <Editable id={`${id}/extra`} style={txt(
+        <Editable id={`${id}/extra`} fit={offerContract} style={txt(
           cardTextLeft + 50, (54.78 / 100) * FRAME_H - CARD.top - 2.94, extraFontSize,
           { fontWeight: 800, lineHeight: '117px', color: '#FFFFFF', whiteSpace: 'pre-line',
             width: 650 })}>{`${lead}\n${offer}`}</Editable>

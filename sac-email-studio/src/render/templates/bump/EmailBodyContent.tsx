@@ -12,7 +12,7 @@ import { stack } from '../../../fonts';
 import { useEdits, textOf, picOf } from '../../../edit/store';
 import { BrandMark } from '../BrandMark';
 import { BumpEmailBodyHeader } from './EmailBodyHeader';
-import { fitText } from '../../../model/textContracts';
+import { fitText, fitAttr } from '../../../model/textContracts';
 
 const ink = '#333333';
 
@@ -20,10 +20,11 @@ function SectionHeader({ title }: { title: string }) {
   // Centered text, allowed to grow -- it's anchored by its CENTER (via the
   // flex row centering it), not a left edge, so shrinking only has to kick
   // in if the title would genuinely overflow the section's own width.
-  const { fontSize } = fitText(title, 'body.sectionHeader', { widthBudget: 1100, fontMax: 85, charFactor: .62 });
+  const fit = fitText(title, 'body.sectionHeader', { widthBudget: 1100, fontMax: 85, charFactor: .62 });
+  const { fontSize } = fit;
   return <div style={{ width: 1200, height: 198, position: 'relative', overflow: 'hidden', background: '#F14222' }}>
     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ fontFamily: stack('Quiet Sans'), fontWeight: 800, fontSize, color: '#fff',
+      <span {...fitAttr(fit.contract)} style={{ fontFamily: stack('Quiet Sans'), fontWeight: 800, fontSize, color: '#fff',
         letterSpacing: -0.85, textTransform: 'capitalize', whiteSpace: 'nowrap' }}>{title}</span>
     </div>
   </div>;
@@ -45,14 +46,16 @@ function ProductCard({ id, n }: { id: string; n: number }) {
   // image -- a long real brand/product name shrinks to fit rather than
   // wrapping (which would push the price/Shop Now below it down and out
   // of alignment with the other 3 cards in the row).
-  const brandSize = fitText(brand, 'body.productBrand', { widthBudget: 475, fontMax: 28 }).fontSize;
-  const nameSize = fitText(name, 'body.productName', { widthBudget: 475, fontMax: 28 }).fontSize;
+  const brandFit = fitText(brand, 'body.productBrand', { widthBudget: 475, fontMax: 28 });
+  const brandSize = brandFit.fontSize;
+  const nameFit = fitText(name, 'body.productName', { widthBudget: 475, fontMax: 28 });
+  const nameSize = nameFit.fontSize;
   return <div style={{ width: 475, display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'center' }}>
     <Media id={`${id}/product/${n}`} src={PRODUCT_PLACEHOLDERS[n % PRODUCT_PLACEHOLDERS.length]}
       alt={name} style={{ width: '100%', aspectRatio: '1/1', objectFit: 'cover', background: '#eee' }} />
-    <Editable id={`${id}/product/${n}/brand`} style={{ width: '100%', fontFamily: stack('Quiet Sans'),
+    <Editable id={`${id}/product/${n}/brand`} fit={brandFit.contract} style={{ width: '100%', fontFamily: stack('Quiet Sans'),
       fontWeight: 700, fontSize: brandSize, color: ink, textAlign: 'center', whiteSpace: 'nowrap' }}>{brand}</Editable>
-    <Editable id={`${id}/product/${n}/name`} style={{ width: '100%', fontFamily: stack('Quiet Sans'),
+    <Editable id={`${id}/product/${n}/name`} fit={nameFit.contract} style={{ width: '100%', fontFamily: stack('Quiet Sans'),
       fontSize: nameSize, color: ink, textAlign: 'center', whiteSpace: 'nowrap' }}>{name}</Editable>
     <Editable id={`${id}/product/${n}/price`} style={{ width: '100%', fontFamily: stack('Quiet Sans'),
       fontWeight: 700, fontSize: 28, color: ink, textAlign: 'center' }}>{price}</Editable>

@@ -105,14 +105,16 @@ export function FlashSocial({ asset }: { asset: SheetAsset }) {
       const urgency = asset.copy.marquee || asset.copy.eyebrow || '3 DAYS ONLY';
       // The brush mark is a fixed-width graphic (same shape as FlashEmail's);
       // fixed font + no shrink ran longer urgency text past its edges.
-      const { fontSize } = fitText(urgency, 'hero.urgency', { widthBudget: spec.brush.width - 60, fontMax: spec.urgency.fontSize });
-      return <Editable id={`${id}/urgency`} style={t(spec.urgency.left,spec.urgency.top,fontSize!,
+      const fit = fitText(urgency, 'hero.urgency', { widthBudget: spec.brush.width - 60, fontMax: spec.urgency.fontSize });
+      const { fontSize } = fit;
+      return <Editable id={`${id}/urgency`} fit={fit.contract} style={t(spec.urgency.left,spec.urgency.top,fontSize!,
         {fontFamily:stack('Sofia Pro'),fontWeight:500,lineHeight:(fontSize!*.97)+'px',whiteSpace:'nowrap'})}>{urgency}</Editable>;
     })()}
     {asset.scope.topic ? (() => {
       const eyebrow = asset.copy.eyebrow || '';
-      const { fontSize } = fitText(eyebrow, 'hero.title', { widthBudget: w - spec.title.left - 40, fontMax: spec.title.fontSize });
-      return <Editable id={`${id}/lead`} style={t(spec.title.left,spec.bolt.top,fontSize!,
+      const fit = fitText(eyebrow, 'hero.title', { widthBudget: w - spec.title.left - 40, fontMax: spec.title.fontSize });
+      const { fontSize } = fit;
+      return <Editable id={`${id}/lead`} fit={fit.contract} style={t(spec.title.left,spec.bolt.top,fontSize!,
         {lineHeight:spec.bolt.height+'px',fontWeight:800,whiteSpace:'nowrap'})}>{eyebrow}</Editable>;
     })() : (() => {
       // Bolts flank at the board's own fixed span for "FLASH SALE"; centred
