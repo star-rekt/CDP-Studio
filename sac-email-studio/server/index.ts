@@ -28,17 +28,21 @@
  *    GET    /api/brief/:id   the same manifest, for the Figma plugin to build
  *    GET    /api/export-file/:path  one image the manifest names
  *    GET    /api/figma/:id    the campaign as one .figma.json for the plugin
+ *    POST   /ai/photo {image}  where the people/subject are, for a photo the
+ *                              on-device detectors found nothing in (small JPEG)
  *    GET    /api/photo-analysis        every cached photo analysis, by src hash
  *    PUT    /api/photo-analysis/:hash  keep one (worked out in the studio)
  */
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
 import { join, normalize, relative, isAbsolute } from 'node:path';
 import { execFile } from 'node:child_process';
 import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
-import { PARSE, JUDGE, CLASSIFY, FIX } from './prompts.ts';
+import { PARSE, JUDGE, CLASSIFY, FIX, LOCATE } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
 import * as media from './media.ts';
@@ -272,6 +276,24 @@ const server = createServer(async (req, res) => {
       }
       if (req.method === 'DELETE')
         return send(200, { ok: await media.remove(id) });
+    }
+
+    if (url.pathname === '/ai/photo' && req.method === 'POST') {
+      const { image } = JSON.parse(await body(req, 2_000_000)) as { image?: string };
+      const jpeg = image?.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+      if (!jpeg) return send(400, { error: 'send a small JPEG data URL' });
+      const file = join(tmpdir(), `sac-photo-${randomUUID()}.jpg`);
+      await writeFile(file, Buffer.from(jpeg[1], 'base64'));
+      try {
+        const run = await ask(LOCATE(file), 'Read', 3, 90_000, QUICK_MODEL);
+        if (!run.ok) return send(502, { error: run.error });
+        const found = firstJson<{ p?: unknown; h?: unknown; s?: unknown }>(run.text);
+        if (!found) return send(502, { error: 'Claude did not answer with JSON' });
+        const box = (b: unknown) => Array.isArray(b) && b.length === 4
+          && b.every(n => typeof n === 'number' && n >= 0 && n <= 1) ? b as number[] : null;
+        const boxes = (v: unknown) => Array.isArray(v) ? v.map(box).filter((b): b is number[] => !!b) : [];
+        return send(200, { p: boxes(found.p), h: boxes(found.h), s: box(found.s), ms: run.ms });
+      } finally { await rm(file, { force: true }); }
     }
 
     if (url.pathname === '/api/photo-analysis' && req.method === 'GET')

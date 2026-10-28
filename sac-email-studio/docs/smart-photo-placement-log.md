@@ -141,3 +141,18 @@ mirror until reviewed on the web dev servers.
 - **Files:** `src/model/autoFrame.ts`, `src/edit/autoPlace.tsx` (`MIN_CARD`),
   `scripts/check-autoframe.ts`.
 - **Revert:** `git revert 52f5653`.
+
+## Step 2f — Claude second look when the detectors find nothing (`<step-2f sha>`)
+- **What:** a photo where MediaPipe finds no person, gear or face (landscapes, far-off
+  swimmers) is sent once to Claude through the existing connector (`POST /ai/photo`) as a
+  512 px JPEG. Claude returns boxes for people/gear (`p`), heads (`h`) and the main subject
+  (`s`), which replace the saliency guess (`via: 'claude'`).
+  - Cached with the rest of the analysis, so each such photo costs one short call
+    (~100–150 tokens out), ever.
+  - If Claude isn't available or finds nothing, the saliency fallback stands as before.
+  - Analysis version 6, so earlier saliency-only results get their second look on next use.
+- **Checked:** of the built-in photos only `landscape-01` has no detections. Its second look
+  returned the subject in 5–7 s, and the copy side flipped from right to left.
+- **Files:** `server/prompts.ts` (`LOCATE`), `server/index.ts` (`/ai/photo`),
+  `src/model/analysePhoto.ts`.
+- **Revert:** `git revert <step-2f sha>`.

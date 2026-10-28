@@ -7,9 +7,10 @@
  *  surfboard, bicycle, kite, boat, backpack), and BlazeFace for faces, which
  *  become `keep` boxes -- never cropped, never covered (as does the head of
  *  any person whose face it can't see). A photo with nothing
- *  detectable (a landscape, a swimmer far out on the water) falls back to a
- *  cheap saliency map: edge energy plus colour distance from the image mean,
- *  on a 128px downscale.
+ *  detectable (a landscape, a swimmer far out on the water) gets a second
+ *  look from Claude (a 512px copy, once, cached -- the only model call here),
+ *  and only if that finds nothing either falls back to a cheap saliency map:
+ *  edge energy plus colour distance from the image mean, on a 128px downscale.
  *
  *  Every box is normalised 0-1 on the SOURCE image, [x, y, w, h] -- the same
  *  convention as zones.json's `rect` -- so framing (autoFrame.ts) can map it
@@ -33,12 +34,12 @@ export type PhotoAnalysis = {
   grid: number[];
   side: 'left' | 'right' | 'centre';
   dark: boolean;
-  via: 'detector' | 'saliency';
+  via: 'detector' | 'claude' | 'saliency';
 };
 
 // Bump when the analysis itself changes, so cached results from an older
 // version are recomputed rather than trusted.
-const VERSION = 5;
+const VERSION = 6;
 const SUBJECTS = new Set(['person', 'skis', 'snowboard', 'surfboard', 'bicycle', 'kite',
   'boat', 'backpack', 'dog', 'horse', 'skateboard', 'sports ball']);
 // Detections smaller than this share of the frame are noise, not a subject.
@@ -158,7 +159,26 @@ function sideFor(map: ReturnType<typeof energyMap>, subject: Box): Pick<PhotoAna
   return { side: sides[best], dark: light[best] / Math.max(1, cells[best]) < 0.5 };
 }
 
-export async function analysePhoto(img: HTMLImageElement): Promise<PhotoAnalysis> {
+type Located = { p: Box[]; h: Box[]; s: Box | null };
+
+/** The second look: a photo the detectors found nothing in goes to Claude
+ *  (POST /ai/photo) as a 512px JPEG, once -- the result is cached with the
+ *  rest of the analysis. `null` when Claude isn't available or says nothing
+ *  useful, and the saliency guess stands. */
+async function locateWithClaude(img: HTMLImageElement): Promise<Located | null> {
+  const canvas = document.createElement('canvas');
+  const k = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+  canvas.width = Math.round(img.naturalWidth * k); canvas.height = Math.round(img.naturalHeight * k);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const response = await fetch('/ai/photo', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ image: canvas.toDataURL('image/jpeg', 0.8) }) }).catch(() => null);
+  if (!response?.ok) return null;
+  const found = await response.json() as Located;
+  return found.p.length || found.h.length || found.s ? found : null;
+}
+
+export async function analysePhoto(img: HTMLImageElement,
+  confirm: (img: HTMLImageElement) => Promise<Located | null> = locateWithClaude): Promise<PhotoAnalysis> {
   const map = energyMap(img);
   const nw = img.naturalWidth, nh = img.naturalHeight;
   const toBox = (b: { originX: number; originY: number; width: number; height: number }): Box =>
@@ -183,12 +203,22 @@ export async function analysePhoto(img: HTMLImageElement): Promise<PhotoAnalysis
     const hasFace = keep.some(([fx, fy, fw, fh]) => fx + fw / 2 > x && fx + fw / 2 < x + w && fy + fh / 2 < y + h * 0.4);
     if (!hasFace) keep.push(head);
   }
-  const parts = subjects.filter(b => b[2] * b[3] >= MIN_AREA);
-  const real = [...parts, ...keep.filter(b => b[2] * b[3] >= MIN_AREA)];
+  let parts = subjects.filter(b => b[2] * b[3] >= MIN_AREA);
+  let real = [...parts, ...keep.filter(b => b[2] * b[3] >= MIN_AREA)];
+  let via: PhotoAnalysis['via'] = real.length ? 'detector' : 'saliency';
+  if (!real.length) {
+    const found = await confirm(img);
+    if (found) {
+      parts = found.p.length ? found.p : found.s ? [found.s] : [];
+      keep.push(...found.h);
+      real = [...parts, ...found.h];
+      via = 'claude';
+    }
+  }
   const subject = real.length ? union(real) : energyBox(map);
   return { v: VERSION, subject, parts: parts.length ? parts : [subject], keep, grid: gridOf(map),
     ...sideFor(map, subject),
-    via: real.length ? 'detector' : 'saliency' };
+    via };
 }
 
 let table: Promise<Record<string, PhotoAnalysis>> | null = null;
