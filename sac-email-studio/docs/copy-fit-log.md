@@ -39,10 +39,10 @@ undoes exactly that step. Newest last.
 - **Files:** `src/edit/CopyFit.tsx`, `src/App.tsx`, `src/styles.css`.
 - **Revert:** `git revert 7ea35d6`.
 
-## Step 4 — the Copy tab follows the active format tab (`<cf-4 sha>`)
+## Step 4 — the Copy tab follows the active format tab (`30a05e6`)
 - **Why:** listing every asset in the session (~300 fields) was too long to review.
 - **What:** the Copy panel shows only the assets of the format tab that's open (e.g.
   email-hero: 5 assets, 25 fields; hero-desktop: 2 assets, 12 fields), and its total names the
   tab. The hidden measuring stage renders only those assets too, so it's faster.
 - **Files:** `src/App.tsx`, `src/edit/CopyFit.tsx`.
-- **Revert:** `git revert <cf-4 sha>`.
+- **Revert:** `git revert 30a05e6`.
