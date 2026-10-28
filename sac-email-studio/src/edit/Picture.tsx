@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
 import { asDataUrl } from './Media';
+import { FigmaGallery } from './FigmaGallery';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { byKind, PHOTOS } from '../model/media';
 import { canvasZoom } from './Editable';
@@ -196,6 +197,8 @@ export function PicturePanel({ id }: { id: string }) {
           </li>
         ))}
       </ul>
+      <FigmaGallery onPick={url => api.setPic(id,
+        { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO })} />
       <button onClick={() => file.current?.click()}>Replace with a file…</button>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => {
         const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;

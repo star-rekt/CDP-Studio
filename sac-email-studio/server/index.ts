@@ -28,6 +28,9 @@
  *    GET    /api/brief/:id   the same manifest, for the Figma plugin to build
  *    GET    /api/export-file/:path  one image the manifest names
  *    GET    /api/figma/:id    the campaign as one .figma.json for the plugin
+ *    GET    /api/figma-gallery              the Figma photo gallery (thumbnails listed)
+ *    GET    /api/figma-gallery/thumb/:node  a ~240px thumbnail
+ *    GET    /api/figma-gallery/full/:node   the full image, fetched on first pick
  *    POST   /ai/photo {image}  where the people/subject are, for a photo the
  *                              on-device detectors found nothing in (small JPEG)
  *    GET    /api/photo-analysis        every cached photo analysis, by src hash
@@ -47,6 +50,7 @@ import { rules, count, names, digest, geometry } from './rules.ts';
 import * as sessions from './sessions.ts';
 import * as media from './media.ts';
 import * as photoAnalysis from './photoAnalysis.ts';
+import * as gallery from './figmaGallery.ts';
 import { exportCampaign, briefOnly, figmaDocument } from './export.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
@@ -276,6 +280,25 @@ const server = createServer(async (req, res) => {
       }
       if (req.method === 'DELETE')
         return send(200, { ok: await media.remove(id) });
+    }
+
+    if (url.pathname === '/api/figma-gallery' && req.method === 'GET') {
+      try {
+        const { items } = await gallery.list();
+        return send(200, { items });
+      } catch (e) {
+        if (e instanceof gallery.NoToken) return send(503, { error: e.message });
+        throw e;
+      }
+    }
+    const pictured = url.pathname.match(/^\/api\/figma-gallery\/(thumb|full)\/([^/]+)$/);
+    if (pictured && req.method === 'GET') {
+      const id = decodeURIComponent(pictured[2]);
+      if (!gallery.validId(id)) return send(400, { error: 'invalid node id' });
+      const bytes = await gallery.image(id, pictured[1] as 'thumb' | 'full');
+      if (!bytes) return send(404, { error: 'not in the Figma gallery' });
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' });
+      return res.end(bytes);
     }
 
     if (url.pathname === '/ai/photo' && req.method === 'POST') {

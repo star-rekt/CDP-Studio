@@ -8,5 +8,6 @@ server/.shots
 data/sessions
 data/media-library.json
 data/photo-analysis.json
+data/figma-gallery/
 data/exports
 measured/

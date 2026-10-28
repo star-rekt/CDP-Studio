@@ -156,3 +156,24 @@ mirror until reviewed on the web dev servers.
 - **Files:** `server/prompts.ts` (`LOCATE`), `server/index.ts` (`/ai/photo`),
   `src/model/analysePhoto.ts`.
 - **Revert:** `git revert 6eb98a1`.
+
+## Step 4 — Figma image gallery in the photo panel (`<step-4 sha>`)
+- **What:** a photo slot's panel gains a **Figma gallery** section, reading
+  `SAC-IMAGE-GALLERY` (file `ZbmNd04wAFBvGUpE7AQsKD`, page `0:1`).
+  - Every node with an image fill is a photo. Its layer name gives searchable tags, and words
+    that name a pursuit (ski, swim, hike, …) become filter chips.
+  - **Thumbnails only** (~240 px) load up front, rendered by Figma in batches and cached. The
+    **full image** (~3200 px) downloads only when picked, is cached, and goes into the slot
+    as a data URL, like an upload, so smart placement, saving and the Figma export all work.
+  - The listing is rebuilt only when the Figma file's version changes (checked at most once a
+    minute). Local uploads are unchanged.
+- **Token:** `FIGMA_TOKEN` in `sac-email-studio/.env` (gitignored; the SAC-Studio mirror is a
+  public repo, so the token must never ship in the app). A per-user token field comes before
+  shipping. Without a token the panel says what to add.
+- **Cache:** `data/figma-gallery/` (gitignored). Safe to delete; it refills on demand.
+- **Files:** `server/figmaGallery.ts` (new), `server/index.ts` (`/api/figma-gallery`,
+  `/thumb/:node`, `/full/:node`), `src/edit/FigmaGallery.tsx` (new), `src/edit/Picture.tsx`,
+  `src/styles.css`, `.gitignore`.
+- **Not yet:** brief → auto-matching of gallery photos (they aren't in the media library list),
+  and the desktop app's per-user token field.
+- **Revert:** `git revert <step-4 sha>`.
