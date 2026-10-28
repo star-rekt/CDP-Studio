@@ -3,9 +3,9 @@
  *  yellow (contracts, up to 10%) or red (past 10%, wraps, or overflows).
  *  Edits here are the same text edits as typing on the canvas.
  *
- *  The board only shows one format at a time, so fields are measured on a
- *  hidden stage that renders every asset (mounted only while this panel is
- *  open). The stage gets a read-only copy of the edit API, so nothing on it
+ *  It follows the format tab that's open, like the board. Fields are measured
+ *  on a hidden stage that renders that tab's assets (mounted only while this
+ *  panel is open). The stage gets a read-only copy of the edit API, so nothing on it
  *  -- a photo auto-placing itself, say -- can write back into the session. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ctx, useEdits, textOf, type Api } from './store';
@@ -91,8 +91,9 @@ function measureAll(stage: HTMLElement, assets: SheetAsset[], edits: Api['edits'
 
 const DOT = { ok: '#2E9E5B', contract: '#E0A800', wrap: '#D93025' } as const;
 
-export function CopyPanel({ assets, render, onJump }: {
-  assets: SheetAsset[]; render: (asset: SheetAsset) => ReactNode;
+export function CopyPanel({ assets, tab, render, onJump }: {
+  /** The assets of the format tab that's open -- not the whole session. */
+  assets: SheetAsset[]; tab: string; render: (asset: SheetAsset) => ReactNode;
   onJump: (asset: SheetAsset, fieldId: string) => void;
 }) {
   const api = useEdits();
@@ -124,7 +125,8 @@ export function CopyPanel({ assets, render, onJump }: {
     <p className="muted">Each field's text, what it holds at its designed size (ideal) and with up to a 10%
       shrink (max). <b style={{ color: DOT.contract }}>Yellow</b> contracts; <b style={{ color: DOT.wrap }}>red</b> shrinks
       past 10%, wraps or overflows.</p>
-    {total && <p className="copyfit-total">{total.wrap} red · {total.contract} yellow across {report!.length} assets</p>}
+    {total && <p className="copyfit-total">{tab}: {total.wrap} red · {total.contract} yellow across {
+      report!.length} asset{report!.length === 1 ? '' : 's'}</p>}
     <label className="group-mode"><input type="checkbox" checked={warningsOnly}
       onChange={e => setWarningsOnly(e.target.checked)} /> Warnings only</label>
     {!report && <p className="muted">Measuring every asset…</p>}

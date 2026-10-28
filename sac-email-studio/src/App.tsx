@@ -532,7 +532,7 @@ export default function App() {
         </div>
 
         {side === 'copy' ? (
-          <CopyPanel assets={sheet.assets}
+          <CopyPanel assets={shown} tab={tab}
             render={a => <One asset={a} doc={doc} template={template} outlook={outlook}
               direction={sheet.direction} formatDirections={sheet.formatDirections} />}
             onJump={(a, field) => {
