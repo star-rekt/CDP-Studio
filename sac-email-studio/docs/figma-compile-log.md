@@ -283,4 +283,4 @@ tall.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: cdefe74
