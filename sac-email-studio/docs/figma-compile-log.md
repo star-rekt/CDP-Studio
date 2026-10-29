@@ -48,4 +48,4 @@ sha: 6990a49
 The board hides its dates layer, so the hero no longer draws one (it used to whenever a brief had
 dates). Removed from the template and from `FLASH_HERO_FIGMA`. Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 90e0f64
