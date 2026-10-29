@@ -18,9 +18,12 @@ import { BumpSocial1x1 } from '../../src/render/templates/bump/Social1x1';
 import { BumpSocial4x5 } from '../../src/render/templates/bump/Social4x5';
 import { BumpSocial9x16 } from '../../src/render/templates/bump/Social9x16';
 import { BumpHero } from '../../src/render/templates/bump/Hero';
+import { Flash } from '../../src/render/templates/flash/BoardHero';
 
 type Lockup = { key: string; format: string; size: [number, number];
-  render: (asset: SheetAsset) => React.ReactNode };
+  render: (asset: SheetAsset) => React.ReactNode;
+  /** The photo's id after the asset's, when it isn't plain `photo`. */
+  photo?: string };
 const LOCKUPS: Lockup[] = [
   { key: 'E1 header 1', format: 'email-hero', size: [1200, 826], render: a => <BumpEmailHeader1 asset={a} /> },
   { key: 'E2 email hero', format: 'email-hero', size: [1200, 1125], render: a => <BumpEmailHero asset={a} /> },
@@ -29,6 +32,8 @@ const LOCKUPS: Lockup[] = [
   { key: 'social 4x5', format: 'paid-social-4x5', size: [1080, 1350], render: a => <BumpSocial4x5 asset={a} /> },
   { key: 'social 9x16', format: 'paid-social-9x16', size: [1080, 1920], render: a => <BumpSocial9x16 asset={a} /> },
   { key: 'hero desktop', format: 'hero-desktop', size: [1440, 920], render: a => <BumpHero asset={a} /> },
+  { key: 'flash hero', format: 'hero-desktop', size: [1418, 906], render: a => <Flash asset={a} />,
+    photo: 'background/photo' },
 ];
 
 const assetFor = (l: Lockup, n: number): SheetAsset => ({
@@ -44,7 +49,7 @@ window.__placementReport = {};
 /** One lockup with one photo, in its own edit state, auto-placed on mount. */
 function Tile({ lockup, n, photo }: { lockup: Lockup; n: number; photo: { id: string; name: string } }) {
   const asset = useMemo(() => assetFor(lockup, n), [lockup, n]);
-  const picId = `${asset.id}/photo`, copyId = `${asset.id}/copy`;
+  const picId = `${asset.id}/${lockup.photo ?? 'photo'}`, copyId = `${asset.id}/copy`;
   const [edits, setEdits] = useState<Edits>(() => ({ ...EMPTY, pic: { [picId]: { ...FRESH_PIC,
     url: `/api/figma-gallery/full/${encodeURIComponent(photo.id)}`, auto: true } } }));
   const api: Api = useMemo(() => ({

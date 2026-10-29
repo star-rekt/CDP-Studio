@@ -11,7 +11,13 @@ It's built as independent layers, so a template opts in with markup and imports 
 | Placement | `src/edit/autoPlace.tsx` | Reads the template's layout off the page, runs `composeCard`, applies the result. `CopyBlock` lives here. |
 | Trigger and UI | `src/edit/Picture.tsx` | When to place (swap, upload, brief photo, Auto-place, version bump, follow), plus the panel controls. |
 
-## Opting a template in
+## Templates compiled from Figma get it for free
+A template rendered inside `FigmaFrame` (`src/render/figma/FigmaFrame.tsx`) is already opted in. The
+shell draws the frame's photo at Figma's crop as a `<Picture>` and wraps every child in
+`<CopyBlock>`. Pass layers that never move (a marquee band) as `fixed`, and pass `centred` for a
+centred lockup. The Flash hero desktop is the first one.
+
+## Opting a hand-written template in
 
 1. **Use `<Picture>` for the photo.** Templates already do. The photo's id must end in `/photo`.
 2. **Wrap the copy in `<CopyBlock>`:** the ticket/card and everything on it, or a hero's text
@@ -53,6 +59,7 @@ zooming past 1.35×) but no copy placement.
 **Off switch:** set `SMART_PLACEMENT = false` in `src/model/autoFrame.ts`.
 
 ## Where it's on
-All seven sc26_0060 Bump lockups: email headers 1–3, socials 1×1 / 4×5 / 9×16, and hero desktop.
+All seven sc26_0060 Bump lockups (email headers 1–3, socials 1×1 / 4×5 / 9×16, hero desktop), and
+the Flash hero desktop (through `FigmaFrame`).
 Bump 2, Flash, Autumn and the generic `Email` / `Compose` renderers have photo framing only
 until their copy is wrapped.

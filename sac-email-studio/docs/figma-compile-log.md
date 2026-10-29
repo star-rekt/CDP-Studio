@@ -67,3 +67,18 @@ up (636) instead. Checked: code → 712, category → 712, "No code needed" / "o
 no code" / empty → hidden, 636. Rollback: `git revert <sha>`.
 
 sha: cfcfc57
+
+## Step 5 — `FigmaFrame`: compiled templates inherit smart placement
+- New `src/render/figma/FigmaFrame.tsx`, the shell for any template compiled from Figma. It draws
+  the ground, puts the photo at Figma's crop, and wraps the copy in `CopyBlock`, so photo framing,
+  copy placement and follow-the-crop come with no per-template wiring.
+- The Flash hero now renders through it.
+- Right-anchored rows use a box from the frame's left edge to the column edge. A `right:` offset
+  would measure from the copy block's zero-width box instead.
+- The lab (`/lab.html`) has a "flash hero" column. On 6 gallery photos the copy column flips left
+  or right around the people.
+- Position check unchanged; `npm run check` passes.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

@@ -3,20 +3,15 @@
  * flattened screenshot. A second requested hero reuses the board's layout
  * while its brief copy (or a designer's edits) changes independently. */
 import type { SheetAsset } from '../../../sheet/types';
-import { Editable, Ground } from '../../../edit/Editable';
-import { Picture } from '../../../edit/Picture';
+import { Editable } from '../../../edit/Editable';
 import { Media } from '../../../edit/Media';
-import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { useEdits, textOf } from '../../../edit/store';
 import { fitText } from './textContracts';
-import { layerOf, boxOf, anchorOf, typeOf, cropOf, type FigmaLayout } from '../../figma/layout';
+import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
+import { FigmaFrame } from '../../figma/FigmaFrame';
 import flashHero from '../../../data/figma/flash-hero.json';
 
 const LAYOUT = flashHero as unknown as FigmaLayout;
-const base = (w: number, h: number, bw: number, bh: number): React.CSSProperties => ({
-  position: 'absolute', width: bw, height: bh,
-  transform: `scale(${w / bw},${h / bh})`, transformOrigin: 'top left',
-});
 
 /** The bolt flanking Flash's title: the library's own "bolt" mark, not a
  *  text-glyph stand-in, at the size Figma draws the board's own bolt. */
@@ -48,10 +43,9 @@ const PHOTO = '/reference/flash-hero-photo.png', PHOTO_SIZE: [number, number] = 
  *   - The qualifier line shows a code or a category line, never "No code
  *     needed". With no qualifier line, the button moves up to keep the board's gap
  *     under the offer instead of leaving the qualifier's slot empty.
- *  The board has no dates line (its dates layer is hidden), so neither does this. */
+ *  The board has no dates line (its dates layer is hidden), so neither does this.
+ *  FigmaFrame supplies the photo at Figma's crop and smart placement. */
 export function Flash({ asset }: { asset: SheetAsset }) {
-  const [w, h] = asset.size;
-  const [fw, fh] = LAYOUT.size;
   const { edits } = useEdits();
   const fitted = (part: keyof typeof FLASH_HERO_FIGMA, text: string, role: Parameters<typeof fitText>[1],
     widthBudget?: number) => fitText(text, role, { fontMax: L(part).text!.size, ...(widthBudget ? { widthBudget } : null) });
@@ -87,18 +81,12 @@ export function Flash({ asset }: { asset: SheetAsset }) {
   const offerBottom = L('offer').y + L('offer').h * (offerFit.fontSize ?? L('offer').text!.size) / L('offer').text!.size;
   const lift = hasQualifier ? 0 : L('cta/mark').y - offerBottom - ctaGap;
 
+  // A row that ends on the column's right edge: its box runs from the
+  // frame's left edge to there, and its content sits against the right.
   const right = (part: keyof typeof FLASH_HERO_FIGMA): React.CSSProperties => ({ ...anchorOf(L(part), 'RIGHT'),
-    left: undefined, width: undefined, right: fw - L('qualifier').x - L('qualifier').w });
-  const photo = cropOf(LAYOUT.frame.crop!, [fw, fh], PHOTO_SIZE);
-  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
+    left: 0, width: L('qualifier').x + L('qualifier').w });
 
-  return <Ground id={`${asset.id}/fill`} className="sheet" style={{ width: w, height: h, position: 'relative',
-    overflow: 'hidden', background: '#565831' }}>
-    <div style={base(w, h, fw, fh)}>
-      <Picture id={`${asset.id}/background/photo`} zone={zone} initialSrc={PHOTO}
-        focus={photo.focus} initialScale={photo.initialScale}
-        style={{ position: 'absolute', inset: 0, width: fw, height: fh, overflow: 'hidden' }} />
-
+  return <FigmaFrame asset={asset} layout={LAYOUT} photo={{ src: PHOTO, size: PHOTO_SIZE }} background="#565831">
       <Media id={`${asset.id}/urgency/mark`} src="/graphics/brush-stroke.svg" alt="Orange brush"
         title="Click to recolour, resize or swap the brush mark from the library" style={boxOf(L('urgency/mark'))} />
       <div style={anchorOf(L('urgency'), 'CENTER')}>
@@ -135,6 +123,5 @@ export function Flash({ asset }: { asset: SheetAsset }) {
       <div style={{ ...anchorOf(L('cta')), top: L('cta').y - lift }}>
         <Editable id={`${asset.id}/cta`} fit={ctaFit.contract} style={typeOf(L('cta'), ctaFit.fontSize)}>{cta}</Editable>
       </div>
-    </div>
-  </Ground>;
+  </FigmaFrame>;
 }
