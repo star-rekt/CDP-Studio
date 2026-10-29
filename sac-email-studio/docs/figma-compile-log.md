@@ -1007,4 +1007,4 @@ mirror already carried it. It is now tracked here too.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 1db4280
