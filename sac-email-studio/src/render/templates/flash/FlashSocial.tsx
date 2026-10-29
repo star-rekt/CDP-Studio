@@ -8,7 +8,7 @@ import { Media } from '../../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { BrandMark } from '../BrandMark';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from './textContracts';
+import { boardFit } from './textContracts';
 import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
 import social1x1 from '../../../data/figma/flash-social-1x1.json';
@@ -54,7 +54,8 @@ function Bolt({ id, width, height }: { id: string; width: number; height: number
 /** Behaviour decided here, not in Figma:
  *  - The copy column ends on the board's right edge (1x1, 4x5) or is
  *    centred (9x16): rows grow left, or both ways.
- *  - Urgency shrinks to fit its brush; the title and offer shrink to fit.
+ *  - Every run's contract is its board layer's (boardFit): the board's copy
+ *    is the ideal count, longer copy contracts; the brush stays its size.
  *  - A code line (no layer on the board) sits under the offer, on the same
  *    edge; on 9x16 the brand row moves down under it. The board has no
  *    dates line, so neither does this.
@@ -83,18 +84,16 @@ export function FlashSocial({ asset }: { asset: SheetAsset }) {
 
   const brush = L('urgency/mark'), u = L('urgency');
   const urgency = asset.copy.marquee || asset.copy.eyebrow || '3 DAYS ONLY';
-  const urgencyFit = fitText(urgency, 'hero.urgency', { widthBudget: brush.w - 60, fontMax: u.text!.size });
+  const urgencyFit = boardFit(textOf(edits, `${id}/urgency`, urgency), 'hero.urgency', u);
 
   const title = asset.copy.title || 'SALE';
-  const titleFit = fitText(textOf(edits, `${id}/lead`, title), 'hero.title',
-    { fontMax: L('lead').text!.size, widthBudget: fw * 0.75 });
+  const titleFit = boardFit(textOf(edits, `${id}/lead`, title), 'hero.title', L('lead'));
   const titleSize = titleFit.fontSize ?? L('lead').text!.size;
   const k = titleSize / L('lead').text!.size;
   const boltGap = (L('lead').x - L('lead/bolt-left').x - L('lead/bolt-left').w) * k;
 
   const offerText = asset.scope.topic || asset.copy.offer || '75% OFF';
-  // 10% more room than the board's own offer before it shrinks, as on the desktop hero.
-  const offerFit = fitText(offerText, 'hero.offer', { fontMax: L('offer').text!.size, widthBudget: L('offer').w * 1.1 });
+  const offerFit = boardFit(textOf(edits, `${id}/offer`, offerText), 'hero.offer', L('offer'));
   const prefixGap = L('offer').x - L('prefix').x - L('prefix').w;
   const offerBottom = L('offer').y + L('offer').h * (offerFit.fontSize ?? L('offer').text!.size) / L('offer').text!.size;
 

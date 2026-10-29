@@ -7,7 +7,7 @@ import { Editable } from '../../../edit/Editable';
 import { Media } from '../../../edit/Media';
 import { useEdits, textOf } from '../../../edit/store';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
-import { fitText } from './textContracts';
+import { boardFit } from './textContracts';
 import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
 import flashHero from '../../../data/figma/flash-hero.json';
@@ -48,17 +48,18 @@ const PHOTO = '/reference/flash-hero-photo.png', PHOTO_SIZE: [number, number] = 
  *  FigmaFrame supplies the photo at Figma's crop and smart placement. */
 export function Flash({ asset }: { asset: SheetAsset }) {
   const { edits } = useEdits();
-  const fitted = (part: keyof typeof FLASH_HERO_FIGMA, text: string, role: Parameters<typeof fitText>[1],
-    widthBudget?: number) => fitText(text, role, { fontMax: L(part).text!.size, ...(widthBudget ? { widthBudget } : null) });
+  // Every run's contract is its board layer's: the board's copy is the ideal count.
+  const fitted = (part: keyof typeof FLASH_HERO_FIGMA, text: string, role: Parameters<typeof boardFit>[1]) =>
+    boardFit(textOf(edits, `${asset.id}/${part}`, text), role, L(part));
 
   const urgency = asset.copy.marquee || asset.copy.eyebrow
     || (/end/i.test(asset.scope.phase ?? '') ? 'ENDS TODAY' : '3 DAYS ONLY');
   // The brush is a fixed graphic with nothing to clip longer text: shrink to it.
-  const urgencyFit = fitted('urgency', urgency, 'hero.urgency', L('urgency/mark').w - 60);
+  const urgencyFit = fitted('urgency', urgency, 'hero.urgency');
 
   const title = asset.copy.title || 'SALE';
   const titleFit = asset.scope.topic ? undefined
-    : fitted('lead', textOf(edits, `${asset.id}/lead`, title), 'hero.title');
+    : fitted('lead', title, 'hero.title');
   const titleSize = titleFit?.fontSize ?? L('lead').text!.size;
   // The bolts' gaps and size travel with the title's fitted size.
   const k = titleSize / L('lead').text!.size;
@@ -75,7 +76,7 @@ export function Flash({ asset }: { asset: SheetAsset }) {
     ? fitted('qualifier', qualifier, 'hero.qualifier') : undefined;
   const hasQualifier = !!qualifierFit?.text;
   const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
-  const ctaFit = fitted('cta', cta, 'hero.cta', L('cta/mark').w - 108);
+  const ctaFit = fitted('cta', cta, 'hero.cta');
   // The button's gap to the line above it, from the board; without a
   // qualifier, the line above it is the offer (its fitted height).
   const ctaGap = L('cta/mark').y - L('qualifier').y - L('qualifier').h;

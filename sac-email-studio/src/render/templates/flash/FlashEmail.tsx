@@ -8,7 +8,7 @@ import { useEdits, textOf } from '../../../edit/store';
 import { emailVariant } from '../../../templates/variants';
 import { stack } from '../../../fonts';
 import { find as findMedia } from '../../../model/media';
-import { measureTextWidth, looksLikeAName, fitText } from './textContracts';
+import { looksLikeAName, boardFit } from './textContracts';
 import { photoFor, photoUrl, type Zone } from '../../../model/compose';
 import { layerOf, boxOf, anchorOf, typeOf, imageRect, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
@@ -140,20 +140,17 @@ function FlashEmailCompiled({ spec, id, zone, title, percent, upto, urgency, cta
   const L = (part: keyof typeof FLASH_EMAIL_FIGMA) => layerOf(spec.layout, spec.map[part]);
 
   const brush = L('mark'), u = L('urgency');
-  const liveUrgency = textOf(edits, `${id}/urgency`, urgency);
-  // The live text's width, scaled from the board's own text and box: measured
-  // as a ratio, so a canvas measure taken before the web font arrives (a
-  // fallback font's widths) still comes out right for the board's text.
-  const measure = (t: string) => measureTextWidth(t, `${u.text!.weight} ${u.text!.size}px ${stack(u.text!.family)}`, u.text!.letterSpacing);
-  const textW = u.w * measure(liveUrgency) / measure(u.text!.chars);
-  // The brush keeps the board's padding round its text; it only ever grows.
-  const brushW = Math.max(brush.w, textW + brush.w - u.w), brushH = brush.h * brushW / brush.w;
+  // The brush stays the board's size; longer urgency contracts to its room.
+  const urgencyFit = boardFit(textOf(edits, `${id}/urgency`, urgency), 'hero.urgency', u);
+  const brushW = brush.w, brushH = brush.h;
 
-  const titleFit = fitText(textOf(edits, `${id}/title`, title), 'hero.title', { fontMax: L('title').text!.size });
+  const titleFit = boardFit(textOf(edits, `${id}/title`, title), 'hero.title', L('title'));
+  const offerFit = boardFit(textOf(edits, `${id}/offer`, `${percent}% OFF`), 'hero.offer', L('offer'));
   const k = (titleFit.fontSize ?? L('title').text!.size) / L('title').text!.size;
   const boltGap = (L('title').x - L('title/bolt-left').x - L('title/bolt-left').w) * k;
   const uptoGap = L('offer').x - L('upto').x - L('upto').w;
   const button = L('cta/mark'), label = L('cta');
+  const ctaFit = boardFit(textOf(edits, `${id}/cta`, cta), 'hero.cta', label);
   const row = (group: string): React.CSSProperties => ({ ...anchorOf(layerOf(spec.layout, group), 'CENTER'), alignItems: 'flex-start' });
   // A brief that asks for the CTA low ("800px or higher") moves it there.
   const lift = spec.ctaTop === undefined ? 0 : button.y - spec.ctaTop;
@@ -170,7 +167,7 @@ function FlashEmailCompiled({ spec, id, zone, title, percent, upto, urgency, cta
           title="Click to recolour, resize or swap the brush mark from the library"
           style={{ position: 'absolute', left: 0, top: 0, width: brushW, height: brushH }} />
         {/* The board sets the text a hair off the brush's centre; kept. */}
-        <Editable id={`${id}/urgency`} style={{ ...typeOf(u), position: 'relative',
+        <Editable id={`${id}/urgency`} fit={urgencyFit.contract} style={{ ...typeOf(u, urgencyFit.fontSize), position: 'relative',
           left: u.x + u.w / 2 - brush.x - brush.w / 2 }}>{urgency}</Editable>
       </div>
     </div>
@@ -185,7 +182,7 @@ function FlashEmailCompiled({ spec, id, zone, title, percent, upto, urgency, cta
     <div style={row(spec.offerRow)}>
       <Editable id={`${id}/upto`} style={{ ...typeOf(L('upto'), upto ? undefined : 35), whiteSpace: 'pre',
         marginRight: uptoGap }}>{upto ? 'UP\nTO' : 'EXTRA'}</Editable>
-      <Editable id={`${id}/offer`} style={typeOf(L('offer'))}>{`${percent}% OFF`}</Editable>
+      <Editable id={`${id}/offer`} fit={offerFit.contract} style={typeOf(L('offer'), offerFit.fontSize)}>{`${percent}% OFF`}</Editable>
     </div>
 
     {code && <div style={{ position: 'absolute', left: 350, top: spec.codeTop, width: 500 }}>
@@ -204,7 +201,7 @@ function FlashEmailCompiled({ spec, id, zone, title, percent, upto, urgency, cta
         <Media id={`${id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
           title="Click to recolour, resize or swap the button shape from the library"
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-        <Editable id={`${id}/cta`} style={{ ...typeOf(label), position: 'relative' }}>{cta}</Editable>
+        <Editable id={`${id}/cta`} fit={ctaFit.contract} style={{ ...typeOf(label, ctaFit.fontSize), position: 'relative' }}>{cta}</Editable>
       </div>
     </div>
   </FigmaFrame>;
@@ -253,12 +250,12 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
   const card = T('photo'), glow = T('248:711334'), paper = T('248:711330');
 
   const brush = T('mark'), u = T('urgency');
-  const liveUrgency = textOf(edits, `${id}/urgency`, urgency);
-  const measure = (t: string) => measureTextWidth(t, `${u.text!.weight} ${u.text!.size}px ${stack(u.text!.family)}`, u.text!.letterSpacing);
-  const textW = u.w * measure(liveUrgency) / measure(u.text!.chars);
-  const brushW = Math.max(brush.w, textW + brush.w - u.w), brushH = brush.h * brushW / brush.w;
+  // The brush stays the board's size; longer urgency contracts to its room.
+  const urgencyFit = boardFit(textOf(edits, `${id}/urgency`, urgency), 'hero.urgency', u);
+  const brushW = brush.w, brushH = brush.h;
 
-  const titleFit = fitText(textOf(edits, `${id}/title`, title), 'hero.title', { fontMax: T('title').text!.size });
+  const titleFit = boardFit(textOf(edits, `${id}/title`, title), 'hero.title', T('title'));
+  const offerFit = boardFit(textOf(edits, `${id}/offer`, `${percent}% OFF`), 'hero.offer', T('offer'));
   const k = (titleFit.fontSize ?? T('title').text!.size) / T('title').text!.size;
   const boltGap = (T('title').x - T('title/bolt-left').x - T('title/bolt-left').w) * k;
   const uptoGap = T('offer').x - T('upto').x - T('upto').w;
@@ -267,6 +264,7 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
   const first = TOMORROW_ROWS[0], step = T(TOMORROW_ROWS[1].row).y - T(first.row).y;
   const pillH = 76, codeShift = code ? pillH + 30 : 0;
   const button = T('cta/mark'), label = T('cta');
+  const ctaFit = boardFit(textOf(edits, `${id}/cta`, cta), 'hero.cta', label);
 
   return <FigmaFrame id={id} size={[fw, fh]} layout={TOMORROW} zone={zone} centred
     attrs={{ 'data-design-variant': 'tomorrow' }}
@@ -287,7 +285,7 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
           title="Click to recolour, resize or swap the brush mark from the library"
           style={{ position: 'absolute', left: 0, top: 0, width: brushW, height: brushH }} />
         {/* The board sets the text a hair off the brush's centre; kept. */}
-        <Editable id={`${id}/urgency`} style={{ ...typeOf(u), position: 'relative',
+        <Editable id={`${id}/urgency`} fit={urgencyFit.contract} style={{ ...typeOf(u, urgencyFit.fontSize), position: 'relative',
           left: u.x + u.w / 2 - brush.x - brush.w / 2 }}>{urgency}</Editable>
       </div>
     </div>
@@ -302,7 +300,7 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
     <div style={row('248:711340')}>
       <Editable id={`${id}/upto`} style={{ ...typeOf(T('upto'), upto ? undefined : 35), whiteSpace: 'pre',
         marginRight: uptoGap }}>{upto ? 'UP\nTO' : 'EXTRA'}</Editable>
-      <Editable id={`${id}/offer`} style={typeOf(T('offer'))}>{`${percent}% OFF`}</Editable>
+      <Editable id={`${id}/offer`} fit={offerFit.contract} style={typeOf(T('offer'), offerFit.fontSize)}>{`${percent}% OFF`}</Editable>
     </div>
 
     {code && <div style={{ position: 'absolute', left: 350, top: T(first.row).y, width: 500, height: pillH }}>
@@ -321,8 +319,8 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
       const lab = T(first.label), tile = T(first.tile), arrow = T(first.arrow);
       const dual = /dual\s+CTA/i.test(name);
       const text = name.replace(/\s*\(.*\)$/, '').trim();
-      const fit = fitText(textOf(edits, `${id}/category/${n}`, text), 'section.pillName',
-        { fontMax: lab.text!.size, widthBudget: arrow.x - lab.x - 40 });
+      // Its room runs to the arrow: the board's labels don't all fill one width.
+      const fit = boardFit(textOf(edits, `${id}/category/${n}`, text), 'section.pillName', lab, arrow.x - lab.x - 20);
       const kind = THUMB_WORDS.findIndex(w => w.test(text));
       const thumb = kind < 0 ? undefined : TOMORROW_ROWS[kind];
       const thumbTile = thumb && T(thumb.tile), thumbImage = thumb && T(thumb.image);
@@ -365,7 +363,7 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
         <Media id={`${id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
           title="Click to recolour, resize or swap the button shape from the library"
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-        <Editable id={`${id}/cta`} style={{ ...typeOf(label), position: 'relative' }}>{cta}</Editable>
+        <Editable id={`${id}/cta`} fit={ctaFit.contract} style={{ ...typeOf(label, ctaFit.fontSize), position: 'relative' }}>{cta}</Editable>
       </div>
     </div>
   </FigmaFrame>;

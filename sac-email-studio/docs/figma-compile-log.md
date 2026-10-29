@@ -338,3 +338,35 @@ Verified:
 Rollback: `git revert <sha>`.
 
 sha: 4777ccc
+
+## Step 18 — One text-contract rule for every Flash run: the board's own
+**Problem:** the compiled emails had no contract on urgency, offer or CTA. The brush and buttons
+grew with the text instead, so the Copy tab measured the grown box: same design, different ideal
+(E2 11, E4 13). Contracts elsewhere used hand-picked budgets (`brush.w − 60`, `fw × 0.75`,
+`offer × 1.1`, `760`, `820`…).
+
+**Rule** (`boardFit` in `flash/textContracts.ts`): a run's contract comes from its compiled Figma
+layer.
+- Design size: the board's font size.
+- Room: the board text's own width.
+- Character width: the board text's own width divided by its characters.
+
+So the board's copy is exactly the ideal count; longer copy contracts (yellow up to 10%, red past
+it). `room` is widened only where the board text doesn't fill its slot: category labels run to
+their arrow, a deal name to the banner's middle, and headings take the sheet less margins.
+
+Applied to every single-line run:
+- Emails E1/E2/E3: urgency, title, offer, CTA, and E2's category labels. The brush no longer
+  grows; it stays at the board's size.
+- Body: headings, category labels, Top Picks CTA, deal name, percent and CTA.
+- Socials: urgency, title, offer.
+- Desktop hero: urgency, title, offer, qualifier, CTA. Flash's `hero.qualifier` now contracts
+  instead of vanishing past 42 characters.
+
+Live session, urgency ideal per design: launch 11, tomorrow 13 (E2 and E4 alike), today 10. Board
+copy still renders at exactly the board size (position check unchanged: only the offer spacing
+rows).
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

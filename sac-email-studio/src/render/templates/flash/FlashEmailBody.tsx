@@ -17,7 +17,7 @@ import { Editable } from '../../../edit/Editable';
 import { Picture } from '../../../edit/Picture';
 import { Media } from '../../../edit/Media';
 import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from './textContracts';
+import { boardFit } from './textContracts';
 import { layerOf, boxOf, anchorOf, typeOf, cropOf, cropWithin, type FigmaLayout } from '../../figma/layout';
 import { Metadata, Nav, TeaserBar, Footer, SectionView } from '../../Email';
 import categoriesJson from '../../../data/figma/flash-body-categories.json';
@@ -70,10 +70,8 @@ const Arrow = ({ box, colour }: { box: { x: number; y: number; w: number; h: num
 /** A heading run in a block, centred on the board's own centre, shrinking to fit. */
 function Heading({ id, layer, children }: { id: string; layer: ReturnType<typeof layerOf>; children: string }) {
   const { edits } = useEdits();
-  // Average character width off the board's own heading: the role's generic
-  // factor (0.55) shrank "Flash Sale Top Picks" below the board's size.
-  const t = layer.text!, charFactor = layer.w / (t.chars.length * t.size);
-  const fit = fitText(textOf(edits, id, children), 'section.header', { fontMax: t.size, widthBudget: W - 128, charFactor });
+  // The board's own heading sets size and character width; its room is the sheet less margins.
+  const fit = boardFit(textOf(edits, id, children), 'section.header', layer, W - 128);
   return <div style={{ ...anchorOf(layer, 'CENTER'), left: layer.x + layer.w / 2 - W / 2, width: W }}>
     <Editable id={id} as="h2" fit={fit.contract} style={{ ...typeOf(layer, fit.fontSize), margin: 0 }}>{children}</Editable>
   </div>;
@@ -98,8 +96,8 @@ function Categories({ k, header, items, pursuit }: { k: string; header?: string;
     <Heading id={`${k}/head`} layer={L(P.head)}>{header || 'Top Categories'}</Heading>
     {shown.map((name, n) => {
       const text = name.replace(/\s*\(.*\)$/, '').trim();
-      const fit = fitText(textOf(edits, `${k}/t${n}/name`, text), 'section.pillName',
-        { fontMax: label.text!.size, widthBudget: arrow.x - label.x - 40 });
+      // Its room runs to the arrow: the board's labels don't all fill one width.
+      const fit = boardFit(textOf(edits, `${k}/t${n}/name`, text), 'section.pillName', label, arrow.x - label.x - 20);
       return <div key={n} style={{ position: 'absolute', left: row.x, top: row.y + n * step, width: row.w, height: row.h,
         background: row.fill, borderRadius: row.radius }}>
         <div style={{ position: 'absolute', ...at(tile), width: tile.w, height: tile.h, background: tile.fill,
@@ -117,6 +115,7 @@ function Categories({ k, header, items, pursuit }: { k: string; header?: string;
 }
 
 function Picks({ k, header, count, cta }: { k: string; header: string; count: number; cta: string }) {
+  const { edits } = useEdits();
   const P = FLASH_BODY_FIGMA.picks, L = (id: string) => layerOf(PICKS, id);
   const first = L(P.product), right = L(P.right), step = L(P.nextRow).y - first.y;
   const n = Math.max(1, Math.min(count, 4)), rows = Math.ceil(n / 2);
@@ -142,7 +141,8 @@ function Picks({ k, header, count, cta }: { k: string; header: string; count: nu
         <div style={{ position: 'relative', flex: 'none', minWidth: button.w, height: button.h, boxSizing: 'border-box',
           padding: `0 ${(button.w - label.w) / 2}px`, display: 'grid', placeItems: 'center',
           background: button.fill, borderRadius: button.radius }}>
-          <Editable id={`${k}/cta`} style={typeOf(label)}>{cta}</Editable>
+          {(() => { const fit = boardFit(textOf(edits, `${k}/cta`, cta), 'section.cta', label);
+            return <Editable id={`${k}/cta`} fit={fit.contract} style={typeOf(label, fit.fontSize)}>{cta}</Editable>; })()}
         </div>
       </div>
     </Block>
@@ -164,8 +164,10 @@ function Deal({ k, n, name, percent, cta, zone }: { k: string; n: number; name: 
   const line = (l: ReturnType<typeof L>): React.CSSProperties => right
     ? { ...anchorOf(l, 'RIGHT'), left: 0, width: edge }
     : { ...anchorOf(l, 'LEFT'), width: clip.w - l.x };
-  const nameFit = fitText(textOf(edits, `${k}/name`, name), 'section.tileName',
-    { fontMax: L(P.name).text!.size, widthBudget: clip.w / 2 });
+  // A deal name may run to the banner's middle; the board's sets its size and character width.
+  const nameFit = boardFit(textOf(edits, `${k}/name`, name), 'section.tileName', L(P.name), clip.w / 2);
+  const pctFit = boardFit(textOf(edits, `${k}/pct`, `${percent}% OFF`), 'hero.offer', L(P.pct));
+  const ctaFit = boardFit(textOf(edits, `${k}/cta`, cta), 'section.cta', label);
   const pctGap = L(P.pct).x - L(P.upto).x - L(P.upto).w;
   return <div data-frame={right ? 'flash-body-deal-right' : 'flash-body-deal-left'}
     style={{ position: 'relative', width: clip.w, height: clip.h, borderRadius: clip.radius, overflow: 'hidden' }}>
@@ -175,7 +177,7 @@ function Deal({ k, n, name, percent, cta, zone }: { k: string; n: number; name: 
       opacity: l.opacity, filter: `blur(${(l.blur ?? 0) / 2}px)`, pointerEvents: 'none' }} />; })}
     {percent && <div style={{ ...line(L(P.pct)), ...right ? { left: 0 } : { left: L(P.upto).x } }}>
       <Editable id={`${k}/upto`} style={{ ...typeOf(L(P.upto)), whiteSpace: 'pre', marginRight: pctGap }}>{'UP\nTO'}</Editable>
-      <Editable id={`${k}/pct`} style={typeOf(L(P.pct))}>{percent + '% OFF'}</Editable>
+      <Editable id={`${k}/pct`} fit={pctFit.contract} style={typeOf(L(P.pct), pctFit.fontSize)}>{percent + '% OFF'}</Editable>
     </div>}
     <div style={line(L(P.name))}>
       <Editable id={`${k}/name`} fit={nameFit.contract} style={typeOf(L(P.name), nameFit.fontSize)}>{name}</Editable>
@@ -185,7 +187,7 @@ function Deal({ k, n, name, percent, cta, zone }: { k: string; n: number; name: 
       <div style={{ position: 'relative', flex: 'none', minWidth: button.w, height: button.h, boxSizing: 'border-box',
         padding: `0 ${(button.w - label.w) / 2}px`, display: 'grid', placeItems: 'center',
         background: button.fill, borderRadius: button.radius }}>
-        <Editable id={`${k}/cta`} style={typeOf(label)}>{cta}</Editable>
+        <Editable id={`${k}/cta`} fit={ctaFit.contract} style={typeOf(label, ctaFit.fontSize)}>{cta}</Editable>
       </div>
     </div>
   </div>;
