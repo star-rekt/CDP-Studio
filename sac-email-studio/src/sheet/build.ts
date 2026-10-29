@@ -396,7 +396,15 @@ export { pursuitOf };
  * Designer edits, identity and manual planning survive; only derived assets are
  * rebuilt. This is what removes reference-board phase duplicates from existing
  * campaigns as well as from newly created ones. */
+/** Removed templates, and the template their campaigns reopen on: AUTUMN20
+ *  (sc26_0058) was drawn from the same SC26_0058 board as Bump. */
+const RETIRED: Record<string, string> = { sc26_0058: 'sc26_0060', AUTUMN20: 'sc26_0060' };
+
 export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): Sheet {
+  // A campaign on a removed template is rebuilt on its replacement (brief,
+  // name and edits kept), rather than failing to open.
+  if (!templateById(old.templateId) && RETIRED[old.templateId])
+    old = { ...old, templateId: RETIRED[old.templateId], v: 0 };
   if (old.v >= 8) return old as Sheet;
   const next = buildSheet(old.brief.text, old.templateId, old.name,
                           old.brief.html, old.brief.ai, old.plan);

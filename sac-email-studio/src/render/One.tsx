@@ -9,10 +9,8 @@ import type { Template } from '../templates/registry';
 import type { SheetAsset, Sheet } from '../sheet/types';
 import { assetId } from '../sheet/types';
 import { directionsFor, familyOf, type Direction } from '../templates/directions';
-import { AutumnEmailHero } from './templates/autumn/AutumnEmail';
 import { FlashEmailHero } from './templates/flash/FlashEmail';
 import { FlashEmailBody } from './templates/flash/FlashEmailBody';
-import { AutumnSocial } from './templates/autumn/AutumnSocial';
 import { BumpEmailHeader1 } from './templates/bump/EmailHeader1';
 import { BumpEmailHero as BumpEmailHeader2 } from './templates/bump/EmailHero';
 import { BumpEmailHeader3 } from './templates/bump/EmailHeader3';
@@ -145,8 +143,6 @@ function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatme
     } : asset;
     const hero = outlook.id === 'sc26_0060'
       ? bumpEmailHero(asset, i)
-      : outlook.id === 'sc26_0058'
-      ? <AutumnEmailHero doc={doc} i={i} />
       : outlook.id === 'sc26_0021'
       ? <FlashEmailHero doc={doc} i={i} variant={asset.variant} />
       : heroSpec
@@ -165,12 +161,8 @@ function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatme
   }
   if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0060')
     return bumpEmailHero(asset, i);
-  if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0058')
-    return <AutumnEmailHero doc={doc} i={i} />;
   if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0021')
     return <FlashEmailHero doc={doc} i={i} variant={asset.variant} />;
-  if (outlook.id === 'sc26_0058' && asset.format.startsWith('paid-social-'))
-    return <AutumnSocial asset={asset} />;
   if (outlook.id === 'sc26_0060' && asset.format.startsWith('paid-social-'))
     return bumpSocial(asset, treatment);
   if (outlook.id === 'sc26_bump2' && asset.format.startsWith('paid-social-'))

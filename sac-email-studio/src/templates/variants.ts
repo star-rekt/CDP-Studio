@@ -8,9 +8,6 @@ export const EMAIL_VARIANTS: Record<string, DesignVariant[]> = {
     { id: 'send-2', name: 'Send 2 · ends tomorrow', height: 1125, node: '583:4' },
     { id: 'send-3', name: 'Send 3 · last chance', height: 929, node: '585:25' },
   ],
-  sc26_0058: [
-    { id: 'ticket', name: 'Autumn20 · ticket over photo', height: 826, node: '211:697439' },
-  ],
   sc26_0021: [
     // 1029 is the hero alone; the board's own email-body/1 frame carries the
     // brand strip immediately beneath it (height 126), which FlashEmailHero
@@ -37,10 +34,7 @@ export const SITE_VARIANTS: Record<string, Record<string, { id: string; name: st
     { id: 'launch', name: 'Launch banner' },
     { id: 'ends-today', name: 'Ends-today banner' },
   ] },
-  sc26_0058: { cb: [
-    { id: 'launch', name: 'Launch banner' },
-    { id: 'ends-today', name: 'Ends-today banner' },
-  ] },
+
 };
 
 export const emailVariant = (templateId: string, chosen: string, sendIndex: number) => {

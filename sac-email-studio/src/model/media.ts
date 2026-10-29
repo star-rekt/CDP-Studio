@@ -81,14 +81,8 @@ export const LIBRARY: Item[] = [
   { id: 'bump-social-photo', kind: 'photo', name: 'Bump social · log crossing',
     file: '/reference/bump-social-photo.jpg', vector: false,
     note: 'Original photograph from the Bump paid-social board' },
-  { id: 'autumn-social-photo', kind: 'photo', name: 'Autumn social · trail',
-    file: '/reference/autumn-social-photo.jpg', vector: false },
-  { id: 'autumn-email-photo', kind: 'photo', name: 'Autumn email · runners',
-    file: '/reference/autumn-email-photo.jpg', vector: false },
   { id: 'flash-email-photo', kind: 'photo', name: 'Flash email · launch',
     file: '/reference/flash-email-photo.jpg', vector: false },
-  { id: 'autumn-hero-photo', kind: 'photo', name: 'Autumn desktop · runners',
-    file: '/reference/autumn-hero-photo.png', vector: false },
   { id: 'flash-hero-photo', kind: 'photo', name: 'Flash desktop and social · hikers',
     file: '/reference/flash-hero-photo.png', vector: false },
   ...([0,3,4,5] as const).map(n => ({ id: `bump-hero-photo-${n}`,
@@ -136,8 +130,6 @@ export const LIBRARY: Item[] = [
     file: '/logos/social-instagram.png', vector: false },
 
   ...MARKS.map(([id, name]) => mark(id, name)),
-  { id: 'autumn-ticket', kind: 'mark', name: 'Autumn punched ticket',
-    file: '/reference/autumn-ticket.png', vector: false },
   // No longer a separate catalog item: the real outline is `brush-stroke`
   // (registered via MARKS above), the same mark Flash's own hero/email
   // brush uses, recoloured green here instead of a second flattened asset.

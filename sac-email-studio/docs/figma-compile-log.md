@@ -586,3 +586,29 @@ measured within 1px of the board's capitals on every send. Divider ids are uncha
 Rollback: `git revert <sha>`.
 
 sha: 0074423
+
+## Step 25 — AUTUMN20 template (`sc26_0058`) removed
+It had been switched off (`exposed: false`), but its code was still wired up. User: remove it.
+
+Removed:
+- `src/render/templates/autumn/` (`AutumnEmail.tsx`, `AutumnSocial.tsx`);
+- the `sc26_0058` spec and its variants (`templates/variants.ts`);
+- its email-hero and email-body sizes in `templates/registry.ts`;
+- its branches in `One.tsx`, `BoardHero.tsx` and both `BoardExtras.tsx`;
+- the Autumn-only hero helpers in `BoardHero.tsx` (it is now just the router);
+- its four library assets (`autumn-social-photo`, `autumn-email-photo`, `autumn-hero-photo`,
+  `autumn-ticket`) and their files in `public/reference/`;
+- its mentions in `check-graphics` and `check-three-boards`;
+- its doc rows.
+
+Kept: the SC26_0058 board's measurements in `references.json`. That file is a corpus of 16 boards
+the brief parser and layout model read, not the template.
+
+Campaigns on it: `migrateSheet` rebuilds a session on a removed template on its replacement
+(`sc26_0058` → `sc26_0060`, built from the same board family), keeping its name, brief and edits,
+instead of failing to open. "Test 3" (the one such session) checked read-only: it reopens on
+Bump with 40 assets and both text edits. Its file is rewritten only when it is next opened.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

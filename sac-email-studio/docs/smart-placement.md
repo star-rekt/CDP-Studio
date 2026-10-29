@@ -61,5 +61,5 @@ zooming past 1.35×) but no copy placement.
 ## Where it's on
 All seven sc26_0060 Bump lockups (email headers 1–3, socials 1×1 / 4×5 / 9×16, hero desktop), and
 the Flash hero desktop (through `FigmaFrame`).
-Bump 2, Flash, Autumn and the generic `Email` / `Compose` renderers have photo framing only
+Bump 2 and the generic `Email` / `Compose` renderers have photo framing only
 until their copy is wrapped.

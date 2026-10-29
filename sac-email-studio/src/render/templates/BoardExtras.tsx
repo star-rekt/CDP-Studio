@@ -13,7 +13,6 @@ import { DerivedSite as FlashDerivedSite } from './flash/BoardExtras';
 
 const photoByBoard: Record<string,string> = {
   sc26_0060:'/reference/bump-social-photo.jpg',
-  sc26_0058:'/reference/autumn-hero-photo.png',
   sc26_0021:'/reference/flash-hero-photo.png',
 };
 const ink = '#333', orange = '#f14222', green = '#79ac41';
@@ -38,7 +37,7 @@ function ThemePicture({asset,templateId,style}: {asset:SheetAsset;templateId:str
 
 export function DerivedTile({asset,templateId}: {asset:SheetAsset;templateId:string}) {
   const [w,h] = asset.size;
-  const autumn = templateId==='sc26_0058', flash = templateId==='sc26_0021';
+  const flash = templateId==='sc26_0021';
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,position:'relative',overflow:'hidden',
     background:'#24241b'}}>
     <ThemePicture asset={asset} templateId={templateId}
@@ -65,7 +64,7 @@ export function DerivedTile({asset,templateId}: {asset:SheetAsset;templateId:str
       const { fontSize } = fit;
       return <div style={{position:'absolute',left:70,bottom:39,display:'inline-block'}}>
         <Media id={`${asset.id}/cta/mark`} src="/graphics/pill-tile.svg"
-          fill={(autumn||flash)?orange:green} style={{position:'absolute',inset:0}} />
+          fill={flash?orange:green} style={{position:'absolute',inset:0}} />
         <Editable id={`${asset.id}/cta`} fit={fit.contract} style={{position:'relative',
           ...text(fontSize!,{color:'#fff',padding:'15px 23px',whiteSpace:'nowrap'})}}>{cta}</Editable>
       </div>; })()}
