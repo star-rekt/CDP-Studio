@@ -980,4 +980,4 @@ placed in the frame's px, so placement is unchanged. Plugin `BUILD`: `clips-2`.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 63b644f
