@@ -28,8 +28,12 @@ export type FigmaLayer = {
    *  ancestors' included -- degrees, as CSS rotate() takes them. */
   rotation?: number; turn?: number; radius?: number; text?: FigmaText;
   /** Layer opacity, layer blur radius and drop shadow, as Figma sets them. */
-  opacity?: number; blur?: number; shadow?: { x: number; y: number; blur: number; color?: string };
+  opacity?: number; blur?: number; shadow?: Shadow;
+  /** Every drop shadow, when there's more than one. */
+  shadows?: Shadow[];
 } & Fill;
+type Shadow = { x: number; y: number; blur: number; color?: string };
+
 /** A fill: a colour, and image fills bottom to top (`ref` keys the layout's
  *  `assets`); `crop` is the first image's imageTransform when it's cropped. */
 type Fill = { fill?: string; image?: boolean; crop?: number[][];
@@ -159,3 +163,8 @@ export function brandSlot(slots: FigmaLayer[], n: number, brand: string, boardNa
   const cy = slots.reduce((t, o) => t + middle(o), 0) / slots.length;
   return { x: centre(own) - w / 2, y: cy - h / 2, w, h };
 }
+
+/** A layer's drop shadows as a CSS filter, radius as Figma's own CSS export
+ *  writes it. */
+export const shadowFilter = (l: FigmaLayer) => (l.shadows ?? (l.shadow ? [l.shadow] : []))
+  .map(s => `drop-shadow(${s.x}px ${s.y}px ${s.blur}px ${s.color ?? '#0004'})`).join(' ') || undefined;

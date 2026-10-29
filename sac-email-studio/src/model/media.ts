@@ -57,6 +57,8 @@ const MARKS: [string, string][] = [
   ['arrow-14', 'Arrow 14'], ['arrow-16', 'Arrow 16'],
   ['ticket-tag', 'Ticket, punched corner'], ['ticket-tag-1x1', 'Ticket, Bump social 1x1'],
   ['ticket-tag-4x5', 'Ticket, Bump social 4x5'], ['ticket-tag-9x16', 'Ticket, Bump social 9x16'],
+  ['ticket-tag-email-1', 'Ticket, Bump email send 1'], ['ticket-tag-email-2', 'Ticket, Bump email send 2'],
+  ['ticket-tag-email-3', 'Ticket, Bump email send 3'],
   ['panel-step', 'Panel, stepped'],
   ['pill', 'Button pill'], ['pill-wide', 'Button pill, wide'],
   ['pill-tile', 'Button pill, tile'], ['pill-soft', 'Button pill, soft corner'],

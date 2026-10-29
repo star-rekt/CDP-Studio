@@ -118,5 +118,23 @@
     "file": "ioB3sP8LwBiTUPQN7jlF81",
     "node": "569:18",
     "note": "SC26_0058 Wk33 Bump, paid social 9x16 -- the design bump/Social9x16.tsx renders"
+  },
+  {
+    "slug": "bump-email-1",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "538:21930",
+    "note": "SC26_0058 Wk33 Bump, send 1 (3 days only) email hero, 826 -- bump/EmailHeader1.tsx"
+  },
+  {
+    "slug": "bump-email-2",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "538:22079",
+    "note": "SC26_0058 Wk33 Bump, send 2 (ends tomorrow) email hero, 1125 -- bump/EmailHero.tsx"
+  },
+  {
+    "slug": "bump-email-3",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "538:22190",
+    "note": "SC26_0058 Wk33 Bump, send 3 (last chance) email hero, 929 -- bump/EmailHeader3.tsx"
   }
 ]

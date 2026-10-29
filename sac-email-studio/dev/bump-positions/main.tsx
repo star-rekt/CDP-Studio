@@ -16,6 +16,13 @@ import { BumpSocial9x16 } from '../../src/render/templates/bump/Social9x16';
 import bumpSocial1x1 from '../../src/data/figma/bump-social-1x1.json';
 import bumpSocial4x5 from '../../src/data/figma/bump-social-4x5.json';
 import bumpSocial9x16 from '../../src/data/figma/bump-social-9x16.json';
+import { BUMP_EMAIL_FIGMA } from '../../src/render/templates/bump/EmailSend';
+import { BumpEmailHeader1 } from '../../src/render/templates/bump/EmailHeader1';
+import { BumpEmailHero } from '../../src/render/templates/bump/EmailHero';
+import { BumpEmailHeader3 } from '../../src/render/templates/bump/EmailHeader3';
+import bumpEmail1 from '../../src/data/figma/bump-email-1.json';
+import bumpEmail2 from '../../src/data/figma/bump-email-2.json';
+import bumpEmail3 from '../../src/data/figma/bump-email-3.json';
 
 // The compiler saves each frame's Figma render under dev/bump-preview/figma.
 const renders = import.meta.glob('../bump-preview/figma/*.png', { eager: true, query: '?url', import: 'default' }) as
@@ -36,12 +43,25 @@ const social = (ratio: '1x1' | '4x5' | '9x16', layout: unknown, size: [number, n
     prefix: asset.id, render: () => <Render asset={asset} /> };
 };
 
+/** A Bump email send's hero, with its board's own copy. */
+const email = (send: 1 | 2 | 3, layout: unknown, height: number,
+  Render: (p: { asset: SheetAsset }) => React.ReactNode): Target => {
+  const asset: SheetAsset = { id: `email-hero/positions/send-${send}`, format: 'email-hero', size: [1200, height],
+    scope: {}, label: `Bump email ${send}`, variant: `send-${send}`, media: {}, because: 'position-check',
+    copy: { lead: 'EXTRA', offer: '20% OFF', code: 'AUTUMN20', cta: 'Shop Now', marquee: '3 DAYS ONLY' } };
+  return { slug: `bump-email-${send}`, layout: layout as FigmaLayout, map: BUMP_EMAIL_FIGMA[send],
+    prefix: asset.id, render: () => <Render asset={asset} /> };
+};
+
 const TARGETS: Target[] = [
   { slug: 'bump-hero', layout: bumpHero as unknown as FigmaLayout, map: BUMP_HERO_FIGMA, prefix: heroAsset.id,
     render: () => <BumpHero asset={heroAsset} /> },
   social('1x1', bumpSocial1x1, [1080, 1080], BumpSocial1x1),
   social('4x5', bumpSocial4x5, [1080, 1350], BumpSocial4x5),
   social('9x16', bumpSocial9x16, [1080, 1920], BumpSocial9x16),
+  email(1, bumpEmail1, 826, BumpEmailHeader1),
+  email(2, bumpEmail2, 1125, BumpEmailHero),
+  email(3, bumpEmail3, 929, BumpEmailHeader3),
 ];
 
 createRoot(document.getElementById('root')!).render(<>

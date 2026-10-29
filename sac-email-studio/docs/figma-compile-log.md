@@ -460,3 +460,43 @@ because the card now sits at its true board position.
 Rollback: `git revert <sha>`.
 
 sha: 03c8f42
+
+## Step 22 — Bump email heroes compiled (sends 1–3: `538:21930`, `538:22079`, `538:22190`)
+**Before**, against Figma, 21 layers more than 4px off:
+- ticket 18–26px off;
+- offer up to 72px;
+- CTA up to 97px;
+- logos up to 261px;
+- send 3 had no ticket mark layer at all.
+
+Each send's card shadow was also mixed up: send 1 carried send 2's numbers, and send 2 had none.
+
+**After:** one `bump/EmailSend.tsx` (`BumpEmailSend`, by send); `EmailHeader1`, `EmailHero` and
+`EmailHeader3` are thin wrappers. Every mapped layer is within 3.4px on every send (ticket and
+logos exact). The code line's right edge is within 3–6px on the emails and 0–3px on the socials;
+it was 15–20px before.
+
+Shared work:
+- `bump/Ticket.tsx`: `TicketCard` and `brandMarks`, used by the socials and the emails. The CODE
+  | CTA row now gives the divider the board line's width (the "|" glyph's ~12px pushed CODE left)
+  and allows for CSS's trailing letter spacing.
+- `scripts/figma-tickets.ts`: the ticket marks drawn from the board, now six (three email
+  sends). It reproduces the social ones byte for byte.
+- The compiler records every drop shadow (`shadows`). `shadowFilter` builds the CSS filter, and
+  cards take both board shadows from there.
+- The position check holds a fixed-width Figma text box (the email offers, 630px boxes round
+  ~590px text) only to its aligned edge, top and foot, and notes that.
+
+Kept as tuned: the marquee (top 4, 95px orange band on sends 2 and 3, editable text). The board's
+band is a 110px picture of its text. **Removed:** the dark gradient over each send's photo (as on
+the hero; the board's frames have none).
+
+Known: on send 2 the board's photo is drawn at 98.6% of a cover fit, dropped 16px. Picture
+centres a photo that's shorter than its frame, so ours sits 8px higher.
+
+Placement lab, same photos: 17 of 18 email tiles are unchanged. E2 on Climb1 goes from clean
+(card 0.8) to legs/gear (0.7).
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

@@ -81,12 +81,14 @@ const imageOf = (n: Node) => {
 /** Layer opacity, layer blur and a drop shadow -- the effects these boards use. */
 const effectsOf = (n: Node) => {
   const on = (n.effects ?? []).filter(e => e.visible !== false);
-  const blur = on.find(e => e.type === 'LAYER_BLUR'), shadow = on.find(e => e.type === 'DROP_SHADOW');
+  const blur = on.find(e => e.type === 'LAYER_BLUR'), drops = on.filter(e => e.type === 'DROP_SHADOW'), shadow = drops[0];
+  const shadowOf = (e: Effect) => ({ x: r2(e.offset?.x ?? 0), y: r2(e.offset?.y ?? 0), blur: r2(e.radius),
+    color: hex({ type: 'SOLID', color: e.color }) });
   return {
     ...(n.opacity !== undefined && n.opacity < 1 ? { opacity: r2(n.opacity) } : null),
     ...(blur ? { blur: r2(blur.radius) } : null),
-    ...(shadow ? { shadow: { x: shadow.offset?.x ?? 0, y: shadow.offset?.y ?? 0, blur: r2(shadow.radius),
-      color: hex({ type: 'SOLID', color: shadow.color }) } } : null),
+    ...(shadow ? { shadow: shadowOf(shadow) } : null),
+    ...(drops.length > 1 ? { shadows: drops.map(shadowOf) } : null),
   };
 };
 
