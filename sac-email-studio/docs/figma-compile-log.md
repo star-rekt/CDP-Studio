@@ -123,4 +123,4 @@ and flex shrank both bolts to 0px. The email `Bolt` is now `flex: none`, as the 
 already was; this covers all three sends. Checked in the live session: the bolts are back,
 flanking the title. Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 029fe65
