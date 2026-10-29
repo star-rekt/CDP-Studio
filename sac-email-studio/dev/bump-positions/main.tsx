@@ -39,6 +39,15 @@ import { BumpSocial9x16 as B2S9x16 } from '../../src/render/templates/bump2/Bump
 import bump2S1x1 from '../../src/data/figma/bump2-social-1x1.json';
 import bump2S4x5 from '../../src/data/figma/bump2-social-4x5.json';
 import bump2S9x16 from '../../src/data/figma/bump2-social-9x16.json';
+import { Bump2EmailBody, type Design } from '../../src/render/templates/bump2/EmailBody';
+import bump2Body1 from '../../src/data/figma/bump2-body-1.json';
+import bump2Body2 from '../../src/data/figma/bump2-body-2.json';
+import bump2Body3 from '../../src/data/figma/bump2-body-3.json';
+import bump2Body4 from '../../src/data/figma/bump2-body-4.json';
+import bump2Body5 from '../../src/data/figma/bump2-body-5.json';
+// Bump 2's five designs' layers, found by the board's structure the way
+// bump2/EmailBody.tsx finds them (generated once from the compiled frames).
+import bump2BodyMaps from './bump2BodyMaps.json';
 // Each body's layers, found by the board's structure the way EmailBody.tsx
 // finds them (generated once from the compiled frames), and its nav's top.
 import bodyMaps from './bodyMaps.json';
@@ -107,6 +116,16 @@ const social2 = (ratio: '1x1' | '4x5' | '9x16', layout: unknown, size: [number, 
     prefix: asset.id, render: () => <Render asset={asset} /> };
 };
 
+/** A Bump 2 email design, whole (inbox lines to footer), with its board's own copy. */
+const body2 = (design: Design, layout: unknown): Target => {
+  const asset: SheetAsset = { id: `email-body/positions/bump2-${design}`, format: 'email-body', size: [1200, 7000],
+    scope: {}, label: `Bump 2 email ${design}`, variant: `design-${design}`, media: {}, because: 'position-check',
+    copy: { lead: 'EXTRA', offer: '20% OFF', code: 'CHILLY20', cta: 'Shop Now' } };
+  return { slug: `bump2-body-${design}`, layout: layout as FigmaLayout,
+    map: (bump2BodyMaps as Record<string, Record<string, string>>)[design], prefix: asset.id,
+    render: () => <Bump2EmailBody asset={asset} design={design} /> };
+};
+
 const TARGETS: Target[] = [
   { slug: 'bump-hero', layout: bumpHero as unknown as FigmaLayout, map: BUMP_HERO_FIGMA, prefix: heroAsset.id,
     render: () => <BumpHero asset={heroAsset} /> },
@@ -124,6 +143,7 @@ const TARGETS: Target[] = [
   social2('1x1', bump2S1x1, [1080, 1080], B2S1x1),
   social2('4x5', bump2S4x5, [1080, 1350], B2S4x5),
   social2('9x16', bump2S9x16, [1080, 1920], B2S9x16),
+  body2(1, bump2Body1), body2(2, bump2Body2), body2(3, bump2Body3), body2(4, bump2Body4), body2(5, bump2Body5),
 ];
 
 createRoot(document.getElementById('root')!).render(<>

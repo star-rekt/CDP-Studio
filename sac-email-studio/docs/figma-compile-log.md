@@ -680,3 +680,51 @@ Shared work:
 Rollback: `git revert <sha>`.
 
 sha: b8642b9
+
+## Step 28: Bump 2 emails, the board's five designs compiled (`583:3`, `585:11`, `585:12`, `585:13`, `585:14`)
+**Before:** four hand-written bodies (`bump2/EmailBody.tsx`, `EmailBody3/4/5.tsx`, about 3,400 lines).
+Two of them came from no board frame (`node: '-'`), and the board's fifth design was missing.
+
+**After:** one `bump2/EmailBody.tsx` (`Bump2EmailBody`, by design) draws all five, each from its own
+compiled frame (`bump2-body-1..5.json`), with the board's sections in the board's order:
+- **Inbox lines:** sender, subject, preview; subject and preview come from the brief when it has them.
+- **Nav, green headings, product grids, See More, brand tiles, footer:** Bump's, now exported from
+  `bump/EmailBody.tsx` (`Nav` and `Footer` pulled out of `BumpEmailBody`; `reader().all`;
+  `Button` takes its mark).
+- **The design's hero:** found by name and kind.
+  - Paper ground.
+  - Photo, in a stepped window clipped to its outline or framed with its border.
+  - Design 4's paper cut-out.
+  - Green outline: a library mark from the board stroke, or design 5's line pattern.
+  - Eyebrow(s), EXTRA / 20% OFF, code line, Shop Now ×2.
+  - Brand row from the brief.
+  - Body copy with the code word in the board's green bold run.
+- **Category banners:** board photo (swappable), its shade, tilted offer tag, name, brush arrow mark.
+
+Every layer is in its board place: all 233 mapped layers are within 4px except 9.
+- **Inbox subject/preview (6):** set in Inter, which the studio doesn't load; the fallback face is narrower.
+- **"WOMEN'S APPAREL" (3):** 4.4px wide (the curly apostrophe's glyph).
+
+Designs: `design-1..5` (`EMAIL_VARIANTS.sc26_bump2`), heights the frames'.
+- **A new sheet's pick (from the send's angle):**
+  - final hours / last chance → 5;
+  - ends today → 1;
+  - ends tomorrow → 4;
+  - ends soon → 3;
+  - else → 2.
+- **Earlier saved choices map across:** `variant-1/2/3/4` → `design-1/2/4/5`.
+
+Compiler:
+- **Run colour:** a run's colour is kept (`runs[].style.fill`).
+- **Strokes on any layer:** text and frames as well as vectors. A text stroke is drawn by `typeOf`
+  (design 3's ENDS SOON tab is its eyebrow's outside stroke).
+- **Shade:** gradients over a layer's image become a CSS `shade` (also drawn by `Fill`).
+- **Blend:** a layer's blend mode.
+- **Custom effects:** a layer with a Figma custom effect is saved as Figma's own render (`render`); the
+  SVG export drops the effect.
+
+`scripts/figma-marks.ts`: draws the four hero windows and `bump2-arrow`.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

@@ -30,12 +30,14 @@ const ASSETS = join(ROOT, 'public/figma-assets');
 type Frame = { slug: string; file: string; node: string; skip?: string[] };
 type Box = { x: number; y: number; width: number; height: number };
 type Paint = { type: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number; a: number };
-  scaleMode?: string; imageTransform?: number[][]; imageRef?: string; blendMode?: string };
+  scaleMode?: string; imageTransform?: number[][]; imageRef?: string; blendMode?: string;
+  gradientHandlePositions?: { x: number; y: number }[];
+  gradientStops?: { position: number; color: { r: number; g: number; b: number; a: number } }[] };
 type Effect = { type: string; visible?: boolean; radius: number; offset?: { x: number; y: number };
   color?: { r: number; g: number; b: number; a: number } };
 type Node = {
   id: string; name: string; type: string; visible?: boolean; rotation?: number;
-  absoluteBoundingBox?: Box; fills?: Paint[]; cornerRadius?: number; opacity?: number; effects?: Effect[];
+  absoluteBoundingBox?: Box; absoluteRenderBounds?: Box; blendMode?: string; fills?: Paint[]; cornerRadius?: number; opacity?: number; effects?: Effect[];
   characters?: string; style?: Record<string, unknown>; children?: Node[];
   characterStyleOverrides?: number[]; styleOverrideTable?: Record<string, Record<string, unknown>>;
   fillGeometry?: { path: string }[]; strokeGeometry?: { path: string }[];
@@ -53,7 +55,9 @@ const runsOf = (n: Node) => {
     else if (key) runs.push({ key, from: i, to: i + 1 });
   });
   return runs.map(({ key, from, to }) => ({ from, to, style: Object.fromEntries(Object.entries(table[key] ?? {})
-    .filter(([k]) => k !== 'fills').map(([k, v]) => [k, typeof v === 'number' ? r2(v) : v])) }))
+    // A recoloured run (a green code word) keeps its colour as `fill`.
+    .map(([k, v]) => k === 'fills' ? ['fill', hex((v as Paint[]).find(f => f.type === 'SOLID' && f.visible !== false))] : [k, v])
+    .filter(([, v]) => v !== undefined).map(([k, v]) => [k, typeof v === 'number' ? r2(v) : v])) }))
     .filter(r => Object.keys(r.style).length);
 };
 
@@ -80,12 +84,39 @@ const imageOf = (n: Node) => {
       ...(i.blendMode && i.blendMode !== 'NORMAL' ? { blend: i.blendMode } : null) })) };
 };
 
+/** Linear gradients painted over a layer's last image (a banner's shade
+ *  over its photo), topmost first, as CSS backgrounds. Figma places a
+ *  gradient by two handles in the box (0..1); CSS by an angle and stops along
+ *  the line through the centre that spans the box, so each stop is projected
+ *  onto that line. */
+const shadeOf = (n: Node) => {
+  const b = n.absoluteBoundingBox, fills = (n.fills ?? []).filter(f => f.visible !== false);
+  const last = fills.map(f => f.type).lastIndexOf('IMAGE');
+  if (!b || last < 0) return null;
+  const css = fills.slice(last + 1).filter(f => f.type === 'GRADIENT_LINEAR' && f.gradientHandlePositions && f.gradientStops)
+    .map(f => {
+      const [p0, p1] = f.gradientHandlePositions!.map(p => ({ x: p.x * b.width, y: p.y * b.height }));
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      const line = Math.abs(b.width * ux) + Math.abs(b.height * uy);
+      const stops = f.gradientStops!.map(st => {
+        const x = p0.x + st.position * dx - b.width / 2, y = p0.y + st.position * dy - b.height / 2;
+        const c = st.color, a = c.a * (f.opacity ?? 1);
+        return `rgba(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}, ${r2(a)}) ${r2(((x * ux + y * uy) / line + 0.5) * 100)}%`;
+      });
+      return `linear-gradient(${r2(Math.atan2(dx, -dy) * 180 / Math.PI)}deg, ${stops.join(', ')})`;
+    }).reverse();
+  return css.length ? { shade: css.join(', ') } : null;
+};
+
 /** A vector that holds a photo or carries a stroke (a shaped window, an
  *  outline): its outline and its stroke, so a template can clip to it and
- *  draw it. Other vectors (logo glyphs) don't need theirs. */
+ *  draw it. Other vectors (logo glyphs) don't need theirs. Any other stroked
+ *  layer -- a framed photo's border, an eyebrow on a green tab of its own
+ *  stroke -- keeps its stroke; its box is its shape. */
 const shapeOf = (n: Node) => {
-  if (!['VECTOR', 'BOOLEAN_OPERATION'].includes(n.type)) return null;
   const stroke = n.strokes?.find(f => f.type === 'SOLID' && f.visible !== false);
+  if (!['VECTOR', 'BOOLEAN_OPERATION'].includes(n.type)) return stroke && n.strokeWeight
+    ? { stroke: { color: hex(stroke), weight: r2(n.strokeWeight), align: n.strokeAlign ?? 'CENTER' } } : null;
   const photo = n.fills?.some(f => f.type === 'IMAGE' && f.visible !== false);
   if (!photo && !stroke) return null;
   return { ...(n.fillGeometry?.length ? { path: n.fillGeometry.map(g => g.path).join(' ') } : null),
@@ -104,6 +135,7 @@ const effectsOf = (n: Node) => {
     ...(blur ? { blur: r2(blur.radius) } : null),
     ...(shadow ? { shadow: shadowOf(shadow) } : null),
     ...(drops.length > 1 ? { shadows: drops.map(shadowOf) } : null),
+    ...(n.blendMode && !['PASS_THROUGH', 'NORMAL'].includes(n.blendMode) ? { blend: n.blendMode } : null),
   };
 };
 
@@ -125,9 +157,16 @@ function compile(frame: Node, file: string): FigmaLayout {
         ...(Math.abs(absolute) > 0.01 ? { turn: r2(absolute) } : null),
         ...(solid ? { fill: hex(solid) } : null),
         ...imageOf(n),
+        ...shadeOf(n),
         ...effectsOf(n),
         ...shapeOf(n),
         ...(n.cornerRadius ? { radius: r2(n.cornerRadius) } : null),
+        // A custom (plugin) effect -- repeated offset lines, say -- only Figma
+        // can draw: the layer is saved as Figma's render of it, over the box
+        // it covers (its render bounds: stroke and effect included).
+        ...(n.effects?.some(e => e.type === 'CUSTOM' && e.visible !== false) && n.absoluteRenderBounds ? { render: {
+          ref: '', x: r2(n.absoluteRenderBounds.x - origin.x), y: r2(n.absoluteRenderBounds.y - origin.y),
+          w: r2(n.absoluteRenderBounds.width), h: r2(n.absoluteRenderBounds.height) } } : null),
         ...(n.type === 'TEXT' ? { text: {
           chars: n.characters ?? '',
           family: String(s.fontFamily), weight: Number(s.fontWeight), size: r2(Number(s.fontSize)),
@@ -199,6 +238,19 @@ for (const f of frames.filter(f => !only || f.slug === only)) {
       }
       const [w, h] = dims(join(ASSETS, file));
       layout.assets[ref] = { src: `/figma-assets/${file}`, w, h };
+    }
+  }
+  // Layers only Figma can draw: its render of each, at twice size.
+  const custom = Object.entries(layout.layers).filter(([id, l]) => l.render && l.visible && !f.skip?.includes(id));
+  if (custom.length) {
+    await mkdir(ASSETS, { recursive: true });
+    const r = await api<{ images: Record<string, string> }>(
+      `/images/${f.file}?ids=${encodeURIComponent(custom.map(([id]) => id).join(','))}&format=png&scale=2`);
+    for (const [id, l] of custom) {
+      const ref = `render-${f.file}-${id.replace(/\W/g, '-')}`, file = `${ref}.png`;
+      await writeFile(join(ASSETS, file), Buffer.from(await (await fetch(r.images[id])).arrayBuffer()));
+      (layout.assets ??= {})[ref] = { src: `/figma-assets/${file}`, w: Math.round(l.render!.w * 2), h: Math.round(l.render!.h * 2) };
+      l.render!.ref = ref;
     }
   }
   await writeFile(join(OUT, `${f.slug}.json`), JSON.stringify(layout, null, 1) + '\n');

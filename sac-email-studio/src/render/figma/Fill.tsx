@@ -16,5 +16,6 @@ export function Fill({ layer, layout, style }: { layer: FigmaLayer; layout: Figm
         backgroundSize: i.mode === 'TILE' ? 'auto' : 'cover', backgroundRepeat: i.mode === 'TILE' ? 'repeat' : 'no-repeat',
         backgroundPosition: 'center', opacity: i.opacity, mixBlendMode: i.blend ? BLEND[i.blend] : undefined }} />;
     })}
+    {layer.shade && <div style={{ position: 'absolute', inset: 0, background: layer.shade }} />}
   </div>;
 }

@@ -33,6 +33,13 @@ export type FigmaLayer = {
   opacity?: number; blur?: number; shadow?: Shadow;
   /** Every drop shadow, when there's more than one. */
   shadows?: Shadow[];
+  /** Gradients painted over its image (a banner's shade over its photo), as a CSS background. */
+  shade?: string;
+  /** Its blend mode, when not normal (Figma's name: MULTIPLY, SCREEN...). */
+  blend?: string;
+  /** A layer only Figma can draw (a custom effect): Figma's render of it,
+   *  `ref` in the layout's assets, covering this box (frame px). */
+  render?: { ref: string; x: number; y: number; w: number; h: number };
 } & Fill;
 type Shadow = { x: number; y: number; blur: number; color?: string };
 
@@ -87,6 +94,11 @@ export function typeOf(l: FigmaLayer, fontSize?: number): CSSProperties {
     // the glyph. For a tracked-out run (an eyebrow) that trailing space is
     // taken back off the box.
     ...(t.letterSpacing > 0 ? { marginRight: -t.letterSpacing * k } : null),
+    // A stroked run: CSS strokes on the glyph's edge, half each side, so
+    // painted under the fill only the outer half shows -- an outside stroke
+    // is drawn twice as wide, a centred one as is.
+    ...(l.stroke && l.stroke.align !== 'INSIDE' ? { paintOrder: 'stroke fill',
+      WebkitTextStroke: `${l.stroke.weight * k * (l.stroke.align === 'OUTSIDE' ? 2 : 1)}px ${l.stroke.color}` } : null),
     textAlign: t.align === 'RIGHT' ? 'right' : t.align === 'CENTER' ? 'center' : 'left',
     // Trimmed to cap height, the box is the cap box -- but the browser still
     // hit-tests the full line (its ascent and leading), so a big headline

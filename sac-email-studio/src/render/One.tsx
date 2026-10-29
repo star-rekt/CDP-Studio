@@ -23,10 +23,7 @@ import { BumpSocial9x16 } from './templates/bump/Social9x16';
 import { BumpSocial1x1 as Bump2Social1x1 } from './templates/bump2/BumpSocial1x1';
 import { BumpSocial4x5 as Bump2Social4x5 } from './templates/bump2/BumpSocial4x5';
 import { BumpSocial9x16 as Bump2Social9x16 } from './templates/bump2/BumpSocial9x16';
-import { EmailBody as Bump2EmailBody1 } from './templates/bump2/EmailBody';
-import { EmailBody3 as Bump2EmailBody2 } from './templates/bump2/EmailBody3';
-import { EmailBody4 as Bump2EmailBody3 } from './templates/bump2/EmailBody4';
-import { EmailBody5 as Bump2EmailBody4 } from './templates/bump2/EmailBody5';
+import { Bump2EmailBody, type Design as Bump2Design } from './templates/bump2/EmailBody';
 import { emailVariant } from '../templates/variants';
 import { BadgingMock, CampaignBanner, GlobalText } from './templates/SiteCommerce';
 import { BoardHero } from './templates/BoardHero';
@@ -120,16 +117,14 @@ function bump2Social(asset: SheetAsset) {
   return <Bump2Social1x1 asset={asset} />;
 }
 
-// Bump 2's four email-body designs are each self-contained (hero, products
-// and footer in one component, unlike sc26_0060's separate hero+body split),
-// so sends just cycle through the four drafted designs -- there is no
-// separate "email-hero" asset to stitch in for this template.
+// Bump 2's five email designs are each self-contained (inbox lines, hero,
+// sections and footer in one board frame, unlike sc26_0060's separate
+// hero+body split), so there is no "email-hero" asset to stitch in; a send
+// without a chosen design cycles through the board's five.
 function bump2EmailBody(asset: SheetAsset, sendIndex: number) {
   const variant = emailVariant('sc26_bump2', asset.variant, sendIndex);
-  if (variant?.id === 'variant-2') return <Bump2EmailBody2 asset={asset} />;
-  if (variant?.id === 'variant-3') return <Bump2EmailBody3 asset={asset} />;
-  if (variant?.id === 'variant-4') return <Bump2EmailBody4 asset={asset} />;
-  return <Bump2EmailBody1 asset={asset} />;
+  const design = Number(variant?.id.replace('design-', '')) || 1;
+  return <Bump2EmailBody asset={asset} design={design as Bump2Design} />;
 }
 
 function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatment: Direction }) {

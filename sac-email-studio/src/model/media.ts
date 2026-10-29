@@ -65,6 +65,9 @@ const MARKS: [string, string][] = [
   ['bump2-window-outline', 'Stepped window outline'],
   ['bump2-window-1x1', 'Stepped window, Bump 2 social 1x1'], ['bump2-window-4x5', 'Stepped window, Bump 2 social 4x5'],
   ['bump2-window-9x16', 'Stepped window, Bump 2 social 9x16'],
+  ['bump2-email-1-window', 'Stepped window, Bump 2 email 1'], ['bump2-email-2-window', 'Stepped window, Bump 2 email 2'],
+  ['bump2-email-3-window', 'Stepped window, Bump 2 email 3'], ['bump2-email-4-window', 'Stepped cut-out, Bump 2 email 4'],
+  ['bump2-arrow', 'Brush arrow, Bump 2'],
 ];
 
 /** The photographs, with the band a person reviewed by eye.

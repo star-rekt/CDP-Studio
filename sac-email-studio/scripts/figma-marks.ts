@@ -28,7 +28,15 @@ const WINDOWS = [
   { name: 'bump2-window-1x1', slug: 'bump2-social-1x1', layer: '538:18091' },
   { name: 'bump2-window-4x5', slug: 'bump2-social-4x5', layer: '538:18138' },
   { name: 'bump2-window-9x16', slug: 'bump2-social-9x16', layer: '538:18191' },
+  // Four email designs' hero outlines (photo windows, a cut-out); design 5's
+  // is a Figma effect, saved as Figma's render by the compiler instead.
+  { name: 'bump2-email-1-window', slug: 'bump2-body-1', layer: '538:18705' },
+  { name: 'bump2-email-2-window', slug: 'bump2-body-2', layer: '538:18263' },
+  { name: 'bump2-email-3-window', slug: 'bump2-body-3', layer: '538:18399' },
+  { name: 'bump2-email-4-window', slug: 'bump2-body-4', layer: '538:18484' },
 ];
+/** Bump 2's category arrow: its two brush strokes (shaft and head) in one mark. */
+const ARROW = { name: 'bump2-arrow', slug: 'bump2-body-1', group: '538:18756', parts: ['538:18757', '538:18758'] };
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 const shapesPath = join(ROOT, 'src/data/mark-shapes.json');
@@ -60,5 +68,23 @@ for (const t of WINDOWS) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><path fill-rule="nonzero" d="${stroke.path}" fill="${stroke.color ?? '#79AC41'}"/></svg>\n`);
   shapes[t.name] = { fill: stroke.color ?? '#79AC41', height: Number(n(l.h + 2 * pad)), path: stroke.path!, width: Number(n(l.w + 2 * pad)) };
   console.log(`${t.name}: ${n(l.w)}x${n(l.h)} outline, stroke ${stroke.weight} ${stroke.align}`);
+}
+{
+  const layout = JSON.parse(readFileSync(join(ROOT, 'src/data/figma', `${ARROW.slug}.json`), 'utf8')) as FigmaLayout;
+  const g = layout.layers[ARROW.group], parts = ARROW.parts.map(p => layout.layers[p]);
+  const pad = Math.max(...parts.map(p => p.stroke!.weight)) / 2;
+  const box = `${n(-pad)} ${n(-pad)} ${n(g.w + 2 * pad)} ${n(g.h + 2 * pad)}`;
+  const color = parts[0].stroke!.color ?? '#FFFFFF';
+  // Figma writes absolute M/L/C/Z paths, every argument an x,y pair: moving
+  // each part into the group's px is adding its offset to every pair.
+  const move = (d: string, dx: number, dy: number) => {
+    let i = 0;
+    return d.replace(/-?[\d.]+(?:e-?\d+)?/g, v => n(Number(v) + (i++ % 2 ? dy : dx)));
+  };
+  const path = parts.map(p => move(p.stroke!.path!, p.x - g.x, p.y - g.y)).join('');
+  writeFileSync(join(ROOT, 'public/graphics', `${ARROW.name}.svg`),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><path d="${path}" fill="${color}"/></svg>\n`);
+  shapes[ARROW.name] = { fill: color, height: Number(n(g.h + 2 * pad)), path, width: Number(n(g.w + 2 * pad)) };
+  console.log(`${ARROW.name}: ${n(g.w)}x${n(g.h)}`);
 }
 writeFileSync(shapesPath, JSON.stringify(shapes, null, 2) + '\n');

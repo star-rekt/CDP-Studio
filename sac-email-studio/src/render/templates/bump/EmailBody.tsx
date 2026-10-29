@@ -39,7 +39,7 @@ const slug = (name: string) => name.toLowerCase().trim().replace(/[^a-z0-9]+/g, 
 
 /** A board body read by structure: its top-level sections in order, and the
  *  layers inside one found by name. */
-function reader(layout: FigmaLayout) {
+export function reader(layout: FigmaLayout) {
   const entries = Object.entries(layout.layers);
   const sections = entries.filter(([, l]) => l.parent === null).sort((a, b) => a[1].y - b[1].y);
   const within = (root: string) => entries.filter(([id]) => {
@@ -47,6 +47,8 @@ function reader(layout: FigmaLayout) {
     return false;
   });
   return {
+    /** Every top-level section, top to bottom. */
+    all: sections.map(([id]) => id),
     /** The n-th top-level section with this name. */
     section: (name: string, n = 0) => sections.filter(([, l]) => l.name === name)[n]?.[0],
     /** Layers inside a section with this name (or of this type), top to bottom, left to right. */
@@ -57,7 +59,7 @@ function reader(layout: FigmaLayout) {
 
 /** A section: a block of its board height; children are placed in body px
  *  and shifted up by the section's own top. */
-function Section({ layout, id, frame, height, children }: { layout: FigmaLayout; id: string; frame: string;
+export function Section({ layout, id, frame, height, children }: { layout: FigmaLayout; id: string; frame: string;
   /** A section that grows with its content (more brand rows than the board's). */
   height?: number; children: ReactNode }) {
   const s = layerOf(layout, id);
@@ -67,20 +69,21 @@ function Section({ layout, id, frame, height, children }: { layout: FigmaLayout;
 }
 
 /** A text run at its board box, the way the board aligns it. */
-const Run = ({ l, id, text, fit, style }: { l: FigmaLayer; id: string; text: string;
+export const Run = ({ l, id, text, fit, style }: { l: FigmaLayer; id: string; text: string;
   fit?: ReturnType<typeof boardFit>; style?: React.CSSProperties }) =>
   <div style={anchorOf(l)}>
     <Editable id={id} fit={fit?.contract} style={{ ...typeOf(l, fit?.fontSize), ...style }}>{text}</Editable>
   </div>;
 
 /** A dark pill button at its board box, its label centred, growing with a longer label. */
-function Button({ button, label, id, text }: { button: FigmaLayer; label: FigmaLayer; id: string; text: string }) {
+export function Button({ button, label, id, text, mark = '/graphics/pill.svg' }: { button: FigmaLayer; label: FigmaLayer;
+  id: string; text: string; mark?: string }) {
   const { edits } = useEdits();
   const fit = boardFit(textOf(edits, id, text), 'body.cta', label);
   return <div style={{ ...anchorOf(button, 'CENTER'), alignItems: 'stretch' }}>
     <div style={{ position: 'relative', flex: 'none', minWidth: button.w, height: button.h, boxSizing: 'border-box',
       padding: `0 ${(button.w - label.w) / 2}px`, display: 'grid', placeItems: 'center' }}>
-      <Media id={`${id}/mark`} src="/graphics/pill.svg" fill={button.fill}
+      <Media id={`${id}/mark`} src={mark} fill={button.fill}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
       <Editable id={id} fit={fit.contract} style={{ ...typeOf(label, fit.fontSize), position: 'relative' }}>{text}</Editable>
     </div>
@@ -89,7 +92,7 @@ function Button({ button, label, id, text }: { button: FigmaLayer; label: FigmaL
 
 /** An orange section heading: the board's band (with its texture), its title,
  *  and (where the board has one) the offer line over it. */
-function Heading({ layout, section, id, eyebrowId, title, eyebrow }: { layout: FigmaLayout; section: string;
+export function Heading({ layout, section, id, eyebrowId, title, eyebrow }: { layout: FigmaLayout; section: string;
   id: string; eyebrowId: string; title: string; eyebrow: string }) {
   const { edits } = useEdits();
   const R = reader(layout), L = (l: string) => layerOf(layout, l);
@@ -108,7 +111,7 @@ function Heading({ layout, section, id, eyebrowId, title, eyebrow }: { layout: F
 
 /** The four-product grid: the board's cards, the board's product shots (faded
  *  placeholders until a designer swaps them), each line at its board box. */
-function Products({ layout, section, id }: { layout: FigmaLayout; section: string; id: string }) {
+export function Products({ layout, section, id }: { layout: FigmaLayout; section: string; id: string }) {
   const { edits } = useEdits();
   const R = reader(layout), L = (l: string) => layerOf(layout, l);
   const cards = R.find(section, l => /^Product Listing \d/.test(l.name));
@@ -140,7 +143,7 @@ function Products({ layout, section, id }: { layout: FigmaLayout; section: strin
  *  the board's own box for that brand or centred in the tile. A tile hidden
  *  from the panel drops out of the preview/export; in edit mode it stays so
  *  it can be restored. */
-function BrandTiles({ asset, layout, section }: { asset: SheetAsset; layout: FigmaLayout; section: string }) {
+export function BrandTiles({ asset, layout, section }: { asset: SheetAsset; layout: FigmaLayout; section: string }) {
   // The section grows (or shrinks) by the board's row step for each row more
   // (or fewer) than the board's three -- a fixed board height cut off a
   // fourth row when a brief named more than six brands.
@@ -174,6 +177,44 @@ function BrandTiles({ asset, layout, section }: { asset: SheetAsset; layout: Fig
   })}</Section>;
 }
 
+/** The nav bar: the logo and the four links, at their board boxes. */
+export function Nav({ layout, section, id }: { layout: FigmaLayout; section: string; id: string }) {
+  const R = reader(layout), L = (l: string) => layerOf(layout, l);
+  return <Section layout={layout} id={section} frame="bump-body-nav">
+    <Ground id={`${id}/header`} style={{ position: 'absolute', left: 0, top: L(section).y, width: W, height: L(section).h }} />
+    {R.find(section, l => l.type === 'TEXT').map((link, n) =>
+      <div key={link} style={anchorOf(L(link))}>
+        <span style={typeOf(L(link))}>{NAV_LINKS[n]}</span>
+      </div>)}
+    <Media id={`${id}/header/logo`} src="/logos/sac-logo-light.svg" alt="Steep & Cheap, powered by Backcountry"
+      style={{ position: 'absolute', ...boxStyle(L(R.find(section, l => l.name === 'Logo')[0])), objectFit: 'contain' }} />
+  </Section>;
+}
+
+/** The footer: logo, social icons, links, address and copyright. */
+export function Footer({ layout, section, id }: { layout: FigmaLayout; section: string; id: string }) {
+  const { edits } = useEdits();
+  const R = reader(layout), L = (l: string) => layerOf(layout, l);
+  return <Section layout={layout} id={section} frame="bump-body-footer">
+    {(() => { const F = (name: string) => L(R.find(section, l => l.name === name)[0]); return <>
+      <Media id={`${id}/footer/logo`} src="/logos/sac-logo-light.svg" alt="Steep & Cheap, powered by Backcountry"
+        style={{ position: 'absolute', ...boxStyle(F('Logo')), objectFit: 'contain' }} />
+      <Media id={`${id}/footer/facebook`} src="/logos/social-facebook.png" alt="Facebook"
+        style={{ position: 'absolute', ...boxStyle(F('Facebook Logo')) }} />
+      <Media id={`${id}/footer/instagram`} src="/logos/social-instagram.png" alt="Instagram"
+        style={{ position: 'absolute', ...boxStyle(F('Instagram Logo')) }} />
+      {([['Unsubscribe', 'unsubscribe', 'Unsubscribe', true], ['Talk to a Gearhead', 'contact', 'Talk to a Gearhead', true],
+        ['Physical Address', 'address', '2607 South 3200 West, Suite A, Salt Lake City, UT', false],
+        ['Copyright', 'copyright', '© 2026 SteepAndCheap.com. All rights reserved', false]] as const)
+        .map(([layer, key, text, link]) => {
+          const editId = `${id}/footer/${key}`;
+          return <Run key={key} l={F(layer)} id={editId} text={text} style={link ? { textDecoration: 'underline' } : undefined}
+            fit={boardFit(textOf(edits, editId, text), `body.footer.${key}`, F(layer))} />;
+        })}
+    </>; })()}
+  </Section>;
+}
+
 export function BumpEmailBody({ asset, hero, send }: { asset: SheetAsset; hero?: ReactNode; send: 1 | 2 | 3 }) {
   const { edits } = useEdits();
   const layout = LAYOUTS[send], R = reader(layout), L = (l: string) => layerOf(layout, l);
@@ -197,15 +238,7 @@ export function BumpEmailBody({ asset, hero, send }: { asset: SheetAsset; hero?:
   };
 
   return <Ground id={`${id}/fill`} className="sheet" style={{ width: W, position: 'relative', background: '#fff' }}>
-    <Section layout={layout} id={nav} frame="bump-body-nav">
-      <Ground id={`${id}/header`} style={{ position: 'absolute', left: 0, top: L(nav).y, width: W, height: L(nav).h }} />
-      {R.find(nav, l => l.type === 'TEXT').map((link, n) =>
-        <div key={link} style={anchorOf(L(link))}>
-          <span style={typeOf(L(link))}>{NAV_LINKS[n]}</span>
-        </div>)}
-      <Media id={`${id}/header/logo`} src="/logos/sac-logo-light.svg" alt="Steep & Cheap, powered by Backcountry"
-        style={{ position: 'absolute', ...boxStyle(L(R.find(nav, l => l.name === 'Logo')[0])), objectFit: 'contain' }} />
-    </Section>
+    <Nav layout={layout} section={nav} id={id} />
 
     {hero}
 
@@ -236,25 +269,8 @@ export function BumpEmailBody({ asset, hero, send }: { asset: SheetAsset; hero?:
         {seeMore(1)}
       </>}
 
-    <Section layout={layout} id={footer} frame="bump-body-footer">
-      {(() => { const F = (name: string) => L(R.find(footer, l => l.name === name)[0]); return <>
-        <Media id={`${id}/footer/logo`} src="/logos/sac-logo-light.svg" alt="Steep & Cheap, powered by Backcountry"
-          style={{ position: 'absolute', ...boxStyle(F('Logo')), objectFit: 'contain' }} />
-        <Media id={`${id}/footer/facebook`} src="/logos/social-facebook.png" alt="Facebook"
-          style={{ position: 'absolute', ...boxStyle(F('Facebook Logo')) }} />
-        <Media id={`${id}/footer/instagram`} src="/logos/social-instagram.png" alt="Instagram"
-          style={{ position: 'absolute', ...boxStyle(F('Instagram Logo')) }} />
-        {([['Unsubscribe', 'unsubscribe', 'Unsubscribe', true], ['Talk to a Gearhead', 'contact', 'Talk to a Gearhead', true],
-          ['Physical Address', 'address', '2607 South 3200 West, Suite A, Salt Lake City, UT', false],
-          ['Copyright', 'copyright', '© 2026 SteepAndCheap.com. All rights reserved', false]] as const)
-          .map(([layer, key, text, link]) => {
-            const editId = `${id}/footer/${key}`;
-            return <Run key={key} l={F(layer)} id={editId} text={text} style={link ? { textDecoration: 'underline' } : undefined}
-              fit={boardFit(textOf(edits, editId, text), `body.footer.${key}`, F(layer))} />;
-          })}
-      </>; })()}
-    </Section>
+    <Footer layout={layout} section={footer} id={id} />
   </Ground>;
 }
 
-const boxStyle = (l: FigmaLayer) => ({ left: l.x, top: l.y, width: l.w, height: l.h });
+export const boxStyle = (l: FigmaLayer) => ({ left: l.x, top: l.y, width: l.w, height: l.h });

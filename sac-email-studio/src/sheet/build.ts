@@ -122,6 +122,11 @@ function initialEmailVariant(templateId: string, send?: Send): string {
   if (templateId === 'sc26_0060')
     return /final\s+hours|last\s+chance|ends?\s+today/.test(angle) ? 'send-3'
       : /ends?\s+tomorrow/.test(angle) ? 'send-2' : 'send-1';
+  if (templateId === 'sc26_bump2')
+    return /final\s+hours|last\s+chance/.test(angle) ? 'design-5'
+      : /ends?\s+today|last\s+day/.test(angle) ? 'design-1'
+      : /ends?\s+tomorrow/.test(angle) ? 'design-4'
+      : /ends?\s+soon/.test(angle) ? 'design-3' : 'design-2';
   return 'base';
 }
 
