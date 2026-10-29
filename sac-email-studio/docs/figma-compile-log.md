@@ -143,3 +143,19 @@ sha: 029fe65
 Rollback: `git revert <sha>`.
 
 sha: b6678f2
+
+## Step 10 — Roll back sideways copy movement on the email headers
+Step 9's sideways movement didn't look right on the email headers, so it is reverted (`git revert`
+of b6678f2): `CopyBlock`'s `sideways`, the centre-first rule and `FigmaFrame`'s sideways default
+are gone. Email copy stays centred where it was designed. Auto-crop stays:
+- E1 (launch) renders `FigmaFrame centred`;
+- E3/E5 (ends today) wrap their copy in `CopyBlock fixed`;
+- so the photo is still framed to keep people clear of the copy, and the copy itself never moves.
+
+Kept from step 9: the brush `left: 600` fix (needed inside the CopyBlock) and the lab columns.
+`PLACEMENT_VERSION` → 5, so auto-placed photos re-frame. Copy moves that steps 3–4 already saved
+into a session stay until the photo panel's reset is used.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

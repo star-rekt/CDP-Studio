@@ -195,8 +195,9 @@ const L = (part: keyof typeof FLASH_EMAIL_FIGMA) => layerOf(LAUNCH, FLASH_EMAIL_
  *     centred on the board's own centres; the title shrinks to fit.
  *   - The button grows with a longer CTA, centred on the board's button.
  *   - A code pill (no layer on the board) sits between the offer and the button.
- *  FigmaFrame supplies the photo at Figma's crop and smart placement; the
- *  brand strip sits below the frame. */
+ *  FigmaFrame supplies the photo at Figma's crop; the copy stays centred
+ *  (`centred`) and auto-crop frames the photo round it. The brand strip
+ *  sits below the frame. */
 function FlashEmailLaunch({ id, zone, title, percent, upto, urgency, cta, code, brands }: {
   id: string; zone: Zone; title: string; percent: string; upto: boolean;
   urgency: string; cta: string; code?: string; brands: string[];
@@ -221,7 +222,7 @@ function FlashEmailLaunch({ id, zone, title, percent, upto, urgency, cta, code, 
   const button = L('cta/mark'), label = L('cta');
   const row = (group: string): React.CSSProperties => ({ ...anchorOf(layerOf(LAUNCH, group), 'CENTER'), alignItems: 'flex-start' });
 
-  return <FigmaFrame id={id} size={[fw, fh + 126]} frameHeight={fh} layout={LAUNCH} zone={zone}
+  return <FigmaFrame id={id} size={[fw, fh + 126]} frameHeight={fh} layout={LAUNCH} zone={zone} centred
     background="#d9d9d9" attrs={{ 'data-design-variant': 'launch' }}
     photo={{ id: `${id}/photo`, src: '/reference/flash-email-photo.jpg', size: [4096, 2373] }}
     after={<BrandBand id={id} brands={brands} top={fh} exact />}>
@@ -405,9 +406,9 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
       {/* 'today' (email-body/2) measures 1.1526x 'launch' across every
           number in its hero -- title, offer, upto and the brush all scale
           uniformly, confirmed against the board's own CSS export. */}
-      {/* The 'today' copy moves sideways round its photo like the launch
-          send's (FigmaFrame); 'tomorrow' has no room to, so it isn't wrapped. */}
-      <CopyBlock id={`${id}/copy`} edits={edits} sideways>
+      {/* The copy stays exactly where it was designed (`fixed`); wrapping it
+          only lets auto-crop frame the photo to keep people clear of it. */}
+      <CopyBlock id={`${id}/copy`} edits={edits} fixed>
       {today
         ? <Brush id={id} text={urgency || 'LIMITED TIME'} top={66} width={436} height={79} scale={1.1526} />
         : <Brush id={id} text={urgency || 'LIMITED TIME'} top={59} />}
