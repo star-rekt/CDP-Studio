@@ -727,4 +727,4 @@ Compiler:
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 673629e
