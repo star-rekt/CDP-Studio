@@ -1,9 +1,12 @@
-/** The Bump ticket marks, drawn from the board: each one is its frame's own
- *  rounded rectangle minus its punched hole, un-rotated into the card's own
- *  px -- so a ticket fills its card box exactly (one shared shape was
- *  letterboxed in every card of a different proportion).
+/** Library marks drawn from the boards, each exact for its frame:
+ *  - Bump's tickets: the frame's own rounded rectangle minus its punched
+ *    hole, un-rotated into the card's own px -- so a ticket fills its card
+ *    box exactly (one shared shape was letterboxed in every card of a
+ *    different proportion);
+ *  - Bump 2's stepped windows: the outline Figma strokes round each ratio's
+ *    photo window (its strokeGeometry, filled), so it can be recoloured.
  *
- *    node --import tsx scripts/figma-tickets.ts
+ *    node --import tsx scripts/figma-marks.ts
  *
  *  Writes public/graphics/<name>.svg and its src/data/mark-shapes.json
  *  entry. Run after npm run figma:pull for these frames; register a new name
@@ -20,6 +23,11 @@ const TICKETS = [
   { name: 'ticket-tag-email-1', slug: 'bump-email-1', rect: '538:21934', hole: '538:21935' },
   { name: 'ticket-tag-email-2', slug: 'bump-email-2', rect: '538:22083', hole: '538:22084' },
   { name: 'ticket-tag-email-3', slug: 'bump-email-3', rect: '538:22194', hole: '538:22195' },
+];
+const WINDOWS = [
+  { name: 'bump2-window-1x1', slug: 'bump2-social-1x1', layer: '538:18091' },
+  { name: 'bump2-window-4x5', slug: 'bump2-social-4x5', layer: '538:18138' },
+  { name: 'bump2-window-9x16', slug: 'bump2-social-9x16', layer: '538:18191' },
 ];
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
@@ -40,5 +48,17 @@ for (const t of TICKETS) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(w)} ${n(h)}"><path fill-rule="evenodd" d="${path}" fill="${rect.fill ?? '#F14222'}"/></svg>\n`);
   shapes[t.name] = { fill: rect.fill ?? '#F14222', height: Number(n(h)), path, width: Number(n(w)) };
   console.log(`${t.name}: ${n(w)}x${n(h)}, hole at ${n(hx)},${n(hy)} r${n(c)}`);
+}
+for (const t of WINDOWS) {
+  const layout = JSON.parse(readFileSync(join(ROOT, 'src/data/figma', `${t.slug}.json`), 'utf8')) as FigmaLayout;
+  const l = layout.layers[t.layer], stroke = l.stroke!;
+  // A centred stroke reaches half its weight past the shape's box: the mark's
+  // box is the shape's box grown by that much on every side.
+  const pad = stroke.align === 'CENTER' ? stroke.weight / 2 : stroke.align === 'OUTSIDE' ? stroke.weight : 0;
+  const box = `${n(-pad)} ${n(-pad)} ${n(l.w + 2 * pad)} ${n(l.h + 2 * pad)}`;
+  writeFileSync(join(ROOT, 'public/graphics', `${t.name}.svg`),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><path fill-rule="nonzero" d="${stroke.path}" fill="${stroke.color ?? '#79AC41'}"/></svg>\n`);
+  shapes[t.name] = { fill: stroke.color ?? '#79AC41', height: Number(n(l.h + 2 * pad)), path: stroke.path!, width: Number(n(l.w + 2 * pad)) };
+  console.log(`${t.name}: ${n(l.w)}x${n(l.h)} outline, stroke ${stroke.weight} ${stroke.align}`);
 }
 writeFileSync(shapesPath, JSON.stringify(shapes, null, 2) + '\n');

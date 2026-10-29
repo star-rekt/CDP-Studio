@@ -178,5 +178,23 @@
     "file": "ioB3sP8LwBiTUPQN7jlF81",
     "node": "582:2",
     "note": "Bump 2 (cream and collage board, page 538:15528), hero desktop, ends today"
+  },
+  {
+    "slug": "bump2-social-1x1",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:7",
+    "note": "Bump 2 (cream and collage board), paid social 1x1"
+  },
+  {
+    "slug": "bump2-social-4x5",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:8",
+    "note": "Bump 2 (cream and collage board), paid social 4x5"
+  },
+  {
+    "slug": "bump2-social-9x16",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:9",
+    "note": "Bump 2 (cream and collage board), paid social 9x16"
   }
 ]

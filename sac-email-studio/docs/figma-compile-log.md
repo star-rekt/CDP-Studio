@@ -642,3 +642,41 @@ but doesn't rotate, so ours is upright; a swapped-in photo shouldn't inherit tha
 Rollback: `git revert <sha>`.
 
 sha: c48d296
+
+## Step 27 — Bump 2 paid socials compiled (`569:7`, `569:8`, `569:9`)
+**Before** (hand-written), 15 layers off or missing:
+- the photo 17px off on 1x1 and not on the page at all on 4x5 and 9x16;
+- the button 29px off;
+- the eyebrow 26px off;
+- 9x16's wordmark and brand row absent.
+
+All three ratios also used one window shape, scaled.
+
+**After:** one `bump2/Social.tsx` (`Bump2Social`, by ratio); `BumpSocial1x1/4x5/9x16.tsx` are thin
+wrappers. Every mapped layer is within 1.3px on every ratio.
+- **Photo:** in each ratio's own stepped window, clipped to the board's outline. The green
+  outline is a library mark drawn from the board's own stroke (`bump2-window-1x1/4x5/9x16`).
+- **Rotation:** the board's photo is turned in its window and is now drawn at its board angle;
+  a swapped photo starts upright.
+- **Copy:** stays in the window's cut-out (`centred`). EXTRA and 20% OFF are two fields on the
+  board's two lines. Photo id is now `photo` on every ratio (9x16 used `hero-photo`).
+- **9x16 brand row:** fills the board's slots from the brief's brands, plus "& More".
+
+Shared work:
+- **Compiler:** reads vector geometry (`&geometry=paths`); a vector that holds a photo or carries
+  a stroke records its outline (`path`) and stroke (`stroke`: colour, weight, align, outline).
+- **`cropOf`:** reads rotation from the full image transform (scale k, turn φ, centre via the
+  inverse map) and returns `rotate`. `Picture` gains `initialRotate`, applied to the board's own
+  photo only. `FigmaFrame` and the Bump 2 hero collage pass it (the hero's tilted photo is now
+  right too). Unrotated crops come out as before (checks unchanged).
+- **`scripts/figma-tickets.ts` → `scripts/figma-marks.ts`:** it also draws Bump 2's window
+  outlines.
+- **`fitText`:** text that fits is set at the design size exactly. It used to round down even
+  then, so a 38.93px board size drew at 38.
+- **`typeOf`:** a tracked-out run (positive letter spacing) takes CSS's trailing space back off
+  its box, so right-aligned tracked text ends on its edge. The position check allows for that
+  space in the box.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

@@ -69,7 +69,7 @@ export function Bump2Hero({ asset }: { asset: SheetAsset }) {
       const l = L(map[`image-${n}`]), img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
       return <Picture key={n} id={`${id}/image-${n}`} zone={photoFor('hike', n)} initialSrc={img?.src}
-        focus={crop?.focus} initialScale={crop?.initialScale}
+        focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate}
         style={{ ...boxOf(l), borderRadius: l.radius, overflow: 'hidden', background: l.fill }} />;
     })}>
     <div style={anchorOf(L(map.urgency))}>

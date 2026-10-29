@@ -34,7 +34,7 @@ const PLACEHOLDER_BRANDS = ['the-north-face', 'patagonia', 'mountain-hardwear'];
  *    qualifier as one run. */
 export function TicketCard({ asset, layout, parts, ticketSrc, offerId }: {
   asset: SheetAsset; layout: FigmaLayout; parts: TicketParts;
-  /** The board's own ticket mark for this frame (scripts/figma-tickets.ts). */
+  /** The board's own ticket mark for this frame (scripts/figma-marks.ts). */
   ticketSrc: string;
   offerId: 'extra' | 'offer';
 }) {

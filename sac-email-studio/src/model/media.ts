@@ -63,6 +63,8 @@ const MARKS: [string, string][] = [
   ['pill', 'Button pill'], ['pill-wide', 'Button pill, wide'],
   ['pill-tile', 'Button pill, tile'], ['pill-soft', 'Button pill, soft corner'],
   ['bump2-window-outline', 'Stepped window outline'],
+  ['bump2-window-1x1', 'Stepped window, Bump 2 social 1x1'], ['bump2-window-4x5', 'Stepped window, Bump 2 social 4x5'],
+  ['bump2-window-9x16', 'Stepped window, Bump 2 social 9x16'],
 ];
 
 /** The photographs, with the band a person reviewed by eye.

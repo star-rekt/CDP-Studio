@@ -26,7 +26,9 @@ export type FigmaLayer = {
   x: number; y: number; w: number; h: number;
   /** Its own rotation, and (`turn`) its whole rotation on the page, its
    *  ancestors' included -- degrees, as CSS rotate() takes them. */
-  rotation?: number; turn?: number; radius?: number; text?: FigmaText;
+  rotation?: number; turn?: number;
+  /** A vector's outline (Figma's fillGeometry, in its own px), and its stroke. */
+  path?: string; stroke?: { color?: string; weight: number; align: string; path?: string }; radius?: number; text?: FigmaText;
   /** Layer opacity, layer blur radius and drop shadow, as Figma sets them. */
   opacity?: number; blur?: number; shadow?: Shadow;
   /** Every drop shadow, when there's more than one. */
@@ -81,6 +83,10 @@ export function typeOf(l: FigmaLayer, fontSize?: number): CSSProperties {
     fontFamily: stack(t.family), fontWeight: t.weight, fontSize: fontSize ?? t.size,
     lineHeight: `${t.lineHeight * k}px`, letterSpacing: t.letterSpacing * k,
     color: l.fill, whiteSpace: t.chars.includes('\n') ? 'pre' : 'nowrap',
+    // CSS puts letter spacing after the last letter too; Figma's box ends at
+    // the glyph. For a tracked-out run (an eyebrow) that trailing space is
+    // taken back off the box.
+    ...(t.letterSpacing > 0 ? { marginRight: -t.letterSpacing * k } : null),
     textAlign: t.align === 'RIGHT' ? 'right' : t.align === 'CENTER' ? 'center' : 'left',
     // Trimmed to cap height, the box is the cap box -- but the browser still
     // hit-tests the full line (its ascent and leading), so a big headline
@@ -92,18 +98,31 @@ export function typeOf(l: FigmaLayer, fontSize?: number): CSSProperties {
   } as CSSProperties;
 }
 
-/** The `focus` and `initialScale` that make Picture show exactly the crop a
- *  Figma image fill has (its imageTransform), for an image `natural` px in
- *  size filling a `box`. The same maths Picture draws with (autoFrame's
- *  geometry): a cover fit, zoomed, then panned by focus % of the overflow. */
+/** The `focus`, `initialScale` and `rotate` that make Picture show exactly
+ *  the crop a Figma image fill has (its imageTransform), for an image
+ *  `natural` px in size filling a `box`. The same maths Picture draws with
+ *  (autoFrame's geometry): a cover fit, zoomed, panned by focus % of the
+ *  overflow -- plus a turn, when the board rotated the photo in its frame.
+ *
+ *  The transform maps the box (0..1) onto the image (0..1); in px that is
+ *  k·R(φ) for a photo scaled k and turned φ, so the image draws at 1/k,
+ *  turned -φ, its centre where the inverse puts it. */
 export function cropOf(crop: number[][], box: [number, number], natural: [number, number]) {
-  const [a, , tx] = crop[0], [, d, ty] = crop[1];
-  const rw = box[0] / a, rh = box[1] / d;
-  const cover = Math.max(box[0] / natural[0], box[1] / natural[1]);
-  const at = (t: number, rendered: number, side: number) =>
-    rendered > side ? Math.min(100, Math.max(0, t * rendered / (rendered - side) * 100)) : 50;
-  return { initialScale: rw / (natural[0] * cover),
-    focus: { x: at(tx, rw, box[0]), y: at(ty, rh, box[1]) } };
+  const [[a, b, tx], [c, d, ty]] = crop;
+  const [W, H] = box, [nw, nh] = natural;
+  // Box px -> image px.
+  const m00 = nw * a / W, m01 = nw * b / H, m10 = nh * c / W, m11 = nh * d / H;
+  const k = Math.sqrt(Math.abs(m00 * m11 - m01 * m10));
+  const turn = Math.atan2(m10, m00);
+  // The image's centre, back in box px (inverse of the affine map).
+  const ix = nw / 2 - nw * tx, iy = nh / 2 - nh * ty, det = m00 * m11 - m01 * m10;
+  const cx = (m11 * ix - m01 * iy) / det, cy = (-m10 * ix + m00 * iy) / det;
+  const rw = nw / k, rh = nh / k;
+  const cover = Math.max(W / nw, H / nh);
+  const at = (centre: number, rendered: number, side: number) => rendered > side
+    ? Math.min(100, Math.max(0, 50 - (centre - side / 2) / (rendered - side) * 100)) : 50;
+  return { initialScale: rw / (nw * cover), focus: { x: at(cx, rw, W), y: at(cy, rh, H) },
+    rotate: Math.abs(turn) > 0.002 ? -turn * 180 / Math.PI : 0 };
 }
 
 /** Where an image fill draws inside its layer's box: at its crop (a

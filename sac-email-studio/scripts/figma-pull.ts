@@ -38,6 +38,8 @@ type Node = {
   absoluteBoundingBox?: Box; fills?: Paint[]; cornerRadius?: number; opacity?: number; effects?: Effect[];
   characters?: string; style?: Record<string, unknown>; children?: Node[];
   characterStyleOverrides?: number[]; styleOverrideTable?: Record<string, Record<string, unknown>>;
+  fillGeometry?: { path: string }[]; strokeGeometry?: { path: string }[];
+  strokes?: Paint[]; strokeWeight?: number; strokeAlign?: string;
 };
 
 /** Characters Figma styles differently from the rest of their run (a
@@ -78,6 +80,19 @@ const imageOf = (n: Node) => {
       ...(i.blendMode && i.blendMode !== 'NORMAL' ? { blend: i.blendMode } : null) })) };
 };
 
+/** A vector that holds a photo or carries a stroke (a shaped window, an
+ *  outline): its outline and its stroke, so a template can clip to it and
+ *  draw it. Other vectors (logo glyphs) don't need theirs. */
+const shapeOf = (n: Node) => {
+  if (!['VECTOR', 'BOOLEAN_OPERATION'].includes(n.type)) return null;
+  const stroke = n.strokes?.find(f => f.type === 'SOLID' && f.visible !== false);
+  const photo = n.fills?.some(f => f.type === 'IMAGE' && f.visible !== false);
+  if (!photo && !stroke) return null;
+  return { ...(n.fillGeometry?.length ? { path: n.fillGeometry.map(g => g.path).join(' ') } : null),
+    ...(stroke ? { stroke: { color: hex(stroke), weight: r2(n.strokeWeight ?? 0), align: n.strokeAlign ?? 'CENTER',
+      ...(n.strokeGeometry?.length ? { path: n.strokeGeometry.map(g => g.path).join(' ') } : null) } } : null) };
+};
+
 /** Layer opacity, layer blur and a drop shadow -- the effects these boards use. */
 const effectsOf = (n: Node) => {
   const on = (n.effects ?? []).filter(e => e.visible !== false);
@@ -111,6 +126,7 @@ function compile(frame: Node, file: string): FigmaLayout {
         ...(solid ? { fill: hex(solid) } : null),
         ...imageOf(n),
         ...effectsOf(n),
+        ...shapeOf(n),
         ...(n.cornerRadius ? { radius: r2(n.cornerRadius) } : null),
         ...(n.type === 'TEXT' ? { text: {
           chars: n.characters ?? '',
@@ -135,7 +151,7 @@ const only = process.argv[2];
 await mkdir(PNG, { recursive: true });
 for (const f of frames.filter(f => !only || f.slug === only)) {
   const res = await api<{ nodes: Record<string, { document: Node }> }>(
-    `/files/${f.file}/nodes?ids=${encodeURIComponent(f.node)}`);
+    `/files/${f.file}/nodes?ids=${encodeURIComponent(f.node)}&geometry=paths`);
   const layout = compile(res.nodes[f.node].document, f.file);
   // The frame's image fills, saved under public/ so the template can use them.
   // Visible layers only; each image sized to twice the largest it's drawn

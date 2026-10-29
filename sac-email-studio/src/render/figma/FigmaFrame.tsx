@@ -56,7 +56,7 @@ export function FigmaFrame({ id, size, layout, zone, photo, background, frameHei
       transform: `scale(${w / fw},${(frameHeight ?? h) / fh})`, transformOrigin: 'top left' }}>
       {ground}
       {photo && <Picture id={photo.id} zone={zone} initialSrc={photo.src}
-        focus={crop?.focus} initialScale={crop?.initialScale}
+        focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate}
         style={at ? { ...boxOf(at), borderRadius: at.radius, overflow: 'hidden' }
           : { position: 'absolute', inset: 0, width: fw, height: fh, overflow: 'hidden' }} />}
       {fixed}

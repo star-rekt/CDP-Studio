@@ -18,13 +18,16 @@ const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
 
 export function Picture({ id, zone, style, label, focus, initialSrc,
-  initialScale = 1, zoomOrigin }: {
+  initialScale = 1, initialRotate = 0, zoomOrigin }: {
   id: string; zone: Zone; style?: React.CSSProperties; label?: string;
   /** Exact board asset shown until the designer chooses another photograph. */
   initialSrc?: string;
   /** Board crop before a designer makes a relative zoom edit. */
   initialScale?: number;
   zoomOrigin?: { x: number; y: number };
+  /** A board photo turned inside its frame (degrees): applies to that photo
+   *  only -- a swapped-in or uploaded one starts upright. */
+  initialRotate?: number;
   /** Where to sit the crop before anyone has dragged it. Square slots take
    *  the middle; a shaped one says so, because the part of a photograph a
    *  mask keeps is not the part a centred crop shows. */
@@ -163,7 +166,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
            } : geometry ? {
              position: 'absolute', left: '50%', top: '50%', objectFit: 'cover',
              width: geometry.renderW, height: geometry.renderH,
-             transform: `translate(calc(-50% + ${geometry.tx}px), calc(-50% + ${geometry.ty}px))`,
+             transform: `translate(calc(-50% + ${geometry.tx}px), calc(-50% + ${geometry.ty}px))`
+               + (initialRotate && src === initialSrc ? ` rotate(${initialRotate}deg)` : ''),
              filter, opacity: missing ? 0 : 1,
            } : { filter, opacity: 0 } /* first paint, before natural size is known */} />}
       {p.hidden && on && <span className="removed-label">Image removed</span>}

@@ -46,7 +46,10 @@ export function fitText(text: string, key: string, opts: FitOpts): { fontSize: n
   const { widthBudget, fontMax = DEFAULT_FONT_MAX, fontMin = DEFAULT_FONT_MIN,
     charFactor = DEFAULT_CHAR_FACTOR } = opts;
   const len = Math.max(text.length, 1);
-  const fontSize = Math.min(fontMax, Math.max(fontMin, Math.floor(widthBudget / (len * charFactor))));
+  // Text that fits is set at the design size exactly -- rounding down here
+  // drew a 38.93px board size at 38. Only a size that shrinks is rounded.
+  const fits = widthBudget / (len * charFactor);
+  const fontSize = fits >= fontMax ? fontMax : Math.max(fontMin, Math.floor(fits));
   return { fontSize, contract: { key, budget: widthBudget, designSize: fontMax, minSize: fontMin, charFactor } };
 }
 

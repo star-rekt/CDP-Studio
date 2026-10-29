@@ -52,7 +52,9 @@ function measure(t: Target, sheet: HTMLElement): { rows: Row[]; origin: [number,
     if (!el) return { ...base, missing: true, dx: 0, dy: 0, dw: 0, dh: 0, off: Infinity };
     const r = el.getBoundingClientRect();
     const dx = r1((r.left - s.left) * k - ox - f.x), dy = r1((r.top - s.top) * k - oy - f.y);
-    const dw = r1(r.width * k - f.w), dh = r1(r.height * k - f.h);
+    // A tracked-out run's CSS box holds its trailing letter space; Figma's ends at the glyph.
+    const trailing = f.text && f.text.letterSpacing > 0 ? f.text.letterSpacing : 0;
+    const dw = r1(r.width * k - f.w - trailing), dh = r1(r.height * k - f.h);
     // A fixed-width Figma text box is wider than its text: only the edge the
     // text is aligned to (and its top and foot) can be held to it.
     if (f.text && f.text.resize !== 'WIDTH_AND_HEIGHT') {
