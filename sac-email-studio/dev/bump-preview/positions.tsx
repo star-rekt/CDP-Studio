@@ -13,10 +13,11 @@ import type { SheetAsset } from '../../src/sheet/types';
 import type { FigmaLayout } from '../../src/render/figma/layout';
 import { photoFor, type Doc } from '../../src/model/compose';
 import { Flash, FLASH_HERO_FIGMA } from '../../src/render/templates/flash/BoardHero';
-import { FlashEmailHero, FLASH_EMAIL_FIGMA, FLASH_EMAIL_TOMORROW_FIGMA } from '../../src/render/templates/flash/FlashEmail';
+import { FlashEmailHero, FLASH_EMAIL_FIGMA, FLASH_EMAIL_TOMORROW_FIGMA, FLASH_EMAIL_TODAY_FIGMA } from '../../src/render/templates/flash/FlashEmail';
 import flashHero from '../../src/data/figma/flash-hero.json';
 import flashEmailHero from '../../src/data/figma/flash-email-hero.json';
 import flashEmailTomorrow from '../../src/data/figma/flash-email-tomorrow.json';
+import flashEmailToday from '../../src/data/figma/flash-email-today.json';
 
 /** `prefix` is the ids' part before each map key. */
 type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
@@ -46,6 +47,10 @@ const TARGETS: Target[] = [{
 }, {
   slug: 'flash-email-tomorrow', layout: flashEmailTomorrow as unknown as FigmaLayout, map: FLASH_EMAIL_TOMORROW_FIGMA,
   prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={tomorrowDoc} i={0} variant="tomorrow" />,
+}, {
+  slug: 'flash-email-today', layout: flashEmailToday as unknown as FigmaLayout, map: FLASH_EMAIL_TODAY_FIGMA,
+  prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={{ ...emailDoc, brief: { ...emailDoc.brief,
+    duration: 'ENDS TODAY' } } as unknown as Doc} i={0} variant="today" />,
 }];
 
 export type Row = { target: string; layer: string; figma: string; hidden?: boolean; missing?: boolean;

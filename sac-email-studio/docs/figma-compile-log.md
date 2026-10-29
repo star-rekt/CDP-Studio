@@ -194,3 +194,31 @@ Not done: the brand strip still uses the old space-around layout, not Figma's lo
 Rollback: `git revert <sha>`.
 
 sha: 9555acb
+
+## Step 12 — Flash E3 (ends today) compiled (`248:711246`); one compiled component for E1 and E3
+**Before**, against Figma: brush 12.7px off, title row ~5px, `UP TO` 10px, offer 34px. The photo
+used a hand-tuned crop (1.61×, focus 44/24).
+
+**After**: photo at Figma's exact crop; brush, urgency, title row and CTA within 3px; offer row
+7.8px (the "70 % OFF" gap).
+
+How it's built:
+- E1 and E3 share one structure, so `FlashEmailLaunch` became `FlashEmailCompiled`, driven by a
+  `HeroSpec` (layout, layer map, row groups, photo, brand strip and code-pill positions). E3
+  passes `TODAY`.
+- The brief's "CTA at 800px or higher" note still moves E3's CTA to 820 and its code pill to 650.
+- Every brush is centred on its own Figma centre (E3's is x=604, not 600), with the board's small
+  text offset kept. E1, E2 and E3 brushes are all exact now.
+- The compiler keeps only image fills from the top opaque one upward and takes the crop from it.
+  E3's frame had a hidden copy of the launch photo under its own (4MB saved).
+- The old hand-written today/tomorrow layout (Brush, SaleType, Cta, `trim`) can no longer run, so
+  it's removed.
+
+Verified:
+- `npm run check` passes;
+- position check: every layer within 4px except the four offer rows;
+- live session: E1–E5 render with the right design and height.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

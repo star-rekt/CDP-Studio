@@ -61,10 +61,13 @@ const hex = (p?: Paint) => {
   return `#${c(p.color.r)}${c(p.color.g)}${c(p.color.b)}${a < 1 ? c(a) : ''}`.toUpperCase();
 };
 
-/** A layer's image fills, bottom to top, and the first one's crop (Figma's
- *  imageTransform) when it's cropped. */
+/** A layer's visible image fills, bottom to top, and the first one's crop
+ *  (Figma's imageTransform) when it's cropped. */
 const imageOf = (n: Node) => {
-  const all = n.fills?.filter(f => f.type === 'IMAGE' && f.visible !== false && f.imageRef) ?? [];
+  let all = n.fills?.filter(f => f.type === 'IMAGE' && f.visible !== false && f.imageRef) ?? [];
+  // An opaque, normal fill hides every image under it: keep it and those above.
+  const top = all.findLastIndex(f => (f.opacity ?? 1) === 1 && (f.blendMode ?? 'NORMAL') === 'NORMAL');
+  if (top > 0) all = all.slice(top);
   if (!all.length) return null;
   const f = all[0];
   return { image: true, ...(f.imageTransform ? { crop: f.imageTransform.map(r => r.map(v => +v.toFixed(5))) } : null),
