@@ -679,4 +679,4 @@ Shared work:
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: b8642b9
