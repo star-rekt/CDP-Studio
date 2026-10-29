@@ -19,6 +19,14 @@ import { BumpSocial4x5 } from '../../src/render/templates/bump/Social4x5';
 import { BumpSocial9x16 } from '../../src/render/templates/bump/Social9x16';
 import { BumpHero } from '../../src/render/templates/bump/Hero';
 import { Flash } from '../../src/render/templates/flash/BoardHero';
+import { FlashEmailHero } from '../../src/render/templates/flash/FlashEmail';
+import { photoFor, type Doc } from '../../src/model/compose';
+
+/** Just enough of a session for the Flash launch email, its send named after the tile's asset. */
+const flashEmailDoc = (sendId: string) => ({ brief: { name: 'Flash Sale', type: 'flash-sale', percent: '70',
+    duration: '3 DAYS ONLY', offer: 'Up to 70% off', code: 'ALPINE20', brands: [] },
+  sends: [{ id: sendId, label: 'Email 1', photo: photoFor('hike', 0), sections: [{ kind: 'hero',
+    design: 'Flash Sale', copy: '', cta: 'Shop Now', offer: 'Up to 70% off' }] }] }) as unknown as Doc;
 
 type Lockup = { key: string; format: string; size: [number, number];
   render: (asset: SheetAsset) => React.ReactNode;
@@ -34,6 +42,10 @@ const LOCKUPS: Lockup[] = [
   { key: 'hero desktop', format: 'hero-desktop', size: [1440, 920], render: a => <BumpHero asset={a} /> },
   { key: 'flash hero', format: 'hero-desktop', size: [1418, 906], render: a => <Flash asset={a} />,
     photo: 'background/photo' },
+  { key: 'flash email 1', format: 'email-hero', size: [1200, 1155],
+    render: a => <FlashEmailHero doc={flashEmailDoc(a.id)} i={0} variant="launch" />, photo: 'flash-email/photo' },
+  { key: 'flash email 3', format: 'email-hero', size: [1200, 1295],
+    render: a => <FlashEmailHero doc={flashEmailDoc(a.id)} i={0} variant="today" />, photo: 'flash-email/photo' },
 ];
 
 const assetFor = (l: Lockup, n: number): SheetAsset => ({

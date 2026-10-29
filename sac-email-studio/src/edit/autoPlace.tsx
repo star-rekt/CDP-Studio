@@ -24,12 +24,16 @@ const MIN_CARD = 0.7; // the smallest a card may shrink to
 /** Wraps a lockup's copy block. Zero-size and at the frame's origin, so
  *  children keep the exact absolute positions they had, and clicks still
  *  land on them rather than on a box spread over the photo. Its move and
- *  size edits translate and scale the whole block as one, about that origin. */
-export function CopyBlock({ id, fixed, edits, children }: {
-  id: string; fixed?: boolean; edits: Edits; children: ReactNode;
+ *  size edits translate and scale the whole block as one, about that origin.
+ *
+ *  `sideways`: free-standing lines designed centred may still be aligned
+ *  left or right around the photo (only ever along x), instead of the
+ *  default where a centred lockup keeps its copy where it was designed. */
+export function CopyBlock({ id, fixed, sideways, edits, children }: {
+  id: string; fixed?: boolean; sideways?: boolean; edits: Edits; children: ReactNode;
 }) {
   const { dx, dy } = moveOf(edits, id), s = sizeOf(edits, id);
-  return <div data-copy={fixed ? 'fixed' : ''} data-copy-id={id}
+  return <div data-copy={fixed ? 'fixed' : sideways ? 'sideways' : ''} data-copy-id={id}
     style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, transformOrigin: '0 0',
              transform: dx || dy || s !== 1 ? `translate(${dx}px, ${dy}px) scale(${s})` : undefined }}>{children}</div>;
 }
@@ -98,6 +102,9 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
 
   type Placed = CopyOption & { apply: () => Record<string, { dx: number; dy: number; s?: number }> };
   let options: Placed[] = [{ id: 'none', rank: 0, size: 1, rects: [], apply: () => ({}) }];
+  // Set for copy designed centred that may still move sideways: the options
+  // that keep it centred, preferred unless they cover a head or a torso.
+  let centreFirst: string[] | null = null;
   if (copy && parts.length) {
     const copyId = copy.dataset.copyId!;
     const now = unionOf(parts);
@@ -132,7 +139,9 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
     } else {
       const lines = ids.slice(1);
       const zoom = canvasZoom(box);
-      const centred = copy.dataset.copy === 'fixed' || isCentred(now.left, now.right, sheet.left, sheet.width);
+      const designedCentred = isCentred(now.left, now.right, sheet.left, sheet.width);
+      const centred = copy.dataset.copy === 'fixed' || (copy.dataset.copy !== 'sideways' && designedCentred);
+      if (copy.dataset.copy === 'sideways' && designedCentred) centreFirst = ['as-is', 'center'];
       const option = (side: Align | null, rank: number): Placed => {
         const plan = side ? alignShifts(lines, side) : alignShifts(lines, 'left').map(q => ({ ...q, shift: 0 }));
         return { id: side ?? 'as-is', rank, size: 1,
@@ -148,7 +157,13 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
     }
   }
 
-  const comp = composeCard({ ...base, options });
+  let comp = composeCard({ ...base, options });
+  // Tier 2 is arms: legs, gear and arms are a fair price for keeping a
+  // centred design centred; a head or a torso is not.
+  if (comp && centreFirst && !centreFirst.includes(comp.option.id)) {
+    const stay = composeCard({ ...base, options: options.filter(o => centreFirst!.includes(o.id)) });
+    if (stay && stay.tier <= 2) comp = stay;
+  }
   if (!comp) return null;
   const changes = (comp.option as Placed).apply();
   const moves = { ...api.edits.move }, sizes = { ...api.edits.size };

@@ -13,6 +13,7 @@ import { measureTextWidth, looksLikeAName, fitText } from './textContracts';
 import type { Zone } from '../../../model/compose';
 import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
+import { CopyBlock } from '../../../edit/autoPlace';
 import flashEmailHero from '../../../data/figma/flash-email-hero.json';
 
 const orange = '#F14222', ink = '#333';
@@ -50,7 +51,9 @@ function Brush({ id, text, top, pale = false, width = 378, height = 67, scale = 
   // its actual rendered text width (324px) against the board's own number.
   const w = Math.max(width, textWidth + 50);
   const h = height * (w / width);
-  return <div style={{ position: 'absolute', left: '50%', top, transform: 'translateX(-50%)',
+  // Centred on the sheet's 600px, not `left: 50%`: inside a zero-size
+  // CopyBlock a percentage is of 0, which pinned the brush half off the left.
+  return <div style={{ position: 'absolute', left: 600, top, transform: 'translateX(-50%)',
     width: w, height: h, display: 'grid', placeItems: 'center' }}>
     <Media id={`${id}/mark`} src="/graphics/brush-stroke.svg" alt=""
       title="Click to recolour, resize or swap the brush mark from the library"
@@ -268,6 +271,7 @@ function FlashEmailLaunch({ id, zone, title, percent, upto, urgency, cta, code, 
 
 export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; variant: string }) {
   const s = doc.sends[i], v = emailVariant('sc26_0021', variant, i)!;
+  const { edits } = useEdits();
   const copy = copyFor(s, doc.brief);
   const heroDirection = s.sections.find(section => section.kind === 'hero');
   const heroSale = heroDirection?.kind === 'hero' ? heroDirection.design.trim() : '';
@@ -401,6 +405,9 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
       {/* 'today' (email-body/2) measures 1.1526x 'launch' across every
           number in its hero -- title, offer, upto and the brush all scale
           uniformly, confirmed against the board's own CSS export. */}
+      {/* The 'today' copy moves sideways round its photo like the launch
+          send's (FigmaFrame); 'tomorrow' has no room to, so it isn't wrapped. */}
+      <CopyBlock id={`${id}/copy`} edits={edits} sideways>
       {today
         ? <Brush id={id} text={urgency || 'LIMITED TIME'} top={66} width={436} height={79} scale={1.1526} />
         : <Brush id={id} text={urgency || 'LIMITED TIME'} top={59} />}
@@ -419,6 +426,7 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
         </div>
       </div>}
       <Cta id={id} top={ctaAt} text={cta} />
+      </CopyBlock>
       {today && <BrandBand id={id} brands={brands} top={1169} exact />}
       {!today && <BrandBand id={id} brands={brands} top={1029} exact />}
     </>}

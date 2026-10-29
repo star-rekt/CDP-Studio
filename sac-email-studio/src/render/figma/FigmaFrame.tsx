@@ -33,7 +33,9 @@ export function FigmaFrame({ id, size, layout, zone, photo, background, frameHei
   fixed?: ReactNode;
   /** Sheet content below the frame, in the sheet's own px. */
   after?: ReactNode;
-  /** Keep the copy exactly where it was designed; only the photo is framed. */
+  /** Keep the copy exactly where it was designed; only the photo is framed.
+   *  Otherwise free-standing copy -- centred in the design or not -- is
+   *  aligned left, centre or right around the photo, along x only. */
   centred?: boolean;
   attrs?: Record<string, string>;
   children: ReactNode;
@@ -50,7 +52,7 @@ export function FigmaFrame({ id, size, layout, zone, photo, background, frameHei
         focus={crop?.focus} initialScale={crop?.initialScale}
         style={{ position: 'absolute', inset: 0, width: fw, height: fh, overflow: 'hidden' }} />}
       {fixed}
-      <CopyBlock id={`${id}/copy`} edits={edits} fixed={centred}>{children}</CopyBlock>
+      <CopyBlock id={`${id}/copy`} edits={edits} fixed={centred} sideways>{children}</CopyBlock>
     </div>
     {after}
   </Ground>;

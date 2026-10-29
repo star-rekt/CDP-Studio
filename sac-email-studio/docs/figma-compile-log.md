@@ -124,3 +124,22 @@ already was; this covers all three sends. Checked in the live session: the bolts
 flanking the title. Rollback: `git revert <sha>`.
 
 sha: 029fe65
+
+## Step 9 — Sideways placement for E1 (launch) and E3 (ends today); centred copy prefers centre
+- `CopyBlock` gained `sideways`: copy designed centred may still be aligned left, centre or right
+  around the photo, along x only (no vertical move). `FigmaFrame` turns it on, so E1 (launch)
+  has it.
+- E3 ("ends today") isn't compiled yet; its copy is wrapped in `CopyBlock sideways` directly.
+  E2 ("ends tomorrow") is left unwrapped and doesn't move.
+- The today/tomorrow brush was centred with `left: 50%`, which inside a zero-size CopyBlock is 50%
+  of 0, so it sat half off the left edge. It now uses `left: 600`.
+- Centre first: copy designed centred picked left/right whenever that covered even slightly less
+  (the stack runs nearly the full frame height). It now stays centred unless centre would cover a
+  head or a torso; legs, gear and arms are acceptable.
+- `PLACEMENT_VERSION` 2 → 4, so auto-placed photos are redone. Hand crops never are.
+- Lab result over 12 gallery photos: E1 5 centre / 4 right / 3 left; E3 9 centre / 3 right.
+- `npm run check` passes.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

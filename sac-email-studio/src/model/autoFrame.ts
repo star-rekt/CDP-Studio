@@ -14,7 +14,7 @@ import type { Box, Region, RegionKind } from './analysePhoto';
 export const SMART_PLACEMENT = true;
 /** Bumped whenever placement itself improves: a photo auto-placed by an
  *  older version is placed again with the current rules (hand crops never). */
-export const PLACEMENT_VERSION = 2;
+export const PLACEMENT_VERSION = 4; // 3: centred compiled copy may move sideways; 4: but stays centred unless that covers a head or torso
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type FrameInput = { natural: { w: number; h: number }; box: { w: number; h: number };
