@@ -221,4 +221,4 @@ Verified:
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: c24cba4
