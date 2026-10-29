@@ -30,7 +30,7 @@ function Bolt({ id, width, height }: { id: string; width: number; height: number
 export const FLASH_HERO_FIGMA = {
   'urgency/mark': '248:711488', urgency: '248:711491',
   'lead/bolt-left': '248:711480', lead: '248:711479', 'lead/bolt-right': '248:711484',
-  prefix: '248:711471', offer: '248:711469', qualifier: '248:711472', dates: '248:711473',
+  prefix: '248:711471', offer: '248:711469', qualifier: '248:711472',
   'cta/mark': '248:711474', cta: '248:711475',
 } as const;
 
@@ -45,8 +45,7 @@ const PHOTO = '/reference/flash-hero-photo.png', PHOTO_SIZE: [number, number] = 
  *   - The column shares one right edge (brush, title row, offer row,
  *     qualifier, CTA all end at x=1346), so rows grow to the left.
  *   - The urgency line stays centred in its brush; the CTA in its button.
- *  The dates line is hidden on the board; a brief's dates still show, in
- *  its type, right-aligned under the qualifier. */
+ *  The board has no dates line (its dates layer is hidden), so neither does this. */
 export function Flash({ asset }: { asset: SheetAsset }) {
   const [w, h] = asset.size;
   const [fw, fh] = LAYOUT.size;
@@ -72,7 +71,6 @@ export function Flash({ asset }: { asset: SheetAsset }) {
   const prefixGap = L('offer').x - L('prefix').x - L('prefix').w;
 
   const qualifierFit = asset.copy.code ? fitted('qualifier', asset.copy.qualifier ?? '', 'hero.qualifier') : undefined;
-  const datesFit = asset.copy.dates ? fitted('dates', asset.copy.dates, 'hero.dates') : undefined;
   const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
   const ctaFit = fitted('cta', cta, 'hero.cta', L('cta/mark').w - 108);
 
@@ -117,10 +115,6 @@ export function Flash({ asset }: { asset: SheetAsset }) {
       {qualifierFit && <div style={anchorOf(L('qualifier'))}>
         <Editable id={`${asset.id}/qualifier`} fit={qualifierFit.contract}
           style={typeOf(L('qualifier'), qualifierFit.fontSize)}>{qualifierFit.text}</Editable>
-      </div>}
-      {datesFit && <div style={right('dates')}>
-        <Editable id={`${asset.id}/dates`} fit={datesFit.contract}
-          style={{ ...typeOf(L('dates'), datesFit.fontSize), color: '#fff' }}>{asset.copy.dates!}</Editable>
       </div>}
 
       <Media id={`${asset.id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
