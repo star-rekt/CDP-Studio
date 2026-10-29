@@ -293,4 +293,4 @@ thumbnail.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: dc6887c
