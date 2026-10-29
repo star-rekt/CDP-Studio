@@ -58,4 +58,4 @@ sha: 90e0f64
   qualifier, the CTA stays exactly on Figma (position check unchanged).
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 9338ef8
