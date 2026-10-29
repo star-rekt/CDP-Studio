@@ -36,11 +36,12 @@ const heroAsset: SheetAsset = { id: 'hero-desktop/positions/launch', format: 'he
     code: 'x', qualifier: 'Spring gear, apparel & more', cta: 'Shop Now' } };
 /** Just enough of a session for the Flash launch email to read its board's own copy. */
 const emailDoc = { brief: { name: 'Flash Sale', type: 'flash-sale', percent: '70', duration: '3 DAYS ONLY',
-    offer: 'Up to 70% off', brands: [] },
+    offer: 'Up to 70% off', brands: ['La Sportiva', 'Outdoor Research', 'Mountain Hardwear', 'Osprey'] },
   sends: [{ id: 'E1', label: 'Email 1', photo: photoFor('hike', 0), sections: [{ kind: 'hero', design: 'Flash Sale',
     copy: '', cta: 'Shop Now', offer: 'Up to 70% off' }] }] } as unknown as Doc;
 /** Email 2 (ends tomorrow): the board's own urgency, categories and CTA. */
-const tomorrowDoc = { ...emailDoc, brief: { ...emailDoc.brief, duration: 'ENDS TOMORROW' },
+const tomorrowDoc = { ...emailDoc, brief: { ...emailDoc.brief, duration: 'ENDS TOMORROW',
+    brands: ['Merrell', 'Outdoor Research', 'Scarpa', 'Mountain Hardwear'] },
   sends: [{ ...emailDoc.sends[0], sections: [{ kind: 'hero', design: 'Flash Sale', copy: '', cta: 'Shop All Sale',
     offer: 'Up to 70% off' }, { kind: 'categoryTiles', items: ['Men’s Apparel', 'Women’s Apparel', 'Footwear',
     'Camp Gear', 'Climb Gear', 'Daypacks'].map(name => ({ name })) }] }] } as unknown as Doc;
@@ -67,7 +68,8 @@ const TARGETS: Target[] = [{
   slug: 'flash-email-today', layout: flashEmailToday as unknown as FigmaLayout, map: { ...FLASH_EMAIL_TODAY_FIGMA,
     'strip/fill': '248:711272', 'brand/0': '248:711277', 'brand/1': '248:711275', 'brand/2': '248:711276', 'brand/3': '248:711274' },
   prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={{ ...emailDoc, brief: { ...emailDoc.brief,
-    duration: 'ENDS TODAY' } } as unknown as Doc} i={0} variant="today" />,
+    duration: 'ENDS TODAY', brands: ['The North Face', 'Outdoor Research', 'Mountain Hardwear', 'Osprey'] } } as unknown as Doc}
+    i={0} variant="today" />,
 },
   { slug: 'flash-email-hero-band', layout: flashEmailHeroBand as unknown as FigmaLayout, origin: [0, 1029],
     map: { 'strip/fill': '248:711124', 'brand/0': '248:711129', 'brand/1': '248:711127', 'brand/2': '248:711128',

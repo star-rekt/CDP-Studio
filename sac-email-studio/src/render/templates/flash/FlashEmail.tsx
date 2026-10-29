@@ -34,7 +34,9 @@ function Bolt({ id, size, pale = false }: { id: string; size: number; pale?: boo
 }
 /** A board's brand strip: its band (`rect`) and its four logo slots, left to
  *  right, all from its compiled Figma frame. The brief's brands fill the
- *  board's own slots, each logo contained in its slot's box. */
+ *  board's own slots: the board's own brand in its slot gets its exact box;
+ *  any other brand an even cell centred on the slot -- a slot shaped for a
+ *  long, short wordmark (Merrell, 296x33) shrank a square logo to a speck. */
 type Band = { layout: FigmaLayout; rect: string; slots: readonly string[] };
 
 /** The brand strip under a hero, `top` on the sheet. */
@@ -49,7 +51,13 @@ function BrandBand({ id, brands, top, band }: { id: string; brands: string[]; to
       backgroundSize: 'cover', mixBlendMode: fill.blend === 'SCREEN' ? 'screen' : undefined, opacity: fill.opacity }} />}
     {brands.slice(0, band.slots.length).map((brand, n) => {
       const item = findMedia(brand);
-      const slot = layerOf(band.layout, band.slots[n]);
+      const slots = band.slots.map(s => layerOf(band.layout, s));
+      const centre = (l: { x: number; w: number }) => l.x + l.w / 2;
+      const norm = (t: string) => t.toLowerCase().replace(/[^a-z]/g, '');
+      const own = slots[n], same = norm(own.name).startsWith(norm(brand)) && norm(brand).length > 2;
+      const near = Math.min(...slots.filter((_, j) => j !== n).map(o => Math.abs(centre(o) - centre(own))));
+      const cellW = near * 0.85, cellH = Math.max(...slots.map(o => o.h));
+      const slot = same ? own : { x: centre(own) - cellW / 2, y: rect.y + (rect.h - cellH) / 2, w: cellW, h: cellH };
       // A brand the library doesn't stock yet keeps a real placeholder logo
       // (cycling the known set), not plain text -- every brand slot is an
       // image, same as the ones the library does resolve.

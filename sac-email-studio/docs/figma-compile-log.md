@@ -270,3 +270,17 @@ sha: 4d041e1
 Rollback: `git revert <sha>`.
 
 sha: e947f93
+
+## Step 15 — Email brand strip: even cells for brands that aren't the board's
+The board's slots are shaped for its own logos. On E2, Merrell's is 296×33, so a square logo
+(Mountain Hardwear, TNF) in it shrank to a speck. A slot holding the board's own brand (matched by
+name) keeps the exact Figma box. Any other brand gets an even cell centred on the slot: the
+strip's tallest logo height, and 85% of the distance to the nearest neighbouring slot. The position
+check's stand-in sessions now use each board's own brands, so it compares like with like.
+
+Live session (Mountain Hardwear, OR, TNF, Helly Hansen): cells 216–260 × 77–85 instead of 33px
+tall.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)
