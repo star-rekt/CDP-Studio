@@ -193,4 +193,4 @@ Not done: the brand strip still uses the old space-around layout, not Figma's lo
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 9555acb
