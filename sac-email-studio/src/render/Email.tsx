@@ -50,7 +50,7 @@ const Pill = ({ id, children, size = 1 }: { id: string; children: string; size?:
 );
 
 /* ------------------------------------------------------------- the shell */
-function Metadata({ s, name }: { s: Doc['sends'][number]; name: string }) {
+export function Metadata({ s, name }: { s: Doc['sends'][number]; name: string }) {
   const row = (label: string, id: string, v: string, top: number) => (
     <div style={{ position: 'absolute', left: 68, top, right: 68 }}>
       <div style={font('Documentation/Heading', { fontSize: 45, lineHeight: '52px',
@@ -69,7 +69,7 @@ function Metadata({ s, name }: { s: Doc['sends'][number]; name: string }) {
   );
 }
 
-const Nav = () => (
+export const Nav = () => (
   <div style={{ width: W, height: 170, background: BRAND.white, padding: `28px 92px`,
                 boxSizing: 'border-box', display: 'flex', alignItems: 'center',
                 justifyContent: 'space-between' }}>
@@ -91,7 +91,7 @@ const Nav = () => (
 );
 
 /** The orange teaser bar. The brief writes one per send. */
-const TeaserBar = ({ id, text }: { id: string; text: string }) => {
+export const TeaserBar = ({ id, text }: { id: string; text: string }) => {
   const [lead, ...rest] = text.split(/\s*(?:>>|\|)\s*/);
   // minHeight, not height -- a brief's teaser line is free text with no
   // length cap of its own; a fixed height would get run through by any
@@ -305,54 +305,6 @@ const FlashHeader = ({ id, children }: { id: string; children: string }) => {
   );
 };
 
-/** sc26_0021's own board image per category pill, imported from the Figma
- *  board rather than drawn from the generic stock-photo library -- matched
- *  by keyword since a brief can phrase a category a few different ways
- *  ("Men's Apparel", "Men Apparel"). Falls back to the generic zone photo
- *  for a category the board didn't show one of. */
-function categoryImage(name: string): string | undefined {
-  const n = name.toLowerCase();
-  if (/\bwomen/.test(n)) return '/reference/category-womens-apparel.png';
-  if (/\bmen/.test(n)) return '/reference/category-mens-apparel.png';
-  if (/foot\s*wear|shoes?/.test(n)) return '/reference/category-footwear.png';
-  if (/climb/.test(n)) return '/reference/category-climb-gear.png';
-  if (/camp/.test(n)) return '/reference/category-camp-gear.png';
-  if (/daypack|backpack/.test(n)) return '/reference/category-daypacks.png';
-  return undefined;
-}
-
-/** One of the six orange category pills on sc26_0021's board -- a photo
- *  badge, the category name, an arrow. */
-const FlashPill = ({ k, name, zone, image }: { k: string; name: string;
-  zone: ReturnType<typeof photoFor>; image?: string }) => {
-  // The arrow glyph sits at a fixed left:945 -- a name with no shrink logic
-  // could run straight into it once it's longer than the board's own
-  // six-category set. Sized off the live (post-edit) text, as above.
-  const { edits } = useEdits();
-  const live = textOf(edits, `${k}/name`, name);
-  const fit = fitText(live, 'section.pillName', { widthBudget: 945 - 269 - 20 });
-  const { fontSize } = fit;
-  return (
-  <div style={{ position: 'relative', width: 1072, height: 173, margin: '0 auto 32px',
-    background: '#F14222', borderRadius: 25, boxSizing: 'border-box' }}>
-    <div style={{ position: 'absolute', left: 33, top: 26, width: 185, height: 122,
-      background: BRAND.white, borderRadius: 25, overflow: 'hidden' }}>
-      {/* <Media> has no pan/zoom/replace controls at all -- it is a plain
-          <img>, not an edit target. Every other photo in this studio goes
-          through <Picture> for exactly that reason, and this icon is no
-          different just because it usually has a specific category shot to
-          default to instead of a pursuit-matched stock photo. */}
-      <Picture id={`${k}/icon`} zone={zone} initialSrc={image} style={{ position: 'absolute', inset: 0 }} />
-    </div>
-    <Editable id={`${k}/name`} fit={fit.contract} style={{ position: 'absolute', left: 269, top: 63, ...flashTrim,
-      fontFamily: stack('Quiet Sans'), fontWeight: 600, fontSize, lineHeight: (fontSize!*1.26) + 'px',
-      letterSpacing: -2.16, color: BRAND.white, whiteSpace: 'nowrap' }}>{name}</Editable>
-    <span style={{ position: 'absolute', left: 945, top: 64, width: 70, height: 46,
-      color: BRAND.white, fontSize: 50, lineHeight: '46px', textAlign: 'center' }}>→</span>
-  </div>
-  );
-};
-
 const White = ({ children, pad = 48, bg = BRAND.white }: {
   children: React.ReactNode; pad?: number; bg?: string;
 }) => (
@@ -426,7 +378,7 @@ function Tile({ k, name, percent, cta, zone, h = 320, photo }: {
   );
 }
 
-function SectionView({ sec, k, pursuit, body, brief, accent, templateId, recsIndex = 0 }: {
+export function SectionView({ sec, k, pursuit, body, brief, accent, templateId, recsIndex = 0 }: {
   sec: Section; k: string; pursuit: string; body: string; accent?: string;
   templateId?: string; brief: Doc['brief']; recsIndex?: number;
 }) {
@@ -445,55 +397,12 @@ function SectionView({ sec, k, pursuit, body, brief, accent, templateId, recsInd
     );
   }
 
-  if (sec.kind === 'productRecs' && templateId === 'sc26_0021')
-    return (
-      <>
-        {/* The board shows this exact frame three times with only the header
-         *  swapped ("Top Categories" / "Flash Sale Top Picks" / "More Current
-         *  Deals") -- a brief with a second Product Recs block and no header
-         *  of its own gets that third frame's text, not a repeat of the first. */}
-        <FlashHeader id={`${k}/head`}>{sec.header || (recsIndex > 0 ? 'More Current Deals' : 'Flash Sale Top Picks')}</FlashHeader>
-        <div style={{ width: W, background: BRAND.white, padding: '48px 64px 100px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 55,
-            maxWidth: 925, margin: '0 auto' }}>
-            {/* The board's own four placeholder product shots, not a stock
-             *  lifestyle photo -- "Flash Sale Top Picks" is a merch grid,
-             *  not a destination photo. */}
-            {Array.from({ length: Math.max(1, Math.min(sec.count ?? 4, 4)) }, (_, n) => (
-              <Media key={n} id={`${k}/product/${n}/photo`}
-                src={`/reference/flash-top-picks-${n + 1}.png`} alt="Featured product"
-                style={{ width: '100%', aspectRatio: '434.682 / 442.003', borderRadius: 4, objectFit: 'cover' }} />
-            ))}
-          </div>
-          <div style={{ marginTop: 55, textAlign: 'center' }}>
-            <Editable id={`${k}/cta`} style={{ display: 'inline-block', fontFamily: stack('Quiet Sans'),
-              fontWeight: 700, fontSize: 64, letterSpacing: -0.64, color: BRAND.white, ...flashTrim,
-              background: '#333', padding: '39px 100px', borderRadius: 30 }}>{sec.cta || 'See More'}</Editable>
-          </div>
-        </div>
-      </>
-    );
-
   if (sec.kind === 'productRecs')
     return (
       <>
         <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Your Top Picks'}</BandHead>
         <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'} count={sec.count}
           bump={templateId === 'sc26_0060'} /></White>
-      </>
-    );
-
-  if (sec.kind === 'categoryTiles' && templateId === 'sc26_0021')
-    return (
-      <>
-        <FlashHeader id={`${k}/head`}>{sec.header || 'Top Categories'}</FlashHeader>
-        <div style={{ width: W, background: BRAND.white, padding: '64px 64px 32px', boxSizing: 'border-box' }}>
-          {sec.items.slice(0, 6).map((it, n) => {
-            const label = it.name.replace(/\s*\(.*\)$/, '').trim();
-            return <FlashPill key={n} k={`${k}/t${n}`} name={label}
-                       image={categoryImage(label)} zone={photoFor(pursuit, n)} />;
-          })}
-        </div>
       </>
     );
 
@@ -611,7 +520,7 @@ function SectionView({ sec, k, pursuit, body, brief, accent, templateId, recsInd
   );
 }
 
-const Footer = () => (
+export const Footer = () => (
   <div style={{ width: W, background: PAPER, padding: `34px ${GUT}px 28px`, boxSizing: 'border-box' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
       <Media id="email/foot/wordmark" src="/logos/sac-logo-light.svg"

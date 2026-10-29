@@ -11,6 +11,7 @@ import { assetId } from '../sheet/types';
 import { directionsFor, familyOf, type Direction } from '../templates/directions';
 import { AutumnEmailHero } from './templates/autumn/AutumnEmail';
 import { FlashEmailHero } from './templates/flash/FlashEmail';
+import { FlashEmailBody } from './templates/flash/FlashEmailBody';
 import { AutumnSocial } from './templates/autumn/AutumnSocial';
 import { BumpEmailHeader1 } from './templates/bump/EmailHeader1';
 import { BumpEmailHero as BumpEmailHeader2 } from './templates/bump/EmailHero';
@@ -159,6 +160,7 @@ function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatme
     // the hero.
     if (outlook.id === 'sc26_0060') return bumpEmailBody(asset, i, hero);
     if (outlook.id === 'sc26_bump2') return bump2EmailBody(asset, i);
+    if (outlook.id === 'sc26_0021') return <FlashEmailBody doc={doc} i={i} hero={hero} />;
     return <EmailBody doc={doc} i={i} hero={hero} templateId={outlook.id} />;
   }
   if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0060')

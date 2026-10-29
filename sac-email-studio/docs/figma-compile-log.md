@@ -294,3 +294,47 @@ thumbnail.
 Rollback: `git revert <sha>`.
 
 sha: dc6887c
+
+## Step 17 — Flash email body compiled (Email 1 body frames)
+**Before:** Flash bodies came from the shared section renderer (`EmailBody`). Headings were about
+half the board's size, deal banners had small white text and no pill, Top Picks ended in a large
+button, and category rows were sized off-board.
+
+**After:** `src/render/templates/flash/FlashEmailBody.tsx`, Flash only. Bump keeps its own body,
+and Autumn and the rest keep the shared one. It is built from six new compiled frames:
+- `flash-body-categories` (heading and rows);
+- `flash-body-heading`;
+- `flash-body-picks` (grid) and `flash-body-picks-cta` ("See More");
+- `flash-body-deal-left` and `flash-body-deal-right`.
+
+The brief still decides which sections a send has and what they say:
+- **Categories:** rows at the board's spacing for however many categories there are (up to six);
+  the block ends 72px under the last row.
+- **Top Picks:** 1–4 products, two per row, faded as on the board.
+- **Deals:** banners alternate left/right copy; a deal with no percent shows its name and CTA.
+- **Anything the board doesn't design** (body copy and CTA, brand tiles, terms) still comes from
+  the shared `SectionView`.
+- Metadata, nav, teaser bar and footer are shared, now exported from `Email.tsx`.
+- Ids are unchanged (`s<n>/head`, `t<n>/name|icon|pic|upto|pct|cta`, `product/<n>/photo`, `cta`),
+  so existing edits still land.
+
+Removed from `Email.tsx`: the two Flash-only branches (`productRecs`, `categoryTiles`), `FlashPill`
+and `categoryImage` (moved into the Flash body).
+
+Layout and tools:
+- `cropWithin` turns a cropped image layer nested in a clipping frame into one crop for that box.
+- Headings fit using the board's own character width (the role's generic 0.55 shrank "Flash Sale
+  Top Picks").
+- The compiler deletes stored images no layout uses.
+- The position check gained `frame`, which measures a section from its `[data-frame]` block.
+
+Position check: every body layer within 3px, except the deal percent ("75%  OFF" has two spaces on
+the board), which sits in the same spacing question as the hero offers.
+
+Verified:
+- `npm run check` passes, including the three-boards render of Bump and Autumn;
+- live session: E1 and E3 bodies match the board's look.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

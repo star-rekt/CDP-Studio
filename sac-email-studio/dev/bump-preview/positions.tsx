@@ -20,6 +20,13 @@ import flashEmailTomorrow from '../../src/data/figma/flash-email-tomorrow.json';
 import flashEmailToday from '../../src/data/figma/flash-email-today.json';
 import flashEmailHeroBand from '../../src/data/figma/flash-email-hero-band.json';
 import { FlashSocial, FLASH_SOCIAL_FIGMA } from '../../src/render/templates/flash/FlashSocial';
+import { FlashEmailBody } from '../../src/render/templates/flash/FlashEmailBody';
+import bodyCategories from '../../src/data/figma/flash-body-categories.json';
+import bodyHeading from '../../src/data/figma/flash-body-heading.json';
+import bodyPicks from '../../src/data/figma/flash-body-picks.json';
+import bodyPicksCta from '../../src/data/figma/flash-body-picks-cta.json';
+import bodyDealLeft from '../../src/data/figma/flash-body-deal-left.json';
+import bodyDealRight from '../../src/data/figma/flash-body-deal-right.json';
 import flashSocial1x1 from '../../src/data/figma/flash-social-1x1.json';
 import flashSocial4x5 from '../../src/data/figma/flash-social-4x5.json';
 import flashSocial9x16 from '../../src/data/figma/flash-social-9x16.json';
@@ -28,7 +35,9 @@ import flashSocial9x16 from '../../src/data/figma/flash-social-9x16.json';
  *  frame's top left sits on the sheet, when it isn't the sheet's (a brand
  *  strip that is its own frame under a hero). */
 type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
-  prefix: string; render: () => React.ReactNode; origin?: [number, number] };
+  prefix: string; render: () => React.ReactNode; origin?: [number, number];
+  /** Measure from this `[data-frame]` block's top left (a body section) rather than the sheet's. */
+  frame?: string };
 
 const heroAsset: SheetAsset = { id: 'hero-desktop/positions/launch', format: 'hero-desktop', size: [1418, 906], scope: {},
   label: 'Flash hero desktop', variant: 'launch', media: {}, because: 'position-check',
@@ -55,6 +64,18 @@ const socialTarget = (ratio: '1x1' | '4x5' | '9x16', layout: unknown, size: [num
     prefix: `${asset.id}/flash-social`, render: () => <FlashSocial asset={asset} /> };
 };
 
+/** Email 1's body with the board's own sections, for the body checks. */
+const bodyDoc = { ...emailDoc, sends: [{ ...emailDoc.sends[0], tb: '', sections: [
+  { kind: 'categoryTiles', title: '', header: 'Top Categories', cta: '', items: ['Men’s Apparel', 'Women’s Apparel',
+    'Footwear', 'Camp Gear', 'Climb Gear', 'Daypacks'].map(name => ({ name })) },
+  { kind: 'productRecs', title: '', header: 'Flash Sale Top Picks', cta: 'See More', count: 4 },
+  { kind: 'moreDeals', title: '', header: 'More Current Deals', items: [
+    { name: 'Rainwear', percent: '75', cta: 'Shop Now' }, { name: 'Backpacks', percent: '60', cta: 'Shop Now' }] },
+] }] } as unknown as Doc;
+const bodyTarget = (slug: string, layout: unknown, frame: string, map: Record<string, string>, origin?: [number, number]): Target =>
+  ({ slug, layout: layout as FigmaLayout, map, frame, origin, prefix: 'E1',
+     render: () => <FlashEmailBody doc={bodyDoc} i={0} /> });
+
 const TARGETS: Target[] = [{
   slug: 'flash-hero', layout: flashHero as unknown as FigmaLayout, map: FLASH_HERO_FIGMA,
   prefix: heroAsset.id, render: () => <Flash asset={heroAsset} />,
@@ -75,6 +96,20 @@ const TARGETS: Target[] = [{
     map: { 'strip/fill': '248:711124', 'brand/0': '248:711129', 'brand/1': '248:711127', 'brand/2': '248:711128',
       'brand/3': '248:711126' },
     prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={emailDoc} i={0} variant="launch" /> },
+  bodyTarget('flash-body-categories', bodyCategories, 'flash-body-categories', { 's0/head': '248:711244',
+    's0/t0/name': '248:711189', 's0/t1/name': '248:711229', 's0/t2/name': '248:711199', 's0/t3/name': '248:711208',
+    's0/t4/name': '248:711218', 's0/t5/name': '248:711239',
+    's0/t0/icon': '248:711185', 's0/t1/icon': '248:711225', 's0/t2/icon': '248:711195', 's0/t3/icon': '248:711205',
+    's0/t4/icon': '248:711214', 's0/t5/icon': '248:711235' }),
+  bodyTarget('flash-body-heading', bodyHeading, 'flash-body-heading', { 's1/head': '248:711132' }),
+  bodyTarget('flash-body-picks', bodyPicks, 'flash-body-picks', { 's1/product/0/photo': '248:711135',
+    's1/product/1/photo': '248:711136', 's1/product/2/photo': '248:711139', 's1/product/3/photo': '248:711140' },
+    [(1200 - 924.27) / 2, 0]),
+  bodyTarget('flash-body-picks-cta', bodyPicksCta, 'flash-body-picks-cta', { 's1/cta': '248:711143' }),
+  bodyTarget('flash-body-deal-left', bodyDealLeft, 'flash-body-deal-left', { 's2/t0/upto': '248:711161',
+    's2/t0/pct': '248:711158', 's2/t0/name': '248:711155', 's2/t0/cta': '248:711160', 's2/t0/pic': '248:711145' }),
+  bodyTarget('flash-body-deal-right', bodyDealRight, 'flash-body-deal-right', { 's2/t1/upto': '248:711177',
+    's2/t1/pct': '248:711174', 's2/t1/name': '248:711171', 's2/t1/cta': '248:711176', 's2/t1/pic': '248:711163' }),
   socialTarget('1x1', flashSocial1x1, [1080, 1080]),
   socialTarget('4x5', flashSocial4x5, [1080, 1350]),
   socialTarget('9x16', flashSocial9x16, [1080, 1920]),
@@ -99,10 +134,14 @@ export const TOLERANCE = 4;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-function measure(t: Target, sheet: HTMLElement): Row[] {
-  const s = sheet.getBoundingClientRect(), k = t.layout.size[0] / s.width;
-  const [ox, oy] = t.origin ?? [0, 0];
-  return Object.entries(t.map).map(([part, fid]) => {
+/** Each mapped layer's offset from Figma, and where the frame's top left
+ *  sits on the sheet (its `origin`, plus its block's position if it has one). */
+function measure(t: Target, sheet: HTMLElement): { rows: Row[]; origin: [number, number] } {
+  const s = sheet.getBoundingClientRect(), k = sheet.offsetWidth / s.width;
+  const block = t.frame ? sheet.querySelector(`[data-frame="${t.frame}"]`)?.getBoundingClientRect() : undefined;
+  const ox = (t.origin?.[0] ?? 0) + (block ? (block.left - s.left) * k : 0);
+  const oy = (t.origin?.[1] ?? 0) + (block ? (block.top - s.top) * k : 0);
+  const rows = Object.entries(t.map).map(([part, fid]) => {
     const f = t.layout.layers[fid];
     const el = sheet.querySelector(`[data-id="${CSS.escape(`${t.prefix}/${part}`)}"]`);
     // Per-character styling in Figma (a tightened space) that an editable run can't carry.
@@ -116,22 +155,24 @@ function measure(t: Target, sheet: HTMLElement): Row[] {
     const dw = r1(r.width * k - f.w), dh = r1(r.height * k - f.h);
     return { ...base, dx, dy, dw, dh, off: Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dw), Math.abs(dy + dh)) };
   });
+  return { rows, origin: [ox, oy] };
 }
 
 function Check({ t }: { t: Target }) {
   const sheet = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [fade, setFade] = useState(0.5);
+  const [[ox, oy], setOrigin] = useState<[number, number]>(t.origin ?? [0, 0]);
   useEffect(() => {
     void document.fonts.ready.then(() => setTimeout(() => {
-      const found = measure(t, sheet.current!.querySelector('.sheet') as HTMLElement);
+      const { rows: found, origin } = measure(t, sheet.current!.querySelector('.sheet') as HTMLElement);
       setRows(found);
+      setOrigin(origin);
       window.__positions = [...(window.__positions ?? []), ...found];
       window.__positionsDone = new Set(window.__positions.map(r => r.target)).size === TARGETS.length;
     }, 500));
   }, [t]);
   const [w, h] = t.layout.size;
-  const [ox, oy] = t.origin ?? [0, 0];
   return <section>
     <h2>{t.slug} <small>{t.layout.source.name} · {t.layout.source.node}</small></h2>
     <label>Figma render <input type="range" min={0} max={1} step={0.05} value={fade}

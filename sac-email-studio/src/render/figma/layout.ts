@@ -102,3 +102,14 @@ export function imageRect(l: FigmaLayer): CSSProperties {
   const rw = l.w / a, rh = l.h / d;
   return { position: 'absolute', left: -tx * rw, top: -ty * rh, width: rw, height: rh, maxWidth: 'none' };
 }
+
+/** A cropped image layer nested in a clipping box (a deal banner's photo
+ *  inside its rounded frame), as one crop of that box -- what `cropOf`
+ *  takes. The layer's own box and crop place the image; this re-expresses
+ *  where it lands as fractions of the box. */
+export function cropWithin(box: { x: number; y: number; w: number; h: number }, l: FigmaLayer): number[][] {
+  const [a, , tx] = l.crop?.[0] ?? [1, 0, 0], [, d, ty] = l.crop?.[1] ?? [0, 1, 0];
+  const rw = l.w / a, rh = l.h / d;
+  const left = l.x - tx * rw - box.x, top = l.y - ty * rh - box.y;
+  return [[box.w / rw, 0, -left / rw], [0, box.h / rh, -top / rh]];
+}

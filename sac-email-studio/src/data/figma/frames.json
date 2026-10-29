@@ -49,5 +49,50 @@
     "file": "7r3YL4Zko0WfQs5vnSO9OT",
     "node": "248:711123",
     "note": "SC26_0021 Flash Sale, Email 1 brand strip under the hero"
+  },
+  {
+    "slug": "flash-body-categories",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711181",
+    "note": "SC26_0021 Flash Sale, Email 1 body: Top Categories: heading and six category rows"
+  },
+  {
+    "slug": "flash-body-heading",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711130",
+    "note": "SC26_0021 Flash Sale, Email 1 body: section heading (\"Flash Sale Top Picks\")"
+  },
+  {
+    "slug": "flash-body-picks",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711133",
+    "note": "SC26_0021 Flash Sale, Email 1 body: Top Picks product grid"
+  },
+  {
+    "slug": "flash-body-picks-cta",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711141",
+    "note": "SC26_0021 Flash Sale, Email 1 body: Top Picks \"See More\" button band"
+  },
+  {
+    "slug": "flash-body-deal-left",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711144",
+    "note": "SC26_0021 Flash Sale, Email 1 body: More Current Deals banner, copy on the left",
+    "skip": [
+      "248:711147",
+      "248:711149"
+    ]
+  },
+  {
+    "slug": "flash-body-deal-right",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711162",
+    "note": "SC26_0021 Flash Sale, Email 1 body: More Current Deals banner, copy on the right",
+    "skip": [
+      "248:711163",
+      "248:711165",
+      "248:711167"
+    ]
   }
 ]

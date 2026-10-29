@@ -14,7 +14,7 @@
  *  a 1x render of the frame to dev/bump-preview/figma/<slug>.png
  *  (gitignored) for the position overlay. Needs FIGMA_TOKEN, read the same
  *  way the gallery reads it. */
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -185,3 +185,14 @@ for (const f of frames.filter(f => !only || f.slug === only)) {
   await writeFile(join(PNG, `${f.slug}.png`), png);
   console.log(`${f.slug}: ${Object.keys(layout.layers).length} layers, ${layout.size.join('x')}`);
 }
+
+// Images no compiled frame uses any more (a frame re-pulled, a layer skipped).
+const used = new Set<string>();
+for (const f of frames) {
+  const path = join(OUT, `${f.slug}.json`);
+  if (!existsSync(path)) continue;
+  const layout = JSON.parse(await readFile(path, 'utf8')) as FigmaLayout;
+  for (const a of Object.values(layout.assets ?? {})) used.add(a.src.replace('/figma-assets/', ''));
+}
+for (const file of existsSync(ASSETS) ? await readdir(ASSETS) : [])
+  if (!used.has(file)) { await rm(join(ASSETS, file)); console.log(`removed unused ${file}`); }
