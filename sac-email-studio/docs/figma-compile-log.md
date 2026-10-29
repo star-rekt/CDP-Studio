@@ -381,4 +381,4 @@ contracts (step 18), so the brush never needs to grow.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 7e5be66
