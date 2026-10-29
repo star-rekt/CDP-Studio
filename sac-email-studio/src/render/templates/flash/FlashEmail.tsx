@@ -310,12 +310,15 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
   const brands = doc.brief.brands?.length ? doc.brief.brands.slice(0, 4)
     : ['Merrell', 'Outdoor Research', 'Scarpa', 'Mountain Hardwear'];
   const id = `${s.id}/flash-email`;
+  // The pill shows a real code only -- the same rule as the hero desktop's
+  // code line: a brief that says no code is needed (or names none) has no pill.
+  const code = doc.brief.noCode ? undefined : doc.brief.code?.trim() || undefined;
   const tomorrow = v.id === 'tomorrow', today = v.id === 'today';
   const ctaAt = today && heroDirection?.kind === 'hero'
     && /\b800\s*px\s*or\s*higher/i.test(heroDirection.design) ? 820
     : today ? 487 : 824;
   if (v.id === 'launch') return <FlashEmailLaunch id={id} zone={s.photo} title={title} percent={percent}
-    upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta} code={doc.brief.code} brands={brands} />;
+    upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta} code={code} brands={brands} />;
   const initialSrc = tomorrow ? '/reference/flash-tomorrow-photo-b.png'
     : today ? '/reference/flash-today-photo.png' : '/reference/flash-email-photo.jpg';
   return <Ground id={`${id}/fill`} className="sheet" data-design-variant={v.id}
@@ -329,7 +332,7 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
         pointerEvents: 'none', background: '#37546b42', borderRadius: 25 }} />
       <Brush id={id} text={urgency || 'LIMITED TIME'} top={170} pale />
       <SaleType id={id} top={280} title={title} percent={percent} upto={upto} pale />
-      {doc.brief.code && <div style={{ position: 'absolute', left: 350, top: 570, width: 500 }}>
+      {code && <div style={{ position: 'absolute', left: 350, top: 570, width: 500 }}>
         <Media id={`${id}/code/mark`} src="/graphics/pill.svg" fill="#F5EBDF"
           style={{ position: 'absolute', inset: 0 }} />
         {/* The label "CODE" stays regular weight; only the code word itself
@@ -338,7 +341,7 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
           textAlign: 'center', color: ink, padding: '11px 0',
           fontFamily: stack('Quiet Sans'), fontSize: 45 }}>
           <Editable as="span" id={`${id}/code/label`} style={{ fontWeight: 400 }}>{'CODE '}</Editable>
-          <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{doc.brief.code}</Editable>
+          <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{code}</Editable>
         </div>
       </div>}
       <div style={{ position: 'absolute', left: 180, top: 670, width: 840 }}>
@@ -400,7 +403,7 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
         ? <Brush id={id} text={urgency || 'LIMITED TIME'} top={66} width={436} height={79} scale={1.1526} />
         : <Brush id={id} text={urgency || 'LIMITED TIME'} top={59} />}
       <SaleType id={id} top={today ? 183 : 160} title={title} percent={percent} upto={upto} scale={today ? 1.1526 : 1} />
-      {doc.brief.code && <div style={{ position: 'absolute',
+      {code && <div style={{ position: 'absolute',
         left: 350, top: today ? ctaAt > 600 ? 650 : 715 : 650, width: 500 }}>
         <Media id={`${id}/code/mark`} src="/graphics/pill.svg" fill="#F5EBDF"
           style={{ position: 'absolute', inset: 0 }} />
@@ -410,7 +413,7 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
           textAlign: 'center', color: ink, padding: '11px 0', fontFamily: stack('Quiet Sans'),
           fontSize: 45 }}>
           <Editable as="span" id={`${id}/code/label`} style={{ fontWeight: 400 }}>{'CODE '}</Editable>
-          <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{doc.brief.code}</Editable>
+          <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{code}</Editable>
         </div>
       </div>}
       <Cta id={id} top={ctaAt} text={cta} />

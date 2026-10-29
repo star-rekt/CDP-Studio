@@ -108,3 +108,11 @@ Also:
 Rollback: `git revert <sha>`.
 
 sha: 88dae2a
+
+## Step 7 — Flash emails: no code pill without a real code
+The code pill read `doc.brief.code` directly, so a brief that said "no code needed" but still
+carried a code string showed a pill. It now uses the hero desktop's rule (`noCode ? none : code`),
+on all three sends. Checked: code → shown; noCode flag → removed; no code → removed, for launch,
+tomorrow and today. Rollback: `git revert <sha>`.
+
+sha: (pending)
