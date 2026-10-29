@@ -551,4 +551,4 @@ single-line overflow check.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 8df9a9c
