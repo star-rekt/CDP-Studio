@@ -1029,4 +1029,4 @@ sha: 1db4280
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: fb94336
