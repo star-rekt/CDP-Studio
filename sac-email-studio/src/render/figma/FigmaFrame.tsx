@@ -52,7 +52,7 @@ export function FigmaFrame({ id, size, layout, zone, photo, background, frameHei
   const crop = photo && cropped ? cropOf(cropped, at ? [at.w, at.h] : [fw, fh], photo.size) : undefined;
   return <Ground id={`${id}/fill`} className="sheet" {...attrs} style={{ width: w, height: h, position: 'relative',
     overflow: 'hidden', background: background ?? layout.frame.fill, ...sheetStyle }}>
-    <div style={{ position: 'absolute', width: fw, height: fh,
+    <div style={{ position: 'absolute', width: fw, height: fh, pointerEvents: 'none',
       transform: `scale(${w / fw},${(frameHeight ?? h) / fh})`, transformOrigin: 'top left' }}>
       {ground}
       {photo && <Picture id={photo.id} zone={zone} initialSrc={photo.src}

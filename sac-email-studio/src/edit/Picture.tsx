@@ -139,7 +139,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     <div ref={box} data-id={id}
          className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
            + (p.hidden ? ' removed' : '')}
-         style={{ ...style, background: p.hidden ? 'transparent'
+         style={{ pointerEvents: 'auto', ...style, background: p.hidden ? 'transparent'
            : initialSrc && !missing ? 'transparent' : standIn(z) }}
          onMouseDown={drag} onWheel={wheel}
          title={on ? p.hidden ? 'Image removed · click to restore from the editor'

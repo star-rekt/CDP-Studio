@@ -68,7 +68,7 @@ type Align = FigmaText['align'];
  *  overrides Figma's where the design means something else -- a row that
  *  shares a right margin with the rest of its column, say. */
 export const anchorOf = (l: FigmaLayer, align: Align = l.text?.align ?? 'LEFT'): CSSProperties => ({
-  ...boxOf(l), display: 'flex', whiteSpace: 'nowrap',
+  ...boxOf(l), display: 'flex', whiteSpace: 'nowrap', pointerEvents: 'none',
   justifyContent: JUSTIFY[align], alignItems: ITEMS[l.text?.valign ?? 'TOP'],
 });
 
@@ -82,7 +82,13 @@ export function typeOf(l: FigmaLayer, fontSize?: number): CSSProperties {
     lineHeight: `${t.lineHeight * k}px`, letterSpacing: t.letterSpacing * k,
     color: l.fill, whiteSpace: t.chars.includes('\n') ? 'pre' : 'nowrap',
     textAlign: t.align === 'RIGHT' ? 'right' : t.align === 'CENTER' ? 'center' : 'left',
-    ...(t.trim ? { textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic' } : null),
+    // Trimmed to cap height, the box is the cap box -- but the browser still
+    // hit-tests the full line (its ascent and leading), so a big headline
+    // took clicks meant for whatever sits just above it (the Bump hero's
+    // EXTRA swallowed its urgency badge). A clip a little past the box --
+    // room for accents above, descenders below -- keeps clicks to the run's
+    // own area; nothing the run draws reaches past it.
+    ...(t.trim ? { textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic', clipPath: 'inset(-35% -10% -45% -10%)' } : null),
   } as CSSProperties;
 }
 

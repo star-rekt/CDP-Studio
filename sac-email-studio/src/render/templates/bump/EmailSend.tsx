@@ -10,7 +10,7 @@ import { Editable } from '../../../edit/Editable';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { useEdits, textOf } from '../../../edit/store';
 import { stack } from '../../../fonts';
-import type { FigmaLayout } from '../../figma/layout';
+import { layerOf, boxOf, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
 import { TicketCard, brandMarks, type TicketParts } from './Ticket';
 import email1 from '../../../data/figma/bump-email-1.json';
@@ -29,18 +29,26 @@ export const BUMP_EMAIL_FIGMA = {
     'brand/0': '538:22205', 'brand/1': '538:22207', 'brand/2': '538:22206' },
 } as const;
 /** Per send: the frame, the card's other layers, the fourth logo slot (the
- *  board's "& More"), and whether the marquee sits on an orange band. */
+ *  board's "& More"), whether the marquee sits on an orange band, and the
+ *  board's marquee strip (a 110px picture of its text: where the marquee goes). */
 const SENDS = {
-  1: { layout: email1, card: '538:21931', code: '538:21940', divider: '538:21942', more: '538:21948', band: false },
-  2: { layout: email2, card: '538:22080', code: '538:22089', divider: '538:22091', more: '538:22097', band: true },
-  3: { layout: email3, card: '538:22191', code: '538:22200', divider: '538:22202', more: '538:22208', band: true },
+  1: { layout: email1, card: '538:21931', code: '538:21940', divider: '538:21942', more: '538:21948', band: false, strip: '538:21949' },
+  2: { layout: email2, card: '538:22080', code: '538:22089', divider: '538:22091', more: '538:22097', band: true, strip: '538:22098' },
+  3: { layout: email3, card: '538:22191', code: '538:22200', divider: '538:22202', more: '538:22208', band: true, strip: '538:22210' },
 } as const;
 export type Send = keyof typeof SENDS;
+
+/** The marquee as the board draws it (its strip is a picture, so these are
+ *  measured off that picture): Sofia Pro, capitals 45px tall centred on the
+ *  110px strip, each phrase followed by a solid cap-height bar 6px wide with
+ *  45px before it and 38px after -- not a "|" glyph, which is thinner and
+ *  drops below the baseline. */
+const MARQUEE = { size: 65.3, weight: 700, cap: 45, bar: 6, before: 45, after: 38 };
 
 /** Behaviour decided here, besides the ticket's own (./Ticket.tsx): the
  *  looping marquee, four repeats wide so its seam never shows, on sends 2
  *  and 3 over a flat orange band the copy keeps clear of. The board's own
- *  band is a picture of its text; this one stays editable. FigmaFrame
+ *  marquee is a picture of its text; this one stays editable. FigmaFrame
  *  supplies the photo at Figma's crop and smart placement (the card moves
  *  and scales as one, clear of the marquee). */
 export function BumpEmailSend({ asset, send }: { asset: SheetAsset; send: Send }) {
@@ -50,21 +58,22 @@ export function BumpEmailSend({ asset, send }: { asset: SheetAsset; send: Send }
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const photo = layout.frame.images?.[0] && layout.assets?.[layout.frame.images[0].ref];
   const urgency = textOf(edits, `${id}/marquee`, asset.copy.marquee || '3 DAYS ONLY');
+  const strip = layerOf(layout, S.strip);
   const parts: TicketParts = { card: S.card, ticket: map['ticket/mark'], extra: map.offer, code: S.code,
     cta: map.cta, divider: S.divider };
 
   return <FigmaFrame id={id} size={asset.size} layout={layout} zone={zone} background="#6D6D6D"
     photo={photo ? { id: `${id}/photo`, src: photo.src, size: [photo.w, photo.h] } : undefined}
     fixed={<>
-      {S.band && <div data-keepout style={{ position: 'absolute', left: 0, top: 0, width: layout.size[0], height: 95,
-        background: '#F14222' }} />}
-      <div style={{ position: 'absolute', left: -15, top: 4, width: 1240, overflow: 'hidden',
-        whiteSpace: 'nowrap', color: '#fff', fontFamily: stack('Quiet Sans'),
-        fontSize: 65, fontWeight: 800, letterSpacing: -1.5, lineHeight: 1.2 }}>
-        {Array.from({ length: 4 }, (_, n) => <span key={n}>
-          <Editable as="span" id={`${id}/marquee/${n}`}>{urgency}</Editable>
-          <Editable as="span" id={`${id}/marquee-divider/${n}`}
-            style={{ margin: '0 24px', fontWeight: 400 }}>|</Editable></span>)}
+      {S.band && <div data-keepout style={{ ...boxOf(strip), background: '#F14222' }} />}
+      <div style={{ ...boxOf(strip), left: -15, width: strip.w + 40, overflow: 'hidden', pointerEvents: 'none',
+        display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', color: '#fff' }}>
+        {Array.from({ length: 4 }, (_, n) => <span key={n} style={{ display: 'flex', alignItems: 'center', flex: 'none' }}>
+          <Editable as="span" id={`${id}/marquee/${n}`} style={{ fontFamily: stack('Sofia Pro'), fontWeight: MARQUEE.weight,
+            fontSize: MARQUEE.size, lineHeight: 1, textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic' } as React.CSSProperties}>{urgency}</Editable>
+          <Editable as="span" id={`${id}/marquee-divider/${n}`} style={{ display: 'inline-block', width: MARQUEE.bar,
+            height: MARQUEE.cap, background: '#fff', color: 'transparent', fontSize: 1, overflow: 'hidden',
+            margin: `0 ${MARQUEE.after}px 0 ${MARQUEE.before}px` }}>|</Editable></span>)}
       </div>
       {brandMarks(asset, layout, [map['brand/0'], map['brand/1'], map['brand/2'], S.more])}
     </>}>

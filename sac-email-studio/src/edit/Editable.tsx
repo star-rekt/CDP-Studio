@@ -90,8 +90,11 @@ export function Editable({ id, children, style, as = 'div', fit }: {
       data-fit={fit ? JSON.stringify(fit) : undefined}
       // The template's own text, so Copy fit knows how many lines it was designed to take.
       data-default={children}
-      style={inline ? { ...st, position: 'relative', left: mv.dx, top: mv.dy }
-        : { ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
+      // Clickable even inside a layout box that passes clicks through (a
+      // compiled template's text anchors and rows do): the box must never
+      // hide the run from selection.
+      style={inline ? { pointerEvents: 'auto', ...st, position: 'relative', left: mv.dx, top: mv.dy }
+        : { pointerEvents: 'auto', ...st, transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
       contentEditable={on}
       suppressContentEditableWarning
       spellCheck={false}
@@ -156,7 +159,7 @@ export function Ground({ id, style, className, children, ...rest }: {
   return (
     <div {...rest} data-id={id} className={[className, 'gr', on && 'on', picked && 'picked',
         grouped && 'in-group'].filter(Boolean).join(' ')}
-      style={{ ...style, ...sized, transform: moved, ...(paint.bg ? { background: paint.bg } : null),
+      style={{ pointerEvents: 'auto', ...style, ...sized, transform: moved, ...(paint.bg ? { background: paint.bg } : null),
         ...(texture ? { backgroundImage: `url(${texture})`, backgroundSize: 'cover',
                          backgroundPosition: 'center' } : null) }}
       onMouseDown={drag}
@@ -193,7 +196,7 @@ export function Movable({ id, children, style }: {
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
   return <div className={'mv' + (on ? ' on' : '')} data-id={id}
-      style={{ ...style, ...(paint.bg ? { background: paint.bg } : null),
+      style={{ pointerEvents: 'auto', ...style, ...(paint.bg ? { background: paint.bg } : null),
                transform: `translate(${mv.dx}px, ${mv.dy}px)` }}
       onMouseDown={drag}>{children}</div>;
 }

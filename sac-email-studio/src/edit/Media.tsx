@@ -73,7 +73,7 @@ export function Media({ id, src, alt, style, title, fill }: {
   if (pic.hidden) return on ? <span data-id={id}
     className={'pic media removed' + (api.selected === id ? ' picked' : '')
       + (api.selectedGroup.includes(id) ? ' in-group' : '')}
-    style={sized} title="Image removed · click to restore from the editor"
+    style={{ pointerEvents: 'auto', ...sized }} title="Image removed · click to restore from the editor"
     onClick={e => { e.stopPropagation(); pick(api, id, e); }}>Image removed</span> : null;
   const url = pic.url || src;
   // A mark drawn as <img> can never be recoloured -- an external bitmap or
@@ -90,7 +90,7 @@ export function Media({ id, src, alt, style, title, fill }: {
         data-clip-shape={shape}
         className={'pic media vector' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
           + (api.selectedGroup.includes(id) ? ' in-group' : '')}
-        style={{ ...sized, transform: moved,
+        style={{ pointerEvents: 'auto', ...sized, transform: moved,
           background: paint.bg ?? fill ?? MARK_SHAPES[shape as keyof typeof MARK_SHAPES].fill,
           WebkitMaskImage: `url(${url})`, maskImage: `url(${url})`,
           WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
@@ -109,7 +109,7 @@ export function Media({ id, src, alt, style, title, fill }: {
       draggable={false}
       className={'pic media' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
         + (api.selectedGroup.includes(id) ? ' in-group' : '')}
-      style={{ ...sized, transform: moved }}
+      style={{ pointerEvents: 'auto', ...sized, transform: moved }}
       title={on ? (title ?? 'Click to replace from the library · Alt-drag to move it · Shift-click to add to an alignment group') : undefined}
       onMouseDown={drag}
       onClick={e => { if (!on) return; e.stopPropagation(); pick(api, id, e); }}

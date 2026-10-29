@@ -68,7 +68,7 @@ export function TicketCard({ asset, layout, parts, ticketSrc, offerId }: {
   const rowBottom = Math.max(code.top + code.height, ctaBox.top + ctaBox.height);
 
   // The card's own two drop shadows, from the board.
-  return <div style={{ ...placeIn(card, null), filter: shadowFilter(card) }}>
+  return <div style={{ ...placeIn(card, null), filter: shadowFilter(card), pointerEvents: 'none' }}>
     {/* The board's own ticket (its size, corners and punched hole), a library
         mark: recolourable and swappable. */}
     <Media id={`${id}/ticket/mark`} src={ticketSrc} alt="Ticket"
@@ -77,11 +77,12 @@ export function TicketCard({ asset, layout, parts, ticketSrc, offerId }: {
     {parts.wordmark && /* The vertical "steep&cheap / powered by Backcountry" lockup along the card's left edge. */
       <Media id={`${id}/wordmark`} src="/reference/flash-wordmark.png" alt="Steep & Cheap, powered by Backcountry"
         style={{ ...placeIn(L(parts.wordmark), card), objectFit: 'contain' }} />}
-    <div style={{ ...local(parts.extra), width: undefined, display: 'flex', alignItems: 'flex-start' }}>
+    <div style={{ ...local(parts.extra), width: undefined, display: 'flex', alignItems: 'flex-start', pointerEvents: 'none' }}>
       <Editable id={`${id}/${offerId}`} fit={offerFit.contract}
         style={{ ...typeOf(extra, offerFit.fontSize), whiteSpace: 'pre-line' }}>{offerText}</Editable>
     </div>
-    <div style={{ position: 'absolute', left: 0, width: ctaBox.left + ctaBox.width, top: 0, height: rowBottom,
+    {/* Spans the card from its top down to the row: passes clicks to the offer and ticket under it. */}
+    <div style={{ position: 'absolute', left: 0, width: ctaBox.left + ctaBox.width, top: 0, height: rowBottom, pointerEvents: 'none',
       display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end', whiteSpace: 'nowrap' }}>
       {/* CSS puts letter spacing after the last letter too; Figma's box ends at the glyph. */}
       <div data-code-line style={{ ...typeOf(L(parts.code), codeFit.fontSize),

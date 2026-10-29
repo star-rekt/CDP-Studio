@@ -62,7 +62,7 @@ function Section({ layout, id, frame, height, children }: { layout: FigmaLayout;
   height?: number; children: ReactNode }) {
   const s = layerOf(layout, id);
   return <div data-frame={frame} style={{ position: 'relative', width: W, height: height ?? s.h, background: s.fill ?? '#fff', flex: 'none' }}>
-    <div style={{ position: 'absolute', left: 0, top: -s.y, width: W }}>{children}</div>
+    <div style={{ position: 'absolute', left: 0, top: -s.y, width: W, pointerEvents: 'none' }}>{children}</div>
   </div>;
 }
 

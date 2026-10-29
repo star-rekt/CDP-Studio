@@ -129,7 +129,7 @@ export function FlashSocial({ asset }: { asset: SheetAsset }) {
     </>}>
     <Media id={`${id}/urgency/mark`} src="/graphics/brush-stroke.svg" alt="Green brush" fill={L(spec.ink).fill}
       title="Click to recolour, resize or swap the brush mark from the library" style={boxOf(brush)} />
-    <div style={{ ...boxOf(brush), display: 'grid', placeItems: 'center' }}>
+    <div style={{ ...boxOf(brush), display: 'grid', placeItems: 'center', pointerEvents: 'none' }}>
       {/* The board sets the text a hair off the brush's centre; kept. */}
       <Editable id={`${id}/urgency`} fit={urgencyFit.contract} style={{ ...typeOf(u, urgencyFit.fontSize), position: 'relative',
         left: u.x + u.w / 2 - brush.x - brush.w / 2 }}>{urgency}</Editable>

@@ -155,8 +155,8 @@ function FlashEmailCompiled({ spec, id, zone, title, percent, upto, urgency, cta
     after={<BrandBand id={id} brands={brands} top={spec.brandTop} band={spec.band} />}>
     {/* Centred on the board's own brush centre, which isn't always the sheet's. */}
     <div style={{ ...boxOf(brush), left: brush.x + brush.w / 2 - fw / 2, width: fw, height: brushH,
-      display: 'flex', justifyContent: 'center' }}>
-      <div style={{ position: 'relative', width: brushW, height: brushH, display: 'grid', placeItems: 'center', flex: 'none' }}>
+      display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+      <div style={{ position: 'relative', width: brushW, height: brushH, display: 'grid', placeItems: 'center', flex: 'none', pointerEvents: 'none' }}>
         <Media id={`${id}/mark`} src="/graphics/brush-stroke.svg" alt=""
           title="Click to recolour, resize or swap the brush mark from the library"
           style={{ position: 'absolute', left: 0, top: 0, width: brushW, height: brushH }} />
@@ -273,8 +273,8 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
       band={{ layout: TOMORROW, rect: '248:711422', slots: ['248:711424', '248:711425', '248:711426', '248:711427'] }} />}>
     {/* Centred on the board's own brush centre, which isn't always the sheet's. */}
     <div style={{ ...boxOf(brush), left: brush.x + brush.w / 2 - fw / 2, width: fw, height: brushH,
-      display: 'flex', justifyContent: 'center' }}>
-      <div style={{ position: 'relative', width: brushW, height: brushH, display: 'grid', placeItems: 'center', flex: 'none' }}>
+      display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+      <div style={{ position: 'relative', width: brushW, height: brushH, display: 'grid', placeItems: 'center', flex: 'none', pointerEvents: 'none' }}>
         <Media id={`${id}/mark`} src="/graphics/brush-stroke.svg" alt=""
           title="Click to recolour, resize or swap the brush mark from the library"
           style={{ position: 'absolute', left: 0, top: 0, width: brushW, height: brushH }} />
@@ -320,7 +320,7 @@ function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, 
       const thumbTile = thumb && T(thumb.tile), thumbImage = thumb && T(thumb.image);
       const src = thumbImage ? asset(thumbImage)?.src : photoUrl(photoFor(pursuit, n).id);
       return <div key={name + n} style={{ position: 'absolute', left: r.x, top, width: r.w, height: r.h }}>
-        <div style={{ position: 'absolute', inset: 0, filter: shadowOf(T(TOMORROW_ROWS[n]?.row ?? first.row)) }}>
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: shadowOf(T(TOMORROW_ROWS[n]?.row ?? first.row)) }}>
           <Media id={`${id}/category/${n}/mark`} src="/graphics/pill-wide.svg" alt="Row"
             title="Click to recolour, resize or swap the row shape from the library"
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />

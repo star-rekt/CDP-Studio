@@ -81,7 +81,7 @@ export function BumpHero({ asset }: { asset: SheetAsset }) {
     </div>
 
     {/* The board's soft glow behind EXTRA / 20% OFF / the code line. */}
-    <div style={{ position: 'absolute', inset: 0, filter: glow
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: glow
       ? `drop-shadow(${glow.x}px ${glow.y}px ${glow.blur / 2}px ${glow.color})` : undefined }}>
       <div style={right('extra')}>
         <Editable id={`${id}/extra`} fit={extraFit.contract} style={typeOf(L('extra'), extraFit.fontSize)}>{extra}</Editable>

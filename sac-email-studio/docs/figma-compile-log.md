@@ -552,3 +552,37 @@ single-line overflow check.
 Rollback: `git revert <sha>`.
 
 sha: 8df9a9c
+
+## Step 24 — Everything selectable again; the Bump marquee drawn as the board's
+**Selection.** In the compiled templates, layout-only boxes (text anchors, the ticket's CODE | CTA
+row, the Bump hero's glow layer, the Flash brush wrappers) were stacked over real layers and took
+their clicks:
+- On the Bump email headers and socials, the CODE | CTA row spans the card from its top, so the
+  offer and the ticket couldn't be selected (user report).
+- On the Bump hero, the glow layer covered the whole frame.
+
+Fixes:
+- Layout boxes now pass clicks through (`anchorOf`, the ticket and card wrappers, the glow, the
+  brush wrappers, `FigmaFrame`'s frame, the body sections).
+- Every editable piece declares itself clickable inline: `Editable`, `Ground`, `Movable`, `Media`,
+  `Picture`. This doesn't depend on a stylesheet, since the check pages don't load the studio's.
+- Text trimmed to cap height still hit-tests its full line, so EXTRA on the hero swallowed clicks
+  on the badge above it. `typeOf` now clips trimmed runs a little past their box (room for accents
+  and descenders), so clicks stay with each run.
+
+Verified with a click-point sweep: all 296 editable layers on the Bump page and all 379 on the Flash
+page can be clicked; before, 40+ couldn't.
+
+**Marquee** (user: the marquee, its "|" divider and the text style didn't match the board). The
+board's marquee is a picture; measured off it:
+- Sofia Pro (565px for "ENDS TOMORROW" against 569 for Sofia Pro and 592 for Quiet Sans), capitals
+  45px tall and centred on its 110px strip;
+- the divider is a solid 6px cap-height bar, with 45px before it and 38px after.
+
+Ours was Quiet Sans 800, 95px band, text top-aligned, and a thin "|" glyph with 24px gaps. It is
+now drawn at the board's strip (send 1: no band, 4px down; sends 2 and 3: orange band 110px),
+measured within 1px of the board's capitals on every send. Divider ids are unchanged.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)
