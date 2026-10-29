@@ -15,6 +15,13 @@ import { Swatches, SizeRow, PositionRow, TextRow, GroupRow } from './edit/Contro
 import { Marquee } from './edit/Marquee';
 import { MediaControls, LibraryPanel } from './edit/Media';
 import { isMediaSlot } from './model/media';
+
+/** Whether the selected layer is drawn by <Picture> (a photo that can be
+ *  swapped and cropped), whatever its id is called -- a collage's
+ *  `image-3`, a banner's `category/2/image`. A library mark or logo is
+ *  `.pic.media`, and gets the media controls instead. */
+const isPicture = (id: string) =>
+  !!document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.matches('.pic:not(.media)');
 import type { Item } from './model/media';
 import { listUserMedia, addUserMedia, retagUserMedia, deleteUserMedia,
          type UserMedia } from './model/userMedia';
@@ -566,6 +573,7 @@ export default function App() {
             <h4>Selected</h4>
             <code>{selected}</code>
             {selected.includes('/pic') || selected.includes('/el/') || selected.endsWith('/photo') || selected.endsWith('/ground')
+              || isPicture(selected)
               ? <PicturePanel id={selected} />
               : selected.endsWith('/fill')
               ? <>

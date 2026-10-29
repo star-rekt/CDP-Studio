@@ -746,3 +746,13 @@ sha: 673629e
 Rollback: `git revert <sha>`.
 
 sha: f5013fe
+
+## Step 30: photos with any id open the photo panel
+The Design panel showed photo controls only for ids ending `/photo` or `/ground`, or holding `/pic`
+or `/el/`. Bump 2's hero collage (`…/image-1..4`) and its category banners (`…/category/n/image`)
+could be selected but not swapped or cropped. The panel now also asks the page: any layer drawn
+by `<Picture>` (`.pic` that isn't `.media`) gets the photo controls.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)
