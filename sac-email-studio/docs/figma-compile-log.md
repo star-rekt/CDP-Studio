@@ -612,3 +612,33 @@ Bump with 40 assets and both text edits. Its file is rewritten only when it is n
 Rollback: `git revert <sha>`.
 
 sha: 2f75666
+
+## Step 26 — Bump 2 hero desktop compiled (launch `569:10`, ends today `582:2`)
+Bump 2 is its own design: the cream-and-collage board on page `538:15528`. It is not the Bump
+template (`sc26_0060`), whose ticket design comes from the SC26_0058 page.
+
+**Before:**
+- Bump 2's launch hero borrowed the other Bump's hero, a different design: every layer 550–970px
+  off and no collage.
+- The hand-written ends-today hero was 17–54px off.
+
+**After:** one `bump2/Hero.tsx` (`Bump2Hero`) for both phases, from the two frames: cream paper
+ground (texture via `Fill`), eyebrow, "EXTRA 20% OFF", the code line, the Shop Now button and the
+four-photo collage at the board's crops. Every mapped layer is within 0.7px. Behaviour:
+- `boardFit` contracts on every run;
+- the code line is "CODE" plus the bold word, or the qualifier;
+- the button grows with its label.
+
+Ids are kept (`urgency`, `offer`, `code/*`, `cta`, `cta/mark`, `image-1`–`4`).
+`bump2/HeroEndsToday.tsx` is removed.
+
+Also: the four pill marks (`pill`, `pill-soft`, `pill-tile`, `pill-wide`) now stretch to their box
+(`preserveAspectRatio="none"`), as the template docs intend. In a box of different proportions
+they had shrunk to fit. Bump 2's 323×96 button against `pill-soft`'s 300×100 showed it.
+
+Known: the board's top-right collage photo is turned ~8° inside its frame. Picture pans and zooms
+but doesn't rotate, so ours is upright; a swapped-in photo shouldn't inherit that tilt anyway.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

@@ -166,5 +166,17 @@
       "538:22175",
       "538:22190"
     ]
+  },
+  {
+    "slug": "bump2-hero",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:10",
+    "note": "Bump 2 (cream and collage board, page 538:15528), hero desktop, launch"
+  },
+  {
+    "slug": "bump2-hero-ends",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "582:2",
+    "note": "Bump 2 (cream and collage board, page 538:15528), hero desktop, ends today"
   }
 ]

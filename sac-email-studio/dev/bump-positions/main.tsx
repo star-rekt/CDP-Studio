@@ -29,6 +29,9 @@ import { BumpEmailBody3 } from '../../src/render/templates/bump/EmailBody3';
 import bumpBody1 from '../../src/data/figma/bump-body-1.json';
 import bumpBody2 from '../../src/data/figma/bump-body-2.json';
 import bumpBody3 from '../../src/data/figma/bump-body-3.json';
+import { Bump2Hero, BUMP2_HERO_FIGMA } from '../../src/render/templates/bump2/Hero';
+import bump2Hero from '../../src/data/figma/bump2-hero.json';
+import bump2HeroEnds from '../../src/data/figma/bump2-hero-ends.json';
 // Each body's layers, found by the board's structure the way EmailBody.tsx
 // finds them (generated once from the compiled frames), and its nav's top.
 import bodyMaps from './bodyMaps.json';
@@ -76,6 +79,17 @@ const body = (send: 1 | 2 | 3, layout: unknown, height: number,
     render: () => <Render asset={asset} hero={<Hero asset={hero} />} /> };
 };
 
+/** Bump 2's hero desktop in one phase, with its board's own copy. */
+const bump2 = (phase: 'launch' | 'ends', layout: unknown,
+  Render: (p: { asset: SheetAsset }) => React.ReactNode): Target => {
+  const asset: SheetAsset = { id: `hero-desktop/positions/bump2-${phase}`, format: 'hero-desktop', size: [1440, 920],
+    scope: phase === 'ends' ? { phase: 'Ends Today' } : {}, label: `Bump 2 hero ${phase}`, variant: 'base', media: {},
+    because: 'position-check', copy: { offer: 'EXTRA 20% OFF', code: 'CHILLY20', cta: 'Shop Now',
+      marquee: phase === 'ends' ? 'ENDS TODAY' : '4 DAYS ONLY' } };
+  return { slug: `bump2-hero${phase === 'ends' ? '-ends' : ''}`, layout: layout as FigmaLayout,
+    map: BUMP2_HERO_FIGMA[phase], prefix: asset.id, render: () => <Render asset={asset} /> };
+};
+
 const TARGETS: Target[] = [
   { slug: 'bump-hero', layout: bumpHero as unknown as FigmaLayout, map: BUMP_HERO_FIGMA, prefix: heroAsset.id,
     render: () => <BumpHero asset={heroAsset} /> },
@@ -88,6 +102,8 @@ const TARGETS: Target[] = [
   body(1, bumpBody1, 826, BumpEmailHeader1, BumpEmailBody1),
   body(2, bumpBody2, 1125, BumpEmailHero, BumpEmailBody2),
   body(3, bumpBody3, 929, BumpEmailHeader3, BumpEmailBody3),
+  bump2('launch', bump2Hero, Bump2Hero),
+  bump2('ends', bump2HeroEnds, Bump2Hero),
 ];
 
 createRoot(document.getElementById('root')!).render(<>
