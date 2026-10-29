@@ -6,7 +6,8 @@
  *    npm run figma:pull flash-hero   just that one
  *
  *  Writes src/data/figma/<slug>.json (committed: geometry only, no token),
- *  the frame's image fills to public/figma-assets/<slug>/ (committed: the
+ *  the frame's image fills to public/figma-assets/<image ref> (committed,
+ *  one file per image shared by every frame that uses it: the
  *  board's own photos, textures and thumbnails of visible layers, each
  *  scaled to twice the size it's drawn at, at most 2400px -- a crop, stored
  *  as fractions, doesn't notice), and
@@ -15,6 +16,7 @@
  *  way the gallery reads it. */
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { api } from '../server/figmaGallery.ts';
 import type { FigmaLayout, FigmaLayer } from '../src/render/figma/layout.ts';
@@ -144,23 +146,36 @@ for (const f of frames.filter(f => !only || f.slug === only)) {
       i.mode === 'TILE' ? 2400 : Math.ceil(2 * Math.max(l.w, l.h) * zoom)));
   }
   const refs = [...need.keys()];
+  // Photos: the frame's own fill, or any cropped fill. They never need alpha.
+  const photos = new Set([layout.frame, ...drawn].filter(l => l.crop).flatMap(l => l.images?.map(i => i.ref) ?? []));
   if (refs.length) {
-    const dir = join(ASSETS, f.slug);
-    await rm(dir, { recursive: true, force: true });
-    await mkdir(dir, { recursive: true });
+    await mkdir(ASSETS, { recursive: true });
     const { meta } = await api<{ meta: { images: Record<string, string> } }>(`/files/${f.file}/images`);
     layout.assets = {};
     for (const ref of refs) {
-      const res = await fetch(meta.images[ref]);
-      const ext = /png/.test(res.headers.get('content-type') ?? '') ? 'png' : 'jpg';
-      const path = join(dir, `${ref}.${ext}`);
-      await writeFile(path, Buffer.from(await res.arrayBuffer()));
-      const dims = () => execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', path], { encoding: 'utf8' })
-        .match(/\d+/g)!.slice(-2).map(Number);
       const most = Math.min(2400, need.get(ref)!);
-      if (Math.max(...dims()) > most) execFileSync('sips', ['-Z', String(most), path], { stdio: 'ignore' });
-      const [w, h] = dims();
-      layout.assets[ref] = { src: `/figma-assets/${f.slug}/${ref}.${ext}`, w, h };
+      const dims = (path: string) => execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', path], { encoding: 'utf8' })
+        .match(/\d+/g)!.slice(-2).map(Number);
+      // One file per image, shared by every frame that uses it; kept when
+      // it's already as big as this frame needs.
+      let file = ['jpg', 'png'].map(ext => `${ref}.${ext}`).find(name => existsSync(join(ASSETS, name)));
+      if (!file || Math.max(...dims(join(ASSETS, file))) < most) {
+        if (file) await rm(join(ASSETS, file));
+        const res = await fetch(meta.images[ref]);
+        file = `${ref}.${/png/.test(res.headers.get('content-type') ?? '') ? 'png' : 'jpg'}`;
+        const path = join(ASSETS, file);
+        await writeFile(path, Buffer.from(await res.arrayBuffer()));
+        if (Math.max(...dims(path)) > most) execFileSync('sips', ['-Z', String(most), path], { stdio: 'ignore' });
+        // A big PNG photo, or any with no transparency, is much smaller as a JPEG.
+        if (file.endsWith('.png') && statSync(path).size > 300_000 && (photos.has(ref)
+            || /hasAlpha: no/.test(execFileSync('sips', ['-g', 'hasAlpha', path], { encoding: 'utf8' })))) {
+          file = `${ref}.jpg`;
+          execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '85', path, '--out', join(ASSETS, file)], { stdio: 'ignore' });
+          await rm(path);
+        }
+      }
+      const [w, h] = dims(join(ASSETS, file));
+      layout.assets[ref] = { src: `/figma-assets/${file}`, w, h };
     }
   }
   await writeFile(join(OUT, `${f.slug}.json`), JSON.stringify(layout, null, 1) + '\n');

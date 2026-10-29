@@ -222,3 +222,37 @@ Verified:
 Rollback: `git revert <sha>`.
 
 sha: c24cba4
+
+## Step 13 — Flash paid socials 1x1 / 4x5 / 9x16 compiled (`248:711520`, `248:711588`, `248:711656`)
+**Before** (hand-transcribed), against Figma: 36 layers more than 4px off.
+- The title was shrunk by its own formula (690 / (len×0.66+2) gives 80px for "FLASH SALE" against
+  the board's 104.94), which put the title row up to 114px off.
+- Brand logos were 20–50px off (space-around instead of the board's positions).
+- Urgency text was 22px too wide.
+- The 9x16 used the desktop hero's photo; its board has its own.
+
+**After** (`FlashSocial`, one component reading the ratio's compiled frame):
+- wordmark, brush, rail, all four logos and "& MORE" exact;
+- urgency and title row within 3.4px;
+- only the offer row is off (10–16px, the "75 % OFF" gap).
+
+Behaviour:
+- The column ends on the board's right edge (1x1, 4x5) or is centred (9x16).
+- Urgency shrinks to its brush; title and offer shrink to fit (offer gets 10% more room than the
+  board's, as on the desktop hero).
+- A code line (none on the board) sits under the offer; on 9x16 the brand row moves down under it.
+- No dates line, as the board has none (the same call as the desktop hero).
+- Photo at each frame's own Figma crop (9x16 uses its own photo now).
+- Rail texture (screen, 22%) as on the board.
+
+Smart placement:
+- 1x1 and 4x5 copy may move left, centre or right like the desktop hero (`FigmaFrame` default);
+  the wordmark and rail are fixed obstacles.
+- 9x16 is centred, so its copy stays.
+
+Compiler: image fills are now stored once in `public/figma-assets/<ref>` and shared across
+frames. Large photos are saved as JPEG. All seven frames come to 5.9MB.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

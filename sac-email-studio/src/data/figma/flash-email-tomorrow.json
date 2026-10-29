@@ -42,23 +42,7 @@
    "h": 897,
    "fill": "#F5EBDF",
    "image": true,
-   "crop": [
-    [
-     0.49909,
-     -0.34514,
-     0.34505
-    ],
-    [
-     0.33641,
-     0.48217,
-     -0.00019
-    ]
-   ],
    "images": [
-    {
-     "ref": "7c7de86c0cc70ac095dbc86f364b16d6337510a2",
-     "mode": "STRETCH"
-    },
     {
      "ref": "e1afe04b3c79d8b7643dafcaba44c3233643e304",
      "mode": "FILL"
@@ -1875,47 +1859,47 @@
  },
  "assets": {
   "05631e129c31da42d3d954c5718d6f692edd363c": {
-   "src": "/figma-assets/flash-email-tomorrow/05631e129c31da42d3d954c5718d6f692edd363c.png",
+   "src": "/figma-assets/05631e129c31da42d3d954c5718d6f692edd363c.png",
    "w": 612,
    "h": 408
   },
   "572da5ad54b94f0ecd918987c5879ff11875f23e": {
-   "src": "/figma-assets/flash-email-tomorrow/572da5ad54b94f0ecd918987c5879ff11875f23e.jpg",
+   "src": "/figma-assets/572da5ad54b94f0ecd918987c5879ff11875f23e.jpg",
    "w": 2400,
    "h": 1601
   },
   "c4718d422f2b5abf2624402ba628a9422e693f27": {
-   "src": "/figma-assets/flash-email-tomorrow/c4718d422f2b5abf2624402ba628a9422e693f27.jpg",
+   "src": "/figma-assets/c4718d422f2b5abf2624402ba628a9422e693f27.jpg",
    "w": 1920,
    "h": 1247
   },
   "0c254ac29b0dd214ed723a3b05661f5c2a7b5de8": {
-   "src": "/figma-assets/flash-email-tomorrow/0c254ac29b0dd214ed723a3b05661f5c2a7b5de8.png",
+   "src": "/figma-assets/0c254ac29b0dd214ed723a3b05661f5c2a7b5de8.png",
    "w": 299,
    "h": 299
   },
   "e6467fb346ce770d7fa33a4d0b4801453ef89b78": {
-   "src": "/figma-assets/flash-email-tomorrow/e6467fb346ce770d7fa33a4d0b4801453ef89b78.png",
+   "src": "/figma-assets/e6467fb346ce770d7fa33a4d0b4801453ef89b78.png",
    "w": 235,
    "h": 235
   },
   "e72b59965dd51b8c3016b70203ea0f38cf34a8f0": {
-   "src": "/figma-assets/flash-email-tomorrow/e72b59965dd51b8c3016b70203ea0f38cf34a8f0.png",
+   "src": "/figma-assets/e72b59965dd51b8c3016b70203ea0f38cf34a8f0.png",
    "w": 586,
    "h": 586
   },
   "50ee2db778d6d3e9eab10f6d7ba174bb0b1e5557": {
-   "src": "/figma-assets/flash-email-tomorrow/50ee2db778d6d3e9eab10f6d7ba174bb0b1e5557.png",
+   "src": "/figma-assets/50ee2db778d6d3e9eab10f6d7ba174bb0b1e5557.png",
    "w": 376,
    "h": 376
   },
   "4e4c19dede1a388df07a6337ebe1a004203f947b": {
-   "src": "/figma-assets/flash-email-tomorrow/4e4c19dede1a388df07a6337ebe1a004203f947b.png",
+   "src": "/figma-assets/4e4c19dede1a388df07a6337ebe1a004203f947b.png",
    "w": 332,
    "h": 332
   },
   "7721efdbfe36a00047abb1646015db3aa9ef1307": {
-   "src": "/figma-assets/flash-email-tomorrow/7721efdbfe36a00047abb1646015db3aa9ef1307.png",
+   "src": "/figma-assets/7721efdbfe36a00047abb1646015db3aa9ef1307.png",
    "w": 319,
    "h": 319
   }

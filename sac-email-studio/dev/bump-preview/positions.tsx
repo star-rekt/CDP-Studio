@@ -18,6 +18,10 @@ import flashHero from '../../src/data/figma/flash-hero.json';
 import flashEmailHero from '../../src/data/figma/flash-email-hero.json';
 import flashEmailTomorrow from '../../src/data/figma/flash-email-tomorrow.json';
 import flashEmailToday from '../../src/data/figma/flash-email-today.json';
+import { FlashSocial, FLASH_SOCIAL_FIGMA } from '../../src/render/templates/flash/FlashSocial';
+import flashSocial1x1 from '../../src/data/figma/flash-social-1x1.json';
+import flashSocial4x5 from '../../src/data/figma/flash-social-4x5.json';
+import flashSocial9x16 from '../../src/data/figma/flash-social-9x16.json';
 
 /** `prefix` is the ids' part before each map key. */
 type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
@@ -38,6 +42,15 @@ const tomorrowDoc = { ...emailDoc, brief: { ...emailDoc.brief, duration: 'ENDS T
     offer: 'Up to 70% off' }, { kind: 'categoryTiles', items: ['Men’s Apparel', 'Women’s Apparel', 'Footwear',
     'Camp Gear', 'Climb Gear', 'Daypacks'].map(name => ({ name })) }] }] } as unknown as Doc;
 
+/** A Flash paid social at one ratio, with its board's own copy. */
+const socialTarget = (ratio: '1x1' | '4x5' | '9x16', layout: unknown, size: [number, number]): Target => {
+  const asset: SheetAsset = { id: `paid-social-${ratio}/positions/base`, format: `paid-social-${ratio}`, size, scope: {},
+    label: `Flash social ${ratio}`, variant: 'base', media: {}, because: 'position-check',
+    copy: { title: 'FLASH SALE', offer: '75 % OFF', body: 'UP TO 75% OFF', marquee: '3 DAYS ONLY' } };
+  return { slug: `flash-social-${ratio}`, layout: layout as FigmaLayout, map: FLASH_SOCIAL_FIGMA[ratio],
+    prefix: `${asset.id}/flash-social`, render: () => <FlashSocial asset={asset} /> };
+};
+
 const TARGETS: Target[] = [{
   slug: 'flash-hero', layout: flashHero as unknown as FigmaLayout, map: FLASH_HERO_FIGMA,
   prefix: heroAsset.id, render: () => <Flash asset={heroAsset} />,
@@ -51,7 +64,11 @@ const TARGETS: Target[] = [{
   slug: 'flash-email-today', layout: flashEmailToday as unknown as FigmaLayout, map: FLASH_EMAIL_TODAY_FIGMA,
   prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={{ ...emailDoc, brief: { ...emailDoc.brief,
     duration: 'ENDS TODAY' } } as unknown as Doc} i={0} variant="today" />,
-}];
+},
+  socialTarget('1x1', flashSocial1x1, [1080, 1080]),
+  socialTarget('4x5', flashSocial4x5, [1080, 1350]),
+  socialTarget('9x16', flashSocial9x16, [1080, 1920]),
+];
 
 export type Row = { target: string; layer: string; figma: string; hidden?: boolean; missing?: boolean;
   dx: number; dy: number; dw: number; dh: number; off: number; note?: string };

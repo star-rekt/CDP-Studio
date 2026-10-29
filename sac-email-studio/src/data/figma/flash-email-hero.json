@@ -21,6 +21,12 @@
     0.95905,
     0
    ]
+  ],
+  "images": [
+   {
+    "ref": "f861cf4f1b805f97bb758fe3ebc4fbf2b45c6b70",
+    "mode": "STRETCH"
+   }
   ]
  },
  "layers": {
@@ -343,7 +349,15 @@
    "h": 68.14,
    "rotation": 0.13,
    "fill": "#F14222",
-   "image": true
+   "image": true,
+   "images": [
+    {
+     "ref": "c4718d422f2b5abf2624402ba628a9422e693f27",
+     "mode": "FILL",
+     "opacity": 0.22,
+     "blend": "SCREEN"
+    }
+   ]
   },
   "248:711122": {
    "name": "3 DAYS ONLY",
@@ -367,6 +381,18 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": true
    }
+  }
+ },
+ "assets": {
+  "c4718d422f2b5abf2624402ba628a9422e693f27": {
+   "src": "/figma-assets/c4718d422f2b5abf2624402ba628a9422e693f27.jpg",
+   "w": 1920,
+   "h": 1247
+  },
+  "f861cf4f1b805f97bb758fe3ebc4fbf2b45c6b70": {
+   "src": "/figma-assets/f861cf4f1b805f97bb758fe3ebc4fbf2b45c6b70.jpg",
+   "w": 2400,
+   "h": 1390
   }
  }
 }
