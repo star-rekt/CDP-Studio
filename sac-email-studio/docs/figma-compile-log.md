@@ -142,4 +142,4 @@ sha: 029fe65
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: b6678f2
