@@ -255,4 +255,4 @@ frames. Large photos are saved as JPEG. All seven frames come to 5.9MB.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 4d041e1
