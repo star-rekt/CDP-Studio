@@ -23,7 +23,7 @@ import { BumpSocial9x16 } from './templates/bump/Social9x16';
 import { BumpSocial1x1 as Bump2Social1x1 } from './templates/bump2/BumpSocial1x1';
 import { BumpSocial4x5 as Bump2Social4x5 } from './templates/bump2/BumpSocial4x5';
 import { BumpSocial9x16 as Bump2Social9x16 } from './templates/bump2/BumpSocial9x16';
-import { Bump2EmailBody, type Design as Bump2Design } from './templates/bump2/EmailBody';
+import { Bump2EmailBody, Bump2EmailHero, type Design as Bump2Design } from './templates/bump2/EmailBody';
 import { emailVariant } from '../templates/variants';
 import { BadgingMock, CampaignBanner, GlobalText } from './templates/SiteCommerce';
 import { BoardHero } from './templates/BoardHero';
@@ -119,12 +119,13 @@ function bump2Social(asset: SheetAsset) {
 
 // Bump 2's five email designs are each self-contained (inbox lines, hero,
 // sections and footer in one board frame, unlike sc26_0060's separate
-// hero+body split), so there is no "email-hero" asset to stitch in; a send
-// without a chosen design cycles through the board's five.
+// hero+body split), so the body draws its own hero; a send's "email-hero"
+// asset, where the brief asks for one, is that hero alone, sharing its edits.
+// A send without a chosen design cycles through the board's five.
+const bump2Design = (asset: SheetAsset, sendIndex: number) =>
+  (Number(emailVariant('sc26_bump2', asset.variant, sendIndex)?.id.replace('design-', '')) || 1) as Bump2Design;
 function bump2EmailBody(asset: SheetAsset, sendIndex: number) {
-  const variant = emailVariant('sc26_bump2', asset.variant, sendIndex);
-  const design = Number(variant?.id.replace('design-', '')) || 1;
-  return <Bump2EmailBody asset={asset} design={design as Bump2Design} />;
+  return <Bump2EmailBody asset={asset} design={bump2Design(asset, sendIndex)} />;
 }
 
 function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatment: Direction }) {
@@ -156,6 +157,9 @@ function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatme
   }
   if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0060')
     return bumpEmailHero(asset, i);
+  // A brief that asks for an email hero on its own gets the chosen design's hero.
+  if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_bump2')
+    return <Bump2EmailHero asset={asset} design={bump2Design(asset, i)} />;
   if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0021')
     return <FlashEmailHero doc={doc} i={i} variant={asset.variant} />;
   if (outlook.id === 'sc26_0060' && asset.format.startsWith('paid-social-'))

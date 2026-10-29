@@ -1,6 +1,8 @@
 /** Board-authored alternatives. Counts always come from the brief or manual plan;
  *  these are choices for each instance, never instructions to create instances. */
-export type DesignVariant = { id: string; name: string; height: number; node: string };
+export type DesignVariant = { id: string; name: string; height: number; node: string;
+  /** Where a design's hero is part of its body: the hero's own height. */
+  heroHeight?: number };
 
 export const EMAIL_VARIANTS: Record<string, DesignVariant[]> = {
   sc26_0060: [
@@ -17,13 +19,13 @@ export const EMAIL_VARIANTS: Record<string, DesignVariant[]> = {
     { id: 'today', name: 'Flash · ends today', height: 1295, node: '248:711246' },
   ],
   // Each design is self-contained (inbox lines, hero, body and footer in one
-  // board frame); `height` is the frame's.
+  // board frame); `height` is the frame's, `heroHeight` its hero section's.
   sc26_bump2: [
-    { id: 'design-1', name: 'Design 1 · ends today, photo window', height: 7229, node: '583:3' },
-    { id: 'design-2', name: 'Design 2 · 4 days only, top picks', height: 7185, node: '585:11' },
-    { id: 'design-3', name: 'Design 3 · ends soon, top brands', height: 5899, node: '585:12' },
-    { id: 'design-4', name: 'Design 4 · ends tomorrow, framed photo', height: 6733, node: '585:13' },
-    { id: 'design-5', name: 'Design 5 · last chance, bestsellers', height: 6381, node: '585:14' },
+    { id: 'design-1', name: 'Design 1 · ends today, photo window', height: 7229, heroHeight: 1689, node: '583:3' },
+    { id: 'design-2', name: 'Design 2 · 4 days only, top picks', height: 7185, heroHeight: 1395, node: '585:11' },
+    { id: 'design-3', name: 'Design 3 · ends soon, top brands', height: 5899, heroHeight: 1369, node: '585:12' },
+    { id: 'design-4', name: 'Design 4 · ends tomorrow, framed photo', height: 6733, heroHeight: 1526, node: '585:13' },
+    { id: 'design-5', name: 'Design 5 · last chance, bestsellers', height: 6381, heroHeight: 1329, node: '585:14' },
   ],
 };
 

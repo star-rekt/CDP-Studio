@@ -463,7 +463,7 @@ export default function App() {
               <section key={a.id} className="col">
                 <h3>{a.label}<small>{a.format} · {a.size[0]}×{
                   a.format === 'email-hero' && sendIndex >= 0
-                    ? emailVariant(sheet.templateId, a.variant, sendIndex)?.height ?? a.size[1]
+                    ? (v => v?.heroHeight ?? v?.height)(emailVariant(sheet.templateId, a.variant, sendIndex)) ?? a.size[1]
                     : a.size[1]}</small></h3>
                 {a.scope.send && (a.format === 'email-hero' || a.format === 'email-body') &&
                   (EMAIL_VARIANTS[sheet.templateId]?.length ?? 0) > 1 &&

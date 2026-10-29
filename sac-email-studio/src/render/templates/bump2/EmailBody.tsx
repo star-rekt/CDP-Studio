@@ -11,7 +11,7 @@
  *  design but are made of the same parts -- a paper ground, a photo window or
  *  framed photo with its green outline, the eyebrow, EXTRA / 20% OFF, the
  *  code line, Shop Now, a brand row and the body copy -- found by name. */
-import type { SheetAsset } from '../../../sheet/types';
+import { assetId, type SheetAsset } from '../../../sheet/types';
 import { Editable, Ground } from '../../../edit/Editable';
 import { Media } from '../../../edit/Media';
 import { Picture } from '../../../edit/Picture';
@@ -47,11 +47,15 @@ const visible = (l: FigmaLayer) => l.visible !== false;
 const isPhoto = (l: FigmaLayer) => visible(l) && l.name !== 'Texture' && !!l.images?.length && l.images[0].mode !== 'TILE';
 
 /** The inbox lines above the email: each label and its value (sender,
- *  subject, preview), the subject and preview from the brief where it has them. */
+ *  subject, preview), the subject and preview from the brief where it has them.
+ *  The board sets the subject and preview in Inter, which the studio doesn't
+ *  carry: they're set in Quiet Sans at the board's size. */
 function Inbox({ asset, layout, section }: { asset: SheetAsset; layout: FigmaLayout; section: string }) {
   const { edits } = useEdits();
   const R = reader(layout), L = (l: string) => layerOf(layout, l);
-  const [senderL, sender, subjectL, subject, previewL, preview] = R.find(section, l => l.type === 'TEXT').map(L);
+  const quiet = (l: FigmaLayer) => ({ ...l, text: { ...l.text!, family: 'Quiet Sans' } });
+  const [senderL, sender, subjectL, subject, previewL, preview] = R.find(section, l => l.type === 'TEXT').map(L)
+    .map(l => l.text!.family === 'Inter' ? quiet(l) : l);
   const code = asset.copy.code;
   const board = (l: FigmaLayer) => code ? l.text!.chars.replaceAll(BOARD_CODE, code) : l.text!.chars;
   const label = (l: FigmaLayer) => <div style={anchorOf(l)}><span style={typeOf(l)}>{l.text!.chars}</span></div>;
@@ -267,6 +271,21 @@ function Categories({ asset, layout, section }: { asset: SheetAsset; layout: Fig
  *  - Every single-line run's contract is its board layer's (boardFit); the
  *    paragraphs (preview, body copy) wrap in their board width.
  *  - Brands fill the hero row's slots and the brand tiles from the brief. */
+/** A send's hero keyed as its standalone "email-hero" asset is, whether drawn
+ *  on its own or inside the body -- one set of edits for the two (as Bump's). */
+const heroOf = (asset: SheetAsset): SheetAsset => asset.scope.send
+  ? { ...asset, id: assetId('email-hero', asset.scope, asset.variant), format: 'email-hero' } : asset;
+
+/** The design's hero on its own: a send's "email-hero" asset. */
+export function Bump2EmailHero({ asset, design }: { asset: SheetAsset; design: Design }) {
+  const layout = LAYOUTS[design], R = reader(layout);
+  const section = R.all.find(s => ['SAC_Paid_1x1', 'Email Hero'].includes(layerOf(layout, s).name))!;
+  const hero = heroOf(asset);
+  return <Ground id={`${hero.id}/fill`} className="sheet" style={{ width: W, position: 'relative', background: '#fff' }}>
+    <Hero asset={hero} layout={layout} section={section} design={design} />
+  </Ground>;
+}
+
 export function Bump2EmailBody({ asset, design }: { asset: SheetAsset; design: Design }) {
   const { edits } = useEdits();
   const layout = LAYOUTS[design], R = reader(layout), L = (l: string) => layerOf(layout, l);
@@ -279,7 +298,7 @@ export function Bump2EmailBody({ asset, design }: { asset: SheetAsset; design: D
       if (name === 'HEADER') return <Nav key={section} layout={layout} section={section} id={id} />;
       if (name === 'Footer') return <Footer key={section} layout={layout} section={section} id={id} />;
       if (name === 'SAC_Paid_1x1' || name === 'Email Hero')
-        return <Hero key={section} asset={asset} layout={layout} section={section} design={design} />;
+        return <Hero key={section} asset={heroOf(asset)} layout={layout} section={section} design={design} />;
       if (name === 'SAC Email Header') {
         const n = ++heading, title = L(R.find(section, l => l.type === 'TEXT')[0]).text!.chars;
         return <Section key={section} layout={layout} id={section} frame={`bump2-body-heading-${n}`}>

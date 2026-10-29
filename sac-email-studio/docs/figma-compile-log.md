@@ -728,3 +728,21 @@ Compiler:
 Rollback: `git revert <sha>`.
 
 sha: 673629e
+
+## Step 29: Bump 2 in the studio's template picker; inbox lines in Quiet Sans
+- **Bump 2 in the picker.** It was hidden (`exposed: false`). A Bump brief now offers two templates,
+  "Bump — orange ticket" (`sc26_0060`, renamed from "Bump — cream and collage") and
+  "Bump 2 — cream and collage" (`sc26_bump2`). The picker no longer locks for a Bump brief; it starts
+  on the first. A Flash brief still locks to Flash. New campaign: when the brief's type rules out the
+  current pick, the picker switches to the first match. Before, it only switched when there was
+  exactly one match.
+- **Email hero.** A Bump 2 send's "email-hero" asset, where a brief asks for one, is the chosen
+  design's own hero (`Bump2EmailHero`). It shares its edits with the hero inside the body: both are
+  keyed as the email-hero asset, as Bump's are. The board column shows the hero's height
+  (`heroHeight` on each design).
+- **Inbox lines.** The subject and preview lines are set in Quiet Sans at the board's size; the board
+  uses Inter, which the studio doesn't carry.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)
