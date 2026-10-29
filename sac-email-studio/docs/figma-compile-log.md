@@ -969,4 +969,4 @@ Not yet: textures, shadows, blurs and blend modes (step 37's list).
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: ff864f8
