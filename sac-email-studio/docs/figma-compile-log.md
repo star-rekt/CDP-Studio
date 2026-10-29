@@ -337,4 +337,4 @@ Verified:
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 4777ccc
