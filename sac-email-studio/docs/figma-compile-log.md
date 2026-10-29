@@ -894,4 +894,4 @@ refused. `check:export` now embeds a board image.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: a2823fc
