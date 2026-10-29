@@ -499,4 +499,4 @@ Placement lab, same photos: 17 of 18 email tiles are unchanged. E2 on Climb1 goe
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: dd528d5
