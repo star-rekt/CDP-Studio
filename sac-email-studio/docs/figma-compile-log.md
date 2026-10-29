@@ -641,4 +641,4 @@ but doesn't rotate, so ours is upright; a swapped-in photo shouldn't inherit tha
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: c48d296
