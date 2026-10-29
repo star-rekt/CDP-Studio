@@ -755,4 +755,4 @@ by `<Picture>` (`.pic` that isn't `.media`) gets the photo controls.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: aa9b55c
