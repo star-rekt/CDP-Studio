@@ -837,3 +837,23 @@ adds a notched window: head and torso must land outside the hidden quarter.
 Rollback: `git revert <sha>`.
 
 sha: f669c7c
+
+## Step 34: Figma Token menu in the desktop app
+- **The menu item.** SAC Studio menu → Figma Token… opens a small window (`desktop/token.html`,
+  `token.js`, `token-preload.cjs`) to save, replace or remove a Figma personal access token. It is
+  written as `FIGMA_TOKEN=…` (owner-only) to a `.env` in the app's settings folder, outside the
+  content clone that updates replace and never in any repo. It takes effect at once (the server
+  runs in the app's own process). Figma is asked whose token it is, so a wrong one is flagged. The
+  window never reads the token back: it shows only whether one is saved and its last four
+  characters.
+- **Without a token.** The studio runs as before on the default library and local uploads; only
+  the Figma gallery is off, and it says where to add one.
+- **Reading the token.** `server/figmaGallery.ts` reads the app's `.env` (`SAC_STUDIO_ENV`) first,
+  then the development `.env` files as before.
+- **Shipping.** This is a shell change (`desktop/**` is packed into the installer), so it reaches
+  designers with a new installer, not a content update. Content-only installs keep working; their
+  gallery message just doesn't point at a menu they don't have.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

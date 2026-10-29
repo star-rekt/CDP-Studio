@@ -7,16 +7,19 @@
  *  long edge) on demand. Everything is cached under DATA/figma-gallery and
  *  the listing is only rebuilt when the Figma file's version changes.
  *
- *  The token comes from FIGMA_TOKEN (a gitignored .env in sac-email-studio/ or the workspace above it).
- *  It is never written anywhere by this module and never sent to the studio. */
+ *  The token comes from FIGMA_TOKEN: in the desktop app, the .env its Figma Token menu writes
+ *  (SAC_STUDIO_ENV, in the app's settings folder); in development, a gitignored .env in
+ *  sac-email-studio/ or the workspace above it. It is never written anywhere by this module
+ *  and never sent to the studio. Without one, only the gallery is off. */
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA, ROOT } from './paths.ts';
 
-// sac-email-studio/.env, then the workspace's own .env one level up. Either
-// may hold FIGMA_TOKEN=…, or just the bare figd_… token on a line of its own.
-for (const file of [join(ROOT, '.env'), join(ROOT, '..', '.env')]) {
+// The desktop app's own .env, then sac-email-studio/.env, then the
+// workspace's own .env one level up. Any may hold FIGMA_TOKEN=…, or just the
+// bare figd_… token on a line of its own.
+for (const file of [process.env.SAC_STUDIO_ENV, join(ROOT, '.env'), join(ROOT, '..', '.env')].filter(Boolean) as string[]) {
   try { process.loadEnvFile(file); } catch { /* not there: FIGMA_TOKEN may come from the shell */ }
   if (!process.env.FIGMA_TOKEN && existsSync(file)) {
     const bare = readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.trim()).find(l => /^figd_[\w-]+$/.test(l));
@@ -42,7 +45,12 @@ export class NoToken extends Error {}
 
 const token = () => {
   const t = process.env.FIGMA_TOKEN?.trim();
-  if (!t) throw new NoToken('Add FIGMA_TOKEN=… to a .env in sac-email-studio/ or the workspace root, then restart the studio.');
+  // SAC_STUDIO_ENV is set only by a desktop shell that has the Figma Token menu.
+  if (!t) throw new NoToken(process.env.SAC_STUDIO_ENV
+    ? 'The Figma gallery needs a Figma token: add one from the SAC Studio menu → Figma Token…. The default library and your own uploads work without it.'
+    : process.env.SAC_STUDIO_DESKTOP === '1'
+    ? 'The Figma gallery needs a Figma token. The default library and your own uploads work without it.'
+    : 'Add FIGMA_TOKEN=… to a .env in sac-email-studio/ or the workspace root, then restart the studio.');
   return t;
 };
 
