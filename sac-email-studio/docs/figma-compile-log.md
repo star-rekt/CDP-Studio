@@ -369,4 +369,4 @@ rows).
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: d1e1781
