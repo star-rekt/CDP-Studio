@@ -836,4 +836,4 @@ adds a notched window: head and torso must land outside the hidden quarter.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: f669c7c
