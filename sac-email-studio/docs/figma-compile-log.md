@@ -107,4 +107,4 @@ Also:
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 88dae2a
