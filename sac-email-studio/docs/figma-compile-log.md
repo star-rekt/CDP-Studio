@@ -415,4 +415,4 @@ Behaviour:
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: c930fe5
