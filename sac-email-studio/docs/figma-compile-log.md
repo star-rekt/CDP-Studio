@@ -459,4 +459,4 @@ because the card now sits at its true board position.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 03c8f42
