@@ -142,13 +142,19 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
     const read = aiById.get(send.id);
     const c = read ? copyFromAi(read, b) : copyFor(send, b);
     const t = c.ticket;
+    // The brief's own last-chance wording ("LAST CHANCE", "FINAL HOURS") is
+    // kept; otherwise the phase, or the campaign's duration.
+    const urgency = c.angle === 'ends-today'
+      ? /last\s+chance|final\s+hours/i.test(c.marquee) ? c.marquee.toUpperCase() : 'ENDS TODAY'
+      : c.angle === 'ends-tomorrow' ? 'ENDS TOMORROW' : b.duration?.toUpperCase() || undefined;
     return {
       copy: {
         eyebrow: c.eyebrow, marquee: c.marquee, body: c.body, cta: c.cta,
         lead: t.kind === 'stacked' ? t.lead : t.lead,
         offer: t.kind === 'stacked' ? t.offer : t.offer,
         markdown: t.kind === 'stacked' ? t.markdown : undefined,
-        qualifier: t.foot, code: code || undefined,
+        qualifier: t.foot, code: code || undefined, urgency,
+        bodyStated: !!(read?.copy?.body || (!read && send.assetCopy?.body)) || undefined,
         // The parsed headline replaces the offer only when it states one (a
         // figure: "Save an Extra 20%", "Up to 60% off"). A campaign name
         // ("Spooky Good Deals") is a headline, not the offer: the offer stays
@@ -393,7 +399,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
 
   const now = new Date().toISOString();
   return {
-    v: 9, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
+    v: 10, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
     brief: { text: briefText, html, ai }, templateId: t.id, plan, assets, edits: EMPTY,
   };
@@ -415,7 +421,8 @@ export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): S
   if (!templateById(old.templateId) && RETIRED[old.templateId])
     old = { ...old, templateId: RETIRED[old.templateId], v: 0 };
   // v9: a parsed headline with no figure no longer replaces the offer.
-  if (old.v >= 9) return old as Sheet;
+  // v10: a send's urgency line, and whether the brief writes its body copy.
+  if (old.v >= 10) return old as Sheet;
   const next = buildSheet(old.brief.text, old.templateId, old.name,
                           old.brief.html, old.brief.ai, old.plan);
   const variants = new Map(old.assets.map(a => [a.id, a.variant]));

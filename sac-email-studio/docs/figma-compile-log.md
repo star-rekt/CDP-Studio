@@ -776,3 +776,24 @@ sha: aa9b55c
 Rollback: `git revert <sha>`.
 
 sha: 210c2cd
+
+## Step 32: Bump 2 email heroes take the send's urgency and the board's paragraph
+Two choices made in review.
+- **Eyebrow.** The hero's eyebrow is the send's urgency, a short word as the slot is drawn for.
+  - An ends-today send reads ENDS TODAY, or the brief's own LAST CHANCE / FINAL HOURS.
+  - An ends-tomorrow send reads ENDS TOMORROW.
+  - Any other send reads the campaign's duration (4 DAYS ONLY); with no duration, the board's word.
+  - The brief's marquee line ("EXTRA 20% OFF" on a brand send) no longer lands in design 3's small
+    tab, where it shrank to 24px.
+  - On design 5, whose second eyebrow already says ENDS TODAY, the first keeps the board's LAST CHANCE
+    rather than repeat it.
+- **Paragraph.** The paragraph under the brand row is the design's own board copy with the brief's
+  code. The brief's text is used only where the brief writes that send's body copy (Claude's read of
+  it, or the send's own stated copy), never the offer line that stood in for it.
+
+The build records both on each send's copy (`urgency`, `bodyStated`). The sheet is now v10, so
+saved campaigns re-derive once, with edits and design choices kept.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

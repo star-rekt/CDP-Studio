@@ -127,7 +127,12 @@ function Hero({ asset, layout, section, design }: { asset: SheetAsset; layout: F
   const [eyebrow, eyebrow2] = named('Eyebrow').sort((a, b) => a.y - b.y);
   const head = named('Headline')[0], sub = named('Subhead')[0];
   const lineH = head.text!.lineHeight;
-  const urgency = textOf(edits, `${id}/urgency`, asset.copy.marquee || asset.copy.eyebrow || eyebrow.text!.chars);
+  // The eyebrow is the send's urgency (its phase, or the campaign's
+  // duration) -- a short word, as the slot is drawn for; the offer already
+  // stands beside it. Where a design has a second eyebrow under the code
+  // (design 5's ENDS TODAY) that says the same, the first keeps the board's.
+  const phase = asset.copy.urgency && asset.copy.urgency !== eyebrow2?.text!.chars ? asset.copy.urgency : undefined;
+  const urgency = textOf(edits, `${id}/urgency`, phase || eyebrow.text!.chars);
   const lead = textOf(edits, `${id}/lead`, asset.copy.lead || 'EXTRA');
   const offer = textOf(edits, `${id}/offer`, asset.copy.offer || '20% OFF');
   const fits = { urgency: boardFit(urgency, 'hero.urgency', eyebrow), lead: boardFit(lead, 'hero.title', head),
@@ -142,7 +147,9 @@ function Hero({ asset, layout, section, design }: { asset: SheetAsset; layout: F
     .sort((a, b) => a.button.y - b.button.y);
   // The body copy: the paragraph run (fixed width, wrapping).
   const copy = texts.find(([, l]) => l.text!.resize === 'HEIGHT' && l.text!.size >= 50 && l.name !== 'Subhead')?.[1];
-  const copyText = asset.copy.body || (code ? copy?.text!.chars.replaceAll(BOARD_CODE, code) : copy?.text!.chars);
+  // The board's own paragraph with the brief's code, unless the brief writes this send's body copy.
+  const copyText = asset.copy.bodyStated && asset.copy.body ? asset.copy.body
+    : code ? copy?.text!.chars.replaceAll(BOARD_CODE, code) : copy?.text!.chars;
   // The brand row: the board's logos left to right, then "& More".
   const row = all.find(([, l]) => l.name === 'Group 3403')?.[0];
   const logos = row ? R.find(row, l => l.parent === row && l.name !== '& More').map(L).sort((a, b) => a.x - b.x) : [];
@@ -264,13 +271,6 @@ function Categories({ asset, layout, section }: { asset: SheetAsset; layout: Fig
   })}</Section>;
 }
 
-/** Behaviour decided here, besides the shared sections' own:
- *  - The board's sections in the board's order; a design is its frame.
- *  - The brief's code replaces the board's (CHILLY20) in every line that
- *    quotes it, drawn in the board's green bold run.
- *  - Every single-line run's contract is its board layer's (boardFit); the
- *    paragraphs (preview, body copy) wrap in their board width.
- *  - Brands fill the hero row's slots and the brand tiles from the brief. */
 /** A send's hero keyed as its standalone "email-hero" asset is, whether drawn
  *  on its own or inside the body -- one set of edits for the two (as Bump's). */
 const heroOf = (asset: SheetAsset): SheetAsset => asset.scope.send
@@ -286,6 +286,15 @@ export function Bump2EmailHero({ asset, design }: { asset: SheetAsset; design: D
   </Ground>;
 }
 
+/** Behaviour decided here, besides the shared sections' own:
+ *  - The board's sections in the board's order; a design is its frame.
+ *  - The brief's code replaces the board's (CHILLY20) in every line that
+ *    quotes it, drawn in the board's green bold run.
+ *  - Every single-line run's contract is its board layer's (boardFit); the
+ *    paragraphs (preview, body copy) wrap in their board width.
+ *  - Brands fill the hero row's slots and the brand tiles from the brief.
+ *  - The hero's eyebrow is the send's urgency; its paragraph the board's,
+ *    unless the brief writes that send's body copy. */
 export function Bump2EmailBody({ asset, design }: { asset: SheetAsset; design: Design }) {
   const { edits } = useEdits();
   const layout = LAYOUTS[design], R = reader(layout), L = (l: string) => layerOf(layout, l);
