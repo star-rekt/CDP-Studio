@@ -82,3 +82,29 @@ sha: cfcfc57
 Rollback: `git revert <sha>`.
 
 sha: 4ff3065
+
+## Step 6 — Flash Email 1 (launch) hero, compiled (`248:711098`)
+**Before** (hand-transcribed), against Figma:
+- photo pinned to the left edge (focus 0/50); Figma crops 6.9% in, so the riders ghosted;
+- brush 20px too wide (its text was measured before the web font arrived);
+- `70% OFF` 21.7px off;
+- title bolts 4.6px off.
+
+**After** (`FlashEmailLaunch` in `src/render/templates/flash/FlashEmail.tsx`, on `FigmaFrame`):
+- photo at Figma's crop;
+- brush, urgency, title row and CTA all within 2px;
+- the `UP TO` + `70% OFF` row 7px off. Figma's text is "70 % OFF" with a tightened space; the
+  template draws "70% OFF". This is the same open question as the desktop hero.
+
+Also:
+- `FigmaFrame` now takes `id`, `size`, `zone` and the photo's id directly, plus `frameHeight` and
+  `after` for a sheet taller than its frame (the brand strip under the email hero). The Flash hero
+  is updated to match.
+- Only the launch send moved. The ends-tomorrow and ends-today sends still use the old code until
+  their frames are compiled.
+- The position page renders the email from a small stand-in session. The CLI now waits for every
+  target before reading results.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

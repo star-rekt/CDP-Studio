@@ -9,7 +9,11 @@ import { useEdits, textOf } from '../../../edit/store';
 import { emailVariant } from '../../../templates/variants';
 import { stack } from '../../../fonts';
 import { find as findMedia } from '../../../model/media';
-import { measureTextWidth, looksLikeAName } from './textContracts';
+import { measureTextWidth, looksLikeAName, fitText } from './textContracts';
+import type { Zone } from '../../../model/compose';
+import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
+import { FigmaFrame } from '../../figma/FigmaFrame';
+import flashEmailHero from '../../../data/figma/flash-email-hero.json';
 
 const orange = '#F14222', ink = '#333';
 const type = (size: number, weight = 800): React.CSSProperties => ({
@@ -167,6 +171,99 @@ function BrandBand({ id, brands, top, exact = false }: {
   </Ground>;
 }
 
+/** Which Figma layer (src/data/figma/flash-email-hero.json, the launch
+ *  send's hero) each editable layer is, by the part of its id after
+ *  `<send>/flash-email`. The position check holds the render to these. */
+export const FLASH_EMAIL_FIGMA = {
+  mark: '248:711119', urgency: '248:711122',
+  'title/bolt-left': '248:711111', title: '248:711110', 'title/bolt-right': '248:711115',
+  upto: '248:711106', offer: '248:711104', 'cta/mark': '248:711099', cta: '248:711100',
+} as const;
+
+const LAUNCH = flashEmailHero as unknown as FigmaLayout;
+const L = (part: keyof typeof FLASH_EMAIL_FIGMA) => layerOf(LAUNCH, FLASH_EMAIL_FIGMA[part]);
+
+/** The launch send's hero, every box, size, colour and crop from its Figma
+ *  frame (src/data/figma/flash-email-hero.json); only behaviour is decided here:
+ *   - The brush grows with longer urgency text, centred where the board centres it.
+ *   - The title row (bolts and title) and the UP TO + offer row stay
+ *     centred on the board's own centres; the title shrinks to fit.
+ *   - The button grows with a longer CTA, centred on the board's button.
+ *   - A code pill (no layer on the board) sits between the offer and the button.
+ *  FigmaFrame supplies the photo at Figma's crop and smart placement; the
+ *  brand strip sits below the frame. */
+function FlashEmailLaunch({ id, zone, title, percent, upto, urgency, cta, code, brands }: {
+  id: string; zone: Zone; title: string; percent: string; upto: boolean;
+  urgency: string; cta: string; code?: string; brands: string[];
+}) {
+  const { edits } = useEdits();
+  const [fw, fh] = LAUNCH.size;
+
+  const brush = L('mark'), u = L('urgency');
+  const liveUrgency = textOf(edits, `${id}/urgency`, urgency);
+  // The live text's width, scaled from the board's own text and box: measured
+  // as a ratio, so a canvas measure taken before the web font arrives (a
+  // fallback font's widths) still comes out right for the board's text.
+  const measure = (t: string) => measureTextWidth(t, `${u.text!.weight} ${u.text!.size}px ${stack(u.text!.family)}`, u.text!.letterSpacing);
+  const textW = u.w * measure(liveUrgency) / measure(u.text!.chars);
+  // The brush keeps the board's padding round its text; it only ever grows.
+  const brushW = Math.max(brush.w, textW + brush.w - u.w), brushH = brush.h * brushW / brush.w;
+
+  const titleFit = fitText(textOf(edits, `${id}/title`, title), 'hero.title', { fontMax: L('title').text!.size });
+  const k = (titleFit.fontSize ?? L('title').text!.size) / L('title').text!.size;
+  const boltGap = (L('title').x - L('title/bolt-left').x - L('title/bolt-left').w) * k;
+  const uptoGap = L('offer').x - L('upto').x - L('upto').w;
+  const button = L('cta/mark'), label = L('cta');
+  const row = (group: string): React.CSSProperties => ({ ...anchorOf(layerOf(LAUNCH, group), 'CENTER'), alignItems: 'flex-start' });
+
+  return <FigmaFrame id={id} size={[fw, fh + 126]} frameHeight={fh} layout={LAUNCH} zone={zone}
+    background="#d9d9d9" attrs={{ 'data-design-variant': 'launch' }}
+    photo={{ id: `${id}/photo`, src: '/reference/flash-email-photo.jpg', size: [4096, 2373] }}
+    after={<BrandBand id={id} brands={brands} top={fh} exact />}>
+    <div style={{ ...boxOf(brush), left: 0, width: fw, height: brushH, display: 'flex', justifyContent: 'center' }}>
+      <div style={{ position: 'relative', width: brushW, height: brushH, display: 'grid', placeItems: 'center', flex: 'none' }}>
+        <Media id={`${id}/mark`} src="/graphics/brush-stroke.svg" alt=""
+          title="Click to recolour, resize or swap the brush mark from the library"
+          style={{ position: 'absolute', left: 0, top: 0, width: brushW, height: brushH }} />
+        <Editable id={`${id}/urgency`} style={{ ...typeOf(u), position: 'relative' }}>{urgency}</Editable>
+      </div>
+    </div>
+
+    <div style={{ ...row('248:711107'), alignItems: 'center' }}>
+      <Bolt id={`${id}/title/bolt-left`} size={L('title/bolt-left').h * k} />
+      <Editable id={`${id}/title`} fit={titleFit.contract}
+        style={{ ...typeOf(L('title'), titleFit.fontSize), margin: `0 ${boltGap}px` }}>{title}</Editable>
+      <Bolt id={`${id}/title/bolt-right`} size={L('title/bolt-right').h * k} />
+    </div>
+
+    <div style={row('248:711101')}>
+      <Editable id={`${id}/upto`} style={{ ...typeOf(L('upto'), upto ? undefined : 35), whiteSpace: 'pre',
+        marginRight: uptoGap }}>{upto ? 'UP\nTO' : 'EXTRA'}</Editable>
+      <Editable id={`${id}/offer`} style={typeOf(L('offer'))}>{`${percent}% OFF`}</Editable>
+    </div>
+
+    {code && <div style={{ position: 'absolute', left: 350, top: 650, width: 500 }}>
+      <Media id={`${id}/code/mark`} src="/graphics/pill.svg" fill="#F5EBDF"
+        style={{ position: 'absolute', inset: 0 }} />
+      <div style={{ position: 'relative', textAlign: 'center', color: ink, padding: '11px 0',
+        fontFamily: stack('Quiet Sans'), fontSize: 45 }}>
+        <Editable as="span" id={`${id}/code/label`} style={{ fontWeight: 400 }}>{'CODE '}</Editable>
+        <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{code}</Editable>
+      </div>
+    </div>}
+
+    <div style={{ ...anchorOf(button, 'CENTER') }}>
+      <div style={{ position: 'relative', flex: 'none', minWidth: button.w, height: button.h, boxSizing: 'border-box',
+        padding: `0 ${(button.w - label.w) / 2}px`, display: 'grid', placeItems: 'center' }}>
+        <Media id={`${id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
+          title="Click to recolour, resize or swap the button shape from the library"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+        <Editable id={`${id}/cta`} style={{ ...typeOf(label), position: 'relative' }}>{cta}</Editable>
+      </div>
+    </div>
+  </FigmaFrame>;
+}
+
 export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; variant: string }) {
   const s = doc.sends[i], v = emailVariant('sc26_0021', variant, i)!;
   const copy = copyFor(s, doc.brief);
@@ -217,6 +314,8 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
   const ctaAt = today && heroDirection?.kind === 'hero'
     && /\b800\s*px\s*or\s*higher/i.test(heroDirection.design) ? 820
     : today ? 487 : 824;
+  if (v.id === 'launch') return <FlashEmailLaunch id={id} zone={s.photo} title={title} percent={percent}
+    upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta} code={doc.brief.code} brands={brands} />;
   const initialSrc = tomorrow ? '/reference/flash-tomorrow-photo-b.png'
     : today ? '/reference/flash-today-photo.png' : '/reference/flash-email-photo.jpg';
   return <Ground id={`${id}/fill`} className="sheet" data-design-variant={v.id}

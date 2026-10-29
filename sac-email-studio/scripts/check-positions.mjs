@@ -40,7 +40,7 @@ const value = async expression => (await send('Runtime.evaluate', { expression, 
 await send('Emulation.setDeviceMetricsOverride', { width: 1500, height: 1200, deviceScaleFactor: 1, mobile: false });
 await send('Page.navigate', { url: URL });
 let rows;
-for (let t = 0; t < 60 && !rows; t++) { await sleep(500); rows = await value('window.__positions'); }
+for (let t = 0; t < 60 && !rows; t++) { await sleep(500); if (await value('window.__positionsDone')) rows = await value('window.__positions'); }
 if (!rows) { console.error(`positions: nothing measured at ${URL} -- is npm run preview:bump running?`); done(1); }
 
 if (process.env.SHOT) {

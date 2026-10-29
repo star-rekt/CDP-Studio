@@ -6,6 +6,7 @@ import type { SheetAsset } from '../../../sheet/types';
 import { Editable } from '../../../edit/Editable';
 import { Media } from '../../../edit/Media';
 import { useEdits, textOf } from '../../../edit/store';
+import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { fitText } from './textContracts';
 import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
@@ -86,7 +87,9 @@ export function Flash({ asset }: { asset: SheetAsset }) {
   const right = (part: keyof typeof FLASH_HERO_FIGMA): React.CSSProperties => ({ ...anchorOf(L(part), 'RIGHT'),
     left: 0, width: L('qualifier').x + L('qualifier').w });
 
-  return <FigmaFrame asset={asset} layout={LAYOUT} photo={{ src: PHOTO, size: PHOTO_SIZE }} background="#565831">
+  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
+  return <FigmaFrame id={asset.id} size={asset.size} layout={LAYOUT} zone={zone} background="#565831"
+    photo={{ id: `${asset.id}/background/photo`, src: PHOTO, size: PHOTO_SIZE }}>
       <Media id={`${asset.id}/urgency/mark`} src="/graphics/brush-stroke.svg" alt="Orange brush"
         title="Click to recolour, resize or swap the brush mark from the library" style={boxOf(L('urgency/mark'))} />
       <div style={anchorOf(L('urgency'), 'CENTER')}>

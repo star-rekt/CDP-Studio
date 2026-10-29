@@ -1,4 +1,14 @@
 [
-  { "slug": "flash-hero", "file": "7r3YL4Zko0WfQs5vnSO9OT", "node": "248:711465",
-    "note": "SC26_0021 Flash Sale Apr 4, hero desktop (launch)" }
+  {
+    "slug": "flash-hero",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711465",
+    "note": "SC26_0021 Flash Sale Apr 4, hero desktop (launch)"
+  },
+  {
+    "slug": "flash-email-hero",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711098",
+    "note": "SC26_0021 Flash Sale Apr 4, Email 1 (launch) hero"
+  }
 ]

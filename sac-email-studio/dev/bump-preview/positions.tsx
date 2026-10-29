@@ -11,24 +11,37 @@ import { createRoot } from 'react-dom/client';
 import { Ctx, EMPTY, type Api } from '../../src/edit/store';
 import type { SheetAsset } from '../../src/sheet/types';
 import type { FigmaLayout } from '../../src/render/figma/layout';
+import { photoFor, type Doc } from '../../src/model/compose';
 import { Flash, FLASH_HERO_FIGMA } from '../../src/render/templates/flash/BoardHero';
+import { FlashEmailHero, FLASH_EMAIL_FIGMA } from '../../src/render/templates/flash/FlashEmail';
 import flashHero from '../../src/data/figma/flash-hero.json';
+import flashEmailHero from '../../src/data/figma/flash-email-hero.json';
 
+/** `prefix` is the ids' part before each map key. */
 type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
-  asset: SheetAsset; render: (a: SheetAsset) => React.ReactNode };
+  prefix: string; render: () => React.ReactNode };
+
+const heroAsset: SheetAsset = { id: 'hero-desktop/positions/launch', format: 'hero-desktop', size: [1418, 906], scope: {},
+  label: 'Flash hero desktop', variant: 'launch', media: {}, because: 'position-check',
+  copy: { title: 'FLASH SALE', offer: '70 % OFF', body: 'UP TO 70% OFF', marquee: '3 DAYS ONLY',
+    code: 'x', qualifier: 'Spring gear, apparel & more', cta: 'Shop Now' } };
+/** Just enough of a session for the Flash launch email to read its board's own copy. */
+const emailDoc = { brief: { name: 'Flash Sale', type: 'flash-sale', percent: '70', duration: '3 DAYS ONLY',
+    offer: 'Up to 70% off', brands: [] },
+  sends: [{ id: 'E1', label: 'Email 1', photo: photoFor('hike', 0), sections: [{ kind: 'hero', design: 'Flash Sale',
+    copy: '', cta: 'Shop Now', offer: 'Up to 70% off' }] }] } as unknown as Doc;
 
 const TARGETS: Target[] = [{
   slug: 'flash-hero', layout: flashHero as unknown as FigmaLayout, map: FLASH_HERO_FIGMA,
-  asset: { id: 'hero-desktop/positions/launch', format: 'hero-desktop', size: [1418, 906], scope: {},
-    label: 'Flash hero desktop', variant: 'launch', media: {}, because: 'position-check',
-    copy: { title: 'FLASH SALE', offer: '70 % OFF', body: 'UP TO 70% OFF', marquee: '3 DAYS ONLY',
-      code: 'x', qualifier: 'Spring gear, apparel & more', cta: 'Shop Now' } },
-  render: a => <Flash asset={a} />,
+  prefix: heroAsset.id, render: () => <Flash asset={heroAsset} />,
+}, {
+  slug: 'flash-email-hero', layout: flashEmailHero as unknown as FigmaLayout, map: FLASH_EMAIL_FIGMA,
+  prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={emailDoc} i={0} variant="launch" />,
 }];
 
 export type Row = { target: string; layer: string; figma: string; hidden?: boolean; missing?: boolean;
   dx: number; dy: number; dw: number; dh: number; off: number; note?: string };
-declare global { interface Window { __positions?: Row[] } }
+declare global { interface Window { __positions?: Row[]; __positionsDone?: boolean } }
 
 const noop = () => {};
 const API = { edits: EMPTY, mode: 'preview', selected: null, selectedGroup: [], library: [],
@@ -49,7 +62,7 @@ function measure(t: Target, sheet: HTMLElement): Row[] {
   const s = sheet.getBoundingClientRect(), k = t.layout.size[0] / s.width;
   return Object.entries(t.map).map(([part, fid]) => {
     const f = t.layout.layers[fid];
-    const el = sheet.querySelector(`[data-id="${CSS.escape(`${t.asset.id}/${part}`)}"]`);
+    const el = sheet.querySelector(`[data-id="${CSS.escape(`${t.prefix}/${part}`)}"]`);
     // Per-character styling in Figma (a tightened space) that an editable run can't carry.
     const runs = f.text?.runs?.map(r => `"${f.text!.chars.slice(r.from, r.to)}" at ${r.from}: ${
       Object.entries(r.style).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('; ');
@@ -72,6 +85,7 @@ function Check({ t }: { t: Target }) {
       const found = measure(t, sheet.current!.querySelector('.sheet') as HTMLElement);
       setRows(found);
       window.__positions = [...(window.__positions ?? []), ...found];
+      window.__positionsDone = new Set(window.__positions.map(r => r.target)).size === TARGETS.length;
     }, 500));
   }, [t]);
   const [w, h] = t.layout.size;
@@ -79,9 +93,9 @@ function Check({ t }: { t: Target }) {
     <h2>{t.slug} <small>{t.layout.source.name} · {t.layout.source.node}</small></h2>
     <label>Figma render <input type="range" min={0} max={1} step={0.05} value={fade}
       onChange={e => setFade(+e.target.value)} /> {Math.round(fade * 100)}%</label>
-    <div className="stage" style={{ width: w, height: h }}>
-      <div ref={sheet}><Ctx.Provider value={API}>{t.render(t.asset)}</Ctx.Provider></div>
-      <img src={`/figma/${t.slug}.png`} alt="" style={{ opacity: fade }} />
+    <div className="stage" style={{ width: w, minHeight: h }}>
+      <div ref={sheet}><Ctx.Provider value={API}>{t.render()}</Ctx.Provider></div>
+      <img src={`/figma/${t.slug}.png`} alt="" style={{ opacity: fade, width: w, height: h }} />
       {Object.entries(t.map).map(([part, fid]) => {
         const f = t.layout.layers[fid];
         return f.visible && <i key={part} className="fig" style={{ left: f.x, top: f.y, width: f.w, height: f.h }} />;
