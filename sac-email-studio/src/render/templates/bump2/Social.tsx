@@ -44,6 +44,7 @@ const PLACEHOLDER_BRANDS = ['the-north-face', 'patagonia', 'mountain-hardwear'];
 /** Behaviour decided here:
  *  - The copy stays in the window's cut-out, where the board puts it
  *    (`centred`: smart placement frames the photo, never moves the copy).
+ *    The photo is a slot: placement keeps faces inside the window's shape.
  *  - The board's own photo keeps its turn in the window; a swapped one starts upright.
  *  - Every run's contract is its board layer's (boardFit). The headline is
  *    two runs (EXTRA, then 20% OFF on the board's next line), each fitted;
@@ -82,7 +83,7 @@ export function Bump2Social({ asset, ratio }: { asset: SheetAsset; ratio: Ratio 
 
   return <FigmaFrame id={id} size={asset.size} layout={layout} zone={zone} centred
     fixed={<>
-      <Picture id={`${id}/photo`} zone={zone} initialSrc={img?.src}
+      <Picture id={`${id}/photo`} zone={zone} initialSrc={img?.src} slot
         focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate}
         style={{ ...boxOf(window), overflow: 'hidden', clipPath: `path("${window.path}")` }} />
       {/* The window's green outline: the board's own stroke, a recolourable library mark. */}

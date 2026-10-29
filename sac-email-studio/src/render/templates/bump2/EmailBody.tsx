@@ -159,7 +159,9 @@ function Hero({ asset, layout, section, design }: { asset: SheetAsset; layout: F
   return <Section layout={layout} id={section} frame="bump2-body-hero">
     {sec.images?.length ? ground(sec) : null}
     {texture && ground(texture)}
-    {photo && <Picture id={`${id}/photo`} zone={zone} initialSrc={img?.src}
+    {/* Designs 1-3's windows are slots; design 4's framed photo under its
+        paper cut-out keeps the standard placement (design 5 has no photo). */}
+    {photo && <Picture id={`${id}/photo`} zone={zone} initialSrc={img?.src} slot={design <= 3}
       focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate}
       style={{ ...boxOf(photo), overflow: 'hidden', borderRadius: photo.radius,
         clipPath: photo.path ? `path("${photo.path}")` : undefined }} />}
@@ -250,7 +252,7 @@ function Categories({ asset, layout, section }: { asset: SheetAsset; layout: Fig
     const at = (l: FigmaLayer) => ({ left: l.x - row.x, top: l.y - row.y });
     return <div key={k} style={{ position: 'absolute', left: row.x, top: row.y, width: row.w, height: row.h,
       borderRadius: row.radius, overflow: 'hidden', background: row.fill }}>
-      <Picture id={`${id}/category/${n}/image`} zone={photoFor('hike', n + 1)} initialSrc={img?.src}
+      <Picture id={`${id}/category/${n}/image`} zone={photoFor('hike', n + 1)} initialSrc={img?.src} slot
         focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate}
         style={{ position: 'absolute', inset: 0 }} />
       {row.shade && <div style={{ position: 'absolute', inset: 0, background: row.shade, pointerEvents: 'none' }} />}
@@ -294,7 +296,9 @@ export function Bump2EmailHero({ asset, design }: { asset: SheetAsset; design: D
  *    paragraphs (preview, body copy) wrap in their board width.
  *  - Brands fill the hero row's slots and the brand tiles from the brief.
  *  - The hero's eyebrow is the send's urgency; its paragraph the board's,
- *    unless the brief writes that send's body copy. */
+ *    unless the brief writes that send's body copy.
+ *  - The hero windows (designs 1-3) and the banner photos are slots: smart
+ *    placement frames each within its own visible shape. */
 export function Bump2EmailBody({ asset, design }: { asset: SheetAsset; design: Design }) {
   const { edits } = useEdits();
   const layout = LAYOUTS[design], R = reader(layout), L = (l: string) => layerOf(layout, l);

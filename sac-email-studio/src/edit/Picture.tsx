@@ -18,8 +18,12 @@ const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
 
 export function Picture({ id, zone, style, label, focus, initialSrc,
-  initialScale = 1, initialRotate = 0, zoomOrigin }: {
+  initialScale = 1, initialRotate = 0, zoomOrigin, slot }: {
   id: string; zone: Zone; style?: React.CSSProperties; label?: string;
+  /** A shaped slot (a stepped window, a collage tile, a banner): smart
+   *  placement frames the photo within the slot's own visible shape rather
+   *  than the sheet (autoPlace.tsx). */
+  slot?: boolean;
   /** Exact board asset shown until the designer chooses another photograph. */
   initialSrc?: string;
   /** Board crop before a designer makes a relative zoom edit. */
@@ -139,7 +143,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
 
   return (
-    <div ref={box} data-id={id}
+    <div ref={box} data-id={id} data-slot={slot ? '' : undefined}
          className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
            + (p.hidden ? ' removed' : '')}
          style={{ pointerEvents: 'auto', ...style, background: p.hidden ? 'transparent'

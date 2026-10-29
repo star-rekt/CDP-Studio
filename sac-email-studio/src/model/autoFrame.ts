@@ -14,7 +14,7 @@ import type { Box, Region, RegionKind } from './analysePhoto';
 export const SMART_PLACEMENT = true;
 /** Bumped whenever placement itself improves: a photo auto-placed by an
  *  older version is placed again with the current rules (hand crops never). */
-export const PLACEMENT_VERSION = 5; // 5: Flash email copy fixed again after 3-4 moved it sideways
+export const PLACEMENT_VERSION = 6; // 6: Bump 2's shaped slots framed inside their own shape
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type FrameInput = { natural: { w: number; h: number }; box: { w: number; h: number };
@@ -76,6 +76,25 @@ const unionRect = (rs: Rect[]): Rect => {
   const x0 = Math.min(...rs.map(r => r.x)), y0 = Math.min(...rs.map(r => r.y));
   return { x: x0, y: y0, w: Math.max(...rs.map(r => r.x + r.w)) - x0, h: Math.max(...rs.map(r => r.y + r.h)) - y0 };
 };
+
+/** The part of a w x h box a shape covers (or, `outside`, leaves out), as
+ *  rects: the box cut into a grid about `cells` wide, each row's run of
+ *  matching cells one rect. A photo slot clipped to a stepped window hides
+ *  everything outside its outline -- those rects are where a face must not
+ *  go. `hit` says whether a point is inside the shape. */
+export function shapeCells(w: number, h: number, hit: (x: number, y: number) => boolean,
+  outside = false, cells = 40): Rect[] {
+  const cw = w / cells, rows = Math.max(1, Math.round(h / cw)), ch = h / rows, out: Rect[] = [];
+  for (let r = 0; r < rows; r++) {
+    let start = -1;
+    for (let c = 0; c <= cells; c++) {
+      const on = c < cells && hit((c + 0.5) * cw, (r + 0.5) * ch) !== outside;
+      if (on && start < 0) start = c;
+      if (!on && start >= 0) { out.push({ x: start * cw, y: r * ch, w: (c - start) * cw, h: ch }); start = -1; }
+    }
+  }
+  return out;
+}
 
 /** The free band between whatever sits along the top (marquee, its band)
  *  and along the bottom (brand strip) of a frame, inside 5% side margins. */

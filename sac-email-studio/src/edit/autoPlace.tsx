@@ -16,7 +16,7 @@ import { moveOf, sizeOf, type Api, type Edits } from './store';
 import { alignShifts, type Align } from './align';
 import { canvasZoom } from './Editable';
 import { analysisFor } from '../model/analysePhoto';
-import { composeCard, cardOptions, safeBand, isCentred, PLACEMENT_VERSION, type Rect, type CopyOption, type Composition } from '../model/autoFrame';
+import { composeCard, cardOptions, safeBand, isCentred, shapeCells, intersect, PLACEMENT_VERSION, type Rect, type CopyOption, type Composition } from '../model/autoFrame';
 
 const CLEARANCE = 0.02; // of the photo box width, around the copy block
 const MIN_CARD = 0.7; // the smallest a card may shrink to
@@ -49,6 +49,33 @@ export const copyIdsFor = (picId: string) => {
   return copy ? [copy.dataset.copyId!, ...[...copy.querySelectorAll<HTMLElement>('[data-id]')].map(e => e.dataset.id!)] : [];
 };
 
+/** An element's clip-path outline, when it is clipped to a path (in its own px). */
+const pathOf = (el: HTMLElement) => el.style.clipPath.match(/^path\("(.+)"\)$/)?.[1];
+
+let hitCanvas: CanvasRenderingContext2D | null = null;
+/** Whether a point (the path's own px) is inside an SVG path. */
+const hitTest = (path: string) => {
+  hitCanvas ??= document.createElement('canvas').getContext('2d');
+  const p = new Path2D(path);
+  return (x: number, y: number) => hitCanvas!.isPointInPath(p, x, y);
+};
+
+/** A shaped photo slot (`<Picture slot>`, Bump 2's windows, collage and
+ *  banners) is framed within itself, not the sheet:
+ *  - the part its clip outline hides is off limits, so a face lands where
+ *    it can be seen, not under the copy's cut-out;
+ *  - whatever covers the whole slot (its own outline mark) isn't an obstacle;
+ *  - the free band is the slot itself, so composition (headroom, thirds) is
+ *    judged in the slot -- not against a page several thousand px tall. */
+function slotLimits(box: HTMLElement, obstacles: Rect[]) {
+  const own: Rect = { x: 0, y: 0, w: box.clientWidth, h: box.clientHeight };
+  const area = own.w * own.h;
+  const kept = obstacles.filter(o => { const a = intersect(o, own); return a > 0 && a < area * 0.6; });
+  const path = pathOf(box);
+  const hidden = path ? shapeCells(own.w, own.h, hitTest(path), true) : [];
+  return { band: own, obstacles: [...kept, ...hidden] };
+}
+
 const unionOf = (rects: DOMRect[]) => {
   const left = Math.min(...rects.map(r => r.left)), top = Math.min(...rects.map(r => r.top));
   return { left, top, right: Math.max(...rects.map(r => r.right)), bottom: Math.max(...rects.map(r => r.bottom)) };
@@ -78,12 +105,14 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
   const sheet = sheetEl?.getBoundingClientRect();
   if (!sheetEl || !sheet) return null;
   const copy = copyOf(box);
-  const obstacles = [...sheetEl.querySelectorAll<HTMLElement>('[data-id], [data-keepout]')]
+  const around = [...sheetEl.querySelectorAll<HTMLElement>('[data-id], [data-keepout]')]
     .filter(e => e !== sheetEl && !copy?.contains(e) && e !== box && !box.contains(e) && !e.contains(box))
     .map(e => e.getBoundingClientRect())
     .filter(r => r.width && r.height && r.width * r.height < sheet.width * sheet.height * 0.5)
     .map(r => toBox(r.left, r.top, r.width, r.height));
-  const band = safeBand(toBox(sheet.left, sheet.top, sheet.width, sheet.height, 0), obstacles);
+  const { band, obstacles } = box.hasAttribute('data-slot')
+    ? slotLimits(box, around)
+    : { band: safeBand(toBox(sheet.left, sheet.top, sheet.width, sheet.height, 0), around), obstacles: around };
   const base = { natural, box: { w: box.clientWidth, h: box.clientHeight }, initialScale,
     regions: analysis.regions, people: analysis.people, band, obstacles, fixed };
   const parts = copy ? [...copy.querySelectorAll('[data-id]')].map(e => e.getBoundingClientRect())

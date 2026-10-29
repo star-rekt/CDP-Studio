@@ -797,3 +797,43 @@ saved campaigns re-derive once, with edits and design choices kept.
 Rollback: `git revert <sha>`.
 
 sha: 9134cec
+
+## Step 33: Auto-place inside Bump 2's shaped photo slots
+Smart placement framed every photo against the whole sheet, with the photo's box taken as all
+visible. Bump 2's slots broke that three ways.
+- **The clip outline.** A stepped window shows only its outline; a face placed under the copy
+  cut-out was scored as clean.
+- **The outline mark.** The window's outline mark covers the whole photo box and counted as an
+  obstacle, so every crop scored as covering a face (tier 4).
+- **The free band.** It was read off the whole sheet, so on a category banner deep in a
+  7,000px email it cut through the banner.
+
+`<Picture slot>` is a photo framed within itself (`autoPlace.tsx`, `slotLimits`):
+- **Hidden area.** What its clip outline hides is off limits (`shapeCells` in `autoFrame.ts` turns
+  the outline into rects; a face must sit in what can be seen).
+- **Overlays.** Whatever covers most of the slot (its outline mark) isn't an obstacle.
+- **Band.** The free band is the slot itself.
+
+**Where it applies.** Only Bump 2 sets `slot`: the hero collage tiles, the social windows, email
+designs 1-3's windows and the category banners. Design 4 (a framed photo under a paper cut-out)
+and design 5 (no photo) are left as they were, by request. Every other template places as before.
+
+**Measured on the live Spooky campaign (Auto-place run with a stand-in editor; nothing saved).**
+
+| Slot | Before | After |
+|---|---|---|
+| E1 design-2 window | tier 4 | tier 1 |
+| E2 design-3 window | tier 4 | tier 0 |
+| First category banner | tier 2 | tier 0 |
+| Hero collage | tier 0 | unchanged |
+
+On the 1x1 social window, no crop up to the zoom cap shows the photo's faces. They sit where the
+copy cut-out is, as on the board. Placement now shows more of them (about 80% hidden against 100%
+for the board's crop), and scores that honestly as tier 4.
+
+`PLACEMENT_VERSION` is now 6, so photos already auto-placed are placed again. `check:autoframe`
+adds a notched window: head and torso must land outside the hidden quarter.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

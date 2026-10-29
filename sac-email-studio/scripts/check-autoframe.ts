@@ -6,7 +6,7 @@
  *
  *  Exits 1 and names every failure, the same contract every other
  *  `check:*` script keeps. */
-import { project, intersect, isCentred, composeCard, cardOptions, safeBand, MAX_ZOOM, type FrameInput } from '../src/model/autoFrame.ts';
+import { project, intersect, isCentred, composeCard, cardOptions, safeBand, shapeCells, MAX_ZOOM, type FrameInput } from '../src/model/autoFrame.ts';
 import type { Box, Region } from '../src/model/analysePhoto.ts';
 
 const faults: string[] = [];
@@ -69,6 +69,31 @@ for (const f of frames) {
   expect(!!c && c.frame.x === 20 && c.frame.y === 40 && c.frame.scale === 1.1, `fixed crop must not move: ${JSON.stringify(c?.frame)}`);
 }
 
+// 10. A shaped slot (Bump 2's stepped window): what its outline hides is off
+//     limits. A 600x600 window missing its upper-right quarter (a copy
+//     cut-out) -- where the hiker's head sits at the centred crop. The cells
+//     are exactly that quarter, and the crop moves so head and torso land
+//     in what can be seen.
+{
+  const w = 600, h = 600, notch = (x: number, y: number) => !(x > 300 && y < 300);
+  const hidden = shapeCells(w, h, notch, true);
+  const area = hidden.reduce((a, r) => a + r.w * r.h, 0);
+  expect(Math.abs(area - 300 * 300) < 1 && hidden.every(r => r.x >= 300 - 1e-6 && r.y + r.h <= 300 + 1e-6),
+    `shapeCells: hidden area ${area} should be the 300x300 notch`);
+  const box = { w, h }, band = { x: 0, y: 0, w, h };
+  const c = composeCard({ ...hiker, box, initialScale: 1, band, obstacles: hidden,
+    options: [{ id: 'none', rank: 0, size: 1, rects: [] }] });
+  if (!c) faults.push('slot: no composition');
+  else {
+    const fi = { natural: hiker.natural, box, initialScale: 1, subject: [0, 0, 1, 1] as Box, keep: [], avoid: [] };
+    const head = project(fi, c.frame.scale, c.frame.x, c.frame.y, hiker.regions[0].box);
+    const torso = project(fi, c.frame.scale, c.frame.x, c.frame.y, hiker.regions[1].box);
+    console.log(`  slot (notched window): zoom ${(c.frame.scale).toFixed(2)} at ${c.frame.x},${c.frame.y} tier ${c.tier}`);
+    expect(hidden.every(r => intersect(r, head) === 0 && intersect(r, torso) === 0), 'slot: head or torso under the hidden notch');
+    expect(head.x >= 0 && head.y >= 0 && head.x + head.w <= w && head.y + head.h <= h, 'slot: head out of the window');
+  }
+}
+
 // 6. Centred lockups are left alone; off-centre ones may move.
 expect(isCentred(400, 800, 0, 1200), 'a block centred on the canvas is centred');
 expect(isCentred(372, 1132, 0, 1200) === false, 'Bump email 1 (card right of centre) is not centred');
@@ -78,4 +103,4 @@ if (faults.length) {
   console.error(`autoframe: ${faults.length} failure(s)\n - ${faults.join('\n - ')}`);
   process.exit(1);
 }
-console.log("autoframe clean: crop maths, hiker in E2/E3/E4, fixed crop, centred lockups");
+console.log("autoframe clean: crop maths, hiker in E2/E3/E4, fixed crop, centred lockups, shaped slot");

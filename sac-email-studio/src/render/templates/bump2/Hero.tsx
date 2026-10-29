@@ -39,7 +39,7 @@ const PARTS = {
  *    code, else its qualifier as one run.
  *  - The button grows with a longer label from the board's size.
  *  - The copy is laid out as the board has it; the collage's photos each
- *    swap and reframe on their own. */
+ *    swap and reframe on their own, each placed within its own tile (slot). */
 export function Bump2Hero({ asset }: { asset: SheetAsset }) {
   const { edits } = useEdits();
   const phase = /ends/i.test(asset.scope.phase ?? '') ? 'ends' : 'launch';
@@ -68,7 +68,7 @@ export function Bump2Hero({ asset }: { asset: SheetAsset }) {
     fixed={([1, 2, 3, 4] as const).map(n => {
       const l = L(map[`image-${n}`]), img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      return <Picture key={n} id={`${id}/image-${n}`} zone={photoFor('hike', n)} initialSrc={img?.src}
+      return <Picture key={n} id={`${id}/image-${n}`} zone={photoFor('hike', n)} initialSrc={img?.src} slot
         focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate}
         style={{ ...boxOf(l), borderRadius: l.radius, overflow: 'hidden', background: l.fill }} />;
     })}>
