@@ -66,4 +66,4 @@ only a code ("Code ALPINE20") or a category line. Any "no code" text is hidden, 
 up (636) instead. Checked: code → 712, category → 712, "No code needed" / "on 3+ eligible items ·
 no code" / empty → hidden, 636. Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: cfcfc57
