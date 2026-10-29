@@ -49,3 +49,13 @@ The board hides its dates layer, so the hero no longer draws one (it used to whe
 dates). Removed from the template and from `FLASH_HERO_FIGMA`. Rollback: `git revert <sha>`.
 
 sha: 90e0f64
+
+## Step 3 — Flash hero: qualifier whenever it has text; CTA moves up without one
+- The qualifier was drawn only when the brief had a code, so "No code needed" never showed. It now
+  shows whenever the brief gives it text.
+- With no qualifier, the CTA (button and label) moves up to keep the board's own 99px gap under the
+  offer (CTA top 636 instead of 712). The gap is measured from the offer's fitted height. With a
+  qualifier, the CTA stays exactly on Figma (position check unchanged).
+Rollback: `git revert <sha>`.
+
+sha: (pending)

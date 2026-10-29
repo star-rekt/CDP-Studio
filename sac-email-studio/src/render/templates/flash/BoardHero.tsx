@@ -45,6 +45,8 @@ const PHOTO = '/reference/flash-hero-photo.png', PHOTO_SIZE: [number, number] = 
  *   - The column shares one right edge (brush, title row, offer row,
  *     qualifier, CTA all end at x=1346), so rows grow to the left.
  *   - The urgency line stays centred in its brush; the CTA in its button.
+ *   - With no qualifier line, the button moves up to keep the board's gap
+ *     under the offer instead of leaving the qualifier's slot empty.
  *  The board has no dates line (its dates layer is hidden), so neither does this. */
 export function Flash({ asset }: { asset: SheetAsset }) {
   const [w, h] = asset.size;
@@ -70,9 +72,17 @@ export function Flash({ asset }: { asset: SheetAsset }) {
   const offerFit = fitted('offer', offerText, 'hero.offer');
   const prefixGap = L('offer').x - L('prefix').x - L('prefix').w;
 
-  const qualifierFit = asset.copy.code ? fitted('qualifier', asset.copy.qualifier ?? '', 'hero.qualifier') : undefined;
+  // Shown whenever the brief gives it text: a code, "No code needed", a category line.
+  const qualifierFit = asset.copy.qualifier?.trim()
+    ? fitted('qualifier', asset.copy.qualifier, 'hero.qualifier') : undefined;
+  const hasQualifier = !!qualifierFit?.text;
   const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
   const ctaFit = fitted('cta', cta, 'hero.cta', L('cta/mark').w - 108);
+  // The button's gap to the line above it, from the board; without a
+  // qualifier, the line above it is the offer (its fitted height).
+  const ctaGap = L('cta/mark').y - L('qualifier').y - L('qualifier').h;
+  const offerBottom = L('offer').y + L('offer').h * (offerFit.fontSize ?? L('offer').text!.size) / L('offer').text!.size;
+  const lift = hasQualifier ? 0 : L('cta/mark').y - offerBottom - ctaGap;
 
   const right = (part: keyof typeof FLASH_HERO_FIGMA): React.CSSProperties => ({ ...anchorOf(L(part), 'RIGHT'),
     left: undefined, width: undefined, right: fw - L('qualifier').x - L('qualifier').w });
@@ -112,14 +122,14 @@ export function Flash({ asset }: { asset: SheetAsset }) {
           style={typeOf(L('offer'), offerFit.fontSize)}>{offerText}</Editable>
       </div>
 
-      {qualifierFit && <div style={anchorOf(L('qualifier'))}>
-        <Editable id={`${asset.id}/qualifier`} fit={qualifierFit.contract}
-          style={typeOf(L('qualifier'), qualifierFit.fontSize)}>{qualifierFit.text}</Editable>
+      {hasQualifier && <div style={anchorOf(L('qualifier'))}>
+        <Editable id={`${asset.id}/qualifier`} fit={qualifierFit!.contract}
+          style={typeOf(L('qualifier'), qualifierFit!.fontSize)}>{qualifierFit!.text}</Editable>
       </div>}
 
       <Media id={`${asset.id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
-        title="Click to recolour, resize or swap the button shape from the library" style={boxOf(L('cta/mark'))} />
-      <div style={anchorOf(L('cta'))}>
+        title="Click to recolour, resize or swap the button shape from the library" style={{ ...boxOf(L('cta/mark')), top: L('cta/mark').y - lift }} />
+      <div style={{ ...anchorOf(L('cta')), top: L('cta').y - lift }}>
         <Editable id={`${asset.id}/cta`} fit={ctaFit.contract} style={typeOf(L('cta'), ctaFit.fontSize)}>{cta}</Editable>
       </div>
     </div>
