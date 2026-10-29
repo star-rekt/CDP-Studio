@@ -108,7 +108,7 @@ export function fitText(text: string, role: ContractRole,
  *  category label before its arrow). */
 export function boardFit(text: string, role: ContractRole, layer: FigmaLayer, room = layer.w) {
   const t = layer.text!;
-  const chars = Math.max(1, t.chars.trimEnd().length);
+  const chars = Math.max(1, ...t.chars.split(/[\n\u2028]/).map(l => l.trimEnd().length));
   return fitText(text, role, { fontMax: t.size, widthBudget: room, charFactor: layer.w / (chars * t.size) });
 }
 

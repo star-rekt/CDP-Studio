@@ -100,5 +100,23 @@
     "file": "ioB3sP8LwBiTUPQN7jlF81",
     "node": "569:15",
     "note": "SC26_0058 Wk33 Bump, hero desktop (launch) -- the design bump/Hero.tsx renders"
+  },
+  {
+    "slug": "bump-social-1x1",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:16",
+    "note": "SC26_0058 Wk33 Bump, paid social 1x1 -- the design bump/Social1x1.tsx renders"
+  },
+  {
+    "slug": "bump-social-4x5",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:17",
+    "note": "SC26_0058 Wk33 Bump, paid social 4x5 -- the design bump/Social4x5.tsx renders"
+  },
+  {
+    "slug": "bump-social-9x16",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:18",
+    "note": "SC26_0058 Wk33 Bump, paid social 9x16 -- the design bump/Social9x16.tsx renders"
   }
 ]

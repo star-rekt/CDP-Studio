@@ -93,9 +93,11 @@ const effectsOf = (n: Node) => {
 function compile(frame: Node, file: string): FigmaLayout {
   const origin = frame.absoluteBoundingBox!;
   const layers: Record<string, FigmaLayer> = {};
-  const walk = (n: Node, parent: string | null, shown: boolean) => {
+  // `turn` is the rotation every ancestor adds (Figma gives each node its own).
+  const walk = (n: Node, parent: string | null, shown: boolean, turn = 0) => {
     const b = n.absoluteBoundingBox;
     const visible = shown && n.visible !== false;
+    const absolute = turn + (n.rotation ?? 0) * 180 / Math.PI;
     if (b && n !== frame) {
       const solid = n.fills?.find(f => f.type === 'SOLID' && f.visible !== false);
       const s = n.style ?? {};
@@ -103,6 +105,7 @@ function compile(frame: Node, file: string): FigmaLayout {
         name: n.name, type: n.type, parent, visible,
         x: r2(b.x - origin.x), y: r2(b.y - origin.y), w: r2(b.width), h: r2(b.height),
         ...(n.rotation ? { rotation: r2(n.rotation * 180 / Math.PI) } : null),
+        ...(Math.abs(absolute) > 0.01 ? { turn: r2(absolute) } : null),
         ...(solid ? { fill: hex(solid) } : null),
         ...imageOf(n),
         ...effectsOf(n),
@@ -117,7 +120,7 @@ function compile(frame: Node, file: string): FigmaLayout {
         } } : null),
       };
     }
-    for (const c of n.children ?? []) walk(c, n === frame ? null : n.id, visible);
+    for (const c of n.children ?? []) walk(c, n === frame ? null : n.id, visible, n === frame ? 0 : absolute);
   };
   walk(frame, null, true);
   return { source: { file, node: frame.id, name: frame.name }, size: [r2(origin.width), r2(origin.height)],

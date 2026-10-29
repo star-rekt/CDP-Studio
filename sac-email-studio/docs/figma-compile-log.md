@@ -416,3 +416,47 @@ Behaviour:
 Rollback: `git revert <sha>`.
 
 sha: c930fe5
+
+## Step 21 — Bump paid socials compiled (`569:16`, `569:17`, `569:18`)
+**Before** (hand-transcribed, with one session's nudges baked in), 20 layers more than 4px off:
+- card (ticket) 25–33px off;
+- wordmark 57–91px;
+- EXTRA / 20% OFF up to 116px;
+- CTA up to 95px;
+- logos up to 252px.
+
+Also, all three ratios used the 1x1's tilt and card. Each board has its own: −4.03° / −2.99° /
+−3.39°, and 935 / 951 / 951px wide.
+
+**After:** one `bump/Social.tsx` (`BumpSocial`, by ratio); `Social1x1/4x5/9x16.tsx` are now thin
+wrappers, so imports are unchanged. Every mapped layer is within 3.3px on every ratio (ticket,
+wordmark and logos exact).
+
+Compiler and layout:
+- **Rotation:** `figma-pull` records each layer's whole page rotation (`turn`). `ownBox` recovers a
+  rotated layer's own size from its upright box; `placeIn` puts a layer inside its rotated parent
+  in the parent's own px. The wordmark sits at −90° on the card, −94° on the page.
+- **Ticket shapes:** the old shape (1520×674) was letterboxed in the flatter social cards. There
+  are now three exact tickets (`ticket-tag-1x1/4x5/9x16.svg`), each the board's own rounded
+  rectangle minus its punched hole, un-rotated into the card. They're registered in
+  `mark-shapes.json` and the library (graphics check passes).
+- **`boardFit`** sizes a two-line board run by its longest line. EXTRA / 20% OFF is one field
+  sized by the longer line.
+- **Brand slots:** the rule moved into `layout.ts` (`brandSlot`), shared with the Flash email
+  strips. The board's brand in its slot keeps its exact box; any other brand gets an even cell. The
+  Patagonia slot is the whole instance, since the library logo carries its tagline.
+
+Behaviour kept:
+- the code | CTA row ends at the board CTA's right edge and grows left;
+- "CODE" plus the bold word, or the qualifier;
+- up to four brands, the fourth in the board's "& More" place;
+- design-direction clip shapes (`FigmaFrame` `sheetStyle`);
+- card shadows.
+
+Placement lab, same six photos as before: 22 of 24 tiles get the same result; 1x1 on Climb1 drops
+from clean (card 0.9) to legs/gear (0.7), and the hero on one photo from clean to legs/gear,
+because the card now sits at its true board position.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

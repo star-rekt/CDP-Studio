@@ -21,9 +21,12 @@ export type FigmaText = {
 };
 export type FigmaLayer = {
   name: string; type: string; parent: string | null; visible: boolean;
-  /** The box, relative to the frame's top left. */
+  /** The box, relative to the frame's top left -- for a rotated layer, the
+   *  upright box round it (Figma's absoluteBoundingBox). */
   x: number; y: number; w: number; h: number;
-  rotation?: number; radius?: number; text?: FigmaText;
+  /** Its own rotation, and (`turn`) its whole rotation on the page, its
+   *  ancestors' included -- degrees, as CSS rotate() takes them. */
+  rotation?: number; turn?: number; radius?: number; text?: FigmaText;
   /** Layer opacity, layer blur radius and drop shadow, as Figma sets them. */
   opacity?: number; blur?: number; shadow?: { x: number; y: number; blur: number; color?: string };
 } & Fill;
@@ -112,4 +115,47 @@ export function cropWithin(box: { x: number; y: number; w: number; h: number }, 
   const rw = l.w / a, rh = l.h / d;
   const left = l.x - tx * rw - box.x, top = l.y - ty * rh - box.y;
   return [[box.w / rw, 0, -left / rw], [0, box.h / rh, -top / rh]];
+}
+
+/** A rotated layer's own box: its centre (the upright box's centre) and its
+ *  unrotated width and height, recovered from the upright box and its turn. */
+export function ownBox(l: FigmaLayer) {
+  const a = (l.turn ?? 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  const d = c * c - s * s;
+  // Near 45° the upright box can't tell width from height; keep it as is.
+  const [w, h] = Math.abs(d) < 0.05 ? [l.w, l.h] : [(l.w * c - l.h * s) / d, (l.h * c - l.w * s) / d];
+  return { cx: l.x + l.w / 2, cy: l.y + l.h / 2, w, h };
+}
+
+/** A layer's box inside `parent` (null: the frame) in the parent's own
+ *  unrotated px, turned by what it adds to the parent's turn -- for a
+ *  layer nested in a rotated group (a tilted ticket card's text). */
+export function placeIn(l: FigmaLayer, parent: FigmaLayer | null): CSSProperties {
+  const me = ownBox(l), turn = (l.turn ?? 0) - (parent?.turn ?? 0);
+  let cx = me.cx, cy = me.cy;
+  if (parent) {
+    const p = ownBox(parent), a = -(parent.turn ?? 0) * Math.PI / 180;
+    const dx = me.cx - p.cx, dy = me.cy - p.cy;
+    cx = dx * Math.cos(a) - dy * Math.sin(a) + p.w / 2;
+    cy = dx * Math.sin(a) + dy * Math.cos(a) + p.h / 2;
+  }
+  return { position: 'absolute', left: cx - me.w / 2, top: cy - me.h / 2, width: me.w, height: me.h,
+    ...(Math.abs(turn) > 0.01 ? { transform: `rotate(${turn}deg)` } : null) };
+}
+
+/** Where brand `n` of a row goes, given the board's logo slots left to right.
+ *  The board's own brand in its slot (matched by name against `boardNames`,
+ *  else the slot layer's name) keeps its exact box; any other brand gets an
+ *  even cell centred on the slot -- the row's tallest logo high and 85% of
+ *  the gap to the nearest slot wide -- since a slot shaped for one wordmark
+ *  (Merrell, 296x33) shrinks a square logo to a speck. Frame px. */
+export function brandSlot(slots: FigmaLayer[], n: number, brand: string, boardNames?: string[]) {
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z]/g, '');
+  const own = slots[n], name = boardNames?.[n] ?? own.name;
+  if (norm(brand).length > 2 && norm(name).startsWith(norm(brand))) return { x: own.x, y: own.y, w: own.w, h: own.h };
+  const centre = (l: FigmaLayer) => l.x + l.w / 2, middle = (l: FigmaLayer) => l.y + l.h / 2;
+  const near = Math.min(...slots.filter((_, j) => j !== n).map(o => Math.abs(centre(o) - centre(own))));
+  const w = near * 0.85, h = Math.max(...slots.map(o => o.h));
+  const cy = slots.reduce((t, o) => t + middle(o), 0) / slots.length;
+  return { x: centre(own) - w / 2, y: cy - h / 2, w, h };
 }

@@ -9,6 +9,13 @@ import type { FigmaLayout } from '../../src/render/figma/layout';
 import { Check, type Target } from '../bump-preview/positionsCheck';
 import { BumpHero, BUMP_HERO_FIGMA } from '../../src/render/templates/bump/Hero';
 import bumpHero from '../../src/data/figma/bump-hero.json';
+import { BUMP_SOCIAL_FIGMA } from '../../src/render/templates/bump/Social';
+import { BumpSocial1x1 } from '../../src/render/templates/bump/Social1x1';
+import { BumpSocial4x5 } from '../../src/render/templates/bump/Social4x5';
+import { BumpSocial9x16 } from '../../src/render/templates/bump/Social9x16';
+import bumpSocial1x1 from '../../src/data/figma/bump-social-1x1.json';
+import bumpSocial4x5 from '../../src/data/figma/bump-social-4x5.json';
+import bumpSocial9x16 from '../../src/data/figma/bump-social-9x16.json';
 
 // The compiler saves each frame's Figma render under dev/bump-preview/figma.
 const renders = import.meta.glob('../bump-preview/figma/*.png', { eager: true, query: '?url', import: 'default' }) as
@@ -19,9 +26,22 @@ const heroAsset: SheetAsset = { id: 'hero-desktop/positions/launch', format: 'he
   label: 'Bump hero desktop', variant: 'launch', media: {}, because: 'position-check',
   copy: { lead: 'EXTRA', offer: '20% OFF', code: 'AUTUMN20', marquee: '3 DAYS ONLY', cta: 'Shop Now' } };
 
+/** A Bump paid social at one ratio, with its board's own copy. */
+const social = (ratio: '1x1' | '4x5' | '9x16', layout: unknown, size: [number, number],
+  Render: (p: { asset: SheetAsset }) => React.ReactNode): Target => {
+  const asset: SheetAsset = { id: `paid-social-${ratio}/positions/base`, format: `paid-social-${ratio}`, size,
+    scope: {}, label: `Bump social ${ratio}`, variant: 'base', media: {}, because: 'position-check',
+    copy: { lead: 'EXTRA', offer: '20% OFF', code: 'AUTUMN20', cta: 'Shop Now' } };
+  return { slug: `bump-social-${ratio}`, layout: layout as FigmaLayout, map: BUMP_SOCIAL_FIGMA[ratio],
+    prefix: asset.id, render: () => <Render asset={asset} /> };
+};
+
 const TARGETS: Target[] = [
   { slug: 'bump-hero', layout: bumpHero as unknown as FigmaLayout, map: BUMP_HERO_FIGMA, prefix: heroAsset.id,
     render: () => <BumpHero asset={heroAsset} /> },
+  social('1x1', bumpSocial1x1, [1080, 1080], BumpSocial1x1),
+  social('4x5', bumpSocial4x5, [1080, 1350], BumpSocial4x5),
+  social('9x16', bumpSocial9x16, [1080, 1920], BumpSocial9x16),
 ];
 
 createRoot(document.getElementById('root')!).render(<>

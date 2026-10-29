@@ -10,7 +10,7 @@ import { stack } from '../../../fonts';
 import { find as findMedia } from '../../../model/media';
 import { looksLikeAName, boardFit } from './textContracts';
 import { photoFor, photoUrl, type Zone } from '../../../model/compose';
-import { layerOf, boxOf, anchorOf, typeOf, imageRect, type FigmaLayout } from '../../figma/layout';
+import { layerOf, boxOf, anchorOf, typeOf, imageRect, brandSlot, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
 import flashEmailHero from '../../../data/figma/flash-email-hero.json';
 import flashEmailTomorrow from '../../../data/figma/flash-email-tomorrow.json';
@@ -51,13 +51,7 @@ function BrandBand({ id, brands, top, band }: { id: string; brands: string[]; to
       backgroundSize: 'cover', mixBlendMode: fill.blend === 'SCREEN' ? 'screen' : undefined, opacity: fill.opacity }} />}
     {brands.slice(0, band.slots.length).map((brand, n) => {
       const item = findMedia(brand);
-      const slots = band.slots.map(s => layerOf(band.layout, s));
-      const centre = (l: { x: number; w: number }) => l.x + l.w / 2;
-      const norm = (t: string) => t.toLowerCase().replace(/[^a-z]/g, '');
-      const own = slots[n], same = norm(own.name).startsWith(norm(brand)) && norm(brand).length > 2;
-      const near = Math.min(...slots.filter((_, j) => j !== n).map(o => Math.abs(centre(o) - centre(own))));
-      const cellW = near * 0.85, cellH = Math.max(...slots.map(o => o.h));
-      const slot = same ? own : { x: centre(own) - cellW / 2, y: rect.y + (rect.h - cellH) / 2, w: cellW, h: cellH };
+      const slot = brandSlot(band.slots.map(s => layerOf(band.layout, s)), n, brand);
       // A brand the library doesn't stock yet keeps a real placeholder logo
       // (cycling the known set), not plain text -- every brand slot is an
       // image, same as the ones the library does resolve.

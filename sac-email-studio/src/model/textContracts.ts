@@ -58,7 +58,8 @@ export function fitText(text: string, key: string, opts: FitOpts): { fontSize: n
  *  has the same rule over its own role registry (flash/textContracts.ts). */
 export function boardFit(text: string, key: string,
   layer: { w: number; text?: { chars: string; size: number } }, room = layer.w) {
-  const t = layer.text!, chars = Math.max(1, t.chars.trimEnd().length);
+  // A two-line board run ("EXTRA⏎20% OFF") is sized by its longest line.
+  const t = layer.text!, chars = Math.max(1, ...t.chars.split(/[\n\u2028]/).map(l => l.trimEnd().length));
   return fitText(text, key, { widthBudget: room, fontMax: t.size, fontMin: Math.round(t.size * 0.6),
     charFactor: layer.w / (chars * t.size) });
 }
