@@ -937,4 +937,4 @@ is 6733px on the board, 8428px with this brief's brands). The bound is now 32768
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 381ec64
