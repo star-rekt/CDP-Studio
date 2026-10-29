@@ -796,4 +796,4 @@ saved campaigns re-derive once, with edits and design choices kept.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 9134cec
