@@ -81,4 +81,4 @@ sha: cfcfc57
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 4ff3065
