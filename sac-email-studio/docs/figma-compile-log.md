@@ -878,4 +878,4 @@ prompt now lives in the studio, which content updates replace, so every installe
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 5a91773
