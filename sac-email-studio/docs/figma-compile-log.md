@@ -158,4 +158,4 @@ into a session stay until the photo panel's reset is used.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: a3d06c8
