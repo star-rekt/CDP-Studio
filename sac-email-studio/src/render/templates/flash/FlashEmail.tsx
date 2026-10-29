@@ -65,7 +65,9 @@ function Brush({ id, text, top, pale = false, width = 378, height = 67, scale = 
  *  what hero-desktop and paid-social use against their own, lighter crop. */
 function Bolt({ id, size, pale = false }: { id: string; size: number; pale?: boolean }) {
   return <Media id={id} src={pale ? '/graphics/bolt.svg' : '/graphics/bolt-ink.svg'} alt=""
-    style={{ width: size * 40 / 88, height: size, display: 'inline-block', verticalAlign: 'middle' }} />;
+    // flex: none -- in a row a long title fills, a flex item shrinks, and a
+    // bolt has no text to stop it: it was squeezed to 0px wide.
+    style={{ width: size * 40 / 88, height: size, display: 'inline-block', verticalAlign: 'middle', flex: 'none' }} />;
 }
 /** Read straight off the board's own email-body/1 frame (1200x1029) via its
  *  "Copy as CSS" export. The 'launch' send's title sets dark ink against

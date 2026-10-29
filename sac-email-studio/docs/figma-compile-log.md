@@ -116,3 +116,11 @@ on all three sends. Checked: code → shown; noCode flag → removed; no code �
 tomorrow and today. Rollback: `git revert <sha>`.
 
 sha: cc2713a
+
+## Step 8 — Flash emails: bolts no longer squeezed away by a long title
+With a title longer than the board's ("GEAR CLEAR-OUT FLASH SALE"), the title row ran out of room
+and flex shrank both bolts to 0px. The email `Bolt` is now `flex: none`, as the desktop hero's
+already was; this covers all three sends. Checked in the live session: the bolts are back,
+flanking the title. Rollback: `git revert <sha>`.
+
+sha: (pending)
