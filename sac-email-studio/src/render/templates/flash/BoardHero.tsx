@@ -45,7 +45,8 @@ const PHOTO = '/reference/flash-hero-photo.png', PHOTO_SIZE: [number, number] = 
  *   - The column shares one right edge (brush, title row, offer row,
  *     qualifier, CTA all end at x=1346), so rows grow to the left.
  *   - The urgency line stays centred in its brush; the CTA in its button.
- *   - With no qualifier line, the button moves up to keep the board's gap
+ *   - The qualifier line shows a code or a category line, never "No code
+ *     needed". With no qualifier line, the button moves up to keep the board's gap
  *     under the offer instead of leaving the qualifier's slot empty.
  *  The board has no dates line (its dates layer is hidden), so neither does this. */
 export function Flash({ asset }: { asset: SheetAsset }) {
@@ -72,9 +73,11 @@ export function Flash({ asset }: { asset: SheetAsset }) {
   const offerFit = fitted('offer', offerText, 'hero.offer');
   const prefixGap = L('offer').x - L('prefix').x - L('prefix').w;
 
-  // Shown whenever the brief gives it text: a code, "No code needed", a category line.
-  const qualifierFit = asset.copy.qualifier?.trim()
-    ? fitted('qualifier', asset.copy.qualifier, 'hero.qualifier') : undefined;
+  // Only a code or a category line earns this slot; the brief's "No code
+  // needed" fallback does not -- without either, the CTA moves up instead.
+  const qualifier = asset.copy.qualifier?.trim() ?? '';
+  const qualifierFit = qualifier && (asset.copy.code || !/\bno code\b/i.test(qualifier))
+    ? fitted('qualifier', qualifier, 'hero.qualifier') : undefined;
   const hasQualifier = !!qualifierFit?.text;
   const cta = textOf(edits, `${asset.id}/cta`, asset.copy.cta || 'Shop Now');
   const ctaFit = fitted('cta', cta, 'hero.cta', L('cta/mark').w - 108);

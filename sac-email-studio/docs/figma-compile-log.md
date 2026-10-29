@@ -59,3 +59,11 @@ sha: 90e0f64
 Rollback: `git revert <sha>`.
 
 sha: 9338ef8
+
+## Step 4 — Flash hero: qualifier is a code or a category line only
+Step 3 showed the brief's "No code needed" fallback, which isn't wanted. The qualifier now shows
+only a code ("Code ALPINE20") or a category line. Any "no code" text is hidden, and the CTA moves
+up (636) instead. Checked: code → 712, category → 712, "No code needed" / "on 3+ eligible items ·
+no code" / empty → hidden, 636. Rollback: `git revert <sha>`.
+
+sha: (pending)
