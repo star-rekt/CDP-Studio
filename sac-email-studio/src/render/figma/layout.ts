@@ -24,15 +24,21 @@ export type FigmaLayer = {
   /** The box, relative to the frame's top left. */
   x: number; y: number; w: number; h: number;
   rotation?: number; radius?: number; text?: FigmaText;
+  /** Layer opacity, layer blur radius and drop shadow, as Figma sets them. */
+  opacity?: number; blur?: number; shadow?: { x: number; y: number; blur: number; color?: string };
 } & Fill;
-/** An image fill; `crop` is Figma's imageTransform when it's cropped. */
-type Fill = { fill?: string; image?: boolean; crop?: number[][] };
+/** A fill: a colour, and image fills bottom to top (`ref` keys the layout's
+ *  `assets`); `crop` is the first image's imageTransform when it's cropped. */
+type Fill = { fill?: string; image?: boolean; crop?: number[][];
+  images?: { ref: string; mode: string; opacity?: number; blend?: string }[] };
 export type FigmaLayout = {
   source: { file: string; node: string; name: string };
   size: [number, number];
   /** The frame's own fill: a colour, or the photo filling it. */
   frame: Fill;
   layers: Record<string, FigmaLayer>;
+  /** The frame's image fills, saved under public/ by figma:pull. */
+  assets?: Record<string, { src: string; w: number; h: number }>;
 };
 
 export function layerOf(layout: FigmaLayout, id: string): FigmaLayer {
@@ -85,4 +91,14 @@ export function cropOf(crop: number[][], box: [number, number], natural: [number
     rendered > side ? Math.min(100, Math.max(0, t * rendered / (rendered - side) * 100)) : 50;
   return { initialScale: rw / (natural[0] * cover),
     focus: { x: at(tx, rw, box[0]), y: at(ty, rh, box[1]) } };
+}
+
+/** Where an image fill draws inside its layer's box: at its crop (a
+ *  stretched, cropped fill), or covering the box (Figma's FILL). For an
+ *  <img> inside a box of the layer's size with overflow hidden. */
+export function imageRect(l: FigmaLayer): CSSProperties {
+  if (!l.crop) return { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' };
+  const [a, , tx] = l.crop[0], [, d, ty] = l.crop[1];
+  const rw = l.w / a, rh = l.h / d;
+  return { position: 'absolute', left: -tx * rw, top: -ty * rh, width: rw, height: rh, maxWidth: 'none' };
 }

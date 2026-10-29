@@ -5,11 +5,16 @@
  *    npm run figma:pull              every frame in src/data/figma/frames.json
  *    npm run figma:pull flash-hero   just that one
  *
- *  Writes src/data/figma/<slug>.json (committed: geometry only, no token)
- *  and a 1x render of the frame to dev/bump-preview/figma/<slug>.png
+ *  Writes src/data/figma/<slug>.json (committed: geometry only, no token),
+ *  the frame's image fills to public/figma-assets/<slug>/ (committed: the
+ *  board's own photos, textures and thumbnails of visible layers, each
+ *  scaled to twice the size it's drawn at, at most 2400px -- a crop, stored
+ *  as fractions, doesn't notice), and
+ *  a 1x render of the frame to dev/bump-preview/figma/<slug>.png
  *  (gitignored) for the position overlay. Needs FIGMA_TOKEN, read the same
  *  way the gallery reads it. */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { api } from '../server/figmaGallery.ts';
 import type { FigmaLayout, FigmaLayer } from '../src/render/figma/layout.ts';
@@ -17,14 +22,18 @@ import type { FigmaLayout, FigmaLayer } from '../src/render/figma/layout.ts';
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'src/data/figma');
 const PNG = join(ROOT, 'dev/bump-preview/figma');
+const ASSETS = join(ROOT, 'public/figma-assets');
 
-type Frame = { slug: string; file: string; node: string };
+/** `skip`: layers whose images aren't saved -- ones the board covers completely. */
+type Frame = { slug: string; file: string; node: string; skip?: string[] };
 type Box = { x: number; y: number; width: number; height: number };
 type Paint = { type: string; visible?: boolean; opacity?: number; color?: { r: number; g: number; b: number; a: number };
-  scaleMode?: string; imageTransform?: number[][] };
+  scaleMode?: string; imageTransform?: number[][]; imageRef?: string; blendMode?: string };
+type Effect = { type: string; visible?: boolean; radius: number; offset?: { x: number; y: number };
+  color?: { r: number; g: number; b: number; a: number } };
 type Node = {
   id: string; name: string; type: string; visible?: boolean; rotation?: number;
-  absoluteBoundingBox?: Box; fills?: Paint[]; cornerRadius?: number; opacity?: number;
+  absoluteBoundingBox?: Box; fills?: Paint[]; cornerRadius?: number; opacity?: number; effects?: Effect[];
   characters?: string; style?: Record<string, unknown>; children?: Node[];
   characterStyleOverrides?: number[]; styleOverrideTable?: Record<string, Record<string, unknown>>;
 };
@@ -52,10 +61,28 @@ const hex = (p?: Paint) => {
   return `#${c(p.color.r)}${c(p.color.g)}${c(p.color.b)}${a < 1 ? c(a) : ''}`.toUpperCase();
 };
 
-/** An image fill and, when it's cropped, the crop (Figma's imageTransform). */
+/** A layer's image fills, bottom to top, and the first one's crop (Figma's
+ *  imageTransform) when it's cropped. */
 const imageOf = (n: Node) => {
-  const f = n.fills?.find(f => f.type === 'IMAGE' && f.visible !== false);
-  return f ? { image: true, ...(f.imageTransform ? { crop: f.imageTransform.map(r => r.map(v => +v.toFixed(5))) } : null) } : null;
+  const all = n.fills?.filter(f => f.type === 'IMAGE' && f.visible !== false && f.imageRef) ?? [];
+  if (!all.length) return null;
+  const f = all[0];
+  return { image: true, ...(f.imageTransform ? { crop: f.imageTransform.map(r => r.map(v => +v.toFixed(5))) } : null),
+    images: all.map(i => ({ ref: i.imageRef!, mode: i.scaleMode ?? 'FILL',
+      ...(i.opacity !== undefined && i.opacity < 1 ? { opacity: r2(i.opacity) } : null),
+      ...(i.blendMode && i.blendMode !== 'NORMAL' ? { blend: i.blendMode } : null) })) };
+};
+
+/** Layer opacity, layer blur and a drop shadow -- the effects these boards use. */
+const effectsOf = (n: Node) => {
+  const on = (n.effects ?? []).filter(e => e.visible !== false);
+  const blur = on.find(e => e.type === 'LAYER_BLUR'), shadow = on.find(e => e.type === 'DROP_SHADOW');
+  return {
+    ...(n.opacity !== undefined && n.opacity < 1 ? { opacity: r2(n.opacity) } : null),
+    ...(blur ? { blur: r2(blur.radius) } : null),
+    ...(shadow ? { shadow: { x: shadow.offset?.x ?? 0, y: shadow.offset?.y ?? 0, blur: r2(shadow.radius),
+      color: hex({ type: 'SOLID', color: shadow.color }) } } : null),
+  };
 };
 
 function compile(frame: Node, file: string): FigmaLayout {
@@ -73,6 +100,7 @@ function compile(frame: Node, file: string): FigmaLayout {
         ...(n.rotation ? { rotation: r2(n.rotation * 180 / Math.PI) } : null),
         ...(solid ? { fill: hex(solid) } : null),
         ...imageOf(n),
+        ...effectsOf(n),
         ...(n.cornerRadius ? { radius: r2(n.cornerRadius) } : null),
         ...(n.type === 'TEXT' ? { text: {
           chars: n.characters ?? '',
@@ -99,6 +127,39 @@ for (const f of frames.filter(f => !only || f.slug === only)) {
   const res = await api<{ nodes: Record<string, { document: Node }> }>(
     `/files/${f.file}/nodes?ids=${encodeURIComponent(f.node)}`);
   const layout = compile(res.nodes[f.node].document, f.file);
+  // The frame's image fills, saved under public/ so the template can use them.
+  // Visible layers only; each image sized to twice the largest it's drawn
+  // (a crop draws the image bigger than its box by 1/scale), at most 2400px.
+  const need = new Map<string, number>();
+  const frameBox = { x: 0, y: 0, w: layout.size[0], h: layout.size[1], visible: true };
+  const drawn = [...Object.entries(layout.layers).filter(([id]) => !f.skip?.includes(id)).map(([, l]) => l),
+    { ...layout.frame, ...frameBox }];
+  for (const l of drawn) {
+    if (!l.visible) continue;
+    const zoom = l.crop ? 1 / Math.min(Math.abs(l.crop[0][0]) || 1, Math.abs(l.crop[1][1]) || 1) : 1;
+    for (const i of l.images ?? []) need.set(i.ref, Math.max(need.get(i.ref) ?? 0,
+      i.mode === 'TILE' ? 2400 : Math.ceil(2 * Math.max(l.w, l.h) * zoom)));
+  }
+  const refs = [...need.keys()];
+  if (refs.length) {
+    const dir = join(ASSETS, f.slug);
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+    const { meta } = await api<{ meta: { images: Record<string, string> } }>(`/files/${f.file}/images`);
+    layout.assets = {};
+    for (const ref of refs) {
+      const res = await fetch(meta.images[ref]);
+      const ext = /png/.test(res.headers.get('content-type') ?? '') ? 'png' : 'jpg';
+      const path = join(dir, `${ref}.${ext}`);
+      await writeFile(path, Buffer.from(await res.arrayBuffer()));
+      const dims = () => execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', path], { encoding: 'utf8' })
+        .match(/\d+/g)!.slice(-2).map(Number);
+      const most = Math.min(2400, need.get(ref)!);
+      if (Math.max(...dims()) > most) execFileSync('sips', ['-Z', String(most), path], { stdio: 'ignore' });
+      const [w, h] = dims();
+      layout.assets[ref] = { src: `/figma-assets/${f.slug}/${ref}.${ext}`, w, h };
+    }
+  }
   await writeFile(join(OUT, `${f.slug}.json`), JSON.stringify(layout, null, 1) + '\n');
   const img = await api<{ images: Record<string, string> }>(
     `/images/${f.file}?ids=${encodeURIComponent(f.node)}&format=png&scale=1`);

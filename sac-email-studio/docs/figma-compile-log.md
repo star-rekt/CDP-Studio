@@ -159,3 +159,38 @@ into a session stay until the photo panel's reset is used.
 Rollback: `git revert <sha>`.
 
 sha: a3d06c8
+
+## Step 11 — Flash E2 (ends tomorrow) compiled (`248:711329`)
+**Before**, against Figma:
+- category rows ~100px low; labels 176px left, because there were no thumbnail tiles;
+- title row 25–29px off; offer 75px; brush/urgency 20–36px;
+- photo card 49px off (Figma's card starts above the top edge).
+
+**After** (`FlashEmailTomorrow`):
+- photo card, all six rows (pill, label), brush and CTA within 1px;
+- urgency and title row within 3px;
+- offer row 7px (the "70 % OFF" gap again).
+
+What the build includes now:
+- Paper texture (tiled, 50%) under the card, and the slate glow (72%, blurred) behind the type.
+- Category rows with the board's drop shadow and a thumbnail tile. The board's thumbnail is
+  matched by category kind (men's, women's, footwear, camp, climb, packs); an unmatched category
+  gets an empty tile to fill from the library.
+- A code pill (none on the board) takes the first row's slot and the rows move down. Copy stays
+  centred; auto-crop frames the photo card.
+
+Compiler:
+- records opacity, layer blur, drop shadow and every image fill;
+- downloads the frame's image fills to `public/figma-assets/<slug>/` (2.2MB for E2), each sized to
+  twice its drawn size;
+- skips layers listed in `frames.json`'s `skip` (one fully hidden under the card saves 8MB).
+
+`FigmaFrame`:
+- `photo.layer` puts the photo in a layer's box, corners and crop;
+- `ground` draws under the photo.
+
+Not done: the brand strip still uses the old space-around layout, not Figma's logo positions.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

@@ -11,10 +11,11 @@ import { stack } from '../../../fonts';
 import { find as findMedia } from '../../../model/media';
 import { measureTextWidth, looksLikeAName, fitText } from './textContracts';
 import type { Zone } from '../../../model/compose';
-import { layerOf, boxOf, anchorOf, typeOf, type FigmaLayout } from '../../figma/layout';
+import { layerOf, boxOf, anchorOf, typeOf, imageRect, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
 import { CopyBlock } from '../../../edit/autoPlace';
 import flashEmailHero from '../../../data/figma/flash-email-hero.json';
+import flashEmailTomorrow from '../../../data/figma/flash-email-tomorrow.json';
 
 const orange = '#F14222', ink = '#333';
 const type = (size: number, weight = 800): React.CSSProperties => ({
@@ -185,6 +186,21 @@ export const FLASH_EMAIL_FIGMA = {
   upto: '248:711106', offer: '248:711104', 'cta/mark': '248:711099', cta: '248:711100',
 } as const;
 
+/** The same for the 'tomorrow' send (src/data/figma/flash-email-tomorrow.json).
+ *  Category rows run top to bottom on the board. */
+export const FLASH_EMAIL_TOMORROW_FIGMA = {
+  photo: '248:711332', mark: '248:711336', urgency: '248:711339',
+  'title/bolt-left': '248:711350', title: '248:711349', 'title/bolt-right': '248:711354',
+  upto: '248:711345', offer: '248:711343',
+  'category/0/mark': '248:711358', 'category/0': '248:711365',
+  'category/1/mark': '248:711398', 'category/1': '248:711405',
+  'category/2/mark': '248:711369', 'category/2': '248:711375',
+  'category/3/mark': '248:711379', 'category/3': '248:711384',
+  'category/4/mark': '248:711388', 'category/4': '248:711394',
+  'category/5/mark': '248:711409', 'category/5': '248:711415',
+  'cta/mark': '248:711419', cta: '248:711420',
+} as const;
+
 const LAUNCH = flashEmailHero as unknown as FigmaLayout;
 const L = (part: keyof typeof FLASH_EMAIL_FIGMA) => layerOf(LAUNCH, FLASH_EMAIL_FIGMA[part]);
 
@@ -270,6 +286,161 @@ function FlashEmailLaunch({ id, zone, title, percent, upto, urgency, cta, code, 
   </FigmaFrame>;
 }
 
+const TOMORROW = flashEmailTomorrow as unknown as FigmaLayout;
+const T = (part: keyof typeof FLASH_EMAIL_TOMORROW_FIGMA | string) =>
+  layerOf(TOMORROW, (FLASH_EMAIL_TOMORROW_FIGMA as Record<string, string>)[part] ?? part);
+/** The board's six category rows, top to bottom: the row, its label, the
+ *  grey thumbnail tile, the image in it, and the arrow. */
+const TOMORROW_ROWS = [
+  { row: '248:711358', label: '248:711365', tile: '248:711361', image: '248:711362', arrow: '248:711366' }, // Men's Apparel
+  { row: '248:711398', label: '248:711405', tile: '248:711401', image: '248:711402', arrow: '248:711406' }, // Women's Apparel
+  { row: '248:711369', label: '248:711375', tile: '248:711371', image: '248:711372', arrow: '248:711376' }, // Footwear
+  { row: '248:711379', label: '248:711384', tile: '248:711381', image: '248:711381', arrow: '248:711385' }, // Camp Gear
+  { row: '248:711388', label: '248:711394', tile: '248:711390', image: '248:711391', arrow: '248:711395' }, // Climb Gear
+  { row: '248:711409', label: '248:711415', tile: '248:711411', image: '248:711412', arrow: '248:711416' }, // Daypacks
+];
+/** Which board thumbnail a category gets, by what it names; none matched,
+ *  the tile stays empty for the designer to fill from the library. */
+const THUMB_WORDS = [/\bmen(['’]s)?\b/i, /wom[ae]n/i, /foot|shoe|boot/i, /camp|tent|sleep/i, /climb/i, /pack|bag/i];
+
+const asset = (l: { images?: { ref: string }[] }) => l.images?.[0] && TOMORROW.assets?.[l.images[0].ref];
+const shadowOf = (l: { shadow?: { x: number; y: number; blur: number; color?: string } }) =>
+  l.shadow ? `drop-shadow(${l.shadow.x}px ${l.shadow.y}px ${l.shadow.blur / 2}px ${l.shadow.color ?? '#0004'})` : undefined;
+
+/** The 'tomorrow' send, from its Figma frame (src/data/figma/flash-email-tomorrow.json):
+ *  paper ground, a rounded photo card with a soft slate glow behind the
+ *  type, the sale lockup, category rows with thumbnails, the CTA and the
+ *  brand strip. Behaviour decided here:
+ *   - The brush grows with longer urgency text; title row and offer row stay centred.
+ *   - Rows follow the board's spacing for however many categories the
+ *     brief has (up to six); labels shrink to fit before the arrow.
+ *   - Each row's thumbnail is the board's own for that kind of category,
+ *     or an empty tile.
+ *   - A code pill (no layer on the board) takes the first row's place and
+ *     the rows move down under it.
+ *  The copy stays centred; auto-crop frames the photo round it. */
+function FlashEmailTomorrow({ id, zone, title, percent, upto, urgency, cta, code, brands, categories }: {
+  id: string; zone: Zone; title: string; percent: string; upto: boolean;
+  urgency: string; cta: string; code?: string; brands: string[]; categories: string[];
+}) {
+  const { edits } = useEdits();
+  const [fw, fh] = TOMORROW.size;
+  const card = T('photo'), glow = T('248:711334'), paper = T('248:711330');
+
+  const brush = T('mark'), u = T('urgency');
+  const liveUrgency = textOf(edits, `${id}/urgency`, urgency);
+  const measure = (t: string) => measureTextWidth(t, `${u.text!.weight} ${u.text!.size}px ${stack(u.text!.family)}`, u.text!.letterSpacing);
+  const textW = u.w * measure(liveUrgency) / measure(u.text!.chars);
+  const brushW = Math.max(brush.w, textW + brush.w - u.w), brushH = brush.h * brushW / brush.w;
+
+  const titleFit = fitText(textOf(edits, `${id}/title`, title), 'hero.title', { fontMax: T('title').text!.size });
+  const k = (titleFit.fontSize ?? T('title').text!.size) / T('title').text!.size;
+  const boltGap = (T('title').x - T('title/bolt-left').x - T('title/bolt-left').w) * k;
+  const uptoGap = T('offer').x - T('upto').x - T('upto').w;
+  const row = (group: string): React.CSSProperties => ({ ...anchorOf(layerOf(TOMORROW, group), 'CENTER'), alignItems: 'flex-start' });
+
+  const first = TOMORROW_ROWS[0], step = T(TOMORROW_ROWS[1].row).y - T(first.row).y;
+  const pillH = 76, codeShift = code ? pillH + 30 : 0;
+  const button = T('cta/mark'), label = T('cta');
+
+  return <FigmaFrame id={id} size={[fw, fh]} layout={TOMORROW} zone={zone} centred
+    attrs={{ 'data-design-variant': 'tomorrow' }}
+    photo={{ id: `${id}/photo`, src: asset(card)!.src, size: [asset(card)!.w, asset(card)!.h], layer: card }}
+    ground={<div style={{ ...boxOf(paper), opacity: paper.opacity, pointerEvents: 'none',
+      backgroundImage: `url(${asset(paper)!.src})`, backgroundRepeat: 'repeat' }} />}
+    fixed={<div style={{ ...boxOf(card), borderRadius: card.radius, overflow: 'hidden', pointerEvents: 'none' }}>
+      <div style={{ ...boxOf(glow), left: glow.x - card.x, top: glow.y - card.y, background: glow.fill,
+        opacity: glow.opacity, filter: `blur(${(glow.blur ?? 0) / 2}px)` }} />
+    </div>}
+    after={<BrandBand id={id} brands={brands} top={T('248:711421').y} />}>
+    <div style={{ ...boxOf(brush), left: 0, width: fw, height: brushH, display: 'flex', justifyContent: 'center' }}>
+      <div style={{ position: 'relative', width: brushW, height: brushH, display: 'grid', placeItems: 'center', flex: 'none' }}>
+        <Media id={`${id}/mark`} src="/graphics/brush-stroke.svg" alt=""
+          title="Click to recolour, resize or swap the brush mark from the library"
+          style={{ position: 'absolute', left: 0, top: 0, width: brushW, height: brushH }} />
+        {/* The board sets the text a hair off the brush's centre; kept. */}
+        <Editable id={`${id}/urgency`} style={{ ...typeOf(u), position: 'relative',
+          left: u.x + u.w / 2 - brush.x - brush.w / 2 }}>{urgency}</Editable>
+      </div>
+    </div>
+
+    <div style={{ ...row('248:711346'), alignItems: 'center' }}>
+      <Bolt id={`${id}/title/bolt-left`} size={T('title/bolt-left').h * k} pale />
+      <Editable id={`${id}/title`} fit={titleFit.contract}
+        style={{ ...typeOf(T('title'), titleFit.fontSize), margin: `0 ${boltGap}px` }}>{title}</Editable>
+      <Bolt id={`${id}/title/bolt-right`} size={T('title/bolt-right').h * k} pale />
+    </div>
+
+    <div style={row('248:711340')}>
+      <Editable id={`${id}/upto`} style={{ ...typeOf(T('upto'), upto ? undefined : 35), whiteSpace: 'pre',
+        marginRight: uptoGap }}>{upto ? 'UP\nTO' : 'EXTRA'}</Editable>
+      <Editable id={`${id}/offer`} style={typeOf(T('offer'))}>{`${percent}% OFF`}</Editable>
+    </div>
+
+    {code && <div style={{ position: 'absolute', left: 350, top: T(first.row).y, width: 500, height: pillH }}>
+      <Media id={`${id}/code/mark`} src="/graphics/pill.svg" fill="#F5EBDF"
+        style={{ position: 'absolute', inset: 0 }} />
+      <div style={{ position: 'relative', textAlign: 'center', color: ink, padding: '11px 0',
+        fontFamily: stack('Quiet Sans'), fontSize: 45 }}>
+        <Editable as="span" id={`${id}/code/label`} style={{ fontWeight: 400 }}>{'CODE '}</Editable>
+        <Editable as="span" id={`${id}/code/value`} style={{ fontWeight: 800 }}>{code}</Editable>
+      </div>
+    </div>}
+
+    {categories.slice(0, TOMORROW_ROWS.length).map((name, n) => {
+      const r = T(first.row), at = (l: { x: number; y: number }) => ({ left: l.x - r.x, top: l.y - r.y });
+      const top = r.y + n * step + codeShift;
+      const lab = T(first.label), tile = T(first.tile), arrow = T(first.arrow);
+      const dual = /dual\s+CTA/i.test(name);
+      const text = name.replace(/\s*\(.*\)$/, '').trim();
+      const fit = fitText(textOf(edits, `${id}/category/${n}`, text), 'section.pillName',
+        { fontMax: lab.text!.size, widthBudget: arrow.x - lab.x - 40 });
+      const kind = THUMB_WORDS.findIndex(w => w.test(text));
+      const thumb = kind < 0 ? undefined : TOMORROW_ROWS[kind];
+      const thumbTile = thumb && T(thumb.tile), thumbImage = thumb && T(thumb.image);
+      const src = thumbImage && asset(thumbImage);
+      return <div key={name + n} style={{ position: 'absolute', left: r.x, top, width: r.w, height: r.h }}>
+        <div style={{ position: 'absolute', inset: 0, filter: shadowOf(T(TOMORROW_ROWS[n]?.row ?? first.row)) }}>
+          <Media id={`${id}/category/${n}/mark`} src="/graphics/pill-wide.svg" alt="Row"
+            title="Click to recolour, resize or swap the row shape from the library"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+        </div>
+        <div style={{ position: 'absolute', ...at(tile), width: tile.w, height: tile.h, borderRadius: tile.radius,
+          background: tile.fill, overflow: 'hidden' }}>
+          {src && <Media id={`${id}/category/${n}/thumb`} src={src.src} alt={text}
+            // The tile's own fill (cropped to it), or an image layer inside the tile.
+            style={thumbImage === thumbTile ? imageRect(thumbImage!) : { position: 'absolute',
+              left: thumbImage!.x - thumbTile!.x, top: thumbImage!.y - thumbTile!.y,
+              width: thumbImage!.w, height: thumbImage!.h, objectFit: 'cover' }} />}
+        </div>
+        <div style={{ ...anchorOf(lab), ...at(lab), alignItems: 'center', height: lab.h }}>
+          <Editable id={`${id}/category/${n}`} fit={fit.contract} style={typeOf(lab, fit.fontSize)}>{text}</Editable>
+        </div>
+        {dual
+          ? <div style={{ position: 'absolute', right: r.x + r.w - arrow.x - arrow.w, top: arrow.y - r.y, display: 'flex', gap: 18,
+              ...type(28, 700), color: lab.fill }}>
+              <Editable id={`${id}/category/${n}/men`}>Men →</Editable>
+              <Editable id={`${id}/category/${n}/women`}>Women →</Editable>
+            </div>
+          : <svg style={{ position: 'absolute', ...at(arrow), width: arrow.w, height: arrow.h, overflow: 'visible' }}
+              viewBox={`0 0 ${arrow.w} ${arrow.h}`} fill="none" stroke={lab.fill} strokeWidth={3} strokeLinecap="round">
+              <path d={`M1.5 ${arrow.h / 2}H${arrow.w - 1.5}M${arrow.w - 21} 1.5L${arrow.w - 1.5} ${arrow.h / 2}L${arrow.w - 21} ${arrow.h - 1.5}`} />
+            </svg>}
+      </div>;
+    })}
+
+    <div style={{ ...anchorOf(button, 'CENTER') }}>
+      <div style={{ position: 'relative', flex: 'none', minWidth: button.w, height: button.h, boxSizing: 'border-box',
+        padding: `0 ${(button.w - label.w) / 2}px`, display: 'grid', placeItems: 'center' }}>
+        <Media id={`${id}/cta/mark`} src="/graphics/pill.svg" alt="Button"
+          title="Click to recolour, resize or swap the button shape from the library"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+        <Editable id={`${id}/cta`} style={{ ...typeOf(label), position: 'relative' }}>{cta}</Editable>
+      </div>
+    </div>
+  </FigmaFrame>;
+}
+
 export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; variant: string }) {
   const s = doc.sends[i], v = emailVariant('sc26_0021', variant, i)!;
   const { edits } = useEdits();
@@ -326,6 +497,9 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
     : today ? 487 : 824;
   if (v.id === 'launch') return <FlashEmailLaunch id={id} zone={s.photo} title={title} percent={percent}
     upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta} code={code} brands={brands} />;
+  if (tomorrow) return <FlashEmailTomorrow id={id} zone={s.photo} title={title} percent={percent}
+    upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta || 'Shop All Sale'} code={code} brands={brands}
+    categories={categoryNames} />;
   const initialSrc = tomorrow ? '/reference/flash-tomorrow-photo-b.png'
     : today ? '/reference/flash-today-photo.png' : '/reference/flash-email-photo.jpg';
   return <Ground id={`${id}/fill`} className="sheet" data-design-variant={v.id}

@@ -14,21 +14,25 @@ import { Picture } from '../../edit/Picture';
 import { CopyBlock } from '../../edit/autoPlace';
 import { useEdits } from '../../edit/store';
 import type { Zone } from '../../model/compose';
-import { cropOf, type FigmaLayout } from './layout';
+import { cropOf, boxOf, type FigmaLayout, type FigmaLayer } from './layout';
 
-export function FigmaFrame({ id, size, layout, zone, photo, background, frameHeight, fixed, after, centred, attrs, children }: {
+export function FigmaFrame({ id, size, layout, zone, photo, background, frameHeight, ground, fixed, after, centred, attrs, children }: {
   /** The asset's id: the sheet is `<id>/fill`, the copy block `<id>/copy`. */
   id: string;
   /** The sheet's px size. */
   size: [number, number];
   layout: FigmaLayout;
   zone: Zone;
-  /** The frame's photo: its edit id, the design's own image, and that image's px size (for the crop). */
-  photo?: { id: string; src: string; size: [number, number] };
+  /** The frame's photo: its edit id, the design's own image, and that
+   *  image's px size (for the crop). It fills the frame, or with `layer`
+   *  sits in that layer's box, corners and crop (a rounded photo card). */
+  photo?: { id: string; src: string; size: [number, number]; layer?: FigmaLayer };
   /** The sheet colour behind the photo. */
   background?: string;
   /** How much of the sheet's height the frame fills; all of it by default. */
   frameHeight?: number;
+  /** Layers drawn under the photo (a paper texture round a photo card). */
+  ground?: ReactNode;
   /** Layers that stay put and that the copy keeps clear of. */
   fixed?: ReactNode;
   /** Sheet content below the frame, in the sheet's own px. */
@@ -41,14 +45,18 @@ export function FigmaFrame({ id, size, layout, zone, photo, background, frameHei
   const { edits } = useEdits();
   const [w, h] = size;
   const [fw, fh] = layout.size;
-  const crop = photo && layout.frame.crop ? cropOf(layout.frame.crop, [fw, fh], photo.size) : undefined;
+  const at = photo?.layer;
+  const cropped = at ? at.crop : layout.frame.crop;
+  const crop = photo && cropped ? cropOf(cropped, at ? [at.w, at.h] : [fw, fh], photo.size) : undefined;
   return <Ground id={`${id}/fill`} className="sheet" {...attrs} style={{ width: w, height: h, position: 'relative',
     overflow: 'hidden', background: background ?? layout.frame.fill }}>
     <div style={{ position: 'absolute', width: fw, height: fh,
       transform: `scale(${w / fw},${(frameHeight ?? h) / fh})`, transformOrigin: 'top left' }}>
+      {ground}
       {photo && <Picture id={photo.id} zone={zone} initialSrc={photo.src}
         focus={crop?.focus} initialScale={crop?.initialScale}
-        style={{ position: 'absolute', inset: 0, width: fw, height: fh, overflow: 'hidden' }} />}
+        style={at ? { ...boxOf(at), borderRadius: at.radius, overflow: 'hidden' }
+          : { position: 'absolute', inset: 0, width: fw, height: fh, overflow: 'hidden' }} />}
       {fixed}
       <CopyBlock id={`${id}/copy`} edits={edits} fixed={centred}>{children}</CopyBlock>
     </div>

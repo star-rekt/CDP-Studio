@@ -10,5 +10,20 @@
     "file": "7r3YL4Zko0WfQs5vnSO9OT",
     "node": "248:711098",
     "note": "SC26_0021 Flash Sale Apr 4, Email 1 (launch) hero"
+  },
+  {
+    "slug": "flash-email-tomorrow",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711329",
+    "note": "SC26_0021 Flash Sale, Email 2 (ends tomorrow) hero; 711331 sits wholly under the photo card 711332",
+    "skip": [
+      "248:711331"
+    ]
+  },
+  {
+    "slug": "flash-email-today",
+    "file": "7r3YL4Zko0WfQs5vnSO9OT",
+    "node": "248:711246",
+    "note": "SC26_0021 Flash Sale, Email 3 (ends today) hero"
   }
 ]

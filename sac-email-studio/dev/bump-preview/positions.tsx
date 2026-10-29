@@ -13,9 +13,10 @@ import type { SheetAsset } from '../../src/sheet/types';
 import type { FigmaLayout } from '../../src/render/figma/layout';
 import { photoFor, type Doc } from '../../src/model/compose';
 import { Flash, FLASH_HERO_FIGMA } from '../../src/render/templates/flash/BoardHero';
-import { FlashEmailHero, FLASH_EMAIL_FIGMA } from '../../src/render/templates/flash/FlashEmail';
+import { FlashEmailHero, FLASH_EMAIL_FIGMA, FLASH_EMAIL_TOMORROW_FIGMA } from '../../src/render/templates/flash/FlashEmail';
 import flashHero from '../../src/data/figma/flash-hero.json';
 import flashEmailHero from '../../src/data/figma/flash-email-hero.json';
+import flashEmailTomorrow from '../../src/data/figma/flash-email-tomorrow.json';
 
 /** `prefix` is the ids' part before each map key. */
 type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
@@ -30,6 +31,11 @@ const emailDoc = { brief: { name: 'Flash Sale', type: 'flash-sale', percent: '70
     offer: 'Up to 70% off', brands: [] },
   sends: [{ id: 'E1', label: 'Email 1', photo: photoFor('hike', 0), sections: [{ kind: 'hero', design: 'Flash Sale',
     copy: '', cta: 'Shop Now', offer: 'Up to 70% off' }] }] } as unknown as Doc;
+/** Email 2 (ends tomorrow): the board's own urgency, categories and CTA. */
+const tomorrowDoc = { ...emailDoc, brief: { ...emailDoc.brief, duration: 'ENDS TOMORROW' },
+  sends: [{ ...emailDoc.sends[0], sections: [{ kind: 'hero', design: 'Flash Sale', copy: '', cta: 'Shop All Sale',
+    offer: 'Up to 70% off' }, { kind: 'categoryTiles', items: ['Men’s Apparel', 'Women’s Apparel', 'Footwear',
+    'Camp Gear', 'Climb Gear', 'Daypacks'].map(name => ({ name })) }] }] } as unknown as Doc;
 
 const TARGETS: Target[] = [{
   slug: 'flash-hero', layout: flashHero as unknown as FigmaLayout, map: FLASH_HERO_FIGMA,
@@ -37,6 +43,9 @@ const TARGETS: Target[] = [{
 }, {
   slug: 'flash-email-hero', layout: flashEmailHero as unknown as FigmaLayout, map: FLASH_EMAIL_FIGMA,
   prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={emailDoc} i={0} variant="launch" />,
+}, {
+  slug: 'flash-email-tomorrow', layout: flashEmailTomorrow as unknown as FigmaLayout, map: FLASH_EMAIL_TOMORROW_FIGMA,
+  prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={tomorrowDoc} i={0} variant="tomorrow" />,
 }];
 
 export type Row = { target: string; layer: string; figma: string; hidden?: boolean; missing?: boolean;
