@@ -993,4 +993,4 @@ clipping frames inside it included. Plugin `BUILD`: `clips-3`.
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 19096b8
