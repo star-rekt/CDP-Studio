@@ -611,4 +611,4 @@ Bump with 40 assets and both text edits. Its file is rewritten only when it is n
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: 2f75666
