@@ -115,4 +115,4 @@ carried a code string showed a pill. It now uses the hero desktop's rule (`noCod
 on all three sends. Checked: code → shown; noCode flag → removed; no code → removed, for launch,
 tomorrow and today. Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: cc2713a
