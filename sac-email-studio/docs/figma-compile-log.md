@@ -370,3 +370,15 @@ rows).
 Rollback: `git revert <sha>`.
 
 sha: d1e1781
+
+## Step 19 — Brush stroke fills its box (E2/E4 "ENDS TOMORROW" spilled)
+The tomorrow board's brush box is 520×66, sized for its own 13-character "ENDS TOMORROW". Our
+`brush-stroke.svg` (437×79) had no `preserveAspectRatio`, so as a CSS mask it kept its own
+proportions and painted only ~70% of that long box. The text ran off both ends while measuring
+green. It now has `preserveAspectRatio="none"` and stretches to its box as in Figma. Boxes that
+already have its proportions (E1, E3, hero, socials) look the same. Copy past the board's count
+contracts (step 18), so the brush never needs to grow.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)
