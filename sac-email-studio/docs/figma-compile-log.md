@@ -269,4 +269,4 @@ sha: 4d041e1
 
 Rollback: `git revert <sha>`.
 
-sha: (pending)
+sha: e947f93
