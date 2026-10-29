@@ -15,6 +15,7 @@ import { FigmaFrame } from '../../figma/FigmaFrame';
 import flashEmailHero from '../../../data/figma/flash-email-hero.json';
 import flashEmailTomorrow from '../../../data/figma/flash-email-tomorrow.json';
 import flashEmailToday from '../../../data/figma/flash-email-today.json';
+import flashEmailHeroBand from '../../../data/figma/flash-email-hero-band.json';
 
 const orange = '#F14222', ink = '#333';
 const type = (size: number, weight = 800): React.CSSProperties => ({
@@ -31,35 +32,32 @@ function Bolt({ id, size, pale = false }: { id: string; size: number; pale?: boo
     // bolt has no text to stop it: it was squeezed to 0px wide.
     style={{ width: size * 40 / 88, height: size, display: 'inline-block', verticalAlign: 'middle', flex: 'none' }} />;
 }
-/** The brand strip right under the 'launch' hero: exact logo positions off
- *  the board, not a space-around guess. */
-function BrandBand({ id, brands, top, exact = false }: {
-  id: string; brands: string[]; top: number; exact?: boolean;
-}) {
-  const positions = [
-    { left: 124, top: 26, width: 188, height: 77 },
-    { left: 440, top: 26, width: 128, height: 77 },
-    { left: 696, top: 26, width: 142, height: 77 },
-    { left: 965, top: 22, width: 111, height: 85 },
-  ];
+/** A board's brand strip: its band (`rect`) and its four logo slots, left to
+ *  right, all from its compiled Figma frame. The brief's brands fill the
+ *  board's own slots, each logo contained in its slot's box. */
+type Band = { layout: FigmaLayout; rect: string; slots: readonly string[] };
+
+/** The brand strip under a hero, `top` on the sheet. */
+function BrandBand({ id, brands, top, band }: { id: string; brands: string[]; top: number; band: Band }) {
+  const rect = layerOf(band.layout, band.rect);
+  const fill = rect.images?.[0], texture = fill && band.layout.assets?.[fill.ref];
   {/* A bare <div> here had no data-id -- unselectable, unrecolourable, and
       exported as an anonymous Figma "block" instead of a named layer. */}
-  return <Ground id={`${id}/strip/fill`} style={{ position: 'absolute', left: 0, top, width: 1200, height: 126,
-    background: orange, overflow: 'hidden',
-    ...(exact ? {} : { display: 'flex', alignItems: 'center', justifyContent: 'space-around' }) }}>
-    {brands.map((brand, n) => {
+  return <Ground id={`${id}/strip/fill`} style={{ position: 'absolute', left: 0, top, width: rect.w, height: rect.h,
+    background: rect.fill ?? orange, overflow: 'hidden' }}>
+    {texture && <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: `url(${texture.src})`,
+      backgroundSize: 'cover', mixBlendMode: fill.blend === 'SCREEN' ? 'screen' : undefined, opacity: fill.opacity }} />}
+    {brands.slice(0, band.slots.length).map((brand, n) => {
       const item = findMedia(brand);
-      const pos = exact ? positions[n] : undefined;
-      const style: React.CSSProperties = pos
-        ? { position: 'absolute', left: pos.left, top: pos.top, width: pos.width, height: pos.height, objectFit: 'contain' }
-        : { width: 190, height: 80, objectFit: 'contain' };
+      const slot = layerOf(band.layout, band.slots[n]);
       // A brand the library doesn't stock yet keeps a real placeholder logo
       // (cycling the known set), not plain text -- every brand slot is an
       // image, same as the ones the library does resolve.
       const placeholder = ['the-north-face', 'patagonia', 'mountain-hardwear', 'osprey'][n % 4];
       const src = item?.kind === 'brand' ? item.file : `/logos/brand-${placeholder}.svg`;
-      return <Media key={`${brand}-${n}`} id={`${id}/brand/${n}`}
-        src={src} alt={brand} style={style} />;
+      return <Media key={`${brand}-${n}`} id={`${id}/brand/${n}`} src={src} alt={brand}
+        style={{ position: 'absolute', left: slot.x - rect.x, top: slot.y - rect.y, width: slot.w, height: slot.h,
+          objectFit: 'contain' }} />;
     })}
   </Ground>;
 }
@@ -85,7 +83,8 @@ export const FLASH_EMAIL_TOMORROW_FIGMA = {
   'category/3/mark': '248:711379', 'category/3': '248:711384',
   'category/4/mark': '248:711388', 'category/4': '248:711394',
   'category/5/mark': '248:711409', 'category/5': '248:711415',
-  'cta/mark': '248:711419', cta: '248:711420',
+  'cta/mark': '248:711419', cta: '248:711420', 'strip/fill': '248:711422',
+  'brand/0': '248:711424', 'brand/1': '248:711425', 'brand/2': '248:711426', 'brand/3': '248:711427',
 } as const;
 
 /** The same for the 'today' send (src/data/figma/flash-email-today.json). */
@@ -100,15 +99,19 @@ export const FLASH_EMAIL_TODAY_FIGMA = {
  *  its photo, and how much sheet runs on below the frame (the brand strip). */
 type HeroSpec = { variant: string; layout: FigmaLayout; map: Record<keyof typeof FLASH_EMAIL_FIGMA, string>;
   titleRow: string; offerRow: string; photo: { src: string; size: [number, number] };
-  below: number; brandTop: number; codeTop: number; ctaTop?: number };
+  below: number; brandTop: number; band: Band; codeTop: number; ctaTop?: number };
 const LAUNCH: HeroSpec = { variant: 'launch', layout: flashEmailHero as unknown as FigmaLayout, map: FLASH_EMAIL_FIGMA,
   titleRow: '248:711107', offerRow: '248:711101', photo: { src: '/reference/flash-email-photo.jpg', size: [4096, 2373] },
-  below: 126, brandTop: 1029, codeTop: 650 };
+  below: 126, brandTop: 1029, codeTop: 650,
+  // E1's strip is its own frame on the board, just under the hero.
+  band: { layout: flashEmailHeroBand as unknown as FigmaLayout, rect: '248:711124',
+    slots: ['248:711129', '248:711127', '248:711128', '248:711126'] } };
 const todayLayout = flashEmailToday as unknown as FigmaLayout;
 const todayPhoto = todayLayout.assets![todayLayout.frame.images![0].ref];
 const TODAY: HeroSpec = { variant: 'today', layout: todayLayout, map: FLASH_EMAIL_TODAY_FIGMA,
   titleRow: '248:711255', offerRow: '248:711249', photo: { src: todayPhoto.src, size: [todayPhoto.w, todayPhoto.h] },
-  below: 0, brandTop: 1169, codeTop: 715 };
+  below: 0, brandTop: 1169, codeTop: 715,
+  band: { layout: todayLayout, rect: '248:711272', slots: ['248:711277', '248:711275', '248:711276', '248:711274'] } };
 
 /** A single-photo send's hero (launch, ends today), every box, size, colour
  *  and crop from its Figma frame; only behaviour is decided here:
@@ -150,7 +153,7 @@ function FlashEmailCompiled({ spec, id, zone, title, percent, upto, urgency, cta
   return <FigmaFrame id={id} size={[fw, fh + spec.below]} frameHeight={fh} layout={spec.layout} zone={zone} centred
     background="#d9d9d9" attrs={{ 'data-design-variant': spec.variant }}
     photo={{ id: `${id}/photo`, ...spec.photo }}
-    after={<BrandBand id={id} brands={brands} top={spec.brandTop} exact />}>
+    after={<BrandBand id={id} brands={brands} top={spec.brandTop} band={spec.band} />}>
     {/* Centred on the board's own brush centre, which isn't always the sheet's. */}
     <div style={{ ...boxOf(brush), left: brush.x + brush.w / 2 - fw / 2, width: fw, height: brushH,
       display: 'flex', justifyContent: 'center' }}>
@@ -265,7 +268,8 @@ function FlashEmailTomorrow({ id, zone, title, percent, upto, urgency, cta, code
       <div style={{ ...boxOf(glow), left: glow.x - card.x, top: glow.y - card.y, background: glow.fill,
         opacity: glow.opacity, filter: `blur(${(glow.blur ?? 0) / 2}px)` }} />
     </div>}
-    after={<BrandBand id={id} brands={brands} top={T('248:711421').y} />}>
+    after={<BrandBand id={id} brands={brands} top={T('248:711422').y}
+      band={{ layout: TOMORROW, rect: '248:711422', slots: ['248:711424', '248:711425', '248:711426', '248:711427'] }} />}>
     {/* Centred on the board's own brush centre, which isn't always the sheet's. */}
     <div style={{ ...boxOf(brush), left: brush.x + brush.w / 2 - fw / 2, width: fw, height: brushH,
       display: 'flex', justifyContent: 'center' }}>

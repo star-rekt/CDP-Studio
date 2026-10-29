@@ -256,3 +256,17 @@ frames. Large photos are saved as JPEG. All seven frames come to 5.9MB.
 Rollback: `git revert <sha>`.
 
 sha: 4d041e1
+
+## Step 14 — Flash email brand strips compiled
+- Each email's strip uses its board's own band and logo slots: E1 from its own frame under the
+  hero (`248:711123`, new in `frames.json`); E2 and E3 from inside their frames.
+- The brief's brands fill the board's four slots left to right, each contained in its slot's box.
+- The band gets the board's screen texture (22%).
+- `BrandBand` takes a `Band` (layout, band rect, slots) instead of the old hard-coded launch
+  positions and the space-around fallback E2 used.
+- Position check: every band and logo slot exact on E1, E2 and E3. The check page gained `origin`,
+  for a frame that sits partway down the sheet.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

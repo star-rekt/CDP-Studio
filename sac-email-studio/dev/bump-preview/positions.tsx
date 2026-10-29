@@ -18,14 +18,17 @@ import flashHero from '../../src/data/figma/flash-hero.json';
 import flashEmailHero from '../../src/data/figma/flash-email-hero.json';
 import flashEmailTomorrow from '../../src/data/figma/flash-email-tomorrow.json';
 import flashEmailToday from '../../src/data/figma/flash-email-today.json';
+import flashEmailHeroBand from '../../src/data/figma/flash-email-hero-band.json';
 import { FlashSocial, FLASH_SOCIAL_FIGMA } from '../../src/render/templates/flash/FlashSocial';
 import flashSocial1x1 from '../../src/data/figma/flash-social-1x1.json';
 import flashSocial4x5 from '../../src/data/figma/flash-social-4x5.json';
 import flashSocial9x16 from '../../src/data/figma/flash-social-9x16.json';
 
-/** `prefix` is the ids' part before each map key. */
+/** `prefix` is the ids' part before each map key; `origin` is where the
+ *  frame's top left sits on the sheet, when it isn't the sheet's (a brand
+ *  strip that is its own frame under a hero). */
 type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
-  prefix: string; render: () => React.ReactNode };
+  prefix: string; render: () => React.ReactNode; origin?: [number, number] };
 
 const heroAsset: SheetAsset = { id: 'hero-desktop/positions/launch', format: 'hero-desktop', size: [1418, 906], scope: {},
   label: 'Flash hero desktop', variant: 'launch', media: {}, because: 'position-check',
@@ -61,10 +64,15 @@ const TARGETS: Target[] = [{
   slug: 'flash-email-tomorrow', layout: flashEmailTomorrow as unknown as FigmaLayout, map: FLASH_EMAIL_TOMORROW_FIGMA,
   prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={tomorrowDoc} i={0} variant="tomorrow" />,
 }, {
-  slug: 'flash-email-today', layout: flashEmailToday as unknown as FigmaLayout, map: FLASH_EMAIL_TODAY_FIGMA,
+  slug: 'flash-email-today', layout: flashEmailToday as unknown as FigmaLayout, map: { ...FLASH_EMAIL_TODAY_FIGMA,
+    'strip/fill': '248:711272', 'brand/0': '248:711277', 'brand/1': '248:711275', 'brand/2': '248:711276', 'brand/3': '248:711274' },
   prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={{ ...emailDoc, brief: { ...emailDoc.brief,
     duration: 'ENDS TODAY' } } as unknown as Doc} i={0} variant="today" />,
 },
+  { slug: 'flash-email-hero-band', layout: flashEmailHeroBand as unknown as FigmaLayout, origin: [0, 1029],
+    map: { 'strip/fill': '248:711124', 'brand/0': '248:711129', 'brand/1': '248:711127', 'brand/2': '248:711128',
+      'brand/3': '248:711126' },
+    prefix: 'E1/flash-email', render: () => <FlashEmailHero doc={emailDoc} i={0} variant="launch" /> },
   socialTarget('1x1', flashSocial1x1, [1080, 1080]),
   socialTarget('4x5', flashSocial4x5, [1080, 1350]),
   socialTarget('9x16', flashSocial9x16, [1080, 1920]),
@@ -91,6 +99,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 
 function measure(t: Target, sheet: HTMLElement): Row[] {
   const s = sheet.getBoundingClientRect(), k = t.layout.size[0] / s.width;
+  const [ox, oy] = t.origin ?? [0, 0];
   return Object.entries(t.map).map(([part, fid]) => {
     const f = t.layout.layers[fid];
     const el = sheet.querySelector(`[data-id="${CSS.escape(`${t.prefix}/${part}`)}"]`);
@@ -101,7 +110,7 @@ function measure(t: Target, sheet: HTMLElement): Row[] {
     if (!f.visible) return { ...base, hidden: true, dx: 0, dy: 0, dw: 0, dh: 0, off: 0 };
     if (!el) return { ...base, missing: true, dx: 0, dy: 0, dw: 0, dh: 0, off: Infinity };
     const r = el.getBoundingClientRect();
-    const dx = r1((r.left - s.left) * k - f.x), dy = r1((r.top - s.top) * k - f.y);
+    const dx = r1((r.left - s.left) * k - ox - f.x), dy = r1((r.top - s.top) * k - oy - f.y);
     const dw = r1(r.width * k - f.w), dh = r1(r.height * k - f.h);
     return { ...base, dx, dy, dw, dh, off: Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dw), Math.abs(dy + dh)) };
   });
@@ -120,20 +129,21 @@ function Check({ t }: { t: Target }) {
     }, 500));
   }, [t]);
   const [w, h] = t.layout.size;
+  const [ox, oy] = t.origin ?? [0, 0];
   return <section>
     <h2>{t.slug} <small>{t.layout.source.name} · {t.layout.source.node}</small></h2>
     <label>Figma render <input type="range" min={0} max={1} step={0.05} value={fade}
       onChange={e => setFade(+e.target.value)} /> {Math.round(fade * 100)}%</label>
-    <div className="stage" style={{ width: w, minHeight: h }}>
+    <div className="stage" style={{ width: w + ox, minHeight: h + oy }}>
       <div ref={sheet}><Ctx.Provider value={API}>{t.render()}</Ctx.Provider></div>
-      <img src={`/figma/${t.slug}.png`} alt="" style={{ opacity: fade, width: w, height: h }} />
+      <img src={`/figma/${t.slug}.png`} alt="" style={{ opacity: fade, width: w, height: h, left: ox, top: oy }} />
       {Object.entries(t.map).map(([part, fid]) => {
         const f = t.layout.layers[fid];
-        return f.visible && <i key={part} className="fig" style={{ left: f.x, top: f.y, width: f.w, height: f.h }} />;
+        return f.visible && <i key={part} className="fig" style={{ left: ox + f.x, top: oy + f.y, width: f.w, height: f.h }} />;
       })}
       {rows?.filter(r => !r.hidden && !r.missing).map(r => {
         const f = t.layout.layers[r.figma];
-        return <i key={r.layer} className="ours" style={{ left: f.x + r.dx, top: f.y + r.dy, width: f.w + r.dw, height: f.h + r.dh }} />;
+        return <i key={r.layer} className="ours" style={{ left: ox + f.x + r.dx, top: oy + f.y + r.dy, width: f.w + r.dw, height: f.h + r.dh }} />;
       })}
     </div>
     {rows && <table><thead><tr><th>layer</th><th>Δx</th><th>Δy</th><th>Δw</th><th>Δh</th><th>worst edge</th><th>note</th></tr></thead>
