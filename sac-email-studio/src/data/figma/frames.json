@@ -94,5 +94,11 @@
       "248:711165",
       "248:711167"
     ]
+  },
+  {
+    "slug": "bump-hero",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "569:15",
+    "note": "SC26_0058 Wk33 Bump, hero desktop (launch) -- the design bump/Hero.tsx renders"
   }
 ]

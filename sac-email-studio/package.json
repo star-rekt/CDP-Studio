@@ -27,7 +27,9 @@
     "preview": "vite preview",
     "preview:bump": "vite --config vite.bump-preview.config.ts",
     "figma:pull": "node --import tsx scripts/figma-pull.ts",
-    "check:positions": "node scripts/check-positions.mjs"
+    "check:positions": "node scripts/check-positions.mjs",
+    "positions:bump": "vite --config vite.bump-positions.config.ts",
+    "check:positions:bump": "POSITIONS_URL=http://localhost:5182/ node scripts/check-positions.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.1.1",

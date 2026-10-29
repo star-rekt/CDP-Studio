@@ -5,10 +5,10 @@
  *    /positions.html   table + overlay (Figma render on top, slider fades it;
  *                      magenta = Figma's box, cyan = ours)
  *
- *  window.__positions holds the rows for scripts/check-positions.mjs. */
-import { useEffect, useRef, useState } from 'react';
+ *  window.__positions holds the rows for scripts/check-positions.mjs; the
+ *  check itself is ./positionsCheck.tsx, shared with the Bump page (5182). */
 import { createRoot } from 'react-dom/client';
-import { Ctx, EMPTY, type Api } from '../../src/edit/store';
+import { Check, type Target } from './positionsCheck';
 import type { SheetAsset } from '../../src/sheet/types';
 import type { FigmaLayout } from '../../src/render/figma/layout';
 import { photoFor, type Doc } from '../../src/model/compose';
@@ -31,13 +31,6 @@ import flashSocial1x1 from '../../src/data/figma/flash-social-1x1.json';
 import flashSocial4x5 from '../../src/data/figma/flash-social-4x5.json';
 import flashSocial9x16 from '../../src/data/figma/flash-social-9x16.json';
 
-/** `prefix` is the ids' part before each map key; `origin` is where the
- *  frame's top left sits on the sheet, when it isn't the sheet's (a brand
- *  strip that is its own frame under a hero). */
-type Target = { slug: string; layout: FigmaLayout; map: Record<string, string>;
-  prefix: string; render: () => React.ReactNode; origin?: [number, number];
-  /** Measure from this `[data-frame]` block's top left (a body section) rather than the sheet's. */
-  frame?: string };
 
 const heroAsset: SheetAsset = { id: 'hero-desktop/positions/launch', format: 'hero-desktop', size: [1418, 906], scope: {},
   label: 'Flash hero desktop', variant: 'launch', media: {}, because: 'position-check',
@@ -115,90 +108,6 @@ const TARGETS: Target[] = [{
   socialTarget('9x16', flashSocial9x16, [1080, 1920]),
 ];
 
-export type Row = { target: string; layer: string; figma: string; hidden?: boolean; missing?: boolean;
-  dx: number; dy: number; dw: number; dh: number; off: number; note?: string };
-declare global { interface Window { __positions?: Row[]; __positionsDone?: boolean } }
-
-const noop = () => {};
-const API = { edits: EMPTY, mode: 'preview', selected: null, selectedGroup: [], library: [],
-  select: noop, toggleGroup: noop, addToGroup: noop, setGroup: noop, clearGroup: noop, setText: noop,
-  nudge: noop, resize: noop, setPic: noop, setPaint: noop, reset: noop, resetAll: noop,
-  addLibrary: async () => { throw new Error('read only'); }, retagLibrary: async () => {}, removeLibrary: async () => {},
-  addGraphic: () => '', removeGraphic: noop, addCustomText: () => '', removeCustomText: noop, setCustomBackground: noop,
-} as unknown as Api;
-
-/** Chrome and Figma lay the same font out a little differently -- up to
- *  ~0.6% of a run's width on these boards -- so a few px is text engine, not
- *  placement. Shared with scripts/check-positions.mjs. */
-export const TOLERANCE = 4;
-
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
-/** Each mapped layer's offset from Figma, and where the frame's top left
- *  sits on the sheet (its `origin`, plus its block's position if it has one). */
-function measure(t: Target, sheet: HTMLElement): { rows: Row[]; origin: [number, number] } {
-  const s = sheet.getBoundingClientRect(), k = sheet.offsetWidth / s.width;
-  const block = t.frame ? sheet.querySelector(`[data-frame="${t.frame}"]`)?.getBoundingClientRect() : undefined;
-  const ox = (t.origin?.[0] ?? 0) + (block ? (block.left - s.left) * k : 0);
-  const oy = (t.origin?.[1] ?? 0) + (block ? (block.top - s.top) * k : 0);
-  const rows = Object.entries(t.map).map(([part, fid]) => {
-    const f = t.layout.layers[fid];
-    const el = sheet.querySelector(`[data-id="${CSS.escape(`${t.prefix}/${part}`)}"]`);
-    // Per-character styling in Figma (a tightened space) that an editable run can't carry.
-    const runs = f.text?.runs?.map(r => `"${f.text!.chars.slice(r.from, r.to)}" at ${r.from}: ${
-      Object.entries(r.style).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('; ');
-    const base = { target: t.slug, layer: part, figma: fid, ...(runs ? { note: `Figma styles ${runs}` } : null) };
-    if (!f.visible) return { ...base, hidden: true, dx: 0, dy: 0, dw: 0, dh: 0, off: 0 };
-    if (!el) return { ...base, missing: true, dx: 0, dy: 0, dw: 0, dh: 0, off: Infinity };
-    const r = el.getBoundingClientRect();
-    const dx = r1((r.left - s.left) * k - ox - f.x), dy = r1((r.top - s.top) * k - oy - f.y);
-    const dw = r1(r.width * k - f.w), dh = r1(r.height * k - f.h);
-    return { ...base, dx, dy, dw, dh, off: Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dw), Math.abs(dy + dh)) };
-  });
-  return { rows, origin: [ox, oy] };
-}
-
-function Check({ t }: { t: Target }) {
-  const sheet = useRef<HTMLDivElement>(null);
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [fade, setFade] = useState(0.5);
-  const [[ox, oy], setOrigin] = useState<[number, number]>(t.origin ?? [0, 0]);
-  useEffect(() => {
-    void document.fonts.ready.then(() => setTimeout(() => {
-      const { rows: found, origin } = measure(t, sheet.current!.querySelector('.sheet') as HTMLElement);
-      setRows(found);
-      setOrigin(origin);
-      window.__positions = [...(window.__positions ?? []), ...found];
-      window.__positionsDone = new Set(window.__positions.map(r => r.target)).size === TARGETS.length;
-    }, 500));
-  }, [t]);
-  const [w, h] = t.layout.size;
-  return <section>
-    <h2>{t.slug} <small>{t.layout.source.name} · {t.layout.source.node}</small></h2>
-    <label>Figma render <input type="range" min={0} max={1} step={0.05} value={fade}
-      onChange={e => setFade(+e.target.value)} /> {Math.round(fade * 100)}%</label>
-    <div className="stage" style={{ width: w + ox, minHeight: h + oy }}>
-      <div ref={sheet}><Ctx.Provider value={API}>{t.render()}</Ctx.Provider></div>
-      <img src={`/figma/${t.slug}.png`} alt="" style={{ opacity: fade, width: w, height: h, left: ox, top: oy }} />
-      {Object.entries(t.map).map(([part, fid]) => {
-        const f = t.layout.layers[fid];
-        return f.visible && <i key={part} className="fig" style={{ left: ox + f.x, top: oy + f.y, width: f.w, height: f.h }} />;
-      })}
-      {rows?.filter(r => !r.hidden && !r.missing).map(r => {
-        const f = t.layout.layers[r.figma];
-        return <i key={r.layer} className="ours" style={{ left: ox + f.x + r.dx, top: oy + f.y + r.dy, width: f.w + r.dw, height: f.h + r.dh }} />;
-      })}
-    </div>
-    {rows && <table><thead><tr><th>layer</th><th>Δx</th><th>Δy</th><th>Δw</th><th>Δh</th><th>worst edge</th><th>note</th></tr></thead>
-      <tbody>{rows.map(r => <tr key={r.layer} className={r.hidden ? 'hidden' : r.off > TOLERANCE ? 'bad' : 'ok'}>
-        <td>{r.layer}</td>
-        {r.hidden ? <td colSpan={5}>hidden in Figma</td> : r.missing ? <td colSpan={5}>not on the page</td>
-          : <><td>{r.dx}</td><td>{r.dy}</td><td>{r.dw}</td><td>{r.dh}</td><td>{r1(r.off)}px</td></>}
-        <td style={{ textAlign: 'left' }}>{r.note}</td>
-      </tr>)}</tbody></table>}
-  </section>;
-}
-
 createRoot(document.getElementById("root")!).render(<>
-  {TARGETS.map(t => <Check key={t.slug} t={t} />)}
+  {TARGETS.map(t => <Check key={t.slug} t={t} total={TARGETS.length} />)}
 </>);

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="https://use.typekit.net/xme8utp.css" />
+    <title>Bump position check</title>
+    <style>
+      body { margin: 16px; background: #e8e8e8; font-family: system-ui, sans-serif; font-size: 13px; }
+      .stage { position: relative; margin: 8px 0; box-shadow: 0 1px 4px #0003; }
+      .stage > img { position: absolute; left: 0; top: 0; pointer-events: none; }
+      .stage i { position: absolute; pointer-events: none; box-sizing: border-box; }
+      .stage i.fig { outline: 2px solid #ff00d4; }
+      .stage i.ours { outline: 2px dashed #00e5ff; }
+      table { border-collapse: collapse; background: #fff; margin-bottom: 32px; }
+      td, th { padding: 3px 10px; text-align: right; } td:first-child, th:first-child { text-align: left; }
+      tr.bad td { background: #fde2e1; } tr.ok td { background: #e3f5e8; } tr.hidden td { color: #888; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>

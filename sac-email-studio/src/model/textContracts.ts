@@ -50,6 +50,19 @@ export function fitText(text: string, key: string, opts: FitOpts): { fontSize: n
   return { fontSize, contract: { key, budget: widthBudget, designSize: fontMax, minSize: fontMin, charFactor } };
 }
 
+/** A run's contract straight from its compiled Figma text layer: designed at
+ *  the board's size, the board text's own width as its room, the board
+ *  text's own average character width -- so the board's copy is exactly the
+ *  ideal count and longer copy contracts (down to 60% of the board's size).
+ *  `room` widens the space where the board text doesn't fill its slot. Flash
+ *  has the same rule over its own role registry (flash/textContracts.ts). */
+export function boardFit(text: string, key: string,
+  layer: { w: number; text?: { chars: string; size: number } }, room = layer.w) {
+  const t = layer.text!, chars = Math.max(1, t.chars.trimEnd().length);
+  return fitText(text, key, { widthBudget: room, fontMax: t.size, fontMin: Math.round(t.size * 0.6),
+    charFactor: layer.w / (chars * t.size) });
+}
+
 /** measureAndFit's contract, for the field it sizes. */
 export const measuredContract = (key: string, font: { family: string; weight: number },
   opts: { widthBudget: number; fontMax?: number; fontMin?: number }): Contract =>

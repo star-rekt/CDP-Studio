@@ -382,3 +382,37 @@ contracts (step 18), so the brush never needs to grow.
 Rollback: `git revert <sha>`.
 
 sha: 7e5be66
+
+## Step 20 — Bump position check on its own server; Bump hero desktop compiled (`569:15`)
+**New server:** `npm run positions:bump`, localhost:5182 (`vite.bump-positions.config.ts`,
+`dev/bump-positions/`); headless with `npm run check:positions:bump`. The check itself moved into
+`dev/bump-preview/positionsCheck.tsx`, shared by both pages. `positions.html` on 5181 behaves as
+before (same 17 rows).
+
+**Frame:** `bump/Hero.tsx` was transcribed from SC26_0058 Wk33 Bump's hero desktop (`569:15`, the
+page linked: full-bleed photo, copy on the right), so that's the frame compiled (`bump-hero`).
+The SC26_0060 board's own hero (`569:10`) is a different design: photo collage, copy top left.
+
+**Before**, against Figma:
+- urgency 25px narrow;
+- EXTRA box 171px off (a lockup-wide box with the text right-aligned in it);
+- 20% OFF 14px short (its font was capped to stop the lines overlapping, which trimmed boxes no
+  longer need);
+- CTA 11px off;
+- photo crop off (runners ghosted).
+
+**After** (`BumpHero` on `FigmaFrame`):
+- every layer within 3.3px; the photo at Figma's crop;
+- the code line at its board box (top 639, right 1351).
+
+Behaviour:
+- `boardFit` (now also in the shared `model/textContracts.ts`) on urgency, EXTRA, offer, code line
+  and CTA: the board's copy is the ideal count, longer copy contracts to 60% of the board size.
+- Rows end on their own board right edge and grow left.
+- The lockup's soft glow (150px drop shadow) is kept.
+- **The board's dark gradient over the photo is removed** (user: it fought other photos).
+- Smart placement as before (lab: places on gallery photos).
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)
