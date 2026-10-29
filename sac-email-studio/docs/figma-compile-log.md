@@ -284,3 +284,13 @@ tall.
 Rollback: `git revert <sha>`.
 
 sha: cdefe74
+
+## Step 16 — E2 hero thumbnails: no empty tiles
+A category with no board shot (Skis, Snowboards) left its hero row's thumbnail empty. It now shows
+the photo the body's own category tile uses for it: the pursuit photo `photoFor(pursuit, n)`, the
+same index on the same list. It's still a library swap. Live session: all six E2 rows have a
+thumbnail.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

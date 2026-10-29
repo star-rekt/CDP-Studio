@@ -9,7 +9,7 @@ import { emailVariant } from '../../../templates/variants';
 import { stack } from '../../../fonts';
 import { find as findMedia } from '../../../model/media';
 import { measureTextWidth, looksLikeAName, fitText } from './textContracts';
-import type { Zone } from '../../../model/compose';
+import { photoFor, photoUrl, type Zone } from '../../../model/compose';
 import { layerOf, boxOf, anchorOf, typeOf, imageRect, type FigmaLayout } from '../../figma/layout';
 import { FigmaFrame } from '../../figma/FigmaFrame';
 import flashEmailHero from '../../../data/figma/flash-email-hero.json';
@@ -223,8 +223,9 @@ const TOMORROW_ROWS = [
   { row: '248:711388', label: '248:711394', tile: '248:711390', image: '248:711391', arrow: '248:711395' }, // Climb Gear
   { row: '248:711409', label: '248:711415', tile: '248:711411', image: '248:711412', arrow: '248:711416' }, // Daypacks
 ];
-/** Which board thumbnail a category gets, by what it names; none matched,
- *  the tile stays empty for the designer to fill from the library. */
+/** Which board thumbnail a category gets, by what it names. None matched,
+ *  the tile shows the photo the body's own category tile for it does (its
+ *  pursuit photo), so the row is never blank; either swaps from the library. */
 const THUMB_WORDS = [/\bmen(['’]s)?\b/i, /wom[ae]n/i, /foot|shoe|boot/i, /camp|tent|sleep/i, /climb/i, /pack|bag/i];
 
 const asset = (l: { images?: { ref: string }[] }) => l.images?.[0] && TOMORROW.assets?.[l.images[0].ref];
@@ -243,8 +244,8 @@ const shadowOf = (l: { shadow?: { x: number; y: number; blur: number; color?: st
  *   - A code pill (no layer on the board) takes the first row's place and
  *     the rows move down under it.
  *  The copy stays centred; auto-crop frames the photo round it. */
-function FlashEmailTomorrow({ id, zone, title, percent, upto, urgency, cta, code, brands, categories }: {
-  id: string; zone: Zone; title: string; percent: string; upto: boolean;
+function FlashEmailTomorrow({ id, zone, pursuit, title, percent, upto, urgency, cta, code, brands, categories }: {
+  id: string; zone: Zone; pursuit: string; title: string; percent: string; upto: boolean;
   urgency: string; cta: string; code?: string; brands: string[]; categories: string[];
 }) {
   const { edits } = useEdits();
@@ -325,7 +326,7 @@ function FlashEmailTomorrow({ id, zone, title, percent, upto, urgency, cta, code
       const kind = THUMB_WORDS.findIndex(w => w.test(text));
       const thumb = kind < 0 ? undefined : TOMORROW_ROWS[kind];
       const thumbTile = thumb && T(thumb.tile), thumbImage = thumb && T(thumb.image);
-      const src = thumbImage && asset(thumbImage);
+      const src = thumbImage ? asset(thumbImage)?.src : photoUrl(photoFor(pursuit, n).id);
       return <div key={name + n} style={{ position: 'absolute', left: r.x, top, width: r.w, height: r.h }}>
         <div style={{ position: 'absolute', inset: 0, filter: shadowOf(T(TOMORROW_ROWS[n]?.row ?? first.row)) }}>
           <Media id={`${id}/category/${n}/mark`} src="/graphics/pill-wide.svg" alt="Row"
@@ -334,9 +335,11 @@ function FlashEmailTomorrow({ id, zone, title, percent, upto, urgency, cta, code
         </div>
         <div style={{ position: 'absolute', ...at(tile), width: tile.w, height: tile.h, borderRadius: tile.radius,
           background: tile.fill, overflow: 'hidden' }}>
-          {src && <Media id={`${id}/category/${n}/thumb`} src={src.src} alt={text}
-            // The tile's own fill (cropped to it), or an image layer inside the tile.
-            style={thumbImage === thumbTile ? imageRect(thumbImage!) : { position: 'absolute',
+          {src && <Media id={`${id}/category/${n}/thumb`} src={src} alt={text}
+            // The tile's own fill (cropped to it), an image layer inside the
+            // tile, or (no board shot) the body's photo covering the tile.
+            style={!thumbImage ? { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }
+              : thumbImage === thumbTile ? imageRect(thumbImage) : { position: 'absolute',
               left: thumbImage!.x - thumbTile!.x, top: thumbImage!.y - thumbTile!.y,
               width: thumbImage!.w, height: thumbImage!.h, objectFit: 'cover' }} />}
         </div>
@@ -426,5 +429,5 @@ export function FlashEmailHero({ doc, i, variant }: { doc: Doc; i: number; varia
     upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta} code={code} brands={brands} />;
   return <FlashEmailTomorrow id={id} zone={s.photo} title={title} percent={percent}
     upto={upto} urgency={urgency || 'LIMITED TIME'} cta={cta || 'Shop All Sale'} code={code} brands={brands}
-    categories={categoryNames} />;
+    categories={categoryNames} pursuit={s.pursuit} />;
 }
