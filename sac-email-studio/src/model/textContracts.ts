@@ -53,15 +53,21 @@ export function fitText(text: string, key: string, opts: FitOpts): { fontSize: n
 /** A run's contract straight from its compiled Figma text layer: designed at
  *  the board's size, the board text's own width as its room, the board
  *  text's own average character width -- so the board's copy is exactly the
- *  ideal count and longer copy contracts (down to 60% of the board's size).
+ *  ideal count and longer copy contracts (down to 60% of the board's size). A
+ *  fixed-width board box holds what fits it at the font's usual width.
  *  `room` widens the space where the board text doesn't fill its slot. Flash
  *  has the same rule over its own role registry (flash/textContracts.ts). */
 export function boardFit(text: string, key: string,
-  layer: { w: number; text?: { chars: string; size: number } }, room = layer.w) {
+  layer: { w: number; text?: { chars: string; size: number; resize?: string } }, room = layer.w) {
   // A two-line board run ("EXTRA⏎20% OFF") is sized by its longest line.
   const t = layer.text!, chars = Math.max(1, ...t.chars.split(/[\n\u2028]/).map(l => l.trimEnd().length));
-  return fitText(text, key, { widthBudget: room, fontMax: t.size, fontMin: Math.round(t.size * 0.6),
-    charFactor: layer.w / (chars * t.size) });
+  // A fixed-width board box is wider than its text: the box is the room, the
+  // character width the font's usual one rather than one read off the box.
+  const fixed = t.resize !== undefined && t.resize !== 'WIDTH_AND_HEIGHT';
+  // A hair of room so the board's own copy lands on the board's size: fitText
+  // rounds down, and 25 can come out of the division as 24.999...
+  return fitText(text, key, { widthBudget: room + 0.01, fontMax: t.size, fontMin: Math.round(t.size * 0.6),
+    ...(fixed ? null : { charFactor: layer.w / (chars * t.size) }) });
 }
 
 /** measureAndFit's contract, for the field it sizes. */

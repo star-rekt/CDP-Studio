@@ -23,6 +23,15 @@ import { BumpEmailHeader3 } from '../../src/render/templates/bump/EmailHeader3';
 import bumpEmail1 from '../../src/data/figma/bump-email-1.json';
 import bumpEmail2 from '../../src/data/figma/bump-email-2.json';
 import bumpEmail3 from '../../src/data/figma/bump-email-3.json';
+import { BumpEmailBody1 } from '../../src/render/templates/bump/EmailBody1';
+import { BumpEmailBody2 } from '../../src/render/templates/bump/EmailBody2';
+import { BumpEmailBody3 } from '../../src/render/templates/bump/EmailBody3';
+import bumpBody1 from '../../src/data/figma/bump-body-1.json';
+import bumpBody2 from '../../src/data/figma/bump-body-2.json';
+import bumpBody3 from '../../src/data/figma/bump-body-3.json';
+// Each body's layers, found by the board's structure the way EmailBody.tsx
+// finds them (generated once from the compiled frames), and its nav's top.
+import bodyMaps from './bodyMaps.json';
 
 // The compiler saves each frame's Figma render under dev/bump-preview/figma.
 const renders = import.meta.glob('../bump-preview/figma/*.png', { eager: true, query: '?url', import: 'default' }) as
@@ -53,6 +62,20 @@ const email = (send: 1 | 2 | 3, layout: unknown, height: number,
     prefix: asset.id, render: () => <Render asset={asset} /> };
 };
 
+/** A Bump email body with its send's hero, measured from its nav down (the
+ *  board's metadata block above it isn't drawn). */
+const body = (send: 1 | 2 | 3, layout: unknown, height: number,
+  Hero: (p: { asset: SheetAsset }) => React.ReactNode,
+  Render: (p: { asset: SheetAsset; hero?: React.ReactNode }) => React.ReactNode): Target => {
+  const asset: SheetAsset = { id: `email-body/positions/send-${send}`, format: 'email-body', size: [1200, 6000],
+    scope: {}, label: `Bump body ${send}`, variant: `send-${send}`, media: {}, because: 'position-check',
+    copy: { lead: 'EXTRA', offer: '20% OFF', code: 'AUTUMN20', cta: 'Shop Now', marquee: '3 DAYS ONLY' } };
+  const hero: SheetAsset = { ...asset, id: `email-hero/positions/send-${send}`, format: 'email-hero', size: [1200, height] };
+  const m = (bodyMaps as Record<string, { map: Record<string, string>; navY: number }>)[send];
+  return { slug: `bump-body-${send}`, layout: layout as FigmaLayout, map: m.map, prefix: asset.id, origin: [0, -m.navY],
+    render: () => <Render asset={asset} hero={<Hero asset={hero} />} /> };
+};
+
 const TARGETS: Target[] = [
   { slug: 'bump-hero', layout: bumpHero as unknown as FigmaLayout, map: BUMP_HERO_FIGMA, prefix: heroAsset.id,
     render: () => <BumpHero asset={heroAsset} /> },
@@ -62,6 +85,9 @@ const TARGETS: Target[] = [
   email(1, bumpEmail1, 826, BumpEmailHeader1),
   email(2, bumpEmail2, 1125, BumpEmailHero),
   email(3, bumpEmail3, 929, BumpEmailHeader3),
+  body(1, bumpBody1, 826, BumpEmailHeader1, BumpEmailBody1),
+  body(2, bumpBody2, 1125, BumpEmailHero, BumpEmailBody2),
+  body(3, bumpBody3, 929, BumpEmailHeader3, BumpEmailBody3),
 ];
 
 createRoot(document.getElementById('root')!).render(<>

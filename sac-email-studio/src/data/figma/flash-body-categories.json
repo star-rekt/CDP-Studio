@@ -446,6 +446,7 @@
    "w": 239,
    "h": 239,
    "rotation": 180,
+   "turn": 180,
    "image": true,
    "images": [
     {

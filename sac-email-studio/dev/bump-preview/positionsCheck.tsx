@@ -58,7 +58,11 @@ function measure(t: Target, sheet: HTMLElement): { rows: Row[]; origin: [number,
     if (f.text && f.text.resize !== 'WIDTH_AND_HEIGHT') {
       const align = f.text.align;
       const across = align === 'RIGHT' ? Math.abs(dx + dw) : align === 'CENTER' ? Math.abs(dx + dw / 2) : Math.abs(dx);
-      return { ...base, dx, dy, dw, dh, off: Math.max(across, Math.abs(dy), Math.abs(dy + dh)),
+      // A box fixed in height too (NONE) holds its text by its vertical alignment.
+      const valign = f.text.valign;
+      const down = f.text.resize !== 'NONE' ? Math.max(Math.abs(dy), Math.abs(dy + dh))
+        : valign === 'BOTTOM' ? Math.abs(dy + dh) : valign === 'CENTER' ? Math.abs(dy + dh / 2) : Math.abs(dy);
+      return { ...base, dx, dy, dw, dh, off: Math.max(across, down),
         note: [base.note, `fixed-width ${align.toLowerCase()} box in Figma: width not compared`].filter(Boolean).join('; ') };
     }
     return { ...base, dx, dy, dw, dh, off: Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dw), Math.abs(dy + dh)) };

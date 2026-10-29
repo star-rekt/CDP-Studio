@@ -269,6 +269,7 @@
    "w": 18.78,
    "h": 37.56,
    "rotation": -180,
+   "turn": -180,
    "fill": "#D79503",
    "radius": 0.93
   },
@@ -315,6 +316,7 @@
    "w": 18.78,
    "h": 37.56,
    "rotation": -180,
+   "turn": -180,
    "fill": "#D79503",
    "radius": 0.93
   },
@@ -348,6 +350,7 @@
    "w": 378.12,
    "h": 68.14,
    "rotation": 0.13,
+   "turn": 0.13,
    "fill": "#F14222",
    "image": true,
    "images": [
@@ -386,8 +389,8 @@
  "assets": {
   "c4718d422f2b5abf2624402ba628a9422e693f27": {
    "src": "/figma-assets/c4718d422f2b5abf2624402ba628a9422e693f27.jpg",
-   "w": 1920,
-   "h": 1247
+   "w": 1200,
+   "h": 779
   },
   "f861cf4f1b805f97bb758fe3ebc4fbf2b45c6b70": {
    "src": "/figma-assets/f861cf4f1b805f97bb758fe3ebc4fbf2b45c6b70.jpg",

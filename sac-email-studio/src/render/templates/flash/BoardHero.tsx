@@ -100,7 +100,8 @@ export function Flash({ asset }: { asset: SheetAsset }) {
 
       <div style={{ ...right('lead'), alignItems: 'center', height: L('lead').h }}>
         {asset.scope.topic
-          ? <Editable id={`${asset.id}/lead`} style={typeOf(L('lead'))}>{asset.copy.eyebrow || ''}</Editable>
+          ? (() => { const fit = fitted('lead', asset.copy.eyebrow || '', 'hero.title');
+            return <Editable id={`${asset.id}/lead`} fit={fit.contract} style={typeOf(L('lead'), fit.fontSize)}>{asset.copy.eyebrow || ''}</Editable>; })()
           : <>
             <Bolt id={`${asset.id}/lead/bolt-left`} width={L('lead/bolt-left').w * k} height={L('lead/bolt-left').h * k} />
             <Editable id={`${asset.id}/lead`} fit={titleFit?.contract}

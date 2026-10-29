@@ -147,8 +147,10 @@ for (const f of frames.filter(f => !only || f.slug === only)) {
   for (const l of drawn) {
     if (!l.visible) continue;
     const zoom = l.crop ? 1 / Math.min(Math.abs(l.crop[0][0]) || 1, Math.abs(l.crop[1][1]) || 1) : 1;
+    // An overlay (a faint texture: partly transparent or blended) never needs
+    // more than 1200px; a tiled one is drawn at its own size.
     for (const i of l.images ?? []) need.set(i.ref, Math.max(need.get(i.ref) ?? 0,
-      i.mode === 'TILE' ? 2400 : Math.ceil(2 * Math.max(l.w, l.h) * zoom)));
+      i.opacity !== undefined || i.blend ? 1200 : i.mode === 'TILE' ? 2400 : Math.ceil(2 * Math.max(l.w, l.h) * zoom)));
   }
   const refs = [...need.keys()];
   // Photos: the frame's own fill, or any cropped fill. They never need alpha.

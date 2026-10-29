@@ -137,7 +137,8 @@ export function FlashSocial({ asset }: { asset: SheetAsset }) {
 
     <div style={{ ...row(spec.titleRow), alignItems: 'center', height: L('lead').h }}>
       {asset.scope.topic
-        ? <Editable id={`${id}/lead`} style={typeOf(L('lead'))}>{asset.copy.eyebrow || ''}</Editable>
+        ? (() => { const fit = boardFit(textOf(edits, `${id}/lead`, asset.copy.eyebrow || ''), 'hero.title', L('lead'));
+          return <Editable id={`${id}/lead`} fit={fit.contract} style={typeOf(L('lead'), fit.fontSize)}>{asset.copy.eyebrow || ''}</Editable>; })()
         : <>
           <Bolt id={`${id}/lead/bolt-left`} width={L('lead/bolt-left').w * k} height={L('lead/bolt-left').h * k} />
           <Editable id={`${id}/lead`} fit={titleFit.contract}

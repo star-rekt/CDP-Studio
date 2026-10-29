@@ -500,3 +500,55 @@ Placement lab, same photos: 17 of 18 email tiles are unchanged. E2 on Climb1 goe
 Rollback: `git revert <sha>`.
 
 sha: dd528d5
+
+## Step 23 — Bump email bodies compiled (`585:23`, `583:4`, `585:25`); unused files removed; contracts everywhere
+**Before**, against the board, 96 layers more than 4px off across the three bodies:
+- the nav was drawn *under* the hero instead of above it;
+- headings were 198px with no offer line, where the board has 183/198/140px with "EXTRA 20% OFF"
+  over "Your Top Picks";
+- products sat 100–150px off;
+- brand tiles 250–850px off;
+- send 3 showed four brand tiles where its board has a second "Bestsellers" product grid and See
+  More;
+- send 2's default fifth brand was Smartwool where its board has Columbia.
+
+**After:** one `bump/EmailBody.tsx` (`BumpEmailBody`, by send); `EmailBody1/2/3.tsx` are thin
+wrappers with unchanged names and exports, so every target file is still there. Every mapped
+layer is within 4px on every send (`localhost:5182` clean). How it's built:
+- Sections are found by the board's own structure (section frames in order, layer names inside),
+  so one reader serves all three sends.
+- The board's order: nav, hero, body copy + Shop Now, heading, products, See More, second heading,
+  then brand tiles or a second product grid, then the footer.
+- Headings and tiles get the board's textures (`figma/Fill.tsx`).
+- The brand section grows by the board's row step for more than three rows, or shrinks for fewer.
+  It used to cut off a fourth row; 9 brands now give 5 rows, 3 give 2.
+- With no brief brands, each send's own board brands are used.
+- The price keeps the board's size, in Quiet Sans: the board's Tiempos Headline isn't in the type
+  kit.
+
+Compiler and check:
+- frames can skip sections whose images they don't need (metadata, the body's copy of the hero);
+- overlay textures are capped at 1200px;
+- a fixed-height board text box (NONE) is held by its vertical alignment.
+
+**Text contracts:**
+- `boardFit` treats a fixed-width board box as room at the font's usual character width, not a
+  width read off the box. The 475px product labels aren't held to "Brand Name"'s 10 characters.
+- `boardFit` gives a hair of room so the board's own copy lands on the board's size (`fitText`
+  rounds down, and 25 came out as 24.999…).
+- New contracts: the Bump body footer lines; the CPLP tile category (its old inline formula,
+  now a two-line contract); the Flash hero and social topic-variant lead line.
+
+On the 5182 page, 195 editable runs: every one has a contract except the marquee (it loops, with
+no box) and the body paragraphs (held to the board's line count). On 5181, the remaining fixed
+labels ("UP TO"/"EXTRA", "& MORE") and the email's metadata and nav still get the Copy tab's
+single-line overflow check.
+
+**Removed** (unused):
+- `bump/index.jsx` (it re-exported files that no longer exist);
+- `bump2/BumpEmail.tsx` (an old full-email draft nothing rendered);
+- `bump/EmailBodyContent.tsx` and `bump/EmailBodyHeader.tsx` (replaced by `EmailBody.tsx`).
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

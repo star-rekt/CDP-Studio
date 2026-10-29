@@ -136,5 +136,35 @@
     "file": "ioB3sP8LwBiTUPQN7jlF81",
     "node": "538:22190",
     "note": "SC26_0058 Wk33 Bump, send 3 (last chance) email hero, 929 -- bump/EmailHeader3.tsx"
+  },
+  {
+    "slug": "bump-body-1",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "585:23",
+    "note": "SC26_0058 Wk33 Bump, send 1 email body (sections under the hero); metadata and hero sections skipped (the hero has its own frame)",
+    "skip": [
+      "538:21915",
+      "538:21930"
+    ]
+  },
+  {
+    "slug": "bump-body-2",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "583:4",
+    "note": "SC26_0058 Wk33 Bump, send 2 email body (sections under the hero); metadata and hero sections skipped (the hero has its own frame)",
+    "skip": [
+      "538:22064",
+      "538:22079"
+    ]
+  },
+  {
+    "slug": "bump-body-3",
+    "file": "ioB3sP8LwBiTUPQN7jlF81",
+    "node": "585:25",
+    "note": "SC26_0058 Wk33 Bump, send 3 email body (sections under the hero); metadata and hero sections skipped (the hero has its own frame)",
+    "skip": [
+      "538:22175",
+      "538:22190"
+    ]
   }
 ]
