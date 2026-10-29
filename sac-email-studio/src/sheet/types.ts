@@ -61,7 +61,7 @@ export type SheetAsset = {
 };
 
 export type Sheet = {
-  v: 8;
+  v: 9;
   id: string;
   createdAt: string;
   updatedAt: string;

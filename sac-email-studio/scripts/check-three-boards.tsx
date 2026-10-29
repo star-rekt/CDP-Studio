@@ -137,7 +137,7 @@ for (const selected of TEMPLATES) {
   const oldSpooky = { ...spooky, v: 5, assets: spooky.assets.map(asset => ({ ...asset,
     copy: { ...asset.copy, offer: '50% OFF' } })) };
   const migrated = migrateSheet(oldSpooky);
-  assert.equal(migrated.v, 8);
+  assert.equal(migrated.v, 9);
   assert.ok(migrated.assets.every(asset => asset.copy.offer !== '50% OFF'),
     `${selected.id}: saved campaign did not repair stale copy`);
   const migrated7 = migrateSheet({ ...spooky, v: 7,

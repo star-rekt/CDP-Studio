@@ -149,7 +149,11 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
         offer: t.kind === 'stacked' ? t.offer : t.offer,
         markdown: t.kind === 'stacked' ? t.markdown : undefined,
         qualifier: t.foot, code: code || undefined,
-        ...(read?.copy?.headline ? { offer: read.copy.headline } : {}),
+        // The parsed headline replaces the offer only when it states one (a
+        // figure: "Save an Extra 20%", "Up to 60% off"). A campaign name
+        // ("Spooky Good Deals") is a headline, not the offer: the offer stays
+        // the amount -- the line under EXTRA would otherwise read the name.
+        ...(read?.copy?.headline && /\d/.test(read.copy.headline) ? { offer: read.copy.headline } : {}),
         ...(read?.copy?.body ? { body: read.copy.body } : {}),
         ...(read?.copy?.cta ? { cta: read.copy.cta } : {}),
         ...(read?.copy?.subject ? { subject: read.copy.subject } : {}),
@@ -389,7 +393,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
 
   const now = new Date().toISOString();
   return {
-    v: 8, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
+    v: 9, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
     brief: { text: briefText, html, ai }, templateId: t.id, plan, assets, edits: EMPTY,
   };
@@ -410,7 +414,8 @@ export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): S
   // name and edits kept), rather than failing to open.
   if (!templateById(old.templateId) && RETIRED[old.templateId])
     old = { ...old, templateId: RETIRED[old.templateId], v: 0 };
-  if (old.v >= 8) return old as Sheet;
+  // v9: a parsed headline with no figure no longer replaces the offer.
+  if (old.v >= 9) return old as Sheet;
   const next = buildSheet(old.brief.text, old.templateId, old.name,
                           old.brief.html, old.brief.ai, old.plan);
   const variants = new Map(old.assets.map(a => [a.id, a.variant]));

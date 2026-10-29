@@ -756,3 +756,23 @@ by `<Picture>` (`.pic` that isn't `.media`) gets the photo controls.
 Rollback: `git revert <sha>`.
 
 sha: aa9b55c
+
+## Step 31: contracts measure real widths; a campaign name no longer replaces the offer
+- **Measured contracts.** `boardFit` (the shared board contract, used by Bump and Bump 2) now
+  measures the new text against the board's own line in the same face and scales the board's width
+  by that ratio. It used to count characters: "CODE SPOOKY20" has the board's 13 characters but is
+  far wider than "CODE CHILLY20" (O, K, P against I, L), so it never contracted and ran out of the
+  window on the socials and email heroes. The ratio holds before the brand face loads (both are
+  measured in its fallback). Board copy is unchanged: the same text gives a ratio of 1, so it still
+  lands on the board size and the position checks hold. The floor drops from 60% to 40% of the
+  board size, so long copy contracts instead of spilling. The contract's character width is the
+  one that gives that size, so the copy panel agrees.
+- **Offer line.** Claude's parsed `headline` replaced `offer` unconditionally. "Spooky Good Deals"
+  (the brief's lockup name) became the line under EXTRA and overflowed it. It now replaces the offer
+  only when it states a figure ("Save an Extra 20%"); otherwise the offer stays the amount (20% OFF).
+- **Saved campaigns.** The sheet is now v9: saved v8 campaigns rebuild their derived copy once on
+  open, with edits and design choices kept, so existing campaigns pick up the corrected offer.
+
+Rollback: `git revert <sha>`.
+
+sha: (pending)

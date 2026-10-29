@@ -13,6 +13,8 @@
  *  whose rendered glyphs are measurably wider than the source string) --
  *  it measures the real string against the real font via a canvas 2D
  *  context instead of guessing from character count. */
+import { stack } from '../fonts';
+
 const DEFAULT_FONT_MAX = 60, DEFAULT_FONT_MIN = 14, DEFAULT_CHAR_FACTOR = 0.55;
 
 /** What a contracted field promises, carried onto its element (`data-fit`)
@@ -54,23 +56,47 @@ export function fitText(text: string, key: string, opts: FitOpts): { fontSize: n
 }
 
 /** A run's contract straight from its compiled Figma text layer: designed at
- *  the board's size, the board text's own width as its room, the board
- *  text's own average character width -- so the board's copy is exactly the
- *  ideal count and longer copy contracts (down to 60% of the board's size). A
- *  fixed-width board box holds what fits it at the font's usual width.
- *  `room` widens the space where the board text doesn't fill its slot. Flash
- *  has the same rule over its own role registry (flash/textContracts.ts). */
+ *  the board's size, the board text's own width as its room -- so the
+ *  board's copy is set at exactly the board's size and wider copy contracts,
+ *  down to 40% of it, rather than run into what's next to it. A fixed-width
+ *  board box holds what fits it at the font's usual width. `room` widens the
+ *  space where the board text doesn't fill its slot. Flash has the same rule
+ *  over its own role registry (flash/textContracts.ts).
+ *
+ *  Width is measured, not counted: "CODE SPOOKY20" has the board's 13
+ *  characters but is far wider than "CODE CHILLY20" (O, K, P against I, L).
+ *  The new text is measured against the board's own line in the same face,
+ *  and that ratio scales the board's width -- right even before the brand
+ *  face has loaded, when both are measured in its fallback. The contract's
+ *  character width is the one that gives this text this size, so the copy
+ *  panel agrees with the render. */
 export function boardFit(text: string, key: string,
-  layer: { w: number; text?: { chars: string; size: number; resize?: string } }, room = layer.w) {
+  layer: { w: number; text?: { chars: string; size: number; resize?: string; family?: string; weight?: number } },
+  room = layer.w) {
   // A two-line board run ("EXTRA⏎20% OFF") is sized by its longest line.
-  const t = layer.text!, chars = Math.max(1, ...t.chars.split(/[\n\u2028]/).map(l => l.trimEnd().length));
+  const t = layer.text!, longest = t.chars.split(/[\n\u2028]/).map(l => l.trimEnd())
+    .reduce((a, b) => b.length > a.length ? b : a, '');
+  const chars = Math.max(1, longest.length);
   // A fixed-width board box is wider than its text: the box is the room, the
   // character width the font's usual one rather than one read off the box.
   const fixed = t.resize !== undefined && t.resize !== 'WIDTH_AND_HEIGHT';
+  const factor = fixed ? DEFAULT_CHAR_FACTOR : layer.w / (chars * t.size);
+  const ratio = t.family && t.weight ? widthRatio(text, longest, `${t.weight} ${t.size}px ${stack(t.family)}`) : undefined;
   // A hair of room so the board's own copy lands on the board's size: fitText
   // rounds down, and 25 can come out of the division as 24.999...
-  return fitText(text, key, { widthBudget: room + 0.01, fontMax: t.size, fontMin: Math.round(t.size * 0.6),
-    ...(fixed ? null : { charFactor: layer.w / (chars * t.size) }) });
+  return fitText(text, key, { widthBudget: room + 0.01, fontMax: t.size, fontMin: Math.round(t.size * 0.4),
+    charFactor: ratio ? factor * ratio * chars / Math.max(text.length, 1) : factor });
+}
+
+/** How much wider `text` is than `board` in one face, or undefined with no
+ *  document to measure in (a server render keeps the character count). */
+function widthRatio(text: string, board: string, font: string) {
+  if (typeof document === 'undefined' || !board.trim() || text === board) return undefined;
+  measureCanvas ??= document.createElement('canvas');
+  const ctx = measureCanvas.getContext('2d')!;
+  ctx.font = font;
+  const b = ctx.measureText(board).width;
+  return b > 0 ? ctx.measureText(text).width / b : undefined;
 }
 
 /** measureAndFit's contract, for the field it sizes. */
