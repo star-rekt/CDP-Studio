@@ -63,6 +63,8 @@ const fieldName = (assetId: string, id: string) => {
 
 const noop = () => {};
 
+/** An email and its header: a send's header is the top of its email. */
+const EMAIL = ['email-body', 'email-hero'];
 /** Templates a campaign can switch between: the bumps, and the sales. */
 const FAMILIES = [['sc26_0060', 'sc26_bump2'], ['sc26_0021', 'named_sale']];
 const TYPE_WEIGHTS = (TYPE as { styles: { family: string; style: string }[] }).styles
@@ -165,11 +167,13 @@ function Campaigns() {
         ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a), edits: s.edits,
       confirmed: s.confirmed, id: s.id, createdAt: s.createdAt };
   });
-  // Fewer than one removes the type.
+  // Fewer than one removes the type. An email and its header are one: a
+  // send's header is its email's top, so their counts go together.
+  const paired = (format: string) => EMAIL.includes(format) ? EMAIL : [format];
   const setCount = (format: string, n: number) => replan(s => n < 1
-    ? { formats: [...new Set(s.assets.map(a => a.format))].filter(f => f !== format) }
-    : { quantities: { ...s.plan?.quantities, [format]: Math.min(12, n) } });
-  const addType = (format: string) => replan(s => ({ formats: [...new Set([...s.assets.map(a => a.format), format])] }));
+    ? { formats: [...new Set(s.assets.map(a => a.format))].filter(f => !paired(format).includes(f)) }
+    : { quantities: { ...s.plan?.quantities, ...Object.fromEntries(paired(format).map(f => [f, Math.min(12, n)])) } });
+  const addType = (format: string) => replan(s => ({ formats: [...new Set([...s.assets.map(a => a.format), ...paired(format)])] }));
   const family = FAMILIES.find(f => f.includes(sheet.templateId)) ?? [sheet.templateId];
 
   return <Ctx.Provider value={api}>

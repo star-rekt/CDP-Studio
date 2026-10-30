@@ -32,7 +32,8 @@ export const EMAIL_VARIANTS: Record<string, DesignVariant[]> = {
   // The Memorial Day board's fifteen whole emails, as the template lab compiled them.
   named_sale: NAMED_SALE.filter(d => d.format === 'email-body')
     .map(d => ({ id: d.id, name: d.name, height: Math.round(d.size[1]), node: d.node,
-      heroHeight: (h => h && Math.round(h.size[1]))(NAMED_SALE.find(h => h.format === 'email-hero' && h.id === d.id)) })),
+      // Its header is its hero section: that section's height.
+      heroHeight: (h => h && Math.round(h.height))(d.sections?.find(s => s.kind === 'hero')) })),
 };
 
 /** Small formats the templates draw differently: any campaign can take

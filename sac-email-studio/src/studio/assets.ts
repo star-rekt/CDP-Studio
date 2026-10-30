@@ -14,11 +14,18 @@ const NAMES: Record<string, string> = {
 export const ORDER = ['hero-desktop', 'email-body', 'email-hero', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16'];
 export const nameOf = (f: string) => NAMES[f] ?? f.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 
+/** The ids an asset's edits are kept under: its own, and for an email or its
+ *  header, the pair's (a send's header is the top of its email, one set of edits). */
+const editIds = (a: SheetAsset) => /^email-(body|hero)\//.test(a.id)
+  ? [`email-body${a.id.slice(a.id.indexOf('/'))}`, `email-hero${a.id.slice(a.id.indexOf('/'))}`] : [a.id];
+
 /** What an asset was confirmed as: its design, sections, copy and its own
- *  edits -- graphics and text layers added to it too, where it has any. */
+ *  edits (an email's and its header's together) -- graphics and text layers
+ *  added to it too, where it has any. */
 export const signature = (s: Sheet, a: SheetAsset) => {
+  const ids = editIds(a);
   const own = (m?: Record<string, unknown>) => Object.entries(m ?? {})
-    .filter(([k]) => k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)).sort();
+    .filter(([k]) => ids.some(id => k.startsWith(`${id}/`) || k.startsWith(`${id}~`))).sort();
   const added = [s.edits.graphics?.[a.id], s.edits.customText?.[a.id]].filter(x => x?.length);
   const text = JSON.stringify([a.variant, a.parts ?? null, a.copy, own(s.edits.text), own(s.edits.pic), own(s.edits.move),
     own(s.edits.size), own(s.edits.paint), ...added]);
