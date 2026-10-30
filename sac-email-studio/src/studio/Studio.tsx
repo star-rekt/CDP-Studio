@@ -23,6 +23,7 @@ import { measureField } from '../edit/fieldFit';
 import type { FieldFit } from '../model/copyFit';
 import { listSessions, loadSession, saveSession, useAutosave, downloadFigmaFile, downloadPngs, type Card } from '../session/store';
 import { AiCheck } from './AiCheck';
+import { applyOps } from '../ai/apply';
 import { AddPanel } from './AddPanel';
 import { Marquee } from '../edit/Marquee';
 import { useEditApi } from '../edit/useEditApi';
@@ -440,7 +441,7 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
         </>}
       </aside>
     </div>
-    <AiCheck sheet={sheet} asset={a} />
+    <AiCheck sheet={sheet} asset={a} apply={ops => setSheet(s => s && ({ ...s, edits: applyOps(s.edits, ops), updatedAt: new Date().toISOString() }))} />
     <footer className="st-bar st-bottom">
       <span className={`st-state is-${status}`}>{status === 'done' ? 'Confirmed' : status === 'changed' ? 'Changed since confirming' : 'Not confirmed'}</span>
       <button className="st-link" onClick={() => { if (resetting) { resetAsset(); setResetting(false); } else setResetting(true); }}
