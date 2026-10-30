@@ -1,6 +1,8 @@
 /** An email's sections (Named Sale): shown or hidden, dragged into order, each
  *  in the style of any design's section of its kind, and any section added.
- *  Sections stay inside their template: these are Named Sale's own. */
+ *  Sections stay inside their template: these are Named Sale's own. Only the
+ *  content sections are offered; the banner, nav, hero, copy and footer stay
+ *  as the design has them. */
 import { useState } from 'react';
 import type { EmailPart, SheetAsset } from '../sheet/types';
 import { DESIGNS, type SectionKind } from '../render/templates/named-sale/designs';
@@ -9,7 +11,7 @@ import { ownParts, sectionOf, sectionName, SECTION_NAMES } from '../render/templ
 /** Every email design's sections, as parts to take ("design-4", its 2nd). */
 const LIBRARY = DESIGNS.filter(d => d.format === 'email-body')
   .flatMap(d => (d.sections ?? []).map((s, section) => ({ design: d.id, section, s, number: d.id.split('-')[1] })));
-const KINDS: SectionKind[] = ['banner', 'nav', 'strip', 'hero', 'copy', 'products', 'brands', 'categories', 'section', 'cta', 'buttons', 'footer'];
+const KINDS: SectionKind[] = ['products', 'brands', 'categories', 'buttons'];
 const ref = (p: { design: string; section: number }) => `${p.design}:${p.section}`;
 const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -38,9 +40,10 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
   };
   const add = (value: string) => {
     const [d, n] = value.split(':'), p = { design: d, section: Number(n) };
-    // In above the category buttons and footer at the bottom.
+    // In above the category buttons and footer at the bottom (category buttons above the footer).
+    const below = sectionOf({ ...p, key: '' })?.kind === 'buttons' ? ['footer'] : ['buttons', 'footer'];
     let at = parts.length;
-    while (at > 0 && ['buttons', 'footer'].includes(sectionOf(parts[at - 1])?.kind ?? '')) at--;
+    while (at > 0 && below.includes(sectionOf(parts[at - 1])?.kind ?? '')) at--;
     const next = [...parts]; next.splice(at, 0, { ...p, key: keyFor(p, parts) }); set(next); setOpen(at);
     setTimeout(() => show(topOf(next, at)), 300);
   };
@@ -52,7 +55,7 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
     <ol className="rv-sections">
       {parts.map((p, i) => {
         const s = sectionOf(p);
-        if (!s) return null;
+        if (!s || !KINDS.includes(s.kind)) return null;
         const other = p.design !== design;
         return <li key={p.key || ref(p)} draggable className={`${p.off ? 'is-off' : ''}${dragged === i ? ' is-dragged' : ''}`}
           onDragStart={e => { setDragged(i); e.dataTransfer.effectAllowed = 'move'; }}
