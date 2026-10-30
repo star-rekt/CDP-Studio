@@ -14,3 +14,9 @@ measured/
 
 # Figma frame renders for the position overlay (npm run figma:pull)
 dev/bump-preview/figma/
+
+# Board fonts for local web testing only: never committed or shipped
+public/local-fonts/
+
+# Figma vendor-logo search cache (server/figmaLogos.ts)
+data/figma-logos/
