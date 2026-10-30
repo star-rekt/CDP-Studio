@@ -14,7 +14,7 @@ import { specById } from '../templates/spec';
 import { One } from '../render/One';
 import { Ctx, EMPTY, useEdits } from '../edit/store';
 import { PicturePanel } from '../edit/Picture';
-import { Swatches, SizeRow } from '../edit/Controls';
+import { Swatches, SizeRow, PositionRow, GroupRow } from '../edit/Controls';
 import { MediaControls, LibraryPanel } from '../edit/Media';
 import { isMediaSlot } from '../model/media';
 import { measureField } from '../edit/fieldFit';
@@ -22,6 +22,7 @@ import type { FieldFit } from '../model/copyFit';
 import { listSessions, loadSession, saveSession, useAutosave, downloadFigmaFile, downloadPngs, type Card } from '../session/store';
 import { AiCheck } from './AiCheck';
 import { AddPanel } from './AddPanel';
+import { Marquee } from '../edit/Marquee';
 import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
@@ -215,7 +216,8 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
   const [drawn, setDrawn] = useState(a.size[1]);
   useLayoutEffect(() => {
     const el = stage.current; if (!el) return;
-    const ro = new ResizeObserver(() => setDrawn(el.offsetHeight || a.size[1])); ro.observe(el); return () => ro.disconnect();
+    const at = () => (el.firstElementChild as HTMLElement | null)?.offsetHeight || a.size[1];
+    const ro = new ResizeObserver(() => setDrawn(at())); ro.observe(el); return () => ro.disconnect();
   }, [a.id, a.size]);
   const tall = drawn > a.size[0] * 2;
   const fit = Math.min(1, room[0] / a.size[0], tall ? Infinity : room[1] / drawn);
@@ -225,6 +227,10 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
   useEffect(() => setZoom('fit'), [a.id]);
   const k = zoom === 'fit' ? fit : zoom === 'whole' ? whole : zoom;
   const step = (by: number) => setZoom(Math.max(0.05, Math.min(3, Math.round(k * by * 100) / 100)));
+  // Select an area (box select), and a grid over the asset, cells across.
+  const [boxSelect, setBoxSelect] = useState(false);
+  const [grid, setGrid] = useState(0);
+  const cell = grid ? a.size[0] / grid * k : 0;
 
   // Its copy: every editable run on it, as it reads now.
   // The list is the asset's own lines, read once per asset and design from
@@ -293,7 +299,15 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
     selected?.match(/^(.*)\/(?:graphic\/([^/]+)\/mark|custom-text\/([^/]+))$/));
   const kind = !selected ? null : selected.endsWith('/photo') || /\/pic$|\/el\//.test(selected)
     || document.querySelector(`[data-id="${CSS.escape(selected)}"]`)?.matches('.pic:not(.media)') ? 'photo'
-    : isMediaSlot(selected) ? 'media' : 'text';
+    : /\/fill$/.test(selected) ? 'shape' : isMediaSlot(selected) ? 'media' : 'text';
+  // Resetting the whole asset asks twice.
+  const [resetting, setResetting] = useState(false);
+  useEffect(() => setResetting(false), [a.id]);
+  const resetAsset = () => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
+    edits: Object.fromEntries(Object.entries(s.edits).map(([k, m]) => [k,
+      m && typeof m === 'object' && !Array.isArray(m)
+        ? Object.fromEntries(Object.entries(m).filter(([id]) => !(id === a.id || id.startsWith(`${a.id}/`) || id.startsWith(`${a.id}~`))))
+        : m])) as Sheet['edits'] }));
 
   return <div className="st-sheet" role="dialog" aria-label={nameOf(format)}>
     <header className="st-bar">
@@ -323,11 +337,21 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
           <button className="st-zoom-k" onClick={() => setZoom('fit')} title="Fit to width">{Math.round(k * 100)}%</button>
           <button onClick={() => step(1.25)} aria-label="Zoom in">+</button>
           <button className={`st-zoom-all${zoom === 'whole' ? ' is-on' : ''}`} onClick={() => setZoom('whole')} title="See the whole asset">Fit all</button>
+          <span className="st-zoom-sep" />
+          <button className={boxSelect ? 'is-on' : ''} onClick={() => setBoxSelect(v => !v)} title="Drag over the asset to select several things">Select</button>
+          <button className={grid ? 'is-on' : ''} onClick={() => setGrid(g => g ? 0 : 12)} title="A grid over the asset">Grid</button>
+          {grid > 0 && <>
+            <button onClick={() => setGrid(g => Math.max(4, g - 4))} aria-label="Fewer grid lines">−</button>
+            <button onClick={() => setGrid(g => Math.min(48, g + 4))} aria-label="More grid lines">+</button>
+          </>}
         </div>
-        <div style={{ width: a.size[0] * k, height: drawn * k }}>
-          <div ref={stage} style={{ width: a.size[0], transform: `scale(${k})`, transformOrigin: '0 0' }}>
+        {/* The asset at the zoom (CSS zoom, as the editing tools measure it), the grid and box select over it. */}
+        <div className="col st-canvas" style={{ width: a.size[0] * k }}>
+          <div ref={stage} className="scaler" style={{ '--z': k, width: a.size[0] } as React.CSSProperties}>
             <One asset={a} doc={doc} template={template} outlook={outlook} />
           </div>
+          {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${cell}px ${cell}px` }} />}
+          <Marquee active={boxSelect} />
         </div>
       </section>
       <div className="st-split" onMouseDown={drag(1)} role="separator" aria-orientation="vertical" title="Drag to resize" />
@@ -344,13 +368,17 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
               if (!at) return;
               at.scrollTo({ top: el ? at.scrollTop + el.getBoundingClientRect().top - at.getBoundingClientRect().top - 24 : top * k, behavior: 'smooth' });
             }} /></>}
+        {api.selectedGroup.length > 0 ? <GroupRow /> : <>
         {!selected && <><p className="st-quiet">Click a photo, logo or line of copy on the asset to change it.</p>
           <AddPanel asset={a} /></>}
-        {selected && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : 'Text'}</h3>}
+        {selected && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'shape' ? 'Background' : 'Text'}</h3>}
         {kind === 'photo' && <PicturePanel id={selected!} />}
         {kind === 'media' && <><MediaControls id={selected!} />
           <LibraryPanel selected={selected} assets={[{ id: a.id, label: a.label, size: a.size }]} /></>}
-        {kind === 'text' && <><h4>Colour</h4><Swatches id={selected!} /><h4>Size</h4><SizeRow id={selected!} /></>}
+        {(kind === 'text' || kind === 'shape') && <>
+          <h4>Colour</h4><Swatches id={selected!} type={kind === 'text'} />
+          <h4>Size</h4><SizeRow id={selected!} />
+          <h4>Position</h4><PositionRow id={selected!} /></>}
         {selected && <div className="st-picked">
           {kind !== 'photo' && <span className="st-quiet">Alt-drag to move</span>}
           <button onClick={() => api.reset(selected)}>Reset</button>
@@ -358,11 +386,14 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
             ? api.removeGraphic(added[1], added[2]) : api.removeCustomText(added[1], added[2])}>Remove</button>}
           <button onClick={() => api.select(null)}>Done</button>
         </div>}
+        </>}
       </aside>
     </div>
     <AiCheck sheet={sheet} asset={a} />
     <footer className="st-bar st-bottom">
       <span className={`st-state is-${status}`}>{status === 'done' ? 'Confirmed' : status === 'changed' ? 'Changed since confirming' : 'Not confirmed'}</span>
+      <button className="st-link" onClick={() => { if (resetting) { resetAsset(); setResetting(false); } else setResetting(true); }}
+        onBlur={() => setResetting(false)}>{resetting ? 'Click again to reset this asset' : 'Reset all'}</button>
       <button className="st-primary" onClick={confirm} disabled={status === 'done'}>
         {status === 'changed' ? 'Confirm again' : status === 'done' ? 'Confirmed' : 'Confirm'}</button>
     </footer>

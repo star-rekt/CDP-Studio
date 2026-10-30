@@ -65,6 +65,8 @@ main{padding:20px 20px 60px 20px}
 /* a layer gathered into an alignment-block selection -- a different hue from
    the single-select orange, since the two can be true of different elements
    at once and need to read as separate things. */
+.marquee-capture{position:absolute;inset:0;z-index:30;cursor:crosshair}
+.marquee-rect{position:fixed;border:1px solid #3B82F6;background:#3B82F622;pointer-events:none;z-index:31}
 .ed.in-group{box-shadow:inset 0 0 0 2px #3B82F6}
 .gr.in-group{box-shadow:inset 0 0 0 2px #3B82F6}
 .pic.in-group,img.media.in-group{outline:2px solid #3B82F6;outline-offset:2px}

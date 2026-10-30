@@ -61,7 +61,7 @@ body:has(.st) { background: var(--paper); }
 .st-edit .st-sec-foot select { flex: 1; }
 .st-edit .st-sec-foot .st-link { width: auto; margin: 0; white-space: nowrap; }
 .st-stage { overflow: auto; padding: 24px; display: grid; justify-content: safe center; align-content: start; position: relative; }
-.st-stage > div { box-shadow: 0 1px 3px rgba(0,0,0,.12); background: #fff; }
+
 .st-state { margin-right: auto; font-size: 13px; color: var(--muted); }
 .st-state.is-done { color: var(--ok); }
 .st-state.is-changed { color: #b26a00; }
@@ -152,3 +152,9 @@ body:has(.st) { background: var(--paper); }
 .st-picked { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .st-edit .st-picked button { width: auto; margin: 0; }
 .st-picked .st-quiet { margin-right: auto; font-size: 12px; }
+/* Build's canvas: the asset at its zoom, a grid and box select over it. */
+.st-canvas { position: relative; box-shadow: 0 1px 3px rgba(0,0,0,.12); background: #fff; }
+.st-grid { position: absolute; inset: 0; pointer-events: none; z-index: 20;
+  background-image: linear-gradient(to right, #3b82f659 1px, transparent 1px), linear-gradient(to bottom, #3b82f659 1px, transparent 1px); }
+.st-zoom-sep { width: 1px; margin: 4px 4px; background: var(--line); }
+.st-bottom .st-link { font-size: 13px; }
