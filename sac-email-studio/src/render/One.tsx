@@ -36,7 +36,7 @@ import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
 import { SuggestedImage } from '../edit/Picture';
 import { matchImage } from '../model/matchImage';
-import { CustomBoard, addDroppedCustomMedia } from './CustomBoard';
+import { CustomBoard, CustomTexts, addDroppedCustomMedia } from './CustomBoard';
 
 type Props = {
   asset: SheetAsset; doc: Doc; template: Template; outlook: TemplateSpec;
@@ -47,6 +47,8 @@ type Props = {
 export function One(props: Props) {
   const api = useEdits();
   const graphics = api.edits.graphics?.[props.asset.id] ?? [];
+  // A custom board draws its own text layers; any other asset has them over it.
+  const texts = props.asset.custom ? [] : api.edits.customText?.[props.asset.id] ?? [];
   const family = familyOf(props.asset.format);
   const choice = props.formatDirections?.[props.asset.format]
     ?? (family ? props.direction?.[family] : undefined) ?? 'a';
@@ -56,7 +58,7 @@ export function One(props: Props) {
   const base = <SuggestedImage.Provider value={matchImage(props.asset, api.library)}>
     <OneBase {...props} treatment={treatment} />
   </SuggestedImage.Provider>;
-  if (!graphics.length && !changed) return base;
+  if (!graphics.length && !texts.length && !changed) return base;
   return <div className="layered-sheet" data-design-direction={treatment.id}
     onDragOver={props.asset.custom ? e => e.preventDefault() : undefined}
     onDrop={props.asset.custom ? e => { void addDroppedCustomMedia(props.asset, api, e); } : undefined}
@@ -80,6 +82,7 @@ export function One(props: Props) {
           style={{ width:layer.width, height:layer.height, objectFit:'contain' }} />
       </Movable>;
     })}
+    {texts.length > 0 && <CustomTexts assetId={props.asset.id} />}
   </div>;
 }
 

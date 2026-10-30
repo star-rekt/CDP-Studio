@@ -143,3 +143,12 @@ body:has(.st) { background: var(--paper); }
 .st-steps li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
 .st-steps li.is-on { color: #fff; background: var(--ink); border-color: var(--ink); }
 .st-steps li.is-done { color: var(--ok); border-color: #b7d9ba; }
+/* Build: adding to an asset, and what's picked. */
+.st-add h3 { margin-top: 18px; }
+.st-edit .st-add-text { width: 100%; margin: 0 0 6px; }
+.st-upload { display: flex; gap: 6px; }
+.st-edit .st-upload input { flex: 1; min-width: 0; margin: 0; }
+.st-edit .st-upload button { width: auto; margin: 0; white-space: nowrap; }
+.st-picked { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.st-edit .st-picked button { width: auto; margin: 0; }
+.st-picked .st-quiet { margin-right: auto; font-size: 12px; }

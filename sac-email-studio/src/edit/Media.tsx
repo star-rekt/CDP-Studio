@@ -219,7 +219,7 @@ export function MediaControls({ id }: { id: string }) {
 
 /** The library. Its own section, because it is a place you go to look for
  *  something — not a control on whatever happens to be selected. */
-function UserTags({ item }: { item: UserMedia }) {
+export function UserTags({ item }: { item: UserMedia }) {
   const api = useEdits();
   const [draft, setDraft] = useState(item.tags.join(', '));
   const [error, setError] = useState('');

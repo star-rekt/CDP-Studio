@@ -12,7 +12,7 @@ import { buildSheet, resolveBrief, sendsOf } from '../sheet/build';
 import { templateById } from '../templates/registry';
 import { specById } from '../templates/spec';
 import { One } from '../render/One';
-import { Ctx, EMPTY } from '../edit/store';
+import { Ctx, EMPTY, useEdits } from '../edit/store';
 import { PicturePanel } from '../edit/Picture';
 import { Swatches, SizeRow } from '../edit/Controls';
 import { MediaControls, LibraryPanel } from '../edit/Media';
@@ -21,6 +21,7 @@ import { measureField } from '../edit/fieldFit';
 import type { FieldFit } from '../model/copyFit';
 import { listSessions, loadSession, saveSession, useAutosave, downloadFigmaFile, downloadPngs, type Card } from '../session/store';
 import { AiCheck } from './AiCheck';
+import { AddPanel } from './AddPanel';
 import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
@@ -193,6 +194,7 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
   template: NonNullable<ReturnType<typeof templateById>>; outlook: NonNullable<ReturnType<typeof specById>>;
   selected: string | null; onClose: () => void;
 }) {
+  const api = useEdits();
   const list = sheet.assets.filter(a => a.format === format);
   const [i, setI] = useState(() => Math.max(0, list.findIndex(a => statusOf(sheet, a) !== 'done')));
   const a = list[Math.min(i, list.length - 1)];
@@ -285,6 +287,9 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
   const designs = emailDesigns.length ? emailDesigns : siteDesigns;
   const design = emailDesigns.length ? emailVariant(sheet.templateId, a.variant, sendIndex)?.id
     : siteDesigns.find(d => d.id === a.variant)?.id ?? siteDesigns[0]?.id;
+  // Something the designer added (a graphic, a text layer) can be removed again.
+  const added = (m => m ? [m[2] ? 'graphic' : 'text', m[1], m[2] ?? m[3]] as const : null)(
+    selected?.match(/^(.*)\/(?:graphic\/([^/]+)\/mark|custom-text\/([^/]+))$/));
   const kind = !selected ? null : selected.endsWith('/photo') || /\/pic$|\/el\//.test(selected)
     || document.querySelector(`[data-id="${CSS.escape(selected)}"]`)?.matches('.pic:not(.media)') ? 'photo'
     : isMediaSlot(selected) ? 'media' : 'text';
@@ -335,12 +340,20 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
         {hasSections(sheet.templateId, format) && design && <><h3>Sections</h3>
           <Sections asset={a} design={design} setParts={setParts}
             show={top => pane.current?.scrollTo({ top: top * k, behavior: 'smooth' })} /></>}
-        {kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'text' ? 'Text' : 'Edit'}</h3>}
-        {!selected && <p className="st-quiet">Click a photo, logo or line of copy on the asset.</p>}
+        {!selected && <><p className="st-quiet">Click a photo, logo or line of copy on the asset to change it.</p>
+          <AddPanel asset={a} /></>}
+        {selected && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : 'Text'}</h3>}
         {kind === 'photo' && <PicturePanel id={selected!} />}
         {kind === 'media' && <><MediaControls id={selected!} />
           <LibraryPanel selected={selected} assets={[{ id: a.id, label: a.label, size: a.size }]} /></>}
         {kind === 'text' && <><h4>Colour</h4><Swatches id={selected!} /><h4>Size</h4><SizeRow id={selected!} /></>}
+        {selected && <div className="st-picked">
+          {kind !== 'photo' && <span className="st-quiet">Alt-drag to move</span>}
+          <button onClick={() => api.reset(selected)}>Reset</button>
+          {added && <button onClick={() => added[0] === 'graphic'
+            ? api.removeGraphic(added[1], added[2]) : api.removeCustomText(added[1], added[2])}>Remove</button>}
+          <button onClick={() => api.select(null)}>Done</button>
+        </div>}
       </aside>
     </div>
     <AiCheck sheet={sheet} asset={a} />
