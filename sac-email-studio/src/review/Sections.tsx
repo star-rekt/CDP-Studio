@@ -10,8 +10,14 @@ import { ownParts, sectionOf, sectionName, SECTION_NAMES } from '../render/templ
 
 /** Every email design's sections, as parts to take ("design-4", its 2nd). */
 const LIBRARY = DESIGNS.filter(d => d.format === 'email-body')
-  .flatMap(d => (d.sections ?? []).map((s, section) => ({ design: d.id, section, s, number: d.id.split('-')[1] })));
+  .flatMap(d => (d.sections ?? []).map((s, section) => ({ design: d.id, section, s })));
 const KINDS: SectionKind[] = ['products', 'brands', 'categories', 'buttons'];
+/** Each look once (designs drawing the same section, words and photos aside,
+ *  share one): the first design's, numbered as a style of its kind. */
+const STYLES = LIBRARY.filter((x, i) => KINDS.includes(x.s.kind)
+  && LIBRARY.findIndex(y => y.s.kind === x.s.kind && y.s.look === x.s.look) === i)
+  .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1 }));
+const styleOf = (s: { kind: SectionKind; look: string }) => STYLES.find(x => x.s.kind === s.kind && x.s.look === s.look);
 const ref = (p: { design: string; section: number }) => `${p.design}:${p.section}`;
 const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -30,16 +36,23 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
   const keyFor = (p: { design: string; section: number }, list: EmailPart[]) =>
     p.design === design && !list.some(x => x.key === '' && ref(x) === ref(p)) ? '' : newKey();
   const set = (next: EmailPart[]) => setParts(next);
+  // A style the email's own design draws too is taken from its own design.
+  const own = (p: { design: string; section: number }) => {
+    const x = sectionOf({ ...p, key: '' });
+    const i = DESIGNS.find(d => d.format === 'email-body' && d.id === design)?.sections
+      ?.findIndex(y => x && y.kind === x.kind && y.look === x.look) ?? -1;
+    return i >= 0 ? { design, section: i } : p;
+  };
   const move = (from: number, to: number) => {
     const next = [...parts], [p] = next.splice(from, 1); next.splice(to, 0, p); set(next);
   };
   const restyle = (i: number, value: string) => {
     const [d, n] = value.split(':'), rest = parts.filter((_, j) => j !== i);
-    const p = { design: d, section: Number(n) };
+    const p = own({ design: d, section: Number(n) });
     set(parts.map((x, j) => j === i ? { ...p, key: keyFor(p, rest) } : x));
   };
   const add = (value: string) => {
-    const [d, n] = value.split(':'), p = { design: d, section: Number(n) };
+    const [d, n] = value.split(':'), p = own({ design: d, section: Number(n) });
     // In above the category buttons and footer at the bottom (category buttons above the footer).
     const below = sectionOf({ ...p, key: '' })?.kind === 'buttons' ? ['footer'] : ['buttons', 'footer'];
     let at = parts.length;
@@ -56,7 +69,6 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
       {parts.map((p, i) => {
         const s = sectionOf(p);
         if (!s || !KINDS.includes(s.kind)) return null;
-        const other = p.design !== design;
         return <li key={p.key || ref(p)} draggable className={`${p.off ? 'is-off' : ''}${dragged === i ? ' is-dragged' : ''}`}
           onDragStart={e => { setDragged(i); e.dataTransfer.effectAllowed = 'move'; }}
           onDragEnd={() => setDragged(null)}
@@ -67,13 +79,13 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
             <input type="checkbox" checked={!p.off} title={p.off ? 'Show' : 'Hide'}
               onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true } : x))} />
             <button className="rv-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(topOf(parts, i)); }} title={sectionName(s)}>
-              {sectionName(s)}{other && <small> · Design {p.design.split('-')[1]}</small>}
+              {sectionName(s)}
             </button>
           </div>
           {open === i && <div className="rv-sec-more">
-            <select value={ref(p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
-              {LIBRARY.filter(x => x.s.kind === s.kind).map(x =>
-                <option key={ref(x)} value={ref(x)}>Design {x.number}{x.s.label ? ` · ${x.s.label}` : ''}</option>)}
+            <select value={ref(styleOf(s) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
+              {STYLES.filter(x => x.s.kind === s.kind).map(x =>
+                <option key={ref(x)} value={ref(x)}>Style {x.style}</option>)}
             </select>
             <button className="rv-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
           </div>}
@@ -83,10 +95,10 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
     <div className="rv-sec-foot">
       <select value="" onChange={e => e.target.value && add(e.target.value)} aria-label="Add section">
         <option value="">+ Add section</option>
-        {KINDS.filter(k => LIBRARY.some(x => x.s.kind === k)).map(k =>
+        {KINDS.filter(k => STYLES.some(x => x.s.kind === k)).map(k =>
           <optgroup key={k} label={SECTION_NAMES[k]}>
-            {LIBRARY.filter(x => x.s.kind === k).map(x =>
-              <option key={ref(x)} value={ref(x)}>Design {x.number}{x.s.label ? ` · ${x.s.label}` : ''}</option>)}
+            {STYLES.filter(x => x.s.kind === k).map(x =>
+              <option key={ref(x)} value={ref(x)}>{STYLES.filter(y => y.s.kind === k).length > 1 ? `${SECTION_NAMES[k]} · Style ${x.style}` : SECTION_NAMES[k]}</option>)}
           </optgroup>)}
       </select>
       {asset.parts && <button className="rv-link" onClick={() => { setParts(undefined); setOpen(null); }}>Reset to design</button>}
