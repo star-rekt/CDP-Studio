@@ -151,7 +151,6 @@ body:has(.st) { background: var(--paper); }
 .st-edit .st-upload button { width: auto; margin: 0; white-space: nowrap; }
 .st-picked { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .st-edit .st-picked button { width: auto; margin: 0; }
-.st-picked .st-quiet { margin-right: auto; font-size: 12px; }
 /* Build's canvas: the asset at its zoom, a grid and box select over it. */
 .st-canvas { position: relative; box-shadow: 0 1px 3px rgba(0,0,0,.12); background: #fff; }
 .st-grid { position: absolute; inset: 0; pointer-events: none; z-index: 20;
@@ -170,3 +169,6 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-ai-fixes { margin: 10px 0; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
 .st-ai-fixes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .st-ai-fixes .st-primary { justify-self: start; padding: 6px 14px; }
+/* The graphics scroll in their own box, like the photos; the panel's end clears the AI button. */
+.st-add ul.lib { max-height: 260px; overflow: auto; }
+.st-edit { padding-bottom: 96px; }
