@@ -25,12 +25,12 @@ import { BumpSocial9x16 as Bump2Social9x16 } from './templates/bump2/BumpSocial9
 import { Bump2EmailBody, Bump2EmailHero, Bump2EmailSections, type Design as Bump2Design } from './templates/bump2/EmailBody';
 import { BumpEmailSections } from './templates/bump/EmailBody';
 import { NamedSale, namedSaleHas } from './templates/named-sale/NamedSale';
-import { emailVariant } from '../templates/variants';
+import { emailVariant, siteDesign } from '../templates/variants';
 import { BadgingMock, CampaignBanner, GlobalText } from './templates/SiteCommerce';
 import { BoardHero } from './templates/BoardHero';
 import { FlashSocial } from './templates/flash/FlashSocial';
 import { BumpTile } from './templates/bump/BumpTile';
-import { DerivedSite, DerivedTile } from './templates/BoardExtras';
+import { DerivedSite, DerivedTile, siteAccent } from './templates/BoardExtras';
 import { useEdits } from '../edit/store';
 import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
@@ -165,13 +165,14 @@ function OneBase({ asset, doc, template, outlook }: Props) {
     return <NamedSale asset={asset} design={asset.variant} />;
   if (asset.format === 'hero-desktop')
     return <BoardHero asset={asset} templateId={outlook.id} />;
-  if (outlook.id === 'sc26_0060' && asset.format === 'cplp-tile')
-    return <BumpTile asset={asset} />;
-  if (asset.format === 'cplp-tile')
-    return <DerivedTile asset={asset} templateId={outlook.id} />;
+  // The small formats the templates draw differently: the design chosen, in this campaign's colours.
+  const design = siteDesign(outlook.id, asset.format, asset.variant);
+  if (asset.format === 'cplp-tile') return design === 'halftone'
+    ? <BumpTile asset={asset} colour={outlook.id === 'sc26_0060' ? undefined : siteAccent(outlook.id)} />
+    : <DerivedTile asset={asset} templateId={outlook.id} />;
   if (['hero-mobile','logo-strip','compact-mobile','text-banner',
        'text-banner-mobile','text-link'].includes(asset.format))
-    return <DerivedSite asset={asset} templateId={outlook.id} />;
+    return <DerivedSite asset={asset} templateId={outlook.id} design={design} />;
   if (asset.format === 'cb')
     return <CampaignBanner asset={asset} templateId={outlook.id} />;
   if (asset.format === 'gt')
