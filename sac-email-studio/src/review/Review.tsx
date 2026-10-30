@@ -131,8 +131,9 @@ export function Review() {
     const plan = { ...s.plan, formats: [...new Set(s.assets.map(a => a.format))],
       quantities: { ...s.plan?.quantities, [format]: Math.max(1, Math.min(12, n)) } };
     const next = buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, s.brief.ai, plan);
-    const old = new Map(s.assets.map(a => [a.id, a.variant]));
-    return { ...next, assets: next.assets.map(a => ({ ...a, variant: old.get(a.id) ?? a.variant })), edits: s.edits,
+    const old = new Map(s.assets.map(a => [a.id, a]));
+    return { ...next, assets: next.assets.map(a => old.has(a.id)
+        ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a), edits: s.edits,
       direction: s.direction, formatDirections: s.formatDirections, confirmed: s.confirmed, id: s.id, createdAt: s.createdAt };
   });
 

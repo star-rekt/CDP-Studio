@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { EmailPart, SheetAsset } from '../sheet/types';
 import { DESIGNS, type SectionKind } from '../render/templates/named-sale/designs';
-import { ownParts, sectionOf, sectionName, SECTION_NAMES } from '../render/templates/named-sale/NamedSale';
+import { ownParts, sectionOf, sectionName, SECTION_NAMES } from '../render/templates/named-sale/sections';
 
 /** Every email design's sections, as parts to take ("design-4", its 2nd). */
 const LIBRARY = DESIGNS.filter(d => d.format === 'email-body')

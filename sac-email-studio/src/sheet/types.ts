@@ -73,7 +73,9 @@ export type SheetAsset = {
  *  Key '' is the email's own design's section, edited under the email's own
  *  id; any other key gives it ids of its own (a section from another design,
  *  or a second copy), so its edits are its own. Off: hidden, kept with its edits. */
-export type EmailPart = { design: string; section: number; key: string; off?: true };
+export type EmailPart = { design: string; section: number; key: string; off?: true;
+  /** Its title bar's words from the brief (a section's header), over the board's. */
+  heading?: string };
 
 export type Sheet = {
   v: 10;

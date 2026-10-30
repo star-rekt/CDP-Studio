@@ -148,8 +148,10 @@ export default function App() {
   const rebuild = (plan?: Sheet['plan'] | null) => setSheet(s => {
     const next = buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, s.brief.ai,
                             plan === undefined ? s.plan : plan ?? undefined);
-    const old = new Map(s.assets.map(a => [a.id, a.variant]));
-    return { ...next, assets: next.assets.map(a => ({ ...a, variant: old.get(a.id) ?? a.variant })),
+    const old = new Map(s.assets.map(a => [a.id, a]));
+    // An asset already there keeps its design and its sections.
+    return { ...next, assets: next.assets.map(a => old.has(a.id)
+        ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a),
       edits: s.edits, direction: s.direction, formatDirections: s.formatDirections,
       id: s.id, createdAt: s.createdAt };
   });

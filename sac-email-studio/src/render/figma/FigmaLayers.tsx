@@ -33,7 +33,9 @@ export type Slot = (l: FigmaLayer, box: CSSProperties & { width: number; height:
 export const NudgeOverride = createContext<Record<string, Nudge> | null>(null);
 /** A strip of a compiled board -- one of an email's sections (designs.ts):
  *  only its top-level blocks are drawn, from its top, at its height. */
-export type Band = { top: number; height: number; blocks: string[]; name?: string };
+export type Band = { top: number; height: number; blocks: string[]; name?: string;
+  /** The layer saying the section's title, and words to say there instead (a brief's header). */
+  title?: string; heading?: string };
 export const FigmaBand = createContext<Band | null>(null);
 export const useBand = () => useContext(FigmaBand);
 
@@ -121,6 +123,8 @@ const grained = (l: FigmaLayer, layout: FigmaLayout, look: CSSProperties, run: R
 export function FigmaText({ l, box, nudge, id, text, contract, layout }: { l: FigmaLayer; box: CSSProperties & { width: number };
   nudge: Nudge; id: string; text: string; contract: string; layout: FigmaLayout }) {
   const { edits } = useEdits();
+  const band = useBand();
+  if (band?.heading && band.title && layout.layers[band.title] === l) text = band.heading;
   const t = l.text!, board = t.chars.replace(/\u2028/g, '\n');
   text = text.replace(/\u2028/g, '\n');
   // Runs only while the copy is the board's own: another line has no runs to keep.
