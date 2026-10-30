@@ -16,7 +16,8 @@ import { specById } from '../templates/spec';
 import { One } from '../render/One';
 import { Ctx, EMPTY, useEdits } from '../edit/store';
 import { PicturePanel } from '../edit/Picture';
-import { Swatches, SizeRow } from '../edit/Controls';
+import { Swatches, SizeRow, PositionRow, GroupRow } from '../edit/Controls';
+import { Marquee } from '../edit/Marquee';
 import { MediaControls, LibraryPanel } from '../edit/Media';
 import { isMediaSlot } from '../model/media';
 import { measureField } from '../edit/fieldFit';
@@ -38,7 +39,6 @@ import type { EmailPart, Sheet, SheetAsset } from '../sheet/types';
 import { Sections } from './Sections';
 import { hasSections } from '../render/emailSections';
 import { ORDER, nameOf, statusOf, confirming } from './assets';
-import { FineTune } from './FineTune';
 
 
 /** A copy field's label, from its id: what it is, not where it sits. */
@@ -191,8 +191,6 @@ function Campaigns() {
           {fonts && !fonts.ok && <p className="st-quiet st-fonts" title={fonts.missing.map(m => `${m.family} ${m.weight}`).join(', ')}>
             {fonts.kitLoaded ? `${fonts.missing.length} font weight${fonts.missing.length === 1 ? '' : 's'} missing` : 'Brand fonts did not load'}</p>}
         </div>
-        <button className="st-ghost st-fine-go" onClick={() => { select(null); setFine(true); }}
-          title="Every asset by type, with precise moves, alignment and backgrounds">Fine-tune</button>
         <ol className="st-steps" aria-label="Steps">
           <li className={all ? 'is-done' : 'is-on'}>Plan</li><li className={all ? 'is-done' : ''}>Build</li><li className={all ? 'is-on' : ''}>Export</li>
         </ol>
@@ -215,30 +213,41 @@ function Campaigns() {
           </li>;
         })}
       </ul>
-      <AddType have={formats} offered={template?.formats.map(f => f.format) ?? []} onAdd={addType} />
+      <div className="st-under">
+        <AddType have={formats} offered={template?.formats.map(f => f.format) ?? []} onAdd={addType} />
+        <button className="st-ghost st-fine-go" title="Every asset by type, side by side, with precise moves, alignment and backgrounds"
+          onClick={() => { select(null); setFine(true);
+            setOpen(formats.find(f => sheet.assets.some(a => a.format === f && statusOf(sheet, a) !== 'done')) ?? formats[0]); }}>Fine-tune</button>
+      </div>
       {all && <section className="st-export">
         <div><b>Everything is confirmed</b>
           <span className="st-quiet">{exporting ? `Rendering ${sheet.assets.length} assets… long emails take a few minutes.` : exportSaid || 'Take it to Figma, or download it.'}</span></div>
         <button className="st-primary" disabled={!!exporting} onClick={() => out('figma')}>{exporting === 'figma' ? 'Exporting…' : 'Export to Figma'}</button>
         <button className="st-go" disabled={!!exporting} onClick={() => out('png')}>{exporting === 'png' ? 'Rendering…' : 'Download PNGs'}</button>
       </section>}
-       {fine && template && outlook && <FineTune formats={formats} sheet={sheet} setSheet={setSheet} template={template} outlook={outlook}
-        onClose={() => { setFine(false); select(null); }} />}
-      {open && template && outlook && <Build format={open} sheet={sheet} setSheet={setSheet}
-        template={template} outlook={outlook} selected={selected} onClose={() => { setOpen(null); select(null); }} />}
+       {open && template && outlook && <Build key={fine ? 'fine' : open} format={open} formats={formats} fine={fine} sheet={sheet} setSheet={setSheet}
+        template={template} outlook={outlook} selected={selected} onClose={() => { setOpen(null); setFine(false); select(null); }} />}
     </main>
   </Ctx.Provider>;
 }
 
-function Build({ format, sheet, setSheet, template, outlook, selected, onClose }: {
-  format: string; sheet: Sheet; setSheet: (f: (s: Sheet | null) => Sheet | null) => void;
+/** Build, and Fine-tune (`fine`): the same editor. Build is the quick pass
+ *  through one type, an asset at a time. Fine-tune is every type in tabs, a
+ *  type's assets side by side, and the precise tools besides: X/Y position,
+ *  backgrounds, select several (shift-click or Select) and align, Reset an
+ *  asset. Either confirms, so a campaign can go straight to Fine-tune. */
+function Build({ format: start, formats, fine, sheet, setSheet, template, outlook, selected, onClose }: {
+  format: string; formats: string[]; fine: boolean; sheet: Sheet; setSheet: (f: (s: Sheet | null) => Sheet | null) => void;
   template: NonNullable<ReturnType<typeof templateById>>; outlook: NonNullable<ReturnType<typeof specById>>;
   selected: string | null; onClose: () => void;
 }) {
   const api = useEdits();
+  const [format, setFormat] = useState(start);
   const list = sheet.assets.filter(a => a.format === format);
-  const [i, setI] = useState(() => Math.max(0, list.findIndex(a => statusOf(sheet, a) !== 'done')));
+  const firstOpen = (f: string) => Math.max(0, sheet.assets.filter(a => a.format === f).findIndex(a => statusOf(sheet, a) !== 'done'));
+  const [i, setI] = useState(() => firstOpen(start));
   const a = list[Math.min(i, list.length - 1)];
+  const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
   const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet), resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
     [sheet]);
   const sendIndex = a.scope.send ? doc.sends.findIndex(s => s.id === a.scope.send) : -1;
@@ -269,6 +278,18 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
   // A grid over the asset, cells across.
   const [grid, setGrid] = useState(0);
   const cell = grid ? a.size[0] / grid * k : 0;
+  // Fine-tune: the type's assets side by side, emails three across, the rest
+  // two, each at that width (and the zoom on top); Select, and Reset an asset.
+  const [scale, setScale] = useState(1);
+  const across = Math.min(list.length, drawn > a.size[0] * 2 ? 3 : 2);
+  const kOf = (x: SheetAsset) => Math.min(1, (room[0] - 24 * (across - 1)) / (x.size[0] * across)) * scale;
+  const [boxSelect, setBoxSelect] = useState(false);
+  const [resetting, setResetting] = useState<string | null>(null);
+  const resetAsset = (x: SheetAsset) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
+    edits: Object.fromEntries(Object.entries(s.edits).map(([key, m]) => [key,
+      m && typeof m === 'object' && !Array.isArray(m)
+        ? Object.fromEntries(Object.entries(m).filter(([id]) => !(id === x.id || id.startsWith(`${x.id}/`) || id.startsWith(`${x.id}~`))))
+        : m])) as Sheet['edits'] }));
 
   // Its copy: every editable run on it, as it reads now.
   // The list is the asset's own lines, read once per asset and design from
@@ -282,7 +303,7 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
         .filter(f => !seen.has(f.id) && seen.add(f.id) && !/^\W*(%|off)?\W*$/i.test(f.text.trim())));
     }, 50);
     return () => clearTimeout(t);
-  }, [a.id, a.variant, JSON.stringify(a.parts)]);
+  }, [a.id, a.variant, JSON.stringify(a.parts), fine]);
   // How each line fits now, measured as the studio's copy check measures it.
   const [fits, setFits] = useState<Record<string, FieldFit>>({});
   useLayoutEffect(() => {
@@ -336,23 +357,30 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
   const added = (m => m ? [m[2] ? 'graphic' : 'text', m[1], m[2] ?? m[3]] as const : null)(
     selected?.match(/^(.*)\/(?:graphic\/([^/]+)\/mark|custom-text\/([^/]+))$/));
   // Build is the quick pass: copy, photos, logos, graphics. A background
-  // (an asset's or a panel's ground) is the fine-tune editor's, not Build's.
-  const picked = selected && !/\/fill$/.test(selected) ? selected : null;
+  // (an asset's or a panel's ground) is Fine-tune's, not Build's.
+  const picked = selected && (fine || !/\/fill$/.test(selected)) ? selected : null;
   const kind = !picked ? null : picked.endsWith('/photo') || /\/pic$|\/el\//.test(picked)
     || document.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.matches('.pic:not(.media)') ? 'photo'
-    : isMediaSlot(picked) ? 'media' : 'text';
+    : /\/fill$/.test(picked) ? 'shape' : isMediaSlot(picked) ? 'media' : 'text';
+  const confirmAll = () => setSheet(s => s && confirming(s, list.filter(x => statusOf(s, x) !== 'done')));
+  const doneOf = (f: string) => sheet.assets.filter(x => x.format === f && statusOf(sheet, x) === 'done').length;
+  const countOf = (f: string) => sheet.assets.filter(x => x.format === f).length;
 
-  return <div className="st-sheet" role="dialog" aria-label={nameOf(format)}>
+  return <div className={`st-sheet${fine ? ' st-fine' : ''}`} role="dialog" aria-label={fine ? 'Fine-tune' : nameOf(format)}>
     <header className="st-bar">
       <button className="st-link" onClick={onClose}>‹ All assets</button>
-      <h2>{nameOf(format)}</h2>
-      {list.length > 1 && <nav className="st-carousel">
+      <h2>{fine ? 'Fine-tune' : nameOf(format)}</h2>
+      {fine && <nav className="st-tabs">
+        {formats.map(f => <button key={f} className={`${f === format ? 'is-on' : ''}${doneOf(f) === countOf(f) ? ' is-done' : ''}`}
+          onClick={() => toTab(f)}>{nameOf(f)} <small>{doneOf(f)}/{countOf(f)}</small></button>)}
+      </nav>}
+      {!fine && list.length > 1 && <nav className="st-carousel">
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label="Previous">‹</button>
         {list.map((x, j) => <button key={x.id} className={`st-dot is-${statusOf(sheet, x)}${j === i ? ' is-on' : ''}`}
           onClick={() => setI(j)} title={x.label}>{j + 1}</button>)}
         <button onClick={() => setI(Math.min(list.length - 1, i + 1))} disabled={i === list.length - 1} aria-label="Next">›</button>
       </nav>}
-      <span className="st-quiet st-label">{a.label}</span>
+      {!fine && <span className="st-quiet st-label">{a.label}</span>}
     </header>
     <div className="st-body" style={{ gridTemplateColumns: `${cols[0]}px 6px 1fr 6px ${cols[1]}px` }}>
       <aside className="st-copy">
@@ -366,11 +394,19 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
       <div className="st-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       <section className="st-stage" ref={pane}>
         <div className="st-zoom" role="group" aria-label="Zoom">
+          {fine ? <>
+            <button onClick={() => setScale(z => Math.max(0.3, Math.round(z / 1.25 * 100) / 100))} aria-label="Zoom out">−</button>
+            <button className="st-zoom-k" onClick={() => setScale(1)} title="Side by side, fitted">{Math.round(scale * 100)}%</button>
+            <button onClick={() => setScale(z => Math.min(4, Math.round(z * 1.25 * 100) / 100))} aria-label="Zoom in">+</button>
+            <span className="st-zoom-sep" />
+            <button className={boxSelect ? 'is-on' : ''} onClick={() => setBoxSelect(v => !v)} title="Drag over an asset to select several things">Select</button>
+          </> : <>
           <button onClick={() => step(1 / 1.25)} aria-label="Zoom out">−</button>
           <button className="st-zoom-k" onClick={() => setZoom('fit')} title="Fit to width">{Math.round(k * 100)}%</button>
           <button onClick={() => step(1.25)} aria-label="Zoom in">+</button>
           <button className={`st-zoom-all${zoom === 'whole' ? ' is-on' : ''}`} onClick={() => setZoom('whole')} title="See the whole asset">Fit all</button>
           <span className="st-zoom-sep" />
+          </>}
           <button className={grid ? 'is-on' : ''} onClick={() => setGrid(g => g ? 0 : 12)} title="A grid over the asset">Grid</button>
           {grid > 0 && <>
             <button onClick={() => setGrid(g => Math.max(4, g - 4))} aria-label="Fewer grid lines">−</button>
@@ -378,12 +414,31 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
           </>}
         </div>
         {/* The asset at the zoom (CSS zoom, as the editing tools measure it), and the grid over it. */}
-        <div className="col st-canvas" style={{ width: a.size[0] * k }}>
+        {!fine && <div className="col st-canvas" style={{ width: a.size[0] * k }}>
           <div ref={stage} className="scaler" style={{ '--z': k, width: a.size[0] } as React.CSSProperties}>
             <One asset={a} doc={doc} template={template} outlook={outlook} />
           </div>
           {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${cell}px ${cell}px` }} />}
-        </div>
+        </div>}
+        {/* Fine-tune: side by side; the one clicked into is the current asset. */}
+        {fine && <div className="st-row-assets">{list.map((x, j) => {
+          const kx = kOf(x), sx = statusOf(sheet, x);
+          return <article key={x.id} className={`st-fine-asset${j === i ? ' is-current' : ''}`} onMouseDownCapture={() => setI(j)}>
+            <header>
+              <b>{x.label}</b>
+              <span className={`st-state is-${sx}`}>{sx === 'done' ? 'Confirmed' : sx === 'changed' ? 'Changed' : ''}</span>
+              <button className="st-link" onClick={() => { if (resetting === x.id) { resetAsset(x); setResetting(null); } else setResetting(x.id); }}
+                onBlur={() => setResetting(null)}>{resetting === x.id ? 'Click again' : 'Reset'}</button>
+            </header>
+            <div className="col st-canvas" style={{ width: x.size[0] * kx }}>
+              <div ref={j === i ? stage : undefined} className="scaler" style={{ '--z': kx, width: x.size[0] } as React.CSSProperties}>
+                <One asset={x} doc={doc} template={template} outlook={outlook} />
+              </div>
+              {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${x.size[0] / grid * kx}px ${x.size[0] / grid * kx}px` }} />}
+              <Marquee active={boxSelect} />
+            </div>
+          </article>;
+        })}</div>}
       </section>
       <div className="st-split" onMouseDown={drag(1)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       {/* The studio's panel styles (thumbnail grids, swatches), in place. */}
@@ -399,24 +454,31 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
               if (!at) return;
               at.scrollTo({ top: el ? at.scrollTop + el.getBoundingClientRect().top - at.getBoundingClientRect().top - 24 : top * k, behavior: 'smooth' });
             }} /></>}
+        {fine && api.selectedGroup.length > 0 ? <GroupRow /> : <>
         {!picked && <><p className="st-quiet">Click a photo, logo or line of copy on the asset to change it.</p>
           <AddPanel asset={a} /></>}
-        {picked && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : 'Text'}</h3>}
+        {picked && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'shape' ? 'Background' : 'Text'}</h3>}
         {kind === 'photo' && <PicturePanel id={picked!} />}
         {kind === 'media' && <><MediaControls id={picked!} />
           <LibraryPanel selected={picked} assets={[{ id: a.id, label: a.label, size: a.size }]} /></>}
-        {kind === 'text' && <><h4>Colour</h4><Swatches id={picked!} /><h4>Size</h4><SizeRow id={picked!} /></>}
+        {(kind === 'text' || kind === 'shape') && <>
+          <h4>Colour</h4><Swatches id={picked!} type={kind === 'text'} />
+          <h4>Size</h4><SizeRow id={picked!} />
+          {fine && <><h4>Position</h4><PositionRow id={picked!} /></>}</>}
         {picked && <div className="st-picked">
           <button onClick={() => api.reset(picked)}>Reset</button>
           {added && <button onClick={() => added[0] === 'graphic'
             ? api.removeGraphic(added[1], added[2]) : api.removeCustomText(added[1], added[2])}>Remove</button>}
           <button onClick={() => api.select(null)}>Done</button>
         </div>}
+        </>}
       </aside>
     </div>
     <AiCheck sheet={sheet} asset={a} apply={ops => setSheet(s => s && ({ ...s, edits: applyOps(s.edits, ops), updatedAt: new Date().toISOString() }))} />
     <footer className="st-bar st-bottom">
       <span className={`st-state is-${status}`}>{status === 'done' ? 'Confirmed' : status === 'changed' ? 'Changed since confirming' : 'Not confirmed'}</span>
+      {fine && <span className="st-quiet st-label">{a.label}</span>}
+      {fine && <button className="st-link" disabled={doneOf(format) === countOf(format)} onClick={confirmAll}>Confirm all {nameOf(format).toLowerCase()}</button>}
       <button className="st-primary" onClick={confirm} disabled={status === 'done'}>
         {status === 'changed' ? 'Confirm again' : status === 'done' ? 'Confirmed' : 'Confirm'}</button>
     </footer>

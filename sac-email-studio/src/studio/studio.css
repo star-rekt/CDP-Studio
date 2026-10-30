@@ -163,7 +163,6 @@ body:has(.st) { background: var(--paper); }
 .st .st-name:hover, .st .st-name:focus { border-color: var(--line); background: #fff; outline: 0; }
 .st-template { font: inherit; font-size: 13px; color: var(--muted); border: 0; background: none; padding: 0; margin-left: -3px; cursor: pointer; }
 .st-fonts { color: #b26a00; margin-top: 2px; }
-.st-addtype { margin-top: 10px; }
 select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--line); border-radius: 10px; background: #fff; color: var(--muted); cursor: pointer; }
 .st-row.st-addtype input { font: inherit; flex: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .st-ai-fixes { margin: 10px 0; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
@@ -172,19 +171,24 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 /* The graphics scroll in their own box, like the photos; the panel's end clears the AI button. */
 .st-add ul.lib { max-height: 260px; overflow: auto; }
 .st-edit { padding-bottom: 96px; }
-/* Fine-tune: every asset of a type, in tabs, precise tools on the right. */
-.st-fine-go { justify-self: auto; font-size: 13px; padding: 6px 12px; }
+/* Fine-tune: Build with every type in tabs and a type's assets side by side. */
+.st-under { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+.st-under .st-addtype { margin-top: 0; }
+.st .st-fine-go { justify-self: auto; margin-right: 18px; padding: 8px 16px; }
 .st-tabs { display: flex; gap: 4px; overflow-x: auto; margin-left: 12px; }
 .st-tabs button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .st-tabs button small { color: var(--muted); margin-left: 4px; }
 .st-tabs button.is-on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .st-tabs button.is-on small { color: #ffffffaa; }
 .st-tabs button.is-done:not(.is-on) small { color: var(--ok); }
-.st-fine-body { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
 .st-fine .st-stage { display: block; }
-.st-fine .st-zoom { position: sticky; top: -12px; width: fit-content; margin: -12px 0 16px auto; }
-.st-fine-asset { margin: 0 auto 32px; width: fit-content; }
-.st-fine-asset > header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; }
-.st-fine-asset > header b { margin-right: auto; }
-.st-fine-asset .st-go { padding: 5px 12px; font-size: 13px; }
-.st-fine-asset .st-go:disabled { opacity: .5; cursor: default; }
+.st-fine .st-zoom { position: sticky; top: -12px; left: 0; width: fit-content; margin: -12px 0 16px auto; }
+.st-row-assets { display: flex; gap: 24px; align-items: flex-start; width: max-content; }
+.st-fine-asset > header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 12px; }
+.st-fine-asset > header b { margin-right: auto; font-weight: 600; }
+.st-fine-asset.is-current .st-canvas { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* A wide row of assets scrolls inside the stage; it never pushes the panels away. */
+.st-stage { min-width: 0; }
+.st-sheet { grid-template-columns: minmax(0, 1fr); }
+.st-bar h2, .st-bar > .st-link { white-space: nowrap; }
+.st-tabs { flex: 1; min-width: 0; }
