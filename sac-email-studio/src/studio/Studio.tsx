@@ -451,7 +451,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   };
   const [openProblem, setOpenProblem] = useState('');
 
-  return <main className="rv st-start">
+  return <main className="st st-start">
     <header className="st-hero">
       <h1 className="st-brand">SAC Studio<span aria-hidden>.</span></h1>
     </header>

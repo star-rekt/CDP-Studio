@@ -1,8 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+// The shared styles first: the app's own (studio.css) build on them.
+import './styles.css';
 import { Studio } from './studio/Studio';
 import Shot from './Shot';
-import './styles.css';
 
 // `?shot=<assetId>&s=<sessionId>` is the connector's camera angle: one asset
 // out of one campaign, no chrome, so a headless screenshot is of the
