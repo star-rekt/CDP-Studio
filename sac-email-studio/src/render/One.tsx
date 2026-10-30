@@ -162,7 +162,7 @@ function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatme
     // the hero.
     if (outlook.id === 'sc26_0060') return bumpEmailBody(asset, i, hero);
     if (outlook.id === 'sc26_bump2') return bump2EmailBody(asset, i);
-    if (outlook.id === 'sc26_0021') return <FlashEmailBody doc={doc} i={i} hero={hero} />;
+    if (outlook.id === 'sc26_0021') return <FlashEmailBody doc={doc} i={i} hero={hero} parts={asset.parts} />;
     return <EmailBody doc={doc} i={i} hero={hero} templateId={outlook.id} />;
   }
   if (asset.format === 'email-hero' && i >= 0 && outlook.id === 'sc26_0060')

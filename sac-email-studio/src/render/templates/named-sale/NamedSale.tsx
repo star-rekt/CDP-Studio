@@ -24,10 +24,13 @@ export function NamedSale({ asset, design }: { asset: SheetAsset; design?: strin
  *  stacked. A section's own key gives its slots ids of their own. */
 function NamedSaleEmail({ asset, width }: { asset: SheetAsset; width: number }) {
   return <div className="sheet" data-figma-compiled="" style={{ width, position: 'relative', background: '#fff' }}>
-    {asset.parts!.filter(p => !p.off).map(p => {
+    {asset.parts!.map((p, n) => {
+      if (p.off) return null;
       const d = DESIGNS.find(x => x.format === 'email-body' && x.id === p.design), s = sectionOf(p);
       const Design = d && COMPONENTS[d.component];
+      // data-part: where the section starts, for the Sections list to scroll to.
       return Design && s ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={{ ...s, name: sectionName(s), heading: p.heading }}>
+        <div data-part={n} />
         <Design asset={p.key ? { ...asset, id: `${asset.id}~${p.key}` } : asset} />
       </FigmaBand.Provider> : null;
     })}

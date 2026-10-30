@@ -8,6 +8,7 @@
  *  Named Sale's come from the template lab (named-sale/designs.ts); Bump's and
  *  Bump 2's are read here off their board layouts, by the frames' names. */
 import type { EmailPart } from '../sheet/types';
+import type { Section } from '../model/sections';
 import type { FigmaLayout } from './figma/layout';
 import { DESIGNS as NAMED_SALE } from './templates/named-sale/designs';
 import { EMAIL_VARIANTS } from '../templates/variants';
@@ -21,7 +22,7 @@ import b2d4 from '../data/figma/bump2-body-4.json';
 import b2d5 from '../data/figma/bump2-body-5.json';
 
 export type SectionKind = 'inbox' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands'
-  | 'categories' | 'section' | 'cta' | 'buttons' | 'footer';
+  | 'categories' | 'deals' | 'section' | 'cta' | 'buttons' | 'footer';
 /** A design's block: a section, or a part of one (a title bar, a product feed). */
 export type BlockKind = Exclude<SectionKind, 'products'> | 'header' | 'feed';
 type Block = { kind: BlockKind; frame?: string; label?: string; height: number };
@@ -33,7 +34,8 @@ export type EmailSection = { kind: SectionKind; label?: string; look: string; he
 /** What each kind of section is called, in the Sections list and in Figma. */
 export const SECTION_NAMES: Record<SectionKind, string> = {
   inbox: 'Inbox', banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
-  brands: 'Brand tiles', categories: 'Category tiles', section: 'Section', cta: 'Button', buttons: 'Category buttons', footer: 'Footer',
+  brands: 'Brand tiles', categories: 'Category tiles', deals: 'More deals', section: 'Section', cta: 'Button',
+  buttons: 'Category buttons', footer: 'Footer',
 };
 export const sectionName = (s: { kind: SectionKind; label?: string }) => s.label ? `${SECTION_NAMES[s.kind]} · ${s.label}` : SECTION_NAMES[s.kind];
 
@@ -127,8 +129,26 @@ const fromLayouts = (layouts: Record<string, FigmaLayout>, blocksOf: (l: FigmaLa
   };
 };
 
-/** Each template's sections, by design (its email designs' ids). */
-const SECTIONS: Record<string, (design: string) => EmailSection[]> = {
+/** Flash: its email's middle is its brief's sections for the send (design
+ *  'brief', by their place in the brief), and a section can be added of any
+ *  kind Flash draws (design 'added'), from the brief's categories and brands.
+ *  The nav, teaser bar, hero and footer are always the email's own. */
+const FROM_BRIEF: Partial<Record<Section['kind'], SectionKind>> = {
+  productRecs: 'products', brandTiles: 'brands', categoryTiles: 'categories', moreDeals: 'deals', hero: 'copy', terms: 'strip',
+};
+export const FLASH_ADDED: Section[] = [
+  { kind: 'productRecs', title: 'Product feed', header: '', cta: 'See More', count: 4 },
+  { kind: 'brandTiles', title: 'Brand tiles', header: 'Shop Top Brands', items: [], count: 6, showPercent: false, cta: '' },
+  { kind: 'categoryTiles', title: 'Category tiles', header: 'Shop by Category', items: [], cta: '' },
+];
+const flashSection = (sec: Section): EmailSection => {
+  const kind = FROM_BRIEF[sec.kind] ?? 'section';
+  return { kind, label: 'header' in sec && sec.header ? sec.header : undefined, look: kind, height: 600, blocks: [] };
+};
+
+/** Each template's sections, by design (its email designs' ids); Flash's by its brief's. */
+const SECTIONS: Record<string, (design: string, brief?: Section[]) => EmailSection[]> = {
+  sc26_0021: (design, brief = []) => (design === 'added' ? FLASH_ADDED : design === 'brief' ? brief : []).map(flashSection),
   named_sale: design => (NAMED_SALE.find(d => d.format === 'email-body' && d.id === design)?.sections ?? [])
     .map((s, i) => ({ kind: s.kind, label: s.label, look: s.look, height: s.height, blocks: [i] })),
   sc26_bump2: fromLayouts(BUMP2_LAYOUTS, bump2Blocks),
@@ -138,12 +158,15 @@ const SECTIONS: Record<string, (design: string) => EmailSection[]> = {
 };
 
 export const hasSections = (templateId: string) => templateId in SECTIONS;
-/** A design's sections. */
-export const sectionsOf = (templateId: string, design: string) => SECTIONS[templateId]?.(design) ?? [];
-/** A design's sections, as parts of an email. */
-export const ownParts = (templateId: string, design: string): EmailPart[] =>
-  sectionsOf(templateId, design).map((_, section) => ({ design, section, key: '' }));
+/** A design's sections (a Flash email's: its brief's for the send). */
+export const sectionsOf = (templateId: string, design: string, brief?: Section[]) => SECTIONS[templateId]?.(design, brief) ?? [];
+/** An email's own sections, as parts: its design's (a Flash email's, its brief's). */
+export const ownParts = (templateId: string, design: string, brief?: Section[]): EmailPart[] => {
+  const own = templateId === 'sc26_0021' ? 'brief' : design;
+  return sectionsOf(templateId, own, brief).map((_, section) => ({ design: own, section, key: '' }));
+};
 /** A part's section, if its design still has it. */
-export const sectionOf = (templateId: string, p: EmailPart) => sectionsOf(templateId, p.design)[p.section];
-/** Every email design of a template, by id. */
-export const emailDesigns = (templateId: string) => (EMAIL_VARIANTS[templateId] ?? []).map(v => v.id);
+export const sectionOf = (templateId: string, p: EmailPart, brief?: Section[]) => sectionsOf(templateId, p.design, brief)[p.section];
+/** The designs a template's sections are offered from (Flash: the kinds it draws). */
+export const emailDesigns = (templateId: string) =>
+  templateId === 'sc26_0021' ? ['added'] : (EMAIL_VARIANTS[templateId] ?? []).map(v => v.id);

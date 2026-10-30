@@ -31,6 +31,14 @@ for (const t of ['sc26_0060', 'sc26_bump2']) for (const d of emailDesigns(t)) {
   expect(sectionsOf(t, d).filter(s => s.kind === 'hero').length === 1, `${t} ${d}: one hero`);
 }
 
+// 1c. Flash: an email's own sections are its brief's, in order; it can add the kinds it draws.
+const flashBrief = [{ kind: 'categoryTiles', title: 'S1', header: 'Top Categories', items: [], cta: '' },
+  { kind: 'productRecs', title: 'S2', header: '', cta: 'See More' }] as Section[];
+expect(JSON.stringify(partsOf('sc26_0021', 'launch', flashBrief)) === JSON.stringify([{ design: 'brief', section: 0, key: '' }, { design: 'brief', section: 1, key: '' }]),
+  'Flash: its own sections are the brief\'s');
+expect(sectionsOf('sc26_0021', 'brief', flashBrief).map(x => x.kind).join() === 'categories,products', 'Flash: brief kinds read as the board\'s');
+expect(sectionsOf('sc26_0021', 'added').map(x => x.kind).join() === 'products,brands,categories', 'Flash: kinds it can add');
+
 // 2. No sections in the brief: the email is its design's own.
 expect(briefParts('design-5', []) === undefined, 'no brief sections: none chosen');
 expect(briefParts('design-5', [{ kind: 'terms', title: 'Terms' }]) === undefined, 'no section kinds the board has: none chosen');

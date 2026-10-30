@@ -5,6 +5,7 @@
  *  as the design has them. */
 import { useMemo, useState } from 'react';
 import type { EmailPart, SheetAsset } from '../sheet/types';
+import type { Section } from '../model/sections';
 import { OFFERED, SECTION_NAMES, emailDesigns, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
 
 const ref = (p: { design: string; section: number }) => `${p.design}:${p.section}`;
@@ -21,14 +22,16 @@ function stylesOf(templateId: string) {
     .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1 }));
 }
 
-export function Sections({ templateId, asset, design, setParts, show }: { templateId: string; asset: SheetAsset; design: string;
+export function Sections({ templateId, asset, design, brief, setParts, show }: { templateId: string; asset: SheetAsset; design: string;
+  /** The send's sections in the brief (a Flash email's own). */
+  brief?: Section[];
   setParts: (parts: EmailPart[] | undefined) => void;
-  /** Bring the email's section at this height into view. */
-  show: (top: number) => void }) {
+  /** Bring the email's section into view: its marker on the page, else this height. */
+  show: (part: number, top: number) => void }) {
   const STYLES = useMemo(() => stylesOf(templateId), [templateId]);
   const styleOf = (s: { kind: SectionKind; look: string }) => STYLES.find(x => x.s.kind === s.kind && x.s.look === s.look);
-  const sectionOf = (p: { design: string; section: number }) => sectionsOf(templateId, p.design)[p.section];
-  const parts = asset.parts ?? ownParts(templateId, design);
+  const sectionOf = (p: { design: string; section: number }) => sectionsOf(templateId, p.design, brief)[p.section];
+  const parts = asset.parts ?? ownParts(templateId, design, brief);
   const [open, setOpen] = useState<number | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   // The email's own design's section keeps the email's edits; any other, or a
@@ -57,7 +60,7 @@ export function Sections({ templateId, asset, design, setParts, show }: { templa
     let at = parts.length;
     while (at > 0 && below.includes(sectionOf(parts[at - 1])?.kind ?? '')) at--;
     const next = [...parts]; next.splice(at, 0, { ...p, key: keyFor(p, parts) }); set(next); setOpen(at);
-    setTimeout(() => show(topOf(next, at)), 300);
+    setTimeout(() => show(at, topOf(next, at)), 300);
   };
   // Where a section starts in the email: the shown sections above it, stacked.
   const topOf = (list: EmailPart[], i: number) =>
@@ -77,15 +80,16 @@ export function Sections({ templateId, asset, design, setParts, show }: { templa
             <span className="st-grip" aria-hidden>⋮⋮</span>
             <input type="checkbox" checked={!p.off} title={p.off ? 'Show' : 'Hide'}
               onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true } : x))} />
-            <button className="st-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(topOf(parts, i)); }} title={sectionName(s)}>
+            <button className="st-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(i, topOf(parts, i)); }} title={sectionName(s)}>
               {sectionName(s)}
             </button>
           </div>
           {open === i && <div className="st-sec-more">
-            <select value={ref(styleOf(s) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
-              {STYLES.filter(x => x.s.kind === s.kind).map(x =>
-                <option key={ref(x)} value={ref(x)}>Style {x.style}</option>)}
-            </select>
+            {STYLES.filter(x => x.s.kind === s.kind).length > 1
+              ? <select value={ref(styleOf(s) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
+                {STYLES.filter(x => x.s.kind === s.kind).map(x =>
+                  <option key={ref(x)} value={ref(x)}>Style {x.style}</option>)}
+              </select> : <span />}
             <button className="st-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
           </div>}
         </li>;

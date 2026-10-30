@@ -230,11 +230,13 @@ export function BumpEmailBody({ asset, hero, send }: { asset: SheetAsset; hero?:
 export function BumpEmailSections({ asset, hero }: { asset: SheetAsset; hero?: ReactNode }) {
   const { edits } = useEdits();
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{ width: W, position: 'relative', background: '#fff' }}>
-    {asset.parts!.filter(p => !p.off).map(p => {
+    {asset.parts!.map((p, n) => {
+      if (p.off) return null;
       const section = sectionOf('sc26_0060', p), send = Number(p.design.replace('send-', '')) as 1 | 2 | 3;
       if (!section || !LAYOUTS[send]) return null;
       const blocks = blocksOf(p.key ? { ...asset, id: `${asset.id}~${p.key}` } : asset, send, hero, edits);
-      return <Fragment key={p.key || `${p.design}.${p.section}`}>{section.blocks.map(i => blocks[i])}</Fragment>;
+      // data-part: where the section starts, for the Sections list to scroll to.
+      return <Fragment key={p.key || `${p.design}.${p.section}`}><div data-part={n} />{section.blocks.map(i => blocks[i])}</Fragment>;
     })}
   </Ground>;
 }

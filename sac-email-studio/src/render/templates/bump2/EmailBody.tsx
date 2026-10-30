@@ -314,11 +314,13 @@ export function Bump2EmailBody({ asset, design }: { asset: SheetAsset; design: D
 export function Bump2EmailSections({ asset }: { asset: SheetAsset }) {
   const { edits } = useEdits();
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{ width: W, position: 'relative', background: '#fff' }}>
-    {asset.parts!.filter(p => !p.off).map(p => {
+    {asset.parts!.map((p, n) => {
+      if (p.off) return null;
       const section = sectionOf('sc26_bump2', p), design = Number(p.design.replace('design-', '')) as Design;
       if (!section || !LAYOUTS[design]) return null;
       const blocks = blocksOf(p.key ? { ...asset, id: `${asset.id}~${p.key}` } : asset, design, edits);
-      return <Fragment key={p.key || `${p.design}.${p.section}`}>{section.blocks.map(i => blocks[i])}</Fragment>;
+      // data-part: where the section starts, for the Sections list to scroll to.
+      return <Fragment key={p.key || `${p.design}.${p.section}`}><div data-part={n} />{section.blocks.map(i => blocks[i])}</Fragment>;
     })}
   </Ground>;
 }

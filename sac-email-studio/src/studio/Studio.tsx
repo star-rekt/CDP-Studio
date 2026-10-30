@@ -339,8 +339,12 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select></>}
         {format === 'email-body' && hasSections(sheet.templateId) && design && <><h3>Sections</h3>
-          <Sections templateId={sheet.templateId} asset={a} design={design} setParts={setParts}
-            show={top => pane.current?.scrollTo({ top: top * k, behavior: 'smooth' })} /></>}
+          <Sections templateId={sheet.templateId} asset={a} brief={doc.sends[sendIndex]?.sections} design={design} setParts={setParts}
+            show={(part, top) => {
+              const el = stage.current?.querySelector(`[data-part="${part}"]`), at = pane.current;
+              if (!at) return;
+              at.scrollTo({ top: el ? at.scrollTop + el.getBoundingClientRect().top - at.getBoundingClientRect().top - 24 : top * k, behavior: 'smooth' });
+            }} /></>}
         {!selected && <><p className="st-quiet">Click a photo, logo or line of copy on the asset to change it.</p>
           <AddPanel asset={a} /></>}
         {selected && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : 'Text'}</h3>}
