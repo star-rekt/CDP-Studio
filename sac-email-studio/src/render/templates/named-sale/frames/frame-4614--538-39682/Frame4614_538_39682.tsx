@@ -4,7 +4,7 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta/shop-now, offer, lead;
  *    board copy, editable -- past-season-styles, memorial-day, sale;
- *    photos -- image/photo; brand slots -- brand/0, brand/1, brand/2, brand/3.
+ *    photos -- image/photo; brand slots -- brand/0, brand/1, brand/2, brand/3, brand/4.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
@@ -26,15 +26,13 @@ export const FRAME_4614_538_39682_FIGMA = {
   "memorial-day": "538:39700", // text: MEMORIAL DAY
   "sale": "538:39703", // text: SALE
   "cta/cta": "538:39684", // pill: CTA
-  "rab/rab-white": "I538:39687;876:3882", // graphic: Rab / White
-  "patagonia/patagonia-white": "I538:39690;21584:46497;876:3734", // graphic: Patagonia / White
-  "brand-logo-frame/brand-logo": "538:39692", // graphic: Brand Logo
   "art/vector-741": "538:39694", // graphic: Vector 741
   "image/photo": "538:39683", // photo: image 3737
   "brand/0": "538:39687", // brand: Rab
   "brand/1": "538:39689", // brand: Brand Logo
   "brand/2": "538:39690", // brand: Patagonia
-  "brand/3": "538:39693", // brand: Osprey *NEW
+  "brand/3": "538:39692", // brand: Brand Logo
+  "brand/4": "538:39693", // brand: Osprey *NEW
 } as const;
 
 export function Frame4614_538_39682({ asset }: { asset: SheetAsset }) {
@@ -57,12 +55,6 @@ export function Frame4614_538_39682({ asset }: { asset: SheetAsset }) {
       <FigmaMark l={l} box={box} id={`${id}/cta/cta/mark`} src="/graphics/named-sale-pill-470x120-16vaikd.svg" fill="#F14221" layout={layout} />
       {board({ bare: true })}
     </>,
-    [FRAME_4614_538_39682_FIGMA["rab/rab-white"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/rab/rab-white/mark`} src="/graphics/named-sale-rab-white-ob0ntm.svg"
-      fill="#FFFFFF" layout={layout} />,
-    [FRAME_4614_538_39682_FIGMA["patagonia/patagonia-white"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/patagonia/patagonia-white/mark`} src="/graphics/named-sale-patagonia-white-1c3d2d6.svg"
-      fill="#FFFFFF" layout={layout} />,
-    [FRAME_4614_538_39682_FIGMA["brand-logo-frame/brand-logo"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/brand-logo-frame/brand-logo/mark`} src="/graphics/named-sale-brand-logo-1ukenxj.svg"
-      fill="#FFFFFF" layout={layout} />,
     [FRAME_4614_538_39682_FIGMA["art/vector-741"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-741/mark`} src="/graphics/named-sale-vector-741-1dd84nb.svg"
       fill="#F14221" layout={layout} />,
     [FRAME_4614_538_39682_FIGMA["image/photo"]]: (l, box) => {
@@ -95,6 +87,11 @@ export function Frame4614_538_39682({ asset }: { asset: SheetAsset }) {
     // The board's logo until the brief names a brand.
     [FRAME_4614_538_39682_FIGMA["brand/3"]]: (l, box, _n, board) => asset.media.brands?.[3]
       ? <BrandMark id={`${id}/brand/3`} name={asset.media.brands[3]} fallback="/logos/brand-osprey.svg"
+          style={{ ...box, objectFit: 'contain' }} />
+      : board(),
+    // The board's logo until the brief names a brand.
+    [FRAME_4614_538_39682_FIGMA["brand/4"]]: (l, box, _n, board) => asset.media.brands?.[4]
+      ? <BrandMark id={`${id}/brand/4`} name={asset.media.brands[4]} fallback="/logos/brand-osprey.svg"
           style={{ ...box, objectFit: 'contain' }} />
       : board(),
   };
