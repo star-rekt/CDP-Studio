@@ -22,6 +22,7 @@ template. Branch `email-sections`, off `named-sale`.
 
 ## Rollback
 Newest first. `git revert <sha>` each, in this order; or `git checkout named-sale` to drop the branch.
+- Step 6: `git revert ad06748`
 - Step 5: `git revert bc8d57d`
 - Step 4: `git revert 6407ea9`
 - Step 3: `git revert dbeca40`
