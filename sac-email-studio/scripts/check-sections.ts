@@ -5,7 +5,8 @@
  *  Exits 1 and names every failure, the same contract every other
  *  `check:*` script keeps. */
 import { DESIGNS } from '../src/render/templates/named-sale/designs.ts';
-import { briefParts, ownParts, sectionOf } from '../src/render/templates/named-sale/sections.ts';
+import { briefParts, sectionOf } from '../src/render/templates/named-sale/sections.ts';
+import { ownParts as partsOf, sectionsOf, emailDesigns } from '../src/render/emailSections.ts';
 import type { Section } from '../src/model/sections.ts';
 
 const faults: string[] = [];
@@ -23,6 +24,13 @@ for (const d of emails) {
   expect(s.filter(x => x.kind === 'hero').length === 1, `${d.id}: one hero`);
 }
 
+// 1b. Bump's and Bump 2's: every block of a design in exactly one section, in order.
+for (const t of ['sc26_0060', 'sc26_bump2']) for (const d of emailDesigns(t)) {
+  const blocks = sectionsOf(t, d).flatMap(s => s.blocks);
+  expect(blocks.length > 3 && blocks.every((b, i) => b === i), `${t} ${d}: sections cover its blocks in order (${blocks.join(',')})`);
+  expect(sectionsOf(t, d).filter(s => s.kind === 'hero').length === 1, `${t} ${d}: one hero`);
+}
+
 // 2. No sections in the brief: the email is its design's own.
 expect(briefParts('design-5', []) === undefined, 'no brief sections: none chosen');
 expect(briefParts('design-5', [{ kind: 'terms', title: 'Terms' }]) === undefined, 'no section kinds the board has: none chosen');
@@ -36,7 +44,7 @@ const asked: Section[] = [
 ] as Section[];
 const parts = briefParts('design-5', asked)!;
 const kinds = parts.map(p => sectionOf(p)?.kind);
-const own = ownParts('design-5').map(p => sectionOf(p)?.kind);
+const own = partsOf('named_sale', 'design-5').map(p => sectionOf(p)?.kind);
 expect(JSON.stringify(kinds) === JSON.stringify([...own.slice(0, own.indexOf('products')), 'products', 'brands', 'categories',
   ...own.slice(own.indexOf('products') + 1)]), `design 5 + brief: ${kinds.join(', ')}`);
 const feed = parts.find(p => sectionOf(p)?.kind === 'products')!, brands = parts.find(p => sectionOf(p)?.kind === 'brands')!;

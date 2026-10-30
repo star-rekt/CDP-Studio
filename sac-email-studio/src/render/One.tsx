@@ -23,7 +23,8 @@ import { BumpSocial9x16 } from './templates/bump/Social9x16';
 import { BumpSocial1x1 as Bump2Social1x1 } from './templates/bump2/BumpSocial1x1';
 import { BumpSocial4x5 as Bump2Social4x5 } from './templates/bump2/BumpSocial4x5';
 import { BumpSocial9x16 as Bump2Social9x16 } from './templates/bump2/BumpSocial9x16';
-import { Bump2EmailBody, Bump2EmailHero, type Design as Bump2Design } from './templates/bump2/EmailBody';
+import { Bump2EmailBody, Bump2EmailHero, Bump2EmailSections, type Design as Bump2Design } from './templates/bump2/EmailBody';
+import { BumpEmailSections } from './templates/bump/EmailBody';
 import { NamedSale, namedSaleHas } from './templates/named-sale/NamedSale';
 import { emailVariant } from '../templates/variants';
 import { BadgingMock, CampaignBanner, GlobalText } from './templates/SiteCommerce';
@@ -100,6 +101,7 @@ function bumpEmailHero(asset: SheetAsset, sendIndex: number) {
 }
 
 function bumpEmailBody(asset: SheetAsset, sendIndex: number, hero: React.ReactNode) {
+  if (asset.parts) return <BumpEmailSections asset={asset} hero={hero} />;
   const variant = emailVariant('sc26_0060', asset.variant, sendIndex);
   if (variant?.id === 'send-2') return <BumpEmailBody2 asset={asset} hero={hero} />;
   if (variant?.id === 'send-3') return <BumpEmailBody3 asset={asset} hero={hero} />;
@@ -129,7 +131,8 @@ function bump2Social(asset: SheetAsset) {
 const bump2Design = (asset: SheetAsset, sendIndex: number) =>
   (Number(emailVariant('sc26_bump2', asset.variant, sendIndex)?.id.replace('design-', '')) || 1) as Bump2Design;
 function bump2EmailBody(asset: SheetAsset, sendIndex: number) {
-  return <Bump2EmailBody asset={asset} design={bump2Design(asset, sendIndex)} />;
+  return asset.parts ? <Bump2EmailSections asset={asset} />
+    : <Bump2EmailBody asset={asset} design={bump2Design(asset, sendIndex)} />;
 }
 
 function OneBase({ asset, doc, template, outlook, treatment }: Props & { treatment: Direction }) {

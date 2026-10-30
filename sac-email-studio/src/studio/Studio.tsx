@@ -32,7 +32,8 @@ import { migrateSheet } from '../sheet/build';
 import { listUserMedia, type UserMedia } from '../model/userMedia';
 import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from '../templates/variants';
 import type { EmailPart, Sheet, SheetAsset } from '../sheet/types';
-import { Sections, hasSections } from './Sections';
+import { Sections } from './Sections';
+import { hasSections } from '../render/emailSections';
 
 /** What a designer calls each deliverable. */
 const NAMES: Record<string, string> = {
@@ -337,8 +338,8 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
           <select value={design} onChange={e => setDesign(e.target.value)}>
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select></>}
-        {hasSections(sheet.templateId, format) && design && <><h3>Sections</h3>
-          <Sections asset={a} design={design} setParts={setParts}
+        {format === 'email-body' && hasSections(sheet.templateId) && design && <><h3>Sections</h3>
+          <Sections templateId={sheet.templateId} asset={a} design={design} setParts={setParts}
             show={top => pane.current?.scrollTo({ top: top * k, behavior: 'smooth' })} /></>}
         {!selected && <><p className="st-quiet">Click a photo, logo or line of copy on the asset to change it.</p>
           <AddPanel asset={a} /></>}

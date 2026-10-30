@@ -1,24 +1,14 @@
-/** Named Sale's email sections (designs.ts): what they're called, an email
- *  design's own, and an email's sections as its brief lists them. Data only,
- *  so the sheet builder can use it without the frames. */
+/** Named Sale's email sections (designs.ts) as its brief lists them, and each
+ *  section's band of the board. Data only, so the sheet builder can use it
+ *  without the frames. (Every template's sections: render/emailSections.ts.) */
 import type { EmailPart } from '../../../sheet/types';
 import type { Section } from '../../../model/sections';
-import { DESIGNS, type DesignSection, type SectionKind } from './designs';
-
-/** What each kind of section is called, in the editor and in Figma. */
-export const SECTION_NAMES: Record<SectionKind, string> = {
-  banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
-  brands: 'Brand tiles', categories: 'Category tiles', section: 'Section', cta: 'Button', buttons: 'Category buttons', footer: 'Footer',
-};
-export const sectionName = (s: DesignSection) => s.label ? `${SECTION_NAMES[s.kind]} · ${s.label}` : SECTION_NAMES[s.kind];
+import { DESIGNS, type SectionKind } from './designs';
+import { ownParts } from '../../emailSections';
 
 const EMAILS = DESIGNS.filter(d => d.format === 'email-body');
 
-/** An email design's sections, as parts of an email. */
-export const ownParts = (design: string): EmailPart[] =>
-  (EMAILS.find(d => d.id === design)?.sections ?? []).map((_, section) => ({ design, section, key: '' }));
-
-/** A part's section, if its design still has it. */
+/** A part's section, with its band of the board, if its design still has it. */
 export const sectionOf = (p: EmailPart) => EMAILS.find(d => d.id === p.design)?.sections?.[p.section];
 
 /** The brief's kinds of section, as the board's. More deals has no Named Sale section. */
@@ -38,7 +28,7 @@ export function briefParts(design: string, sections: Section[] = []): EmailPart[
     return kind ? [{ kind, heading: 'header' in s ? s.header : '' }] : [];
   });
   if (!asked.length) return undefined;
-  const own = ownParts(design), kindOf = (p: EmailPart) => sectionOf(p)?.kind ?? 'section';
+  const own = ownParts('named_sale', design), kindOf = (p: EmailPart) => sectionOf(p)?.kind ?? 'section';
   const first = own.findIndex(p => CONTENT.includes(kindOf(p)));
   const last = own.length - 1 - [...own].reverse().findIndex(p => CONTENT.includes(kindOf(p)));
   const head = first < 0 ? own.filter(p => !['buttons', 'footer'].includes(kindOf(p))) : own.slice(0, first);

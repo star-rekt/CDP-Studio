@@ -6,7 +6,8 @@ import type { SheetAsset } from '../../../sheet/types';
 import { FigmaBand } from '../../figma/FigmaLayers';
 import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
-import { sectionOf, sectionName } from './sections';
+import { sectionOf } from './sections';
+import { sectionName } from '../../emailSections';
 
 /** Whether the board has a design for this format. */
 export const namedSaleHas = (format: string) => DESIGNS.some(d => d.format === format);
