@@ -50,9 +50,9 @@ board by the template lab (`template-lab/`, outside the repo). Branch `named-sal
 - **Images:** 38 MB of images to slim before mirroring.
 
 ## Rollback
-Uncommitted for review. To remove Named Sale:
-- Delete `src/render/templates/named-sale/`, `src/templates/specs/named_sale.ts`,
-  `public/figma-assets/named-sale/` and `public/local-fonts/`.
-- Undo its lines in `src/templates/spec.ts`, `src/render/One.tsx`, `src/templates/variants.ts`,
-  `src/sheet/build.ts`, `src/main.tsx`, `scripts/figma-pull.ts` (the prune guard) and
-  `.gitignore`.
+Committed on `named-sale`, 2026-10-30, newest first. Revert in this order:
+- `7e42487`: the Named Sale template (`git revert 7e42487`).
+- `b3b399b`: full-detail compile and FigmaLayers (Named Sale depends on it).
+- `e6d2a49`: Figma vendor-logo search for brand slots (independent).
+
+Not mirrored to SAC-Studio yet.
