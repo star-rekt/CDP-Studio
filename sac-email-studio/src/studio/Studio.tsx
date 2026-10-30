@@ -6,6 +6,8 @@
  *  3. Export -- once everything is confirmed, to Figma or as PNGs. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FigmaTokenDialog, TOKEN_SKIPPED } from '../session/Dialogs';
+import { fontCheck, type FontReport } from '../fonts';
+import TYPE from '../data/typography.json';
 import './studio.css';
 import { compose } from '../model/compose';
 import { buildSheet, resolveBrief, sendsOf } from '../sheet/build';
@@ -82,6 +84,32 @@ const statusOf = (s: Sheet, a: SheetAsset): Status =>
 
 const noop = () => {};
 
+/** Templates a campaign can switch between: the bumps, and the sales. */
+const FAMILIES = [['sc26_0060', 'sc26_bump2'], ['sc26_0021', 'named_sale']];
+const TYPE_WEIGHTS = (TYPE as { styles: { family: string; style: string }[] }).styles
+  .map(st => ({ family: st.family, weight: /ExtraBold|Black/.test(st.style) ? 800 : /Bold|SemiBold/.test(st.style) ? 700 : 400 }));
+
+/** Adding an asset type: one the template has, or a custom one by name. */
+function AddType({ have, offered, onAdd }: { have: string[]; offered: string[]; onAdd: (format: string) => void }) {
+  const [custom, setCustom] = useState<string | null>(null);
+  const add = () => {
+    const f = (custom ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (/^[a-z][a-z0-9-]*$/.test(f)) { onAdd(f); setCustom(null); }
+  };
+  return custom === null
+    ? <select className="st-addtype" value="" onChange={e => e.target.value === '\u0000' ? setCustom('') : e.target.value && onAdd(e.target.value)} aria-label="Add an asset type">
+        <option value="">+ Add an asset type</option>
+        {offered.filter(f => !have.includes(f)).map(f => <option key={f} value={f}>{nameOf(f)}</option>)}
+        <option value={'\u0000'}>Custom…</option>
+      </select>
+    : <div className="st-row st-addtype">
+        <input autoFocus value={custom} placeholder="Name, e.g. Homepage card" onChange={e => setCustom(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setCustom(null); }} />
+        <button className="st-go" onClick={add}>Add</button>
+        <button className="st-link" onClick={() => setCustom(null)}>Cancel</button>
+      </div>;
+}
+
 /** The Figma token: asked for once at start when none is saved and it wasn't
  *  skipped; a gallery's "Add Figma token" asks again. */
 function TokenPrompt() {
@@ -110,6 +138,8 @@ function Campaigns() {
   // A campaign named in the link opens straight away; otherwise, the start.
   const [starting, setStarting] = useState(!new URLSearchParams(location.search).get('s'));
   const [exporting, setExporting] = useState<'figma' | 'png' | null>(null);
+  const [fonts, setFonts] = useState<FontReport | null>(null);
+  useEffect(() => { const ask = () => setFonts(fontCheck(TYPE_WEIGHTS)); document.fonts?.ready.then(ask) ?? ask(); }, []);
   const [exportSaid, setExportSaid] = useState('');
   useEffect(() => {
     const want = new URLSearchParams(location.search).get('s');
@@ -142,22 +172,41 @@ function Campaigns() {
     setExporting(null);
   };
   // More or fewer of a type: built again from the brief, keeping what's been done.
-  const setCount = (format: string, n: number) => setSheet(s => {
+  // Built again from the brief with a changed plan (or template), keeping
+  // what's been done: edits, confirmations, and each asset's design and
+  // sections where the template is the same.
+  const replan = (patch: (s: Sheet) => Partial<NonNullable<Sheet['plan']>>, templateId?: string) => setSheet(s => {
     if (!s) return s;
-    const plan = { ...s.plan, formats: [...new Set(s.assets.map(a => a.format))],
-      quantities: { ...s.plan?.quantities, [format]: Math.max(1, Math.min(12, n)) } };
-    const next = buildSheet(s.brief.text, s.templateId, s.name, s.brief.html, s.brief.ai, plan);
+    const plan = { ...s.plan, formats: [...new Set(s.assets.map(a => a.format))], ...patch(s) };
+    const t = templateId ?? s.templateId;
+    const next = buildSheet(s.brief.text, t, s.name, s.brief.html, s.brief.ai, plan);
     const old = new Map(s.assets.map(a => [a.id, a]));
-    return { ...next, assets: next.assets.map(a => old.has(a.id)
+    return { ...next, assets: next.assets.map(a => t === s.templateId && old.has(a.id)
         ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a), edits: s.edits,
       confirmed: s.confirmed, id: s.id, createdAt: s.createdAt };
   });
+  // Fewer than one removes the type.
+  const setCount = (format: string, n: number) => replan(s => n < 1
+    ? { formats: [...new Set(s.assets.map(a => a.format))].filter(f => f !== format) }
+    : { quantities: { ...s.plan?.quantities, [format]: Math.min(12, n) } });
+  const addType = (format: string) => replan(s => ({ formats: [...new Set([...s.assets.map(a => a.format), format])] }));
+  const family = FAMILIES.find(f => f.includes(sheet.templateId)) ?? [sheet.templateId];
 
   return <Ctx.Provider value={api}>
     <main className="st">
       <button className="st-link" onClick={toStart}>‹ All campaigns</button>
       <header className="st-top">
-        <div><h1>{sheet.name}</h1><p className="st-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p></div>
+        <div>
+          <input className="st-name" value={sheet.name} aria-label="Campaign name"
+            onChange={e => setSheet(s => s && ({ ...s, name: e.target.value, updatedAt: new Date().toISOString() }))} />
+          {family.length > 1
+            ? <select className="st-template" value={sheet.templateId} onChange={e => replan(() => ({}), e.target.value)} aria-label="Template">
+                {family.map(t => <option key={t} value={t}>{templateLabel(t, specById(t)?.name)}</option>)}
+              </select>
+            : <p className="st-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p>}
+          {fonts && !fonts.ok && <p className="st-quiet st-fonts" title={fonts.missing.map(m => `${m.family} ${m.weight}`).join(', ')}>
+            {fonts.kitLoaded ? `${fonts.missing.length} font weight${fonts.missing.length === 1 ? '' : 's'} missing` : 'Brand fonts did not load'}</p>}
+        </div>
         <ol className="st-steps" aria-label="Steps">
           <li className={all ? 'is-done' : 'is-on'}>Plan</li><li className={all ? 'is-done' : ''}>Build</li><li className={all ? 'is-on' : ''}>Export</li>
         </ol>
@@ -171,7 +220,8 @@ function Campaigns() {
             <div className="st-type"><b>{nameOf(f)}</b>
               <span className="st-quiet">{done === list.length ? 'All confirmed' : `${done} of ${list.length} confirmed`}</span></div>
             <div className="st-count">
-              <button aria-label="Fewer" onClick={() => setCount(f, list.length - 1)} disabled={list.length <= 1}>−</button>
+              <button aria-label={list.length <= 1 ? 'Remove' : 'Fewer'} title={list.length <= 1 ? `Remove ${nameOf(f)}` : undefined}
+                onClick={() => setCount(f, list.length - 1)}>−</button>
               <span>{list.length}</span>
               <button aria-label="More" onClick={() => setCount(f, list.length + 1)}>+</button>
             </div>
@@ -179,6 +229,7 @@ function Campaigns() {
           </li>;
         })}
       </ul>
+      <AddType have={formats} offered={template?.formats.map(f => f.format) ?? []} onAdd={addType} />
       {all && <section className="st-export">
         <div><b>Everything is confirmed</b>
           <span className="st-quiet">{exporting ? `Rendering ${sheet.assets.length} assets… long emails take a few minutes.` : exportSaid || 'Take it to Figma, or download it.'}</span></div>

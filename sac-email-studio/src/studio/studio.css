@@ -158,3 +158,12 @@ body:has(.st) { background: var(--paper); }
   background-image: linear-gradient(to right, #3b82f659 1px, transparent 1px), linear-gradient(to bottom, #3b82f659 1px, transparent 1px); }
 .st-zoom-sep { width: 1px; margin: 4px 4px; background: var(--line); }
 .st-bottom .st-link { font-size: 13px; }
+/* Plan: the campaign's name and template, editable in place; adding a type. */
+.st .st-name { font: 700 22px/1.2 system-ui, sans-serif; color: var(--ink); border: 1px solid transparent; border-radius: 6px;
+  padding: 2px 6px; margin: 0 0 2px -7px; background: none; width: 100%; max-width: 520px; }
+.st .st-name:hover, .st .st-name:focus { border-color: var(--line); background: #fff; outline: 0; }
+.st-template { font: inherit; font-size: 13px; color: var(--muted); border: 0; background: none; padding: 0; margin-left: -3px; cursor: pointer; }
+.st-fonts { color: #b26a00; margin-top: 2px; }
+.st-addtype { margin-top: 10px; }
+select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--line); border-radius: 10px; background: #fff; color: var(--muted); cursor: pointer; }
+.st-row.st-addtype input { font: inherit; flex: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
