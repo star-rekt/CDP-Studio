@@ -233,7 +233,8 @@ export default function App() {
     ...s, updatedAt: new Date().toISOString(),
     assets: s.assets.map(a => a.scope.send === send &&
       (a.format === 'email-body' || a.format === 'email-hero')
-        ? { ...a, variant } : a),
+        // Another design: its own sections (a chosen list was the old design's).
+        ? { ...a, variant, parts: undefined } : a),
   }));
   const chooseAssetDesign = (id: string, variant: string) => setSheet(s => ({
     ...s, updatedAt: new Date().toISOString(),

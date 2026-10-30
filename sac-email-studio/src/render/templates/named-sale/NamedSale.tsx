@@ -36,7 +36,7 @@ export const sectionOf = (p: EmailPart) => DESIGNS.find(d => d.format === 'email
  *  stacked. A section's own key gives its slots ids of their own. */
 function NamedSaleEmail({ asset, width }: { asset: SheetAsset; width: number }) {
   return <div className="sheet" data-figma-compiled="" style={{ width, position: 'relative', background: '#fff' }}>
-    {asset.parts!.map(p => {
+    {asset.parts!.filter(p => !p.off).map(p => {
       const d = DESIGNS.find(x => x.format === 'email-body' && x.id === p.design), s = sectionOf(p);
       const Design = d && COMPONENTS[d.component];
       return Design && s ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={{ ...s, name: sectionName(s) }}>

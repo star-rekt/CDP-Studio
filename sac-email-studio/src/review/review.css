@@ -44,9 +44,23 @@ body:has(.rv) { background: var(--paper); }
 .rv-copy label span { color: var(--muted); }
 .rv-copy textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 .rv-edit select { width: 100%; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
-.rv-sections { list-style: none; padding: 0; margin: 0 0 6px; display: grid; gap: 6px; font-size: 14px; }
-.rv-sections label { display: flex; align-items: center; gap: 8px; margin: 0; }
-.rv-sections input { width: auto; margin: 0; }
+/* An email's sections: hide, drag into order, restyle, add. */
+.rv-sections { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; font-size: 13px; }
+.rv-sections li { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.rv-sections li.is-off .rv-sec-name { color: var(--muted); text-decoration: line-through; }
+.rv-sections li.is-dragged { opacity: .4; }
+.rv-sec-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+.rv-grip { cursor: grab; color: #b8b5ad; letter-spacing: -2px; user-select: none; }
+.rv-sections input[type=checkbox] { width: auto; margin: 0; }
+.rv-edit .rv-sec-name { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; text-align: left; font: inherit;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.rv-sec-name small { color: var(--muted); }
+.rv-sec-more { display: flex; gap: 8px; align-items: center; padding: 0 8px 8px 46px; }
+.rv-edit .rv-sec-more select { flex: 1; min-width: 0; padding: 5px; font-size: 12px; }
+.rv-edit .rv-sec-more .rv-link { width: auto; margin: 0; font-size: 12px; }
+.rv-sec-foot { display: flex; gap: 10px; align-items: center; }
+.rv-edit .rv-sec-foot select { flex: 1; }
+.rv-edit .rv-sec-foot .rv-link { width: auto; margin: 0; white-space: nowrap; }
 .rv-stage { overflow: auto; padding: 24px; display: grid; justify-content: center; align-content: start; }
 .rv-stage > div { box-shadow: 0 1px 3px rgba(0,0,0,.12); background: #fff; }
 .rv-state { margin-right: auto; font-size: 13px; color: var(--muted); }

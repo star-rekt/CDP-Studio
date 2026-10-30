@@ -1,0 +1,92 @@
+/** An email's sections (Named Sale): shown or hidden, dragged into order, each
+ *  in the style of any design's section of its kind, and any section added.
+ *  Sections stay inside their template: these are Named Sale's own. */
+import { useState } from 'react';
+import type { EmailPart, SheetAsset } from '../sheet/types';
+import { DESIGNS, type SectionKind } from '../render/templates/named-sale/designs';
+import { ownParts, sectionOf, sectionName, SECTION_NAMES } from '../render/templates/named-sale/NamedSale';
+
+/** Every email design's sections, as parts to take ("design-4", its 2nd). */
+const LIBRARY = DESIGNS.filter(d => d.format === 'email-body')
+  .flatMap(d => (d.sections ?? []).map((s, section) => ({ design: d.id, section, s, number: d.id.split('-')[1] })));
+const KINDS: SectionKind[] = ['banner', 'nav', 'strip', 'hero', 'copy', 'products', 'brands', 'categories', 'section', 'cta', 'buttons', 'footer'];
+const ref = (p: { design: string; section: number }) => `${p.design}:${p.section}`;
+const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+export const hasSections = (templateId: string, format: string) =>
+  templateId === 'named_sale' && format === 'email-body' && LIBRARY.length > 0;
+
+export function Sections({ asset, design, setParts, show }: { asset: SheetAsset; design: string;
+  setParts: (parts: EmailPart[] | undefined) => void;
+  /** Bring the email's section at this height into view. */
+  show: (top: number) => void }) {
+  const parts = asset.parts ?? ownParts(design);
+  const [open, setOpen] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
+  // The email's own design's section keeps the email's edits; any other, or a
+  // second copy of one, gets a key of its own.
+  const keyFor = (p: { design: string; section: number }, list: EmailPart[]) =>
+    p.design === design && !list.some(x => x.key === '' && ref(x) === ref(p)) ? '' : newKey();
+  const set = (next: EmailPart[]) => setParts(next);
+  const move = (from: number, to: number) => {
+    const next = [...parts], [p] = next.splice(from, 1); next.splice(to, 0, p); set(next);
+  };
+  const restyle = (i: number, value: string) => {
+    const [d, n] = value.split(':'), rest = parts.filter((_, j) => j !== i);
+    const p = { design: d, section: Number(n) };
+    set(parts.map((x, j) => j === i ? { ...p, key: keyFor(p, rest) } : x));
+  };
+  const add = (value: string) => {
+    const [d, n] = value.split(':'), p = { design: d, section: Number(n) };
+    // In above the category buttons and footer at the bottom.
+    let at = parts.length;
+    while (at > 0 && ['buttons', 'footer'].includes(sectionOf(parts[at - 1])?.kind ?? '')) at--;
+    const next = [...parts]; next.splice(at, 0, { ...p, key: keyFor(p, parts) }); set(next); setOpen(at);
+    setTimeout(() => show(topOf(next, at)), 300);
+  };
+  // Where a section starts in the email: the shown sections above it, stacked.
+  const topOf = (list: EmailPart[], i: number) =>
+    list.slice(0, i).reduce((y, x) => y + (x.off ? 0 : sectionOf(x)?.height ?? 0), 0);
+
+  return <>
+    <ol className="rv-sections">
+      {parts.map((p, i) => {
+        const s = sectionOf(p);
+        if (!s) return null;
+        const other = p.design !== design;
+        return <li key={p.key || ref(p)} draggable className={`${p.off ? 'is-off' : ''}${dragged === i ? ' is-dragged' : ''}`}
+          onDragStart={e => { setDragged(i); e.dataTransfer.effectAllowed = 'move'; }}
+          onDragEnd={() => setDragged(null)}
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); if (dragged !== null && dragged !== i) move(dragged, i); setDragged(null); }}>
+          <div className="rv-sec-row">
+            <span className="rv-grip" aria-hidden>⋮⋮</span>
+            <input type="checkbox" checked={!p.off} title={p.off ? 'Show' : 'Hide'}
+              onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true } : x))} />
+            <button className="rv-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(topOf(parts, i)); }} title={sectionName(s)}>
+              {sectionName(s)}{other && <small> · Design {p.design.split('-')[1]}</small>}
+            </button>
+          </div>
+          {open === i && <div className="rv-sec-more">
+            <select value={ref(p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
+              {LIBRARY.filter(x => x.s.kind === s.kind).map(x =>
+                <option key={ref(x)} value={ref(x)}>Design {x.number}{x.s.label ? ` · ${x.s.label}` : ''}</option>)}
+            </select>
+            <button className="rv-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
+          </div>}
+        </li>;
+      })}
+    </ol>
+    <div className="rv-sec-foot">
+      <select value="" onChange={e => e.target.value && add(e.target.value)} aria-label="Add section">
+        <option value="">+ Add section</option>
+        {KINDS.filter(k => LIBRARY.some(x => x.s.kind === k)).map(k =>
+          <optgroup key={k} label={SECTION_NAMES[k]}>
+            {LIBRARY.filter(x => x.s.kind === k).map(x =>
+              <option key={ref(x)} value={ref(x)}>Design {x.number}{x.s.label ? ` · ${x.s.label}` : ''}</option>)}
+          </optgroup>)}
+      </select>
+      {asset.parts && <button className="rv-link" onClick={() => { setParts(undefined); setOpen(null); }}>Reset to design</button>}
+    </div>
+  </>;
+}

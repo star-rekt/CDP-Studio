@@ -72,8 +72,8 @@ export type SheetAsset = {
 /** One of an email's sections: a design's section (its index in designs.ts).
  *  Key '' is the email's own design's section, edited under the email's own
  *  id; any other key gives it ids of its own (a section from another design,
- *  or a second copy), so its edits are its own. */
-export type EmailPart = { design: string; section: number; key: string };
+ *  or a second copy), so its edits are its own. Off: hidden, kept with its edits. */
+export type EmailPart = { design: string; section: number; key: string; off?: true };
 
 export type Sheet = {
   v: 10;

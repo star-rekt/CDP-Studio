@@ -28,7 +28,8 @@ import { templateLabel } from '../templates/labels';
 import { migrateSheet } from '../sheet/build';
 import { listUserMedia, type UserMedia } from '../model/userMedia';
 import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from '../templates/variants';
-import type { Sheet, SheetAsset } from '../sheet/types';
+import type { EmailPart, Sheet, SheetAsset } from '../sheet/types';
+import { Sections, hasSections } from './Sections';
 
 /** What a designer calls each deliverable. */
 const NAMES: Record<string, string> = {
@@ -51,18 +52,21 @@ const FIELDS: Record<string, string> = {
  *  board's words (nav links, product placeholders) folded away. */
 const MAIN = new Set(['title', 'offer', 'lead', 'amount', 'urgency', 'cta', 'code', 'eyebrow', 'qualifier', 'subject', 'preview']);
 // A compiled board says what each line is (data-role, FigmaText); else read it off the id.
+// A field's id after its asset's (and a section's own key: "email-body/e1~s1/…").
+const after = (assetId: string, id: string) => id.slice(assetId.length).replace(/^~[^/]+/, '').slice(1);
 const isMain = (assetId: string, f: { id: string; role?: string }) => f.role ? MAIN.has(f.role)
-  : f.id.slice(assetId.length + 1).split('/').some(p => MAIN.has(p) || MAIN.has(p.replace(/-\d+$/, '')));
+  : after(assetId, f.id).split('/').some(p => MAIN.has(p) || MAIN.has(p.replace(/-\d+$/, '')));
 const fieldName = (assetId: string, id: string) => {
-  const parts = id.slice(assetId.length + 1).split('/').filter(p => !/^\d+$/.test(p) && p !== 'label' && p !== 'value');
+  const parts = after(assetId, id).split('/').filter(p => !/^\d+$/.test(p) && p !== 'label' && p !== 'value');
   const last = parts.at(-1) ?? id;
   return FIELDS[last] ?? last.replace(/-\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 };
 
-/** What an asset was confirmed as: its design, copy and its own edits. */
+/** What an asset was confirmed as: its design, sections, copy and its own edits. */
 const signature = (s: Sheet, a: SheetAsset) => {
-  const own = (m?: Record<string, unknown>) => Object.entries(m ?? {}).filter(([k]) => k.startsWith(`${a.id}/`)).sort();
-  const text = JSON.stringify([a.variant, a.copy, own(s.edits.text), own(s.edits.pic), own(s.edits.move),
+  const own = (m?: Record<string, unknown>) => Object.entries(m ?? {})
+    .filter(([k]) => k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)).sort();
+  const text = JSON.stringify([a.variant, a.parts ?? null, a.copy, own(s.edits.text), own(s.edits.pic), own(s.edits.move),
     own(s.edits.size), own(s.edits.paint)]);
   let h = 5381; for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) >>> 0;
   return h.toString(36);
@@ -185,8 +189,14 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
     const fit = () => setRoom([el.clientWidth - 48, el.clientHeight - 48]);
     fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
   }, []);
-  const tall = a.size[1] > a.size[0] * 2;
-  const k = Math.min(1, room[0] / a.size[0], tall ? Infinity : room[1] / a.size[1]);
+  // Its height as drawn: an email of sections is as tall as they are.
+  const [drawn, setDrawn] = useState(a.size[1]);
+  useLayoutEffect(() => {
+    const el = stage.current; if (!el) return;
+    const ro = new ResizeObserver(() => setDrawn(el.offsetHeight || a.size[1])); ro.observe(el); return () => ro.disconnect();
+  }, [a.id, a.size]);
+  const tall = drawn > a.size[0] * 2;
+  const k = Math.min(1, room[0] / a.size[0], tall ? Infinity : room[1] / drawn);
 
   // Its copy: every editable run on it, as it reads now.
   // The list is the asset's own lines, read once per asset and design from
@@ -200,7 +210,7 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
         .filter(f => !seen.has(f.id) && seen.add(f.id) && !/^\W*(%|off)?\W*$/i.test(f.text.trim())));
     }, 50);
     return () => clearTimeout(t);
-  }, [a.id, a.variant]);
+  }, [a.id, a.variant, JSON.stringify(a.parts)]);
   // How each line fits now, measured as the studio's copy check measures it.
   const [fits, setFits] = useState<Record<string, FieldFit>>({});
   useLayoutEffect(() => {
@@ -242,7 +252,9 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
   };
   const setDesign = (variant: string) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
     assets: s.assets.map(x => (/^email-/.test(a.format) ? x.scope.send === a.scope.send && /^email-/.test(x.format) : x.id === a.id)
-      ? { ...x, variant } : x) }));
+      ? { ...x, variant, parts: undefined } : x) }));
+  const setParts = (parts: EmailPart[] | undefined) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
+    assets: s.assets.map(x => x.id === a.id ? { ...x, parts } : x) }));
   const emailDesigns = /^email-/.test(format) && sendIndex >= 0 ? EMAIL_VARIANTS[sheet.templateId] ?? [] : [];
   const siteDesigns = SITE_VARIANTS[sheet.templateId]?.[format] ?? [];
   const designs = emailDesigns.length ? emailDesigns : siteDesigns;
@@ -275,7 +287,7 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
       </aside>
       <div className="rv-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       <section className="rv-stage" ref={pane}>
-        <div style={{ width: a.size[0] * k, height: a.size[1] * k }}>
+        <div style={{ width: a.size[0] * k, height: drawn * k }}>
           <div ref={stage} style={{ width: a.size[0], transform: `scale(${k})`, transformOrigin: '0 0' }}>
             <One asset={a} doc={doc} template={template} outlook={outlook}
               direction={sheet.direction} formatDirections={sheet.formatDirections} />
@@ -289,10 +301,9 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
           <select value={design} onChange={e => setDesign(e.target.value)}>
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select></>}
-        {/^email-body$/.test(format) && <><h3>Sections</h3>
-          <ul className="rv-sections">{['Top picks', 'Top brands', 'Top categories', 'More deals'].map(s =>
-            <li key={s}><label><input type="checkbox" defaultChecked disabled /> {s}</label></li>)}</ul>
-          <p className="rv-quiet">Coming next: add or remove sections.</p></>}
+        {hasSections(sheet.templateId, format) && design && <><h3>Sections</h3>
+          <Sections asset={a} design={design} setParts={setParts}
+            show={top => pane.current?.scrollTo({ top: top * k, behavior: 'smooth' })} /></>}
         {kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'text' ? 'Text' : 'Edit'}</h3>}
         {!selected && <p className="rv-quiet">Click a photo, logo or line of copy on the asset.</p>}
         {kind === 'photo' && <PicturePanel id={selected!} />}
