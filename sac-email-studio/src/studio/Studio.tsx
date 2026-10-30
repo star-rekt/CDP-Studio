@@ -37,18 +37,9 @@ import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from '../templates/varian
 import type { EmailPart, Sheet, SheetAsset } from '../sheet/types';
 import { Sections } from './Sections';
 import { hasSections } from '../render/emailSections';
+import { ORDER, nameOf, statusOf, confirming } from './assets';
+import { FineTune } from './FineTune';
 
-/** What a designer calls each deliverable. */
-const NAMES: Record<string, string> = {
-  'hero-desktop': 'Homepage hero', 'hero-mobile': 'Mobile hero', 'email-body': 'Email', 'email-hero': 'Email header',
-  'paid-social-1x1': 'Social · square', 'paid-social-4x5': 'Social · portrait', 'paid-social-9x16': 'Social · story',
-  gt: 'Global banner', cb: 'Campaign banner', 'text-banner': 'Text banner', 'text-banner-mobile': 'Text banner · mobile',
-  'compact-mobile': 'Compact banner', 'cplp-tile': 'Category tiles', 'pdp-badging-mock': 'Product page badge',
-  'plp-badging-mock': 'Listing badge', 'rules-page': 'Rules page', 'text-link': 'Affiliate link', 'brand-tile': 'Brand tile',
-  'logo-strip': 'Logo strip',
-};
-const ORDER = ['hero-desktop', 'email-body', 'email-hero', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16'];
-const nameOf = (f: string) => NAMES[f] ?? f.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 
 /** A copy field's label, from its id: what it is, not where it sits. */
 const FIELDS: Record<string, string> = {
@@ -69,18 +60,6 @@ const fieldName = (assetId: string, id: string) => {
   return FIELDS[last] ?? last.replace(/-\d+$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 };
 
-/** What an asset was confirmed as: its design, sections, copy and its own edits. */
-const signature = (s: Sheet, a: SheetAsset) => {
-  const own = (m?: Record<string, unknown>) => Object.entries(m ?? {})
-    .filter(([k]) => k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)).sort();
-  const text = JSON.stringify([a.variant, a.parts ?? null, a.copy, own(s.edits.text), own(s.edits.pic), own(s.edits.move),
-    own(s.edits.size), own(s.edits.paint)]);
-  let h = 5381; for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) >>> 0;
-  return h.toString(36);
-};
-type Status = 'todo' | 'done' | 'changed';
-const statusOf = (s: Sheet, a: SheetAsset): Status =>
-  !s.confirmed?.[a.id] ? 'todo' : s.confirmed[a.id] === signature(s, a) ? 'done' : 'changed';
 
 const noop = () => {};
 
@@ -134,6 +113,7 @@ function Campaigns() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [library, setLibrary] = useState<UserMedia[]>([]);
   const [open, setOpen] = useState<string | null>(null);
+  const [fine, setFine] = useState(false);
 
   // A campaign named in the link opens straight away; otherwise, the start.
   const [starting, setStarting] = useState(!new URLSearchParams(location.search).get('s'));
@@ -207,6 +187,8 @@ function Campaigns() {
           {fonts && !fonts.ok && <p className="st-quiet st-fonts" title={fonts.missing.map(m => `${m.family} ${m.weight}`).join(', ')}>
             {fonts.kitLoaded ? `${fonts.missing.length} font weight${fonts.missing.length === 1 ? '' : 's'} missing` : 'Brand fonts did not load'}</p>}
         </div>
+        <button className="st-ghost st-fine-go" onClick={() => { select(null); setFine(true); }}
+          title="Every asset by type, with precise moves, alignment and backgrounds">Fine-tune</button>
         <ol className="st-steps" aria-label="Steps">
           <li className={all ? 'is-done' : 'is-on'}>Plan</li><li className={all ? 'is-done' : ''}>Build</li><li className={all ? 'is-on' : ''}>Export</li>
         </ol>
@@ -236,7 +218,9 @@ function Campaigns() {
         <button className="st-primary" disabled={!!exporting} onClick={() => out('figma')}>{exporting === 'figma' ? 'Exporting…' : 'Export to Figma'}</button>
         <button className="st-go" disabled={!!exporting} onClick={() => out('png')}>{exporting === 'png' ? 'Rendering…' : 'Download PNGs'}</button>
       </section>}
-       {open && template && outlook && <Build format={open} sheet={sheet} setSheet={setSheet}
+       {fine && template && outlook && <FineTune formats={formats} sheet={sheet} setSheet={setSheet} template={template} outlook={outlook}
+        onClose={() => { setFine(false); select(null); }} />}
+      {open && template && outlook && <Build format={open} sheet={sheet} setSheet={setSheet}
         template={template} outlook={outlook} selected={selected} onClose={() => { setOpen(null); select(null); }} />}
     </main>
   </Ctx.Provider>;
@@ -330,7 +314,7 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
 
   const status = statusOf(sheet, a);
   const confirm = () => {
-    setSheet(s => s && ({ ...s, confirmed: { ...s.confirmed, [a.id]: signature(s, a) }, updatedAt: new Date().toISOString() }));
+    setSheet(s => s && confirming(s, [a]));
     const next = list.findIndex((x, j) => j > i && statusOf(sheet, x) !== 'done');
     if (next >= 0) setI(next);
   };
