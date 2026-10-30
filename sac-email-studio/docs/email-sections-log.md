@@ -1,0 +1,24 @@
+# Email sections — change log
+
+An email built of its template's sections: Named Sale's 15 email designs cut into
+their sections (banner, nav, hero, copy, product feeds, brand and category tiles,
+category buttons, footer), which any Named Sale email can take, drop, reorder or
+swap for the same kind of section from another design. Sections stay inside their
+template. Branch `email-sections`, off `named-sale`.
+
+## Before it (same branch, not part of the feature)
+- `bc28755` Review flow wireframe (`review.html`), Image and Logo galleries, upload captions.
+- `e46cc8e` Named Sale brand logos as brand slots, not library graphics.
+
+## Steps
+| Step | What | Files |
+|---|---|---|
+| 1 | Each Named Sale email design lists its sections: kind, title (its title bar's words), its band of the board (top, height) and the board blocks in it. Classified by block name from `roles.dictionary.json` (`sections`); the hero is the block `heroes.json` names; other blocks are tile rows (brand tiles when they hold logos, else categories) or a strip (the urgency bar). Bands run from one section's start to the next's, so a design's own sections stack back to the whole frame (checked on all 15). | `named-sale/designs.ts` (`sections`); lab: `codegen.mjs` (`sectionsOf`, `code/sections.json`), `integrate.mjs`, `roles.dictionary.json` |
+| 2 | An email with `parts` (`SheetAsset.parts`) is drawn as those sections stacked: each its design drawn as one band (`FigmaBand`: only the band's blocks, from its top, at its height). A part keyed `''` is the email's own design's and keeps the email's edits; any other key gets ids of its own. With no `parts`, an email draws exactly as before. Checked: all 15 designs drawn as their own sections are pixel-identical to the whole design (0 pixels off), and export the same content layers. | `sheet/types.ts` (`parts`, `EmailPart`), `named-sale/NamedSale.tsx` (`NamedSaleEmail`, `ownParts`, `sectionOf`), `render/figma/FigmaLayers.tsx` (`FigmaBand`, `useBand`), generated frames (band-aware `Ground`); lab: `codegen.mjs` |
+
+## Rollback
+Newest first. `git revert <sha>` each, in this order; or `git checkout named-sale` to drop the branch.
+The lab is outside git: its files from before this feature are in
+`template-lab/backups/before-email-sections/` (`codegen.mjs`, `integrate.mjs`,
+`roles.dictionary.json`); copy them back and re-run codegen + integrate to regenerate
+the template as it was.

@@ -62,9 +62,18 @@ export type SheetAsset = {
   media: { photo?: string; brands?: string[] };
   /** Only email-body carries these; everything else is a single composition. */
   sections?: Section[];
+  /** An email built of its template's sections (Named Sale), top to bottom;
+   *  unset, it's its design's own. */
+  parts?: EmailPart[];
   /** What in the brief decided this, in words. */
   because: string;
 };
+
+/** One of an email's sections: a design's section (its index in designs.ts).
+ *  Key '' is the email's own design's section, edited under the email's own
+ *  id; any other key gives it ids of its own (a section from another design,
+ *  or a second copy), so its edits are its own. */
+export type EmailPart = { design: string; section: number; key: string };
 
 export type Sheet = {
   v: 10;
