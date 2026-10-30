@@ -49,11 +49,6 @@ main{padding:20px 20px 60px 20px}
 .scaler{zoom:var(--z);position:relative}
 .sheet{position:relative;overflow:hidden;box-shadow:0 2px 14px #0000001f;background:#fff}
 .stack{display:flex;flex-direction:column;height:auto}
-.direction{max-width:420px;background:#fff;border:1px solid var(--line);border-left:3px solid #F14222;
-  padding:10px 12px;margin-bottom:10px;font-size:11px;line-height:1.45}
-.direction h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#00000077}
-.direction p{margin:4px 0}
-.direction b{color:#F14222}
 
 /* editing affordances */
 .ed{outline:0}

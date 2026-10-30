@@ -149,7 +149,7 @@ function Campaigns() {
     const old = new Map(s.assets.map(a => [a.id, a]));
     return { ...next, assets: next.assets.map(a => old.has(a.id)
         ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a), edits: s.edits,
-      direction: s.direction, formatDirections: s.formatDirections, confirmed: s.confirmed, id: s.id, createdAt: s.createdAt };
+      confirmed: s.confirmed, id: s.id, createdAt: s.createdAt };
   });
 
   return <Ctx.Provider value={api}>
@@ -326,8 +326,7 @@ function Build({ format, sheet, setSheet, template, outlook, selected, onClose }
         </div>
         <div style={{ width: a.size[0] * k, height: drawn * k }}>
           <div ref={stage} style={{ width: a.size[0], transform: `scale(${k})`, transformOrigin: '0 0' }}>
-            <One asset={a} doc={doc} template={template} outlook={outlook}
-              direction={sheet.direction} formatDirections={sheet.formatDirections} />
+            <One asset={a} doc={doc} template={template} outlook={outlook} />
           </div>
         </div>
       </section>

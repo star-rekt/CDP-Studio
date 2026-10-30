@@ -57,7 +57,7 @@ export type SheetAsset = {
   size: [number, number];
   scope: Scope;
   label: string;
-  variant: string;              // 'base' | 'direction-a' | ...
+  variant: string;              // the chosen design ('base' when the format has one)
   copy: Copy;
   media: { photo?: string; brands?: string[] };
   /** Only email-body carries these; everything else is a single composition. */
@@ -103,12 +103,6 @@ export type Sheet = {
            customSizes?: Record<string, [number, number]>;
            /** Phases the designer set by hand, overriding the brief's. */
            phases?: string[] };
-  /** Which of the three design directions is chosen, per family. Email and
-   *  social are chosen apart because they are reviewed apart. */
-  direction?: { email?: 'a' | 'b' | 'c'; social?: 'a' | 'b' | 'c' };
-  /** Current per-asset-type design directions. Legacy family picks remain a
-   * fallback for campaigns saved before this control existed. */
-  formatDirections?: Record<string, 'a' | 'b' | 'c'>;
   /** Assets the designer confirmed in Build, each with what it
    *  was confirmed as -- a change since then asks for it again. */
   confirmed?: Record<string, string>;

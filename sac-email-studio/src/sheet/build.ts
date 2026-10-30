@@ -464,8 +464,7 @@ export function migrateSheet(old: Sheet | (Omit<Sheet, 'v'> & { v: number })): S
                           old.brief.html, old.brief.ai, old.plan);
   const variants = new Map(old.assets.map(a => [a.id, a.variant]));
   return { ...next, id: old.id, createdAt: old.createdAt, updatedAt: old.updatedAt,
-           edits: old.edits, direction: old.direction,
-           formatDirections: old.formatDirections,
+           edits: old.edits,
            assets: next.assets.map(a => ({ ...a,
              variant: variants.get(a.id) && variants.get(a.id) !== 'base'
                ? variants.get(a.id)! : a.variant })) };
