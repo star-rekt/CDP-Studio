@@ -45,7 +45,7 @@ export function Sc260025SpendAndSaveAprilHero_538_38109({ asset }: { asset: Shee
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).
   // In an email built of sections, one band of the board (FigmaBand), not a sheet of its own.
   const band = useBand();
-  return <Ground id={`${id}/fill`} className={band ? 'band' : 'sheet'} data-figma-compiled="" style={{ width: w, height: band?.height ?? h, position: 'relative', overflow: 'hidden', background: '#fff' }}>
+  return <Ground id={`${id}/fill`} className={band ? 'band' : 'sheet'} data-export-name={band?.name} data-figma-compiled="" style={{ width: w, height: band?.height ?? h, position: 'relative', overflow: 'hidden', background: '#fff' }}>
     <Picture id={`${id}/photo`} zone={zone} initialSrc={photo?.src} slot focus={crop?.focus}
       initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={layout.frame.crop}
       style={{ position: 'absolute', inset: 0 }} />

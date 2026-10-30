@@ -4,7 +4,7 @@
  *  (its email design's hero section, compiled alone), under the same id. */
 import type { EmailPart, SheetAsset } from '../../../sheet/types';
 import { FigmaBand } from '../../figma/FigmaLayers';
-import { DESIGNS } from './designs';
+import { DESIGNS, type DesignSection, type SectionKind } from './designs';
 import { COMPONENTS } from './components';
 
 /** Whether the board has a design for this format. */
@@ -22,6 +22,13 @@ export function NamedSale({ asset, design }: { asset: SheetAsset; design?: strin
 export const ownParts = (design: string): EmailPart[] =>
   (DESIGNS.find(d => d.format === 'email-body' && d.id === design)?.sections ?? []).map((_, section) => ({ design, section, key: '' }));
 
+/** What each kind of section is called, in the editor and in Figma. */
+export const SECTION_NAMES: Record<SectionKind, string> = {
+  banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
+  brands: 'Brand tiles', categories: 'Category tiles', section: 'Section', cta: 'Button', buttons: 'Category buttons', footer: 'Footer',
+};
+export const sectionName = (s: DesignSection) => s.label ? `${SECTION_NAMES[s.kind]} · ${s.label}` : SECTION_NAMES[s.kind];
+
 /** A part's section, if its design still has it. */
 export const sectionOf = (p: EmailPart) => DESIGNS.find(d => d.format === 'email-body' && d.id === p.design)?.sections?.[p.section];
 
@@ -32,7 +39,7 @@ function NamedSaleEmail({ asset, width }: { asset: SheetAsset; width: number }) 
     {asset.parts!.map(p => {
       const d = DESIGNS.find(x => x.format === 'email-body' && x.id === p.design), s = sectionOf(p);
       const Design = d && COMPONENTS[d.component];
-      return Design && s ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={s}>
+      return Design && s ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={{ ...s, name: sectionName(s) }}>
         <Design asset={p.key ? { ...asset, id: `${asset.id}~${p.key}` } : asset} />
       </FigmaBand.Provider> : null;
     })}

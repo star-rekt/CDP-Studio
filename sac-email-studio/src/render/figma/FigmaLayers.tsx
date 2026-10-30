@@ -33,7 +33,7 @@ export type Slot = (l: FigmaLayer, box: CSSProperties & { width: number; height:
 export const NudgeOverride = createContext<Record<string, Nudge> | null>(null);
 /** A strip of a compiled board -- one of an email's sections (designs.ts):
  *  only its top-level blocks are drawn, from its top, at its height. */
-export type Band = { top: number; height: number; blocks: string[] };
+export type Band = { top: number; height: number; blocks: string[]; name?: string };
 export const FigmaBand = createContext<Band | null>(null);
 export const useBand = () => useContext(FigmaBand);
 
