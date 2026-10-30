@@ -98,6 +98,9 @@ export type Sheet = {
   /** Current per-asset-type design directions. Legacy family picks remain a
    * fallback for campaigns saved before this control existed. */
   formatDirections?: Record<string, 'a' | 'b' | 'c'>;
+  /** Assets the designer confirmed in review (review.html), each with what it
+   *  was confirmed as -- a change since then asks for it again. */
+  confirmed?: Record<string, string>;
   assets: SheetAsset[];
   edits: Edits;
 };

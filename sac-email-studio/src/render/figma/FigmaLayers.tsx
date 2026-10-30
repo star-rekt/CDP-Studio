@@ -129,7 +129,7 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout }: { l: Fi
     const fitted = live.split('\n').map(line => boardFit(line, contract, l)).reduce((a, b) => b.fontSize < a.fontSize ? b : a);
     const fit = paragraph ? { ...fitted, fontSize: t.size } : fitted;
     const look = textLook(l, fit.fontSize, nudge, box.width);
-    return <div style={textBox(l, box)} {...nudgeOf(nudge)}>
+    return <div style={textBox(l, box)} {...nudgeOf(nudge)} data-role={contract.replace(/^lab\./, '')}>
       {grained(l, layout, look, <Editable id={id} fit={fit.contract} style={{ ...look, pointerEvents: 'auto' }}>{text}</Editable>, live)}
     </div>;
   }
@@ -140,7 +140,7 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout }: { l: Fi
   const look = textLook(l, fit.fontSize, nudge, box.width);
   const size = (p: typeof parts[number]) => ({ fontWeight: p.style.fontWeight as number,
     fontSize: p.style.fontSize ? (p.style.fontSize as number) * k : undefined });
-  return <div style={textBox(l, box)} {...nudgeOf(nudge)}>
+  return <div style={textBox(l, box)} {...nudgeOf(nudge)} data-role={contract.replace(/^lab\./, '')}>
     {grained(l, layout, look, <div style={look}>
       {parts.map((p, i) => <Editable key={i} as="span" id={`${id}/${i}`} fit={fit.contract}
         style={{ ...size(p), color: p.style.fill as string, pointerEvents: 'auto' }}>{p.text}</Editable>)}

@@ -22,7 +22,7 @@ const px = (v: string) => parseFloat(v) || 0;
 const CLEAR = '\u0000CLEAR';
 
 /** One field's fit, from the element as the stage drew it. */
-function measureField(el: HTMLElement, text: string): FieldFit {
+export function measureField(el: HTMLElement, text: string): FieldFit {
   const fitted = el.closest<HTMLElement>('[data-fit]');
   const ctx = context();
   if (fitted) {

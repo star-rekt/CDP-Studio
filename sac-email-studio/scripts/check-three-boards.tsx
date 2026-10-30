@@ -283,7 +283,7 @@ for (const selected of TEMPLATES) {
     </Ctx.Provider>);
   assert.match(libraryHtml, /Trail socks/);
   assert.match(libraryHtml, /trail, socks/);
-  assert.equal((libraryHtml.match(/Remove upload/g) ?? []).length, 1,
+  assert.equal((libraryHtml.match(/aria-label="Remove upload"/g) ?? []).length, 1,
     `${selected.id}: only user-added media may be removed`);
   assert.match(libraryHtml, /Add to/,
     `${selected.id}: library cannot add a graphic to the board`);
