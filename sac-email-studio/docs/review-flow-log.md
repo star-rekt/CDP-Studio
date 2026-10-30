@@ -15,3 +15,4 @@ editor. Branch `email-sections` (the email sections have their own log,
 ## Rollback
 `git revert <sha>` (see `git log --oneline email-sections -- src/review`).
 - Wireframe: `bc28755`
+- Export, zoom, Review with AI: `841f70d`
