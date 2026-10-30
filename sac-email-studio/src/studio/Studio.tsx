@@ -1,26 +1,27 @@
-/** The review flow, a wireframe beside the studio (review.html):
- *  1. the plan -- what the brief asks for, by type, with counts;
- *  2. each type reviewed in its own window -- its copy on the left, the asset,
- *     a few controls on the right -- and each asset confirmed (a change since
+/** SAC Studio: start or open a campaign, then
+ *  1. Plan -- what the brief asks for, by type, with counts;
+ *  2. Build -- each type in its own window: its copy on the left, the asset,
+ *     its customisation on the right; each asset confirmed (a change since
  *     asks for it again);
- *  3. the full editor (the studio as it is), once everything is confirmed --
- *     or straight away, skipping review.
- *  Same sessions, renderers and edits as the studio; nothing new to render. */
+ *  3. Export -- once everything is confirmed, to Figma or as PNGs. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FigmaTokenDialog, TOKEN_SKIPPED } from '../session/Dialogs';
+import './studio.css';
 import { compose } from '../model/compose';
 import { buildSheet, resolveBrief, sendsOf } from '../sheet/build';
 import { templateById } from '../templates/registry';
 import { specById } from '../templates/spec';
 import { One } from '../render/One';
-import { Ctx, FRESH_PIC, type Api, type Edits, type Pic, type Paint } from '../edit/store';
+import { Ctx, EMPTY } from '../edit/store';
 import { PicturePanel } from '../edit/Picture';
 import { Swatches, SizeRow } from '../edit/Controls';
 import { MediaControls, LibraryPanel } from '../edit/Media';
 import { isMediaSlot } from '../model/media';
-import { measureField } from '../edit/CopyFit';
+import { measureField } from '../edit/fieldFit';
 import type { FieldFit } from '../model/copyFit';
 import { listSessions, loadSession, saveSession, useAutosave, downloadFigmaFile, downloadPngs, type Card } from '../session/store';
-import { AiReview } from './AiReview';
+import { AiCheck } from './AiCheck';
+import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
 import type { AiParse } from '../ai/types';
@@ -78,11 +79,30 @@ const statusOf = (s: Sheet, a: SheetAsset): Status =>
 
 const noop = () => {};
 
-export function Review() {
+/** The Figma token: asked for once at start when none is saved and it wasn't
+ *  skipped; a gallery's "Add Figma token" asks again. */
+function TokenPrompt() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let skipped = false;
+    try { skipped = localStorage.getItem(TOKEN_SKIPPED) === '1'; } catch { /* private window */ }
+    if (!skipped) void fetch('/api/figma-token').then(r => r.ok ? r.json() : null)
+      .then(s => { if (s && !s.saved) setOpen(true); }, () => {});
+    const ask = () => setOpen(true);
+    window.addEventListener('sac:figma-token', ask);
+    return () => window.removeEventListener('sac:figma-token', ask);
+  }, []);
+  return open ? <FigmaTokenDialog onClose={() => setOpen(false)} /> : null;
+}
+
+export function Studio() {
+  return <><Campaigns /><TokenPrompt /></>;
+}
+
+function Campaigns() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [library, setLibrary] = useState<UserMedia[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  const [selected, select] = useState<string | null>(null);
 
   // A campaign named in the link opens straight away; otherwise, the start.
   const [starting, setStarting] = useState(!new URLSearchParams(location.search).get('s'));
@@ -94,40 +114,19 @@ export function Review() {
     listUserMedia().then(setLibrary, noop);
   }, []);
   const save = useAutosave(sheet as Sheet, !!sheet);
+  const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library, setLibrary,
+    setEdits: f => setSheet(s => s && ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() })) });
+  const { selected, select } = api;
   const openSheet = (s: Sheet) => { history.replaceState(null, '', `?s=${encodeURIComponent(s.id)}`); setSheet(s); setStarting(false); };
   const toStart = () => { history.replaceState(null, '', location.pathname); setSheet(null); setOpen(null); setStarting(true); };
 
   if (starting) return <Start onOpen={openSheet} />;
-  if (!sheet) return <main className="rv"><p className="rv-quiet">Opening…</p></main>;
-  const setEdits = (f: (e: Edits) => Edits) =>
-    setSheet(s => s && ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() }));
-  const api = {
-    edits: sheet.edits, mode: 'edit', selected, selectedGroup: [], library,
-    select, toggleGroup: noop, addToGroup: noop, setGroup: noop, clearGroup: noop,
-    // The studio's reset marker means "back to the template": the edit goes, it isn't stored.
-    setText: (id: string, v: string) => setEdits(e => {
-      if (v !== '\u0000CLEAR') return { ...e, text: { ...e.text, [id]: v } };
-      const text = { ...e.text }; delete text[id];
-      return { ...e, text };
-    }),
-    nudge: (id: string, dx: number, dy: number) => setEdits(e => ({ ...e, move: { ...e.move, [id]: { dx, dy } } })),
-    resize: (id: string, scale: number) => setEdits(e => ({ ...e, size: { ...e.size, [id]: scale } })),
-    setPic: (id: string, p: Partial<Pic>) => setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })),
-    setPaint: (id: string, p: Paint) => setEdits(e => ({ ...e, paint: { ...e.paint, [id]: { ...(e.paint?.[id] ?? {}), ...p } } })),
-    reset: (id: string) => setEdits(e => {
-      const drop = <T,>(m: Record<string, T> = {}) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== id));
-      return { ...e, text: drop(e.text), move: drop(e.move), size: drop(e.size), pic: drop(e.pic), paint: drop(e.paint) };
-    }),
-    resetAll: noop, addLibrary: async () => { throw new Error('Add images in the editor'); },
-    retagLibrary: async () => {}, removeLibrary: async () => {},
-    addGraphic: () => '', removeGraphic: noop, addCustomText: () => '', removeCustomText: noop, setCustomBackground: noop,
-  } as unknown as Api;
+  if (!sheet) return <main className="st"><p className="st-quiet">Opening…</p></main>;
 
   const template = templateById(sheet.templateId), outlook = specById(sheet.templateId);
   const formats = [...new Set(sheet.assets.map(a => a.format))]
     .sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   const all = sheet.assets.every(a => statusOf(sheet, a) === 'done');
-  const toEditor = async () => { await saveSession({ ...sheet, updatedAt: new Date().toISOString() }); location.href = '/'; };
   // Everything confirmed: straight out, to Figma or as PNGs.
   const out = async (how: 'figma' | 'png') => {
     setExporting(how); setExportSaid('');
@@ -152,45 +151,44 @@ export function Review() {
   });
 
   return <Ctx.Provider value={api}>
-    <main className="rv">
-      <button className="rv-link" onClick={toStart}>‹ All campaigns</button>
-      <header className="rv-top">
-        <div><h1>{sheet.name}</h1><p className="rv-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p></div>
-        <span className="rv-quiet">{save.state === 'saving' ? 'Saving…' : save.state === 'failed' ? 'Not saved' : 'Saved'}</span>
+    <main className="st">
+      <button className="st-link" onClick={toStart}>‹ All campaigns</button>
+      <header className="st-top">
+        <div><h1>{sheet.name}</h1><p className="st-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p></div>
+        <ol className="st-steps" aria-label="Steps">
+          <li className={all ? 'is-done' : 'is-on'}>Plan</li><li className={all ? 'is-done' : ''}>Build</li><li className={all ? 'is-on' : ''}>Export</li>
+        </ol>
+        <span className="st-quiet">{save.state === 'saving' ? 'Saving…' : save.state === 'failed' ? 'Not saved' : 'Saved'}</span>
       </header>
-      {!sheet.brief.ai && <p className="rv-note">The brief was read without AI. Check each asset's copy as you review it.</p>}
-      <ul className="rv-plan">
+      {!sheet.brief.ai && <p className="st-note">The brief was read without AI. Check each asset's copy as you build it.</p>}
+      <ul className="st-plan">
         {formats.map(f => {
           const list = sheet.assets.filter(a => a.format === f), done = list.filter(a => statusOf(sheet, a) === 'done').length;
           return <li key={f} className={done === list.length ? 'is-done' : ''}>
-            <div className="rv-type"><b>{nameOf(f)}</b>
-              <span className="rv-quiet">{done === list.length ? 'All confirmed' : `${done} of ${list.length} confirmed`}</span></div>
-            <div className="rv-count">
+            <div className="st-type"><b>{nameOf(f)}</b>
+              <span className="st-quiet">{done === list.length ? 'All confirmed' : `${done} of ${list.length} confirmed`}</span></div>
+            <div className="st-count">
               <button aria-label="Fewer" onClick={() => setCount(f, list.length - 1)} disabled={list.length <= 1}>−</button>
               <span>{list.length}</span>
               <button aria-label="More" onClick={() => setCount(f, list.length + 1)}>+</button>
             </div>
-            <button className="rv-go" onClick={() => { select(null); setOpen(f); }}>{done === list.length ? 'View' : 'Review'}</button>
+            <button className="st-go" onClick={() => { select(null); setOpen(f); }}>{done === list.length ? 'View' : 'Build'}</button>
           </li>;
         })}
       </ul>
-      {all && <section className="rv-export">
+      {all && <section className="st-export">
         <div><b>Everything is confirmed</b>
-          <span className="rv-quiet">{exporting ? `Rendering ${sheet.assets.length} assets… long emails take a few minutes.` : exportSaid || 'Take it to Figma, or download it.'}</span></div>
-        <button className="rv-primary" disabled={!!exporting} onClick={() => out('figma')}>{exporting === 'figma' ? 'Exporting…' : 'Export to Figma'}</button>
-        <button className="rv-go" disabled={!!exporting} onClick={() => out('png')}>{exporting === 'png' ? 'Rendering…' : 'Download PNGs'}</button>
+          <span className="st-quiet">{exporting ? `Rendering ${sheet.assets.length} assets… long emails take a few minutes.` : exportSaid || 'Take it to Figma, or download it.'}</span></div>
+        <button className="st-primary" disabled={!!exporting} onClick={() => out('figma')}>{exporting === 'figma' ? 'Exporting…' : 'Export to Figma'}</button>
+        <button className="st-go" disabled={!!exporting} onClick={() => out('png')}>{exporting === 'png' ? 'Rendering…' : 'Download PNGs'}</button>
       </section>}
-      <footer className="rv-foot">
-        <button className="rv-link" onClick={toEditor}>Skip to editor</button>
-        <button className="rv-primary" disabled={!all} onClick={toEditor}>Open editor</button>
-      </footer>
-      {open && template && outlook && <ReviewType format={open} sheet={sheet} setSheet={setSheet}
+       {open && template && outlook && <Build format={open} sheet={sheet} setSheet={setSheet}
         template={template} outlook={outlook} selected={selected} onClose={() => { setOpen(null); select(null); }} />}
     </main>
   </Ctx.Provider>;
 }
 
-function ReviewType({ format, sheet, setSheet, template, outlook, selected, onClose }: {
+function Build({ format, sheet, setSheet, template, outlook, selected, onClose }: {
   format: string; sheet: Sheet; setSheet: (f: (s: Sheet | null) => Sheet | null) => void;
   template: NonNullable<ReturnType<typeof templateById>>; outlook: NonNullable<ReturnType<typeof specById>>;
   selected: string | null; onClose: () => void;
@@ -254,7 +252,7 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
 
   // The side panels' widths, dragged by the bars between them, kept per browser.
   const [cols, setCols] = useState<[number, number]>(() => {
-    try { const v = JSON.parse(localStorage.getItem('rv-cols') ?? ''); if (Array.isArray(v) && v.length === 2) return v as [number, number]; }
+    try { const v = JSON.parse(localStorage.getItem('st-cols') ?? ''); if (Array.isArray(v) && v.length === 2) return v as [number, number]; }
     catch { /* none yet, or no storage */ }
     return [300, 380];
   });
@@ -264,7 +262,7 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
     const move = (m: MouseEvent) => setCols(c => {
       const w = Math.max(220, Math.min(720, w0 + (side ? x0 - m.clientX : m.clientX - x0)));
       const next: [number, number] = side ? [c[0], w] : [w, c[1]];
-      try { localStorage.setItem('rv-cols', JSON.stringify(next)); } catch { /* fine */ }
+      try { localStorage.setItem('st-cols', JSON.stringify(next)); } catch { /* fine */ }
       return next;
     });
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; };
@@ -291,34 +289,34 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
     || document.querySelector(`[data-id="${CSS.escape(selected)}"]`)?.matches('.pic:not(.media)') ? 'photo'
     : isMediaSlot(selected) ? 'media' : 'text';
 
-  return <div className="rv-sheet" role="dialog" aria-label={nameOf(format)}>
-    <header className="rv-bar">
-      <button className="rv-link" onClick={onClose}>‹ All assets</button>
+  return <div className="st-sheet" role="dialog" aria-label={nameOf(format)}>
+    <header className="st-bar">
+      <button className="st-link" onClick={onClose}>‹ All assets</button>
       <h2>{nameOf(format)}</h2>
-      {list.length > 1 && <nav className="rv-carousel">
+      {list.length > 1 && <nav className="st-carousel">
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label="Previous">‹</button>
-        {list.map((x, j) => <button key={x.id} className={`rv-dot is-${statusOf(sheet, x)}${j === i ? ' is-on' : ''}`}
+        {list.map((x, j) => <button key={x.id} className={`st-dot is-${statusOf(sheet, x)}${j === i ? ' is-on' : ''}`}
           onClick={() => setI(j)} title={x.label}>{j + 1}</button>)}
         <button onClick={() => setI(Math.min(list.length - 1, i + 1))} disabled={i === list.length - 1} aria-label="Next">›</button>
       </nav>}
-      <span className="rv-quiet rv-label">{a.label}</span>
+      <span className="st-quiet st-label">{a.label}</span>
     </header>
-    <div className="rv-body" style={{ gridTemplateColumns: `${cols[0]}px 6px 1fr 6px ${cols[1]}px` }}>
-      <aside className="rv-copy">
+    <div className="st-body" style={{ gridTemplateColumns: `${cols[0]}px 6px 1fr 6px ${cols[1]}px` }}>
+      <aside className="st-copy">
         <h3>Copy</h3>
         {fields.filter(f => isMain(a.id, f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={f.role && FIELDS[f.role] ? FIELDS[f.role] : fieldName(a.id, f.id)} sheet={sheet} setSheet={setSheet} />)}
-        {!fields.some(f => isMain(a.id, f)) && <p className="rv-quiet">Nothing from the brief on this one.</p>}
-        {fields.some(f => !isMain(a.id, f)) && <details className="rv-more"><summary>More copy</summary>
+        {!fields.some(f => isMain(a.id, f)) && <p className="st-quiet">Nothing from the brief on this one.</p>}
+        {fields.some(f => !isMain(a.id, f)) && <details className="st-more"><summary>More copy</summary>
           {fields.filter(f => !isMain(a.id, f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={f.role && FIELDS[f.role] ? FIELDS[f.role] : fieldName(a.id, f.id)} sheet={sheet} setSheet={setSheet} />)}
         </details>}
       </aside>
-      <div className="rv-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
-      <section className="rv-stage" ref={pane}>
-        <div className="rv-zoom" role="group" aria-label="Zoom">
+      <div className="st-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
+      <section className="st-stage" ref={pane}>
+        <div className="st-zoom" role="group" aria-label="Zoom">
           <button onClick={() => step(1 / 1.25)} aria-label="Zoom out">−</button>
-          <button className="rv-zoom-k" onClick={() => setZoom('fit')} title="Fit to width">{Math.round(k * 100)}%</button>
+          <button className="st-zoom-k" onClick={() => setZoom('fit')} title="Fit to width">{Math.round(k * 100)}%</button>
           <button onClick={() => step(1.25)} aria-label="Zoom in">+</button>
-          <button className={`rv-zoom-all${zoom === 'whole' ? ' is-on' : ''}`} onClick={() => setZoom('whole')} title="See the whole asset">Fit all</button>
+          <button className={`st-zoom-all${zoom === 'whole' ? ' is-on' : ''}`} onClick={() => setZoom('whole')} title="See the whole asset">Fit all</button>
         </div>
         <div style={{ width: a.size[0] * k, height: drawn * k }}>
           <div ref={stage} style={{ width: a.size[0], transform: `scale(${k})`, transformOrigin: '0 0' }}>
@@ -327,9 +325,9 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
           </div>
         </div>
       </section>
-      <div className="rv-split" onMouseDown={drag(1)} role="separator" aria-orientation="vertical" title="Drag to resize" />
+      <div className="st-split" onMouseDown={drag(1)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       {/* The studio's panel styles (thumbnail grids, swatches), in place. */}
-      <aside className="rv-edit panel">
+      <aside className="st-edit panel">
         {designs.length > 1 && <><h3>Design</h3>
           <select value={design} onChange={e => setDesign(e.target.value)}>
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -338,17 +336,17 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
           <Sections asset={a} design={design} setParts={setParts}
             show={top => pane.current?.scrollTo({ top: top * k, behavior: 'smooth' })} /></>}
         {kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'text' ? 'Text' : 'Edit'}</h3>}
-        {!selected && <p className="rv-quiet">Click a photo, logo or line of copy on the asset.</p>}
+        {!selected && <p className="st-quiet">Click a photo, logo or line of copy on the asset.</p>}
         {kind === 'photo' && <PicturePanel id={selected!} />}
         {kind === 'media' && <><MediaControls id={selected!} />
           <LibraryPanel selected={selected} assets={[{ id: a.id, label: a.label, size: a.size }]} /></>}
         {kind === 'text' && <><h4>Colour</h4><Swatches id={selected!} /><h4>Size</h4><SizeRow id={selected!} /></>}
       </aside>
     </div>
-    <AiReview sheet={sheet} asset={a} />
-    <footer className="rv-bar rv-bottom">
-      <span className={`rv-state is-${status}`}>{status === 'done' ? 'Confirmed' : status === 'changed' ? 'Changed since confirming' : 'Not confirmed'}</span>
-      <button className="rv-primary" onClick={confirm} disabled={status === 'done'}>
+    <AiCheck sheet={sheet} asset={a} />
+    <footer className="st-bar st-bottom">
+      <span className={`st-state is-${status}`}>{status === 'done' ? 'Confirmed' : status === 'changed' ? 'Changed since confirming' : 'Not confirmed'}</span>
+      <button className="st-primary" onClick={confirm} disabled={status === 'done'}>
         {status === 'changed' ? 'Confirm again' : status === 'done' ? 'Confirmed' : 'Confirm'}</button>
     </footer>
   </div>;
@@ -368,9 +366,9 @@ function Field({ f, fit, name, sheet, setSheet }: { f: Fld; fit?: FieldFit; name
     if (text === undefined) delete next[f.id]; else next[f.id] = text;
     return { ...s, updatedAt: new Date().toISOString(), edits: { ...s.edits, text: next } };
   });
-  return <label className={`rv-field is-${value.trim() ? fit?.status ?? 'ok' : 'empty'}`}>
-    <span className="rv-field-head">{name}
-      {edited && <button type="button" className="rv-link" onClick={() => set()}>Restore</button>}</span>
+  return <label className={`st-field is-${value.trim() ? fit?.status ?? 'ok' : 'empty'}`}>
+    <span className="st-field-head">{name}
+      {edited && <button type="button" className="st-link" onClick={() => set()}>Restore</button>}</span>
     <textarea rows={Math.min(5, Math.max(1, value.split('\n').length, Math.ceil(value.length / 32)))} value={value}
       placeholder="Empty: this line shows nothing" onChange={e => set(e.target.value)} />
     {value.trim() ? fit && <small>{FIT_WORDS[fit.status]}{fit.ideal ? ` · ${fit.chars} of ${fit.ideal} characters` : ''}
@@ -440,43 +438,43 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   };
   const [openProblem, setOpenProblem] = useState('');
 
-  return <main className="rv rv-start">
-    <header className="rv-hero">
-      <h1 className="rv-brand">SAC Studio<span aria-hidden>.</span></h1>
+  return <main className="rv st-start">
+    <header className="st-hero">
+      <h1 className="st-brand">SAC Studio<span aria-hidden>.</span></h1>
     </header>
-    <div className="rv-start-grid">
-      <section className="rv-card">
+    <div className="st-start-grid">
+      <section className="st-card">
         <h2>New campaign</h2>
-        <label className="rv-in"><span>Name</span>
+        <label className="st-in"><span>Name</span>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="From the brief if left empty" /></label>
-        <label className="rv-in"><span>Brief</span>
-          <div ref={field} className="rv-paste" contentEditable suppressContentEditableWarning
+        <label className="st-in"><span>Brief</span>
+          <div ref={field} className="st-paste" contentEditable suppressContentEditableWarning
             data-empty="Paste the brief here" onInput={e => setBrief(e.currentTarget.innerText)} /></label>
-        <label className="rv-in"><span>Template</span>
+        <label className="st-in"><span>Template</span>
           <select value={templateId} onChange={e => setChosen(e.target.value)}>
             {[...fits, ...shown.filter(t => !fits.includes(t))].map(t => <option key={t.id} value={t.id}>{templateLabel(t.id, t.name)}</option>)}
           </select></label>
-        {problem && <p className="rv-note">{problem}</p>}
-        <button className="rv-primary" disabled={brief.trim().length < 40 || busy} onClick={create}>
+        {problem && <p className="st-note">{problem}</p>}
+        <button className="st-primary" disabled={brief.trim().length < 40 || busy} onClick={create}>
           {busy ? 'Reading the brief…' : 'Create campaign'}</button>
       </section>
-      <section className="rv-card">
+      <section className="st-card">
         <h2>{all ? 'All campaigns' : 'Recent'}</h2>
-        {!cards ? <p className="rv-quiet">Loading…</p> : !cards.length ? <p className="rv-quiet">No campaigns yet.</p>
+        {!cards ? <p className="st-quiet">Loading…</p> : !cards.length ? <p className="st-quiet">No campaigns yet.</p>
           : <>
-            {all && <input className="rv-find" value={find} onChange={e => setFind(e.target.value)} placeholder="Find a campaign" autoFocus />}
-            <ul className={`rv-list${all ? ' is-all' : ''}`}>{cards
+            {all && <input className="st-find" value={find} onChange={e => setFind(e.target.value)} placeholder="Find a campaign" autoFocus />}
+            <ul className={`st-list${all ? ' is-all' : ''}`}>{cards
               .filter(c => !all || !find.trim() || c.name.toLowerCase().includes(find.trim().toLowerCase()))
               .slice(0, all ? undefined : 5).map(c => <li key={c.id}><button onClick={() => open(c.id)}>
-              <b>{c.name}</b><span className="rv-quiet">{templateLabel(c.templateId, specById(c.templateId)?.name)} · {when(c.updatedAt)}</span>
+              <b>{c.name}</b><span className="st-quiet">{templateLabel(c.templateId, specById(c.templateId)?.name)} · {when(c.updatedAt)}</span>
             </button></li>)}</ul></>}
-        <div className="rv-row">
-          {cards && cards.length > 5 && <button className="rv-ghost" onClick={() => { setAll(!all); setFind(''); }}>
+        <div className="st-row">
+          {cards && cards.length > 5 && <button className="st-ghost" onClick={() => { setAll(!all); setFind(''); }}>
             {all ? 'Show recent' : `All campaigns (${cards.length})`}</button>}
-          <button className="rv-ghost" onClick={choose}>Import a file…</button>
+          <button className="st-ghost" onClick={choose}>Import a file…</button>
         </div>
         <input ref={pick} type="file" accept=".json,application/json" hidden onChange={e => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />
-        {openProblem && <p className="rv-note">{openProblem}</p>}
+        {openProblem && <p className="st-note">{openProblem}</p>}
       </section>
     </div>
   </main>;

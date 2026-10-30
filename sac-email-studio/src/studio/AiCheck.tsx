@@ -17,7 +17,7 @@ const place = (where: string) => where.split(/,\s*/).map(w => /^[a-z][\w-]*(\/[\
 
 type Result = { state: 'running' } | { state: 'done'; verdict: Verdict } | { state: 'failed'; error: string };
 
-export function AiReview({ sheet, asset }: { sheet: Sheet; asset: SheetAsset }) {
+export function AiCheck({ sheet, asset }: { sheet: Sheet; asset: SheetAsset }) {
   const [results, setResults] = useState<Record<string, Result>>({});
   const [open, setOpen] = useState(false);
   const r = results[asset.id];
@@ -35,26 +35,26 @@ export function AiReview({ sheet, asset }: { sheet: Sheet; asset: SheetAsset }) 
     }
   };
 
-  return <div className="rv-ai">
-    {open && r && <section className="rv-ai-card" aria-live="polite">
+  return <div className="st-ai">
+    {open && r && <section className="st-ai-card" aria-live="polite">
       <header>
         <b>Review with AI</b>
-        <button className="rv-link" onClick={() => setOpen(false)} aria-label="Close">×</button>
+        <button className="st-link" onClick={() => setOpen(false)} aria-label="Close">×</button>
       </header>
-      {r.state === 'running' && <p className="rv-quiet">Looking at {asset.label}… about half a minute.</p>}
-      {r.state === 'failed' && <p className="rv-ai-err">{r.error}</p>}
+      {r.state === 'running' && <p className="st-quiet">Looking at {asset.label}… about half a minute.</p>}
+      {r.state === 'failed' && <p className="st-ai-err">{r.error}</p>}
       {r.state === 'done' && <>
-        <p className={`rv-ai-verdict is-${r.verdict.verdict}`}>{SAYS[r.verdict.verdict]}</p>
-        {r.verdict.reads && <p className="rv-ai-reads">{r.verdict.reads}</p>}
-        {r.verdict.issues.length > 0 ? <ol className="rv-ai-issues">
+        <p className={`st-ai-verdict is-${r.verdict.verdict}`}>{SAYS[r.verdict.verdict]}</p>
+        {r.verdict.reads && <p className="st-ai-reads">{r.verdict.reads}</p>}
+        {r.verdict.issues.length > 0 ? <ol className="st-ai-issues">
           {r.verdict.issues.map((i, n) => <li key={n} className={`is-${i.severity}`}>
             <b>{place(i.where)}</b> {i.what}{i.fix && <span>{i.fix}</span>}
           </li>)}
-        </ol> : <p className="rv-quiet">No issues found.</p>}
-        <button className="rv-link" onClick={run}>Look again</button>
+        </ol> : <p className="st-quiet">No issues found.</p>}
+        <button className="st-link" onClick={run}>Look again</button>
       </>}
     </section>}
-    <button className="rv-ai-fab" onClick={() => r?.state === 'done' && !open ? setOpen(true) : run()}
+    <button className="st-ai-fab" onClick={() => r?.state === 'done' && !open ? setOpen(true) : run()}
       disabled={r?.state === 'running'}>
       {r?.state === 'running' ? 'Reviewing…' : r?.state === 'done' && !open ? `AI: ${SAYS[r.verdict.verdict]}` : 'Review with AI'}
     </button>

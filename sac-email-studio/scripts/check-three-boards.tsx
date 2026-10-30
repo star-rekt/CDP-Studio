@@ -32,8 +32,8 @@ const preview: Api = {
 
 assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
   /<title>SAC Studio<\/title>/);
-assert.match(readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8'),
-  /<strong>SAC Studio<\/strong>/);
+assert.match(readFileSync(new URL('../src/studio/Studio.tsx', import.meta.url), 'utf8'),
+  /className="st-brand">SAC Studio</);
 
 const brief = 'Launch: Extra 20% off select outdoor gear. Email x1. Paid Social x1. Campaign Banner x1.';
 const upload: UserMedia = {

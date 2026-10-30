@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App';
+import { Studio } from './studio/Studio';
 import Shot from './Shot';
 import './styles.css';
 
@@ -17,5 +17,5 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {shot && session ? <Shot id={shot} session={session} /> : <App />}
+    {shot && session ? <Shot id={shot} session={session} /> : <Studio />}
   </StrictMode>);

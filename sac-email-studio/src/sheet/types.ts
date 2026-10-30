@@ -109,25 +109,12 @@ export type Sheet = {
   /** Current per-asset-type design directions. Legacy family picks remain a
    * fallback for campaigns saved before this control existed. */
   formatDirections?: Record<string, 'a' | 'b' | 'c'>;
-  /** Assets the designer confirmed in review (review.html), each with what it
+  /** Assets the designer confirmed in Build, each with what it
    *  was confirmed as -- a change since then asks for it again. */
   confirmed?: Record<string, string>;
   assets: SheetAsset[];
   edits: Edits;
 };
-
-/** A content hash of the decisions, ignoring timestamps and the designer's
- *  own edits. Stamped into Figma so a board can say which version it is. */
-export function sheetHash(s: Sheet): string {
-  const stable = JSON.stringify({ t: s.templateId, b: s.brief.text,
-    a: s.assets.map(x => [x.id, x.copy, x.media, x.variant]) });
-  let h = 0x811c9dc5;
-  for (let i = 0; i < stable.length; i++) {
-    h ^= stable.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, '0');
-}
 
 const slug = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

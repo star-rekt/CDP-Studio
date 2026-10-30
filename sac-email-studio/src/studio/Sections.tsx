@@ -65,7 +65,7 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
     list.slice(0, i).reduce((y, x) => y + (x.off ? 0 : sectionOf(x)?.height ?? 0), 0);
 
   return <>
-    <ol className="rv-sections">
+    <ol className="st-sections">
       {parts.map((p, i) => {
         const s = sectionOf(p);
         if (!s || !KINDS.includes(s.kind)) return null;
@@ -74,25 +74,25 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
           onDragEnd={() => setDragged(null)}
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); if (dragged !== null && dragged !== i) move(dragged, i); setDragged(null); }}>
-          <div className="rv-sec-row">
-            <span className="rv-grip" aria-hidden>⋮⋮</span>
+          <div className="st-sec-row">
+            <span className="st-grip" aria-hidden>⋮⋮</span>
             <input type="checkbox" checked={!p.off} title={p.off ? 'Show' : 'Hide'}
               onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true } : x))} />
-            <button className="rv-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(topOf(parts, i)); }} title={sectionName(s)}>
+            <button className="st-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(topOf(parts, i)); }} title={sectionName(s)}>
               {sectionName(s)}
             </button>
           </div>
-          {open === i && <div className="rv-sec-more">
+          {open === i && <div className="st-sec-more">
             <select value={ref(styleOf(s) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
               {STYLES.filter(x => x.s.kind === s.kind).map(x =>
                 <option key={ref(x)} value={ref(x)}>Style {x.style}</option>)}
             </select>
-            <button className="rv-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
+            <button className="st-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
           </div>}
         </li>;
       })}
     </ol>
-    <div className="rv-sec-foot">
+    <div className="st-sec-foot">
       <select value="" onChange={e => e.target.value && add(e.target.value)} aria-label="Add section">
         <option value="">+ Add section</option>
         {KINDS.filter(k => STYLES.some(x => x.s.kind === k)).map(k =>
@@ -101,7 +101,7 @@ export function Sections({ asset, design, setParts, show }: { asset: SheetAsset;
               <option key={ref(x)} value={ref(x)}>{STYLES.filter(y => y.s.kind === k).length > 1 ? `${SECTION_NAMES[k]} · Style ${x.style}` : SECTION_NAMES[k]}</option>)}
           </optgroup>)}
       </select>
-      {asset.parts && <button className="rv-link" onClick={() => { setParts(undefined); setOpen(null); }}>Reset to design</button>}
+      {asset.parts && <button className="st-link" onClick={() => { setParts(undefined); setOpen(null); }}>Reset to design</button>}
     </div>
   </>;
 }
