@@ -61,7 +61,7 @@ body:has(.rv) { background: var(--paper); }
 .rv-sec-foot { display: flex; gap: 10px; align-items: center; }
 .rv-edit .rv-sec-foot select { flex: 1; }
 .rv-edit .rv-sec-foot .rv-link { width: auto; margin: 0; white-space: nowrap; }
-.rv-stage { overflow: auto; padding: 24px; display: grid; justify-content: center; align-content: start; }
+.rv-stage { overflow: auto; padding: 24px; display: grid; justify-content: safe center; align-content: start; position: relative; }
 .rv-stage > div { box-shadow: 0 1px 3px rgba(0,0,0,.12); background: #fff; }
 .rv-state { margin-right: auto; font-size: 13px; color: var(--muted); }
 .rv-state.is-done { color: var(--ok); }
@@ -108,3 +108,34 @@ body:has(.rv) { background: var(--paper); }
 .rv-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .rv-find { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .rv-list.is-all { max-height: 420px; overflow: auto; }
+/* Zoom, over the asset's pane. */
+.rv-zoom { position: sticky; top: -12px; justify-self: end; z-index: 3; display: flex; gap: 2px; margin: -12px -12px 12px 0;
+  padding: 3px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px #0000001a; }
+.rv-zoom button { border: 0; background: none; border-radius: 7px; min-width: 30px; height: 28px; padding: 0 8px; cursor: pointer; font-size: 14px; }
+.rv-zoom button:hover, .rv-zoom .is-on { background: var(--paper); }
+.rv-zoom .rv-zoom-k { min-width: 52px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.rv-zoom .rv-zoom-all { font-size: 12px; }
+/* Everything confirmed: export. */
+.rv-export { display: flex; gap: 12px; align-items: center; margin-top: 20px; padding: 16px 18px; background: #fff;
+  border: 1px solid #b7d9ba; border-radius: 12px; }
+.rv-export > div { display: grid; gap: 2px; margin-right: auto; }
+.rv-export button:disabled { opacity: .5; cursor: default; }
+/* Review with AI: a floating button and its result. */
+.rv-ai { position: fixed; right: 24px; bottom: 76px; z-index: 60; display: grid; justify-items: end; gap: 10px; }
+.rv-ai-fab { border: 0; border-radius: 999px; padding: 12px 18px; background: var(--ink); color: #fff; font-weight: 600;
+  box-shadow: 0 6px 20px #0000003a; cursor: pointer; }
+.rv-ai-fab::before { content: '✦ '; color: #F7A38F; }
+.rv-ai-fab:disabled { opacity: .7; cursor: default; }
+.rv-ai-card { width: 360px; max-height: 60vh; overflow: auto; padding: 14px 16px; background: #fff; border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: 0 12px 36px #00000029; font-size: 13px; }
+.rv-ai-card header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.rv-ai-card header .rv-link { font-size: 18px; padding: 0 4px; }
+.rv-ai-verdict { font-weight: 700; font-size: 15px; margin: 0 0 6px; }
+.rv-ai-verdict.is-ship { color: var(--ok); }
+.rv-ai-verdict.is-fix { color: #b26a00; }
+.rv-ai-verdict.is-reject { color: var(--accent); }
+.rv-ai-reads { margin: 0 0 10px; color: var(--muted); }
+.rv-ai-issues { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 8px; }
+.rv-ai-issues span { display: block; color: var(--muted); margin-top: 2px; }
+.rv-ai-issues li.is-high::marker { color: var(--accent); font-weight: 700; }
+.rv-ai-err { color: var(--accent); }

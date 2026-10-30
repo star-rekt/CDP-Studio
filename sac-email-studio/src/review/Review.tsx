@@ -19,7 +19,8 @@ import { MediaControls, LibraryPanel } from '../edit/Media';
 import { isMediaSlot } from '../model/media';
 import { measureField } from '../edit/CopyFit';
 import type { FieldFit } from '../model/copyFit';
-import { listSessions, loadSession, saveSession, useAutosave, type Card } from '../session/store';
+import { listSessions, loadSession, saveSession, useAutosave, downloadFigmaFile, downloadPngs, type Card } from '../session/store';
+import { AiReview } from './AiReview';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
 import type { AiParse } from '../ai/types';
@@ -85,6 +86,8 @@ export function Review() {
 
   // A campaign named in the link opens straight away; otherwise, the start.
   const [starting, setStarting] = useState(!new URLSearchParams(location.search).get('s'));
+  const [exporting, setExporting] = useState<'figma' | 'png' | null>(null);
+  const [exportSaid, setExportSaid] = useState('');
   useEffect(() => {
     const want = new URLSearchParams(location.search).get('s');
     if (want) loadSession(want).then(setSheet, () => setStarting(true));
@@ -125,6 +128,17 @@ export function Review() {
     .sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   const all = sheet.assets.every(a => statusOf(sheet, a) === 'done');
   const toEditor = async () => { await saveSession({ ...sheet, updatedAt: new Date().toISOString() }); location.href = '/'; };
+  // Everything confirmed: straight out, to Figma or as PNGs.
+  const out = async (how: 'figma' | 'png') => {
+    setExporting(how); setExportSaid('');
+    try {
+      await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
+      await (how === 'figma' ? downloadFigmaFile : downloadPngs)(sheet.id, sheet.name);
+      setExportSaid(how === 'figma' ? 'Downloaded. In Figma: Plugins → SAC Email Studio, then choose the file.'
+        : `Downloaded ${sheet.assets.length} PNGs in one zip.`);
+    } catch (e) { setExportSaid(e instanceof Error ? e.message : String(e)); }
+    setExporting(null);
+  };
   // More or fewer of a type: built again from the brief, keeping what's been done.
   const setCount = (format: string, n: number) => setSheet(s => {
     if (!s) return s;
@@ -160,6 +174,12 @@ export function Review() {
           </li>;
         })}
       </ul>
+      {all && <section className="rv-export">
+        <div><b>Everything is confirmed</b>
+          <span className="rv-quiet">{exporting ? `Rendering ${sheet.assets.length} assets… long emails take a few minutes.` : exportSaid || 'Take it to Figma, or download it.'}</span></div>
+        <button className="rv-primary" disabled={!!exporting} onClick={() => out('figma')}>{exporting === 'figma' ? 'Exporting…' : 'Export to Figma'}</button>
+        <button className="rv-go" disabled={!!exporting} onClick={() => out('png')}>{exporting === 'png' ? 'Rendering…' : 'Download PNGs'}</button>
+      </section>}
       <footer className="rv-foot">
         <button className="rv-link" onClick={toEditor}>Skip to editor</button>
         <button className="rv-primary" disabled={!all} onClick={toEditor}>Open editor</button>
@@ -197,7 +217,13 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
     const ro = new ResizeObserver(() => setDrawn(el.offsetHeight || a.size[1])); ro.observe(el); return () => ro.disconnect();
   }, [a.id, a.size]);
   const tall = drawn > a.size[0] * 2;
-  const k = Math.min(1, room[0] / a.size[0], tall ? Infinity : room[1] / drawn);
+  const fit = Math.min(1, room[0] / a.size[0], tall ? Infinity : room[1] / drawn);
+  const whole = Math.min(1, room[0] / a.size[0], room[1] / drawn);
+  // Zoom: 'fit' (by width for an email, whole otherwise), 'whole', or a scale.
+  const [zoom, setZoom] = useState<'fit' | 'whole' | number>('fit');
+  useEffect(() => setZoom('fit'), [a.id]);
+  const k = zoom === 'fit' ? fit : zoom === 'whole' ? whole : zoom;
+  const step = (by: number) => setZoom(Math.max(0.05, Math.min(3, Math.round(k * by * 100) / 100)));
 
   // Its copy: every editable run on it, as it reads now.
   // The list is the asset's own lines, read once per asset and design from
@@ -288,6 +314,12 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
       </aside>
       <div className="rv-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       <section className="rv-stage" ref={pane}>
+        <div className="rv-zoom" role="group" aria-label="Zoom">
+          <button onClick={() => step(1 / 1.25)} aria-label="Zoom out">−</button>
+          <button className="rv-zoom-k" onClick={() => setZoom('fit')} title="Fit to width">{Math.round(k * 100)}%</button>
+          <button onClick={() => step(1.25)} aria-label="Zoom in">+</button>
+          <button className={`rv-zoom-all${zoom === 'whole' ? ' is-on' : ''}`} onClick={() => setZoom('whole')} title="See the whole asset">Fit all</button>
+        </div>
         <div style={{ width: a.size[0] * k, height: drawn * k }}>
           <div ref={stage} style={{ width: a.size[0], transform: `scale(${k})`, transformOrigin: '0 0' }}>
             <One asset={a} doc={doc} template={template} outlook={outlook}
@@ -313,6 +345,7 @@ function ReviewType({ format, sheet, setSheet, template, outlook, selected, onCl
         {kind === 'text' && <><h4>Colour</h4><Swatches id={selected!} /><h4>Size</h4><SizeRow id={selected!} /></>}
       </aside>
     </div>
+    <AiReview sheet={sheet} asset={a} />
     <footer className="rv-bar rv-bottom">
       <span className={`rv-state is-${status}`}>{status === 'done' ? 'Confirmed' : status === 'changed' ? 'Changed since confirming' : 'Not confirmed'}</span>
       <button className="rv-primary" onClick={confirm} disabled={status === 'done'}>

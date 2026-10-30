@@ -112,3 +112,21 @@ export async function downloadFigmaFile(session: string, name: string): Promise<
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
+
+/** Every asset as a PNG, in one zip -- rendered with the session's own edits,
+ *  so save first. Same origin rule as the Figma file. */
+export async function downloadPngs(session: string, name: string): Promise<void> {
+  const response = await fetch(`/api/png/${encodeURIComponent(session)}?origin=${encodeURIComponent(location.origin)}`);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: response.statusText }));
+    throw Error(error.error || `${response.status} ${response.statusText}`);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || session}-png.zip`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
