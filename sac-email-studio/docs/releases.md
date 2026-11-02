@@ -25,6 +25,7 @@ update. The source commits stay as they are (revert them there if the change is 
 ## Log
 | Date | Mirror | Source | What it brought |
 |---|---|---|---|
+| 2026-11-02 | `e11a7a0` | `52d67b4` (`email-sections`) | Email headers bring their emails (SC26_0073 built 5 headers and no emails). Custom asset types get a Frame (width × height) in Build and Fine-tune. Add an asset type lists every type, main ones first. The docs (index, releases, per-template histories, template lab). |
 | 2026-10-30 | `a4621a5` | `5216314` (`email-sections`) | Review with AI only suggests fixes, never applies them (Apply misplaced text on a Named Sale header). Reset on an email or its header resets the pair. |
 | 2026-10-30 | `ce86f2a` | `45b4352` (`email-sections`) | **The new app:** Plan → Build / Fine-tune → Export replaces the old editor. Email sections for all four templates. Small formats share designs across templates. An email header is its email's top (Named Sale's 15 separate header designs removed). Review with AI, PNG zip export, design directions removed, the Bump code-line fix. See `studio-log.md`, `email-sections-log.md`. |
 | 2026-10-29 | `cff7769` | `65acc96` (`named-sale`) | **Named Sale** template (Memorial Day board compiled whole), its fonts and graphics; Figma vendor-logo search for brand slots; Figma export of compiled frames. See `templates/named-sale.md`. |
