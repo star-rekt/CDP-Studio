@@ -95,6 +95,16 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       <b>{lookName(gif.look) || 'Custom'}</b>
       <button className="gif-shuffle" onClick={() => set(shuffle(gif))}>Shuffle</button>
     </div>
+    {/* Pause on a picture to frame it by hand: drag on the asset to move it, scroll to zoom. */}
+    <div className="st-row gif-play">
+      <button aria-label="Previous picture" disabled={framing === undefined}
+        onClick={() => pauseOn({ slot, image: (framing! + gif.images.length - 1) % gif.images.length })}>◀</button>
+      <button className="gif-pause" onClick={() => pauseOn(framing === undefined ? { slot, image: 0 } : null)}>
+        {framing === undefined ? '❚❚ Pause' : '▶ Play'}</button>
+      <button aria-label="Next picture" disabled={framing === undefined}
+        onClick={() => pauseOn({ slot, image: (framing! + 1) % gif.images.length })}>▶</button>
+      <span className="muted">{framing === undefined ? 'Playing' : `Picture ${framing + 1} of ${gif.images.length}`}</span>
+    </div>
     <div className="st-row">
       <select value={motionId} aria-label="Motion" onChange={e => set(withLook(gif, e.target.value, framingId))}>
         {MOTIONS.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -167,9 +177,9 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       {gif.images.map((im, i) => <li key={i}>
         <div className="st-row">
           <img src={im.src} alt="" className={im.source ? 'cut' : undefined} />
-          {/* A cropped picture can be framed by hand: the GIF holds on it, a drag moves it. */}
-          {im.fit === 'cover' && <button className={framing === i ? 'on' : ''}
-            onClick={() => pauseOn(framing === i ? null : { slot, image: i })}>{framing === i ? 'Done' : 'Frame'}</button>}
+          {/* Framed by hand: the GIF holds on it, a drag on the asset moves it, the wheel zooms. */}
+          <button className={framing === i ? 'on' : ''}
+            onClick={() => pauseOn(framing === i ? null : { slot, image: i })}>{framing === i ? 'Done' : 'Frame'}</button>
           <button disabled={i === 0} onClick={() => move(i, -1)} aria-label="Earlier">▲</button>
           <button disabled={i === gif.images.length - 1} onClick={() => move(i, 1)} aria-label="Later">▼</button>
           <button disabled={gif.images.length < 2} aria-label="Remove"
@@ -186,9 +196,17 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
             onChange={e => setImage(i, { shadowOpts: { ...im.shadowOpts, opacity: Number(e.target.value) } })} />}
         </div>}
         {!im.source && gif.cutOut && !busy && <p className="muted">No flat background: kept as shot.</p>}
-        {framing === i && <p className="muted gif-frame-note">Drag on the asset to move the picture in its box.{' '}
-          <button className="st-link" onClick={() => void subjectOf(im.src).then(f =>
-            setImage(i, { focus: f ?? { x: 0.5, y: 0.5 } }))}>Auto</button> frames its subject again.</p>}
+        {framing === i && <div className="gif-frame-note">
+          <p className="muted">Drag on the asset to move the picture{im.fit === 'cover' ? ' under its box' : ' in the GIF'};
+            scroll to zoom.</p>
+          <label><span>Zoom<b>{(im.zoom ?? 1).toFixed(2)}×</b></span>
+            <input type="range" min={0.3} max={3} step={0.05} value={im.zoom ?? 1}
+              onChange={e => setImage(i, { zoom: Number(e.target.value) })} /></label>
+          {/* Back as it was: a cropped picture framed on its subject again, one shown whole centred. */}
+          <button onClick={() => im.fit === 'cover'
+            ? void subjectOf(im.src).then(f => setImage(i, { focus: f ?? { x: 0.5, y: 0.5 }, zoom: undefined, shift: undefined }))
+            : setImage(i, { shift: undefined, zoom: undefined })}>Reset this picture</button>
+        </div>}
       </li>)}
     </ol>
 

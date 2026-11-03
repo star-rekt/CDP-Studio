@@ -230,3 +230,7 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .gif-framing { cursor: grab; }
 .gif-box.gif-framing { outline-style: dashed; }
 .st-edit .gif-images button.on { background: #1e6bff; color: #fff; border-color: #1e6bff; }
+.st-edit .gif-play { align-items: center; gap: 6px; margin-bottom: 10px; }
+.st-edit .gif-play button { width: auto; margin: 0; padding: 6px 10px; }
+.st-edit .gif-play .gif-pause { min-width: 92px; }
+.st-edit .gif-frame-note { border-left: 3px solid #1e6bff; padding-left: 8px; margin: 6px 0; }

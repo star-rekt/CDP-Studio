@@ -22,6 +22,10 @@ export type GifImage = {
   /** Its subject, 0-1 across and down: a crop keeps it in the middle at any
    *  size of GIF (set from the photo's analysis, or by hand). */
   focus?: { x: number; y: number };
+  /** Moved by hand within the GIF, as fractions of its box (a picture shown whole), and
+   *  zoomed: both kept as proportions, so a resized GIF keeps them. */
+  shift?: { x: number; y: number };
+  zoom?: number;
 };
 
 export type GifRecipe = {
@@ -51,7 +55,10 @@ export const toRecipe = ({ cutOut: _c, box: _b, behind: _h, ...gif }: GifRecipe,
   // A slot clips what moves in it: the photo it replaces never spilled out either.
   form: 'frame',
   slot: { x: 0, y: 0, w: Math.round(box.w), h: Math.round(box.h) },
-  images: gif.images.map(({ source: _, ...image }) => image),
+  // A picture's move and zoom in this box's pixels, as the gif-lab draws them.
+  images: gif.images.map(({ source: _s, shift, zoom, ...image }) => ({ ...image,
+    ...(zoom ? { scale: (image.scale ?? 1) * zoom } : null),
+    ...(shift ? { dx: shift.x * box.w, dy: shift.y * box.h } : null) })),
   motion: gif.motion ?? {},
   indicator: gif.indicator ?? {},
   dither: gif.images.some(i => (i.background ?? 'retain') === 'retain'),

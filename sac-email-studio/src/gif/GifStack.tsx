@@ -3,6 +3,7 @@
  *  the box can be dragged to move it and by a corner to size it, snapping to
  *  the slot's edges and centre. While one of its pictures is being framed
  *  (focus.ts), the GIF holds on it and a drag moves the picture instead. */
+import { useRef } from 'react';
 import { GifSlot } from './GifSlot';
 import { usePaused } from './focus';
 import { WHOLE, type GifBox, type GifRecipe } from './recipe';
@@ -20,25 +21,44 @@ export function GifStack({ slot, gif, editing, onChange }: { slot: string; gif: 
   const b = gif.box ?? WHOLE;
   const onBox = (box: GifBox) => onChange({ ...gif, box });
   const front = usePaused(slot), back = usePaused(`${slot}#behind`);
+  // The recipe as last saved, not as last drawn: a wheel turn straight after a drag
+  // must add to the drag's result, not undo it.
+  const latest = useRef(gif); latest.current = gif;
 
-  // Framing a picture: the drag slides it under its box, its focus following the pointer
-  // (in the picture's own width and height, so the pointer and the picture move together).
+  // Framing the paused picture by hand. A cropped one (cover) slides under its box: its focus
+  // follows the pointer, in the picture's own size, so pointer and picture move together. One
+  // shown whole moves within the box: its shift, in the box's size. The wheel zooms either.
+  const held = (behind: boolean) => {
+    const i = (behind ? back : front)!;
+    const targetOf = (g: GifRecipe) => behind && g.behind?.kind === 'gif' ? g.behind.gif : g;
+    const save = (patch: Partial<GifRecipe['images'][number]>) => {
+      const g = latest.current, target = targetOf(g);
+      const images = target.images.map((im, k) => k === i ? { ...im, ...patch } : im);
+      const next: GifRecipe = behind ? { ...g, behind: { kind: 'gif', gif: { ...target, images } } } : { ...g, images };
+      latest.current = next;
+      onChange(next);
+    };
+    return { i, im: targetOf(latest.current).images[i], save };
+  };
   const frame = (e: React.MouseEvent, behind: boolean) => {
     e.stopPropagation(); e.preventDefault();
-    const target = behind && gif.behind?.kind === 'gif' ? gif.behind.gif : gif, i = (behind ? back : front)!;
-    const layer = (e.currentTarget as HTMLElement).closest('.pic')!.querySelectorAll('.gif-slot')[behind ? 0 : gif.behind?.kind === 'gif' ? 1 : 0];
-    const img = layer?.querySelectorAll('img')[i];
-    if (!img) return;
-    const r = img.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
-    const from = target.images[i].focus ?? { x: 0.5, y: 0.5 };
+    const { i, im, save } = held(behind);
+    const layer = e.currentTarget as HTMLElement, img = layer.querySelectorAll('.gif-slot img')[i];
+    if (!img || !im) return;
+    const r = (im.fit === 'cover' ? img : layer).getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
     const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const focus = im.focus ?? { x: 0.5, y: 0.5 }, shift = im.shift ?? { x: 0, y: 0 };
     const onMove = (m: MouseEvent) => {
-      const focus = { x: clamp01(from.x - (m.clientX - x0) / r.width), y: clamp01(from.y - (m.clientY - y0) / r.height) };
-      const images = target.images.map((im, k) => k === i ? { ...im, focus } : im);
-      onChange(behind ? { ...gif, behind: { kind: 'gif', gif: { ...target, images } } } : { ...gif, images });
+      const dx = (m.clientX - x0) / r.width, dy = (m.clientY - y0) / r.height;
+      save(im.fit === 'cover' ? { focus: { x: clamp01(focus.x - dx), y: clamp01(focus.y - dy) } }
+        : { shift: { x: Math.max(-1, Math.min(1, shift.x + dx)), y: Math.max(-1, Math.min(1, shift.y + dy)) } });
     };
     const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+  };
+  const zoom = (e: React.WheelEvent, behind: boolean) => {
+    const { im, save } = held(behind);
+    if (im) save({ zoom: Math.min(3, Math.max(0.3, (im.zoom ?? 1) * (e.deltaY < 0 ? 1.05 : 1 / 1.05))) });
   };
 
   // Fractions of the slot from the pointer, whatever the canvas zoom: the
@@ -73,10 +93,12 @@ export function GifStack({ slot, gif, editing, onChange }: { slot: string; gif: 
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
     {gif.behind?.kind === 'gif' && <div style={{ position: 'absolute', inset: 0 }}
       className={editing && back !== undefined ? 'gif-framing' : undefined}
-      onMouseDown={editing && back !== undefined ? e => frame(e, true) : undefined}>
+      onMouseDown={editing && back !== undefined ? e => frame(e, true) : undefined}
+      onWheel={editing && back !== undefined ? e => zoom(e, true) : undefined}>
       <GifSlot gif={gif.behind.gif} held={back} /></div>}
     <div className={'gif-box' + (editing ? front !== undefined ? ' editing gif-framing' : ' editing' : '')}
       onMouseDown={editing ? e => front !== undefined ? frame(e, false) : drag(e) : undefined}
+      onWheel={editing && front !== undefined ? e => zoom(e, false) : undefined}
       style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h),
         // A picture behind being framed takes the pointer through the GIF in front.
         pointerEvents: editing && back !== undefined ? 'none' : undefined }}>
