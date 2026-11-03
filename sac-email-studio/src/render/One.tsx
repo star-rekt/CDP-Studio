@@ -25,6 +25,7 @@ import { BumpSocial9x16 as Bump2Social9x16 } from './templates/bump2/BumpSocial9
 import { Bump2EmailBody, Bump2EmailHero, Bump2EmailSections, type Design as Bump2Design } from './templates/bump2/EmailBody';
 import { BumpEmailSections } from './templates/bump/EmailBody';
 import { NamedSale, namedSaleHas } from './templates/named-sale/NamedSale';
+import { Cdp, cdpHas } from './templates/cdp-campaigns/Cdp';
 import { emailVariant, siteDesign } from '../templates/variants';
 import { BadgingMock, CampaignBanner, GlobalText } from './templates/SiteCommerce';
 import { BoardHero } from './templates/BoardHero';
@@ -117,6 +118,10 @@ function bump2EmailBody(asset: SheetAsset, sendIndex: number) {
 function OneBase({ asset, doc, template, outlook }: Props) {
   if (asset.custom) return <CustomBoard asset={asset} />;
   const i = asset.scope.send ? doc.sends.findIndex(s => s.id === asset.scope.send) : -1;
+  // CDP Campaigns: every format its boards have, the board design chosen for the asset.
+  if (outlook.id === 'cdp_campaigns' && cdpHas(asset.format))
+    return <Cdp asset={asset} design={asset.format === 'email-body' && i >= 0
+      ? emailVariant('cdp_campaigns', asset.variant, i)?.id : asset.variant} />;
   if (asset.format === 'email-body' && i >= 0) {
     // Named Sale's fifteen email designs are whole emails (hero to footer).
     if (outlook.id === 'named_sale')

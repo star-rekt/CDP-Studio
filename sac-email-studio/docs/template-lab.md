@@ -286,6 +286,15 @@ From `sac-email-studio/`:
 ## Changes
 Newest first. The lab is outside git: each change backs up the script it touches in
 `template-lab/backups/`, the rollback is copying it back.
+- **2026-11-03, `integrate.mjs` for CDP** (backup: `backups/before-cdp/integrate.mjs`):
+  - **`--formats <file>`:** `{ project: format }` for boards whose frame names don't carry the format.
+    `cdp-formats.json` has CDP's 26 frames.
+  - **Marks renamed:** codegen names every mark `named-sale-…`; integrate renames them `<template>-…`
+    (code, `marks.json`, SVG files), so one template's integration never prunes another's marks.
+    Named Sale's integration is unchanged.
+  - **Integrating into the CDP folder:** run with `SAC_STUDIO_SRC=~/BC-Workspaces/CDP-Studio/sac-email-studio`.
+- **2026-11-03, Rossignol card roles** (backup: `backups/before-cdp/roles.bc-plp-card-desktop--2-277.json`):
+  the photo is `photo`, not `remove`, with `"edited": true`.
 - **2026-11-03, `fix.mjs` saves its nudges once, at the end** (backup: `backups/fix.before-end-save.mjs`).
   It had written `code/nudges.ts` after every pass, and the dev server reloaded the page on each write.
   A tall frame (CDP's MDF_Template_1, a 1200 × 3718 email) was still reloading at the next

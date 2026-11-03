@@ -130,6 +130,10 @@ export type TemplateSpec = {
    *  orange slab. The class stays the default; this says where a format
    *  departs from it, and nothing more. */
   formats?: Partial<Record<string, Partial<Outlook>>>;
+  /** Formats only this template has: a compiled board's own deliverables
+   *  (CDP's landing pages, PLP cards, stories), each at its board size. The
+   *  other templates never see them. */
+  own?: { format: string; size: [number, number] }[];
 };
 
 /** The least a bar can be: one line of prose, centred, on the accent.

@@ -191,7 +191,9 @@ function build(spec: TemplateSpec): Template {
     const result = own ? canonical(own, 'board') : standardCanvas(standard!);
     return format === 'email-body' && EMAIL_BODY_SIZE[b.campaign]
       ? { ...result, size: EMAIL_BODY_SIZE[b.campaign] } : result;
-  }).sort((x, y) => x.format.localeCompare(y.format));
+  }).concat((spec.own ?? []).map(({ format, size }) => ({ format, size, measured: { assets: 1, sizes: 1 },
+    ground: { role: 'board' }, elements: [], phases: [], basis: 'board' as const })))
+    .sort((x, y) => x.format.localeCompare(y.format));
   return {
     id: spec.id, aliases: spec.aliases ?? [],
     campaign: b.campaign, type: spec.type, fileKey: b.fileKey, why: spec.why,

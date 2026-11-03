@@ -1,4 +1,5 @@
 import { DESIGNS as NAMED_SALE } from '../render/templates/named-sale/designs';
+import { DESIGNS as CDP } from '../render/templates/cdp-campaigns/designs';
 
 /** Board-authored alternatives. Counts always come from the brief or manual plan;
  *  these are choices for each instance, never instructions to create instances. */
@@ -34,6 +35,9 @@ export const EMAIL_VARIANTS: Record<string, DesignVariant[]> = {
     .map(d => ({ id: d.id, name: d.name, height: Math.round(d.size[1]), node: d.node,
       // Its header is its hero section: that section's height.
       heroHeight: (h => h && Math.round(h.height))(d.sections?.find(s => s.kind === 'hero')) })),
+  // CDP's whole emails, from five boards (the template lab compiled them).
+  cdp_campaigns: CDP.filter(d => d.format === 'email-body')
+    .map(d => ({ id: d.id, name: d.name, height: Math.round(d.size[1]), node: d.node })),
 };
 
 /** Small formats the templates draw differently: any campaign can take
@@ -68,6 +72,10 @@ export const SITE_VARIANTS: Record<string, Record<string, { id: string; name: st
   ] },
   sc26_bump2: shared('sc26_bump2'),
   named_sale: { ...shared('named_sale'), 'hero-desktop': NAMED_SALE.filter(d => d.format === 'hero-desktop').map(d => ({ id: d.id, name: d.name })) },
+  // Every CDP format with more than one board design.
+  cdp_campaigns: { ...shared('cdp_campaigns'), ...Object.fromEntries([...new Set(CDP.map(d => d.format))]
+    .filter(f => f !== 'email-body' && CDP.filter(d => d.format === f).length > 1)
+    .map(f => [f, CDP.filter(d => d.format === f).map(d => ({ id: d.id, name: d.name }))])) },
 };
 
 /** Designs saved under an earlier id, and the board design each now is: Bump

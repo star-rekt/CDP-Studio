@@ -6,6 +6,40 @@ the template's options, not separate templates. Dev server only for now; being c
 template lab (`template-lab/work/<frame>--<node>`). A gif lab (`SAC_Sale_Template_Automation/gif-lab/`,
 outside git) packages with this template and is to join the brief build later.
 
+## Where it lives
+CDP is built in its **own working folder**, `~/BC-Workspaces/CDP-Studio` (a git worktree on
+branch `cdp-campaigns`), with its own dev server, campaigns and media library. The dev app
+(`SAC_Sale_Template_Automation/sac-email-studio`, branch `email-sections`, :5178) never sees it.
+- **Run:** `cd ~/BC-Workspaces/CDP-Studio/sac-email-studio && SAC_PORT=5188 SAC_AI_PORT=5189 npm run dev` → http://localhost:5188
+- **Shared by link:** `public/photos`, `data/figma-gallery` and `data/figma-logos` are links to the dev app's,
+  and so is `.env` (the Figma token) at the folder's root. All are git-excluded.
+- **Rollback, all of it:** `git worktree remove ~/BC-Workspaces/CDP-Studio` then `git branch -D cdp-campaigns`.
+
+## In the app (Phase 1, 2026-11-03)
+- **Template `cdp_campaigns`** (`src/templates/specs/cdp_campaigns.ts`): Bump 2's vocabulary for
+  the formats the boards don't have (as Named Sale), plus **its own formats**: `lp-desktop`,
+  `lp-mobile`, `plp-card-desktop`, `plp-card-mobile` and `paid-social-story`, each at its board
+  size. These come from a new spec field, `own`, which no other template uses. Its board record is in
+  `src/data/references.json` (no measured assets, type `cdp`).
+- **Frames:** `src/render/templates/cdp-campaigns/` (`designs.ts`, `components.ts`, `frames/`,
+  router `Cdp.tsx`), 26 designs; images in `public/figma-assets/cdp-campaigns/` (62 MB), 49 marks
+  `cdp-campaigns-*`. Routed by one line in `src/render/One.tsx`; designs offered in Build via
+  `EMAIL_VARIANTS` / `SITE_VARIANTS` (`src/templates/variants.ts`). Emails are whole designs for
+  now (modules: Phase 2).
+- **Integrated** by the lab: `node integrate.mjs --template cdp-campaigns --formats cdp-formats.json <26 projects>`,
+  with `SAC_STUDIO_SRC` pointing at this folder's `sac-email-studio` when re-run (`../template-lab.md`).
+- **Checked:** a campaign with every design (26 assets, `data/sessions/cdptest01.json`) exported as
+  PNGs and compared with the lab's own render of each frame:
+  - 22 of 26 match at 96–99.9%;
+  - the 4×5 and 9×16 feeds and Cardiff Story 2 match at 90–93%, as they score in the lab;
+  - four emails are 2–5 px wider in the lab's render (content past the frame) and match at
+    97–99.8% over the 1200 width.
+
+  The gap to the board on the Cardiff socials (a texture's blend and halftone) is the lab's, not
+  the integration's.
+- **Pending:** the Rossignol desktop card (`2:277`) still renders without its photo: its roles are
+  fixed (`"edited": true`), and it needs a **Run again** in the lab, then a re-integration.
+
 ## Boards
 | Board | Figma file | Brand, campaign |
 |---|---|---|
@@ -107,5 +141,8 @@ lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
 
 ## History
 Newest first.
+- **2026-11-03**: Phase 1, the template in the CDP folder (above). GIF engine G1–G3 by the gif-lab
+  session (`server/gif/`, `server/shot.ts` `openPage`; `npm run test:gif`), reviewed: 34/34 tests,
+  and the Wireframe test export byte-identical before and after.
 - **2026-11-03**: 26 frames compiled from five boards (above); org fonts added; the lab's fix
   step saves its nudges at the end (a tall email hung it, `../template-lab.md`).
