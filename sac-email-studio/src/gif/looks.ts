@@ -24,10 +24,10 @@ export const FRAMINGS: { id: string; name: string }[] = [
 ];
 
 /** An image framed this way. A cut-out (its background removed: `source` kept)
- *  sits whole in the slot, on white or on the off-white, with its shadow; a
+ *  sits whole in the slot, on what's behind it or on the off-white, with its shadow; a
  *  photo fills the slot as shot, or sits in an off-white frame. */
 function framed(i: GifImage, framing: string): GifImage {
-  const base = { src: i.src, source: i.source };
+  const base = { src: i.src, source: i.source, shadowOpts: i.shadowOpts };
   if (i.source) return { ...base, background: framing === 'framed' ? 'color' : 'cutout', bgColor: OFF_WHITE,
     fit: 'contain', scale: 0.8, shadow: i.shadow ?? 'contact' };
   return framing === 'framed'

@@ -40,8 +40,8 @@ export function GifSlot({ gif }: { gif: GifRecipe }) {
 
   // data-recipe: what the export reads to rebuild it in Figma as frames and keyframes (toLayers).
   return <div ref={host} className="gif-slot" data-recipe={recipe && typeof recipe !== 'string' ? JSON.stringify(recipe) : undefined}
-    style={{ position: 'absolute', inset: 0, overflow: 'hidden',
-    background: '#fff' }}>
+    // Clear: a cut-out shows what's behind the slot, not white.
+    style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
     {typeof recipe === 'string' && <span className="gif-error">{recipe}</span>}
     {recipe && typeof recipe !== 'string' && <Frame recipe={recipe} t={at ?? t} natural={natural}
       loaded={(src, w, h) => setNatural(n => n[src] ? n : { ...n, [src]: { w, h } })} />}

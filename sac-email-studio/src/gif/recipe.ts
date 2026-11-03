@@ -15,6 +15,8 @@ export type GifImage = {
   background?: Recipe['images'][number]['background'];
   bgColor?: string;
   shadow?: Recipe['images'][number]['shadow'];
+  /** Its shadow's strength and shape (the gif-lab's; opacity is the strength). */
+  shadowOpts?: Partial<Recipe['images'][number]['shadowOpts']>;
   fit?: Recipe['images'][number]['fit'];
   scale?: number;
 };
@@ -25,10 +27,13 @@ export type GifRecipe = {
   indicator?: Partial<Recipe['indicator']>;
   /** The Shuffle look it came from (src/gif/looks.ts), its pieces' ids. */
   look?: string;
+  /** Remove background: on, every image is a cut-out (its original in `source`),
+   *  an image added later too. Not a gif-lab field: the cut-outs are. */
+  cutOut?: boolean;
 };
 
 /** The full gif-lab recipe for a slot of this size. */
-export const toRecipe = (gif: GifRecipe, box: { w: number; h: number }, name = 'slot'): unknown => ({
+export const toRecipe = ({ cutOut: _, ...gif }: GifRecipe, box: { w: number; h: number }, name = 'slot'): unknown => ({
   name,
   canvas: { w: Math.round(box.w), h: Math.round(box.h), background: { type: 'color', value: '#ffffff' } },
   // A slot clips what moves in it: the photo it replaces never spilled out either.

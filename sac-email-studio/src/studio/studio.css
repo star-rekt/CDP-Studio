@@ -207,6 +207,9 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-edit .gif-images button { width: auto; margin: 0; padding: 4px 8px; }
 .gif-error { position: absolute; inset: 8px; font: 12px monospace; color: #b00; }
 .st-edit .gif-look .gif-shuffle { width: auto; margin: 0; padding: 6px 14px; }
-.gif-images .gif-key { display: flex; gap: 6px; align-items: center; margin: 4px 0 0; }
+.st-edit .gif-switch { display: flex; gap: 8px; align-items: center; justify-content: flex-start; margin: 2px 0 10px; font-weight: 600; }
+.st-edit .gif-switch input { width: auto; margin: 0; flex: none; }
+.gif-images .gif-shadow { margin-top: 4px; }
+.gif-images .gif-shadow input[type=range] { flex: 1; }
 /* A cut-out's thumbnail on a checkerboard, so its removed background shows. */
 .gif-images img.cut { background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 12px 12px; object-fit: contain; }
