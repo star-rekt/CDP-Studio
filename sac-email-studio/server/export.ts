@@ -20,9 +20,9 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
 import { get as getSession } from './sessions.ts';
-import { gifOfRecipe } from './gif/route.ts';
+import { gifOfSlot } from './gif/slot.ts';
 import { fileFor } from './gif/files.ts';
-import { toRecipe, type GifRecipe } from '../src/gif/recipe.ts';
+import type { GifRecipe } from '../src/gif/recipe.ts';
 import { PUBLIC } from './paths.ts';
 
 export type Asset = {
@@ -325,20 +325,25 @@ ONE WAY ONLY
  *  session's own edits), into a temp folder that goes once the zip is read.
  *
  *  A photo slot the designer made a GIF (`edits.gif`, by slot id, which starts
- *  with its asset's id) also gets its `.gif`, at the slot's full size as the
- *  shot measured it, beside the asset's PNG: `<asset file>-<slot>.gif`. The
- *  GIFs are made one at a time once the PNGs are done. */
-export type ZipDeps = { shoot: typeof shoot; gif: (recipe: unknown) => Promise<Buffer> };
+ *  with its asset's id) also gets its `.gif` beside the asset's PNG:
+ *  `<asset file>-<slot>.gif`. It is the slot as the page shows it, a GIF behind
+ *  it and the design behind both included (server/gif/slot.ts), at the slot's
+ *  full size. The GIFs are made one at a time once the PNGs are done; a slot
+ *  of one picture (and no moving GIF behind it) is a still and gets none. */
+export type ZipDeps = { shoot: typeof shoot; gif: (asset: Asset, slot: string) => Promise<{ gif: Buffer }> };
+
+const moves = (g: GifRecipe): boolean =>
+  g.images.length > 1 || (g.behind?.kind === 'gif' && moves(g.behind.gif));
 
 export async function pngZip(session: string, name: string, assets: Asset[], origin: string,
-                             deps: ZipDeps = { shoot, gif: gifOfRecipe }): Promise<Buffer> {
+                             deps: ZipDeps = { shoot, gif: (asset, slot) => gifOfSlot(session, asset.id, slot, { origin, size: asset.size }) }): Promise<Buffer> {
   const scratch = await mkdtemp(join(tmpdir(), 'sac-png-'));
   const dir = join(scratch, slug(name) || session);
   try {
     await mkdir(dir);
     if (assets[0]) await warmUp(session, origin, assets[0], join(scratch, 'warmup.png'), deps.shoot);
     const gifs = ((await getSession(session))?.edits?.gif ?? {}) as Record<string, GifRecipe>;
-    const slides: { stem: string; slot: string; recipe: GifRecipe; box: { w: number; h: number } }[] = [];
+    const slides: { stem: string; asset: Asset; slot: string }[] = [];
     const queue = assets.map((asset, index) => ({ asset, index }));
     const failed: string[] = [];
     await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
@@ -349,16 +354,12 @@ export async function pngZip(session: string, name: string, assets: Asset[], ori
         let shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
         if (!shot.ok) shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
         if (!shot.ok) { failed.push(`${asset.label}: ${shot.error}`); continue; }
-        for (const [slot, recipe] of Object.entries(gifs).filter(([id]) => id.startsWith(`${asset.id}/`))) {
-          const part = shot.parts.find(p => p.id === slot);
-          if (!part) failed.push(`${asset.label}: the GIF on ${slot} has no slot on the page to take its size from`);
-          else slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(asset.id.length + 1))}`, slot, recipe,
-            box: { w: part.box[2], h: part.box[3] } });
-        }
+        for (const [slot, recipe] of Object.entries(gifs).filter(([id]) => id.startsWith(`${asset.id}/`)))
+          if (moves(recipe)) slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(asset.id.length + 1))}`, asset, slot });
       }
     }));
     for (const s of slides) {
-      try { await writeFile(join(dir, `${s.stem}.gif`), await deps.gif(toRecipe(s.recipe, s.box, s.slot))); }
+      try { await writeFile(join(dir, `${s.stem}.gif`), (await deps.gif(s.asset, s.slot)).gif); }
       catch (e) { failed.push(`${s.slot}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     if (failed.length) throw Error(`${failed.length} asset${failed.length === 1 ? '' : 's'} did not render -- ${failed.join('; ')}`);

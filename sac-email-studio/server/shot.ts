@@ -137,7 +137,7 @@ class Cdp {
  *  screenshot of the word 'opening'. `document.fonts.ready` then covers the
  *  Adobe kit and `img.decode()` the photographs; neither is network idle,
  *  which a dev server never reaches. */
-const SETTLED = `(async () => {
+export const SETTLED = `(async () => {
   const until = Date.now() + 20000;
   while (!document.documentElement.dataset.shot && Date.now() < until)
     await new Promise(r => setTimeout(r, 60));

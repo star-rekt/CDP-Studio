@@ -17,6 +17,7 @@
  *  to be running, nothing to keep in step.
  */
 import type { Clip, Doc, Layer, MotionFrameTracks, Variant } from './brief';
+import { repeatTracks, timelineLength } from './repeat';
 
 figma.showUI(__html__, { width: 400, height: 520, themeColors: true });
 
@@ -268,10 +269,9 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
 }
 
 /** Put the Motion keyframes on a GIF frame's pictures. Keyframes need the node in the page,
- *  so this runs after the layers are placed. The timeline belongs to the top-level frame (the
- *  email), so its length is the longest GIF's; the pictures of a shorter one hold their last
- *  state. Holds repeat their value in the track, so a still stays still whichever end of a
- *  segment Figma reads the easing from. */
+ *  so this runs after the layers are placed. `tracks` is already repeated to the timeline's
+ *  length (repeat.ts). Holds repeat their value in the track, so a still stays still whichever
+ *  end of a segment Figma reads the easing from. */
 function animate(gif: FrameNode, tracks: MotionFrameTracks[]): void {
   const pictures = gif.children.filter(c => c.type === 'RECTANGLE' && c.name.startsWith('GIF frame ')) as RectangleNode[];
   for (const { index, tracks: byField } of tracks) for (const { field, keyframes } of byField) {
@@ -460,12 +460,14 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
       }
       groupRuns(nodes, v.layers);
 
-      // Keyframes last: the nodes are where they stay. The frame's one timeline is the longest loop.
-      for (const { node, l } of gifs) animate(node, l.tracks);
-      if (gifs.length) {
+      // Keyframes last: the nodes are where they stay. The frame has one timeline, as long as the
+      // loops' common multiple, and each GIF repeats inside it, so two GIFs each loop on their own.
+      const { seconds } = timelineLength(gifs.map(g => g.l));
+      for (const { node, l } of gifs) animate(node, l.frames.length > 1 ? repeatTracks(l.tracks, l.duration, seconds) : l.tracks);
+      if (seconds > 0) {
         const first = gifs[0].node.children[0] as RectangleNode;
         const [timeline] = first.timelines;
-        if (timeline) first.setTimelineDuration(timeline.id, Math.max(...gifs.map(g => g.l.duration)));
+        if (timeline) first.setTimelineDuration(timeline.id, seconds);
       }
 
       if (i % 4 === 0 && i) { x = 0; y += rowTall + 160; rowTall = 0; }

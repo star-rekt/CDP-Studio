@@ -30,19 +30,15 @@ export type GifOpts = {
 export type GifDeps = { shoot: typeof shoot; page: RenderGifOpts['page'] };
 
 const GIF_DIR = dirname(fileURLToPath(import.meta.url));
-const FFMPEG = process.env.SAC_FFMPEG ?? 'ffmpeg';
+export const FFMPEG = process.env.SAC_FFMPEG ?? 'ffmpeg';
 const safe = (s: string) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
 
 let queue: Promise<unknown> = Promise.resolve();
-const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => {
+export const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => {
   const run = queue.then(job);
   queue = run.catch(() => undefined);
   return run;
 };
-
-/** A slot's own recipe as a GIF (the PNG zip's), full size, queued behind any other GIF. */
-export const gifOfRecipe = (recipe: unknown, page: RenderGifOpts['page'] = openPage): Promise<Buffer> =>
-  oneAtATime(async () => (await renderGif(recipe, { page, files: fileFor, assets: GIF_DIR, ffmpeg: FFMPEG })).gif);
 
 /** The GIF's path: `EXPORTS/<session>/<asset>-<module>.gif`. */
 export const gifFor = (session: string, assetId: string, moduleId: string, opts: GifOpts,
