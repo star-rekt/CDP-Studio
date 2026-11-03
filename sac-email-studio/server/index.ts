@@ -59,6 +59,7 @@ import * as gallery from './figmaGallery.ts';
 import * as logos from './figmaLogos.ts';
 import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
 import { gifFor } from './gif/route.ts';
+import { readBytes, storeFile, storedFile, storedName } from './gif/files.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 const DESKTOP = process.env.SAC_STUDIO_DESKTOP === '1';
@@ -256,6 +257,21 @@ const server = createServer(async (req, res) => {
       } catch (e) {
         return send(500, { error: e instanceof Error ? e.message : String(e) });
       }
+    }
+
+    // A picture a GIF is drawn from that is not in the photo library (a keyed cut-out): stored once by content.
+    if (url.pathname === '/api/gif/file' && req.method === 'POST') {
+      try { return send(200, storeFile(await readBytes(req))); }
+      catch (e) { return send(e instanceof RangeError ? 413 : e instanceof TypeError ? 415 : 500, { error: e instanceof Error ? e.message : String(e) }); }
+    }
+    const stored = storedName(url.pathname);
+    if (stored !== null && req.method === 'GET') {
+      const file = storedFile(stored);
+      const bytes = file ? await readFile(file).catch(() => null) : null;
+      if (!file || !bytes) return send(404, { error: 'no such picture' });
+      res.writeHead(200, { 'content-type': file.endsWith('.png') ? 'image/png' : 'image/jpeg',
+        'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' });
+      return res.end(bytes);
     }
 
     // One module of one asset as a GIF: ?module=<id>&slides=<n>&w=&h=&origin=. Same

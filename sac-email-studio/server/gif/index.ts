@@ -16,6 +16,7 @@ import { createServer, type Server } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { Page } from '../shot.ts';
+import { hasAlpha } from './files.ts';
 import { validate, type Recipe } from './validate.mjs';
 import { schedule } from './timeline.mjs';
 import { encodeGif, inspectGif, type GifInfo } from './encode.mjs';
@@ -67,14 +68,16 @@ function serve(assets: string, pictures: Map<string, string>): Promise<Server> {
 
 const BOOT = 'new Promise(r => { const t = () => document.documentElement.dataset.booted ? r(true) : setTimeout(t, 30); t(); })';
 
-/** Photograph every moment of a recipe and encode the frames. Rejects a
- *  recipe that asks for a cut-out or a transparent canvas: neither is part of
- *  the app (the cut-out model lives in the lab; the page helper has no
- *  transparent capture), and silently rendering them opaque would be wrong. */
+/** Photograph every moment of a recipe and encode the frames. A cut-out is the
+ *  picture with its background already keyed out (a PNG with alpha, made in the
+ *  browser first): one that is not is refused rather than drawn with its
+ *  background. A transparent canvas is refused too: the page helper has no
+ *  transparent capture, and rendering one opaque would be wrong. */
 export async function renderGif(recipe: unknown, opts: RenderGifOpts): Promise<{ gif: Buffer; info: GifInfo; ms: number }> {
   const started = Date.now();
   const r = validate(recipe);
-  if (r.images.some(i => i.background === 'cutout')) throw new Error('renderGif: cut-outs are not available in the app');
+  for (const i of r.images) if (i.background === 'cutout' && !hasAlpha(opts.files(i.src)))
+    throw new Error(`renderGif: ${i.src} is a cut-out but has no alpha: key its background out first`);
   if (r.canvas.background.type === 'none') throw new Error('renderGif: a transparent canvas is not available in the app');
 
   // The render page asks for pictures by name; the recipe's own names stay out of its URLs.

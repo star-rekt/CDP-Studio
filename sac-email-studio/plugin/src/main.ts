@@ -16,7 +16,7 @@
  *  And it takes a FILE rather than fetching: no network permission, nothing
  *  to be running, nothing to keep in step.
  */
-import type { Clip, Doc, Layer, Variant } from './brief';
+import type { Clip, Doc, Layer, MotionFrameTracks, Variant } from './brief';
 
 figma.showUI(__html__, { width: 400, height: 520, themeColors: true });
 
@@ -170,6 +170,28 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
     return t;
   }
 
+  if (l.type === 'motion') {
+    // One clipped frame holding every picture, the first at the bottom: what a designer
+    // builds by hand for a GIF. The keyframes go on once it is in the page (`animate`).
+    const f = figma.createFrame();
+    f.name = 'GIF';
+    f.resize(Math.max(1, l.width), Math.max(1, l.height));
+    f.fills = [];
+    f.clipsContent = true;
+    if (l.radius) f.cornerRadius = Math.min(l.radius, Math.min(l.width, l.height) / 2);
+    l.frames.forEach((fr, i) => {
+      const art = figma.createRectangle();
+      art.name = `GIF frame ${i + 1}`;
+      art.resize(fr.draw.width, fr.draw.height);
+      art.x = fr.draw.x - l.x; art.y = fr.draw.y - l.y;
+      const hash = images[fr.src];
+      art.fills = hash ? [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }]
+        : [{ type: 'SOLID', color: { r: 0.85, g: 0.85, b: 0.85 } }];
+      f.appendChild(art);
+    });
+    return f;
+  }
+
   if (l.type === 'image') {
     // A clipping frame holding the picture, rather than a fill on a
     // rectangle. The inner node is then a thing a designer can select and
@@ -243,6 +265,23 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
   r.fills = [{ type: 'SOLID', color: rgb(l.fill), opacity: l.opacity ?? 1 }];
   if (l.radius) r.cornerRadius = Math.min(l.radius, Math.min(l.width, l.height) / 2);
   return r;
+}
+
+/** Put the Motion keyframes on a GIF frame's pictures. Keyframes need the node in the page,
+ *  so this runs after the layers are placed. The timeline belongs to the top-level frame (the
+ *  email), so its length is the longest GIF's; the pictures of a shorter one hold their last
+ *  state. Holds repeat their value in the track, so a still stays still whichever end of a
+ *  segment Figma reads the easing from. */
+function animate(gif: FrameNode, tracks: MotionFrameTracks[]): void {
+  const pictures = gif.children.filter(c => c.type === 'RECTANGLE' && c.name.startsWith('GIF frame ')) as RectangleNode[];
+  for (const { index, tracks: byField } of tracks) for (const { field, keyframes } of byField) {
+    const value = (v: number | { x: number; y: number }): KeyframeValue =>
+      typeof v === 'number' ? { type: 'FLOAT', value: v } : { type: 'VECTOR', value: v };
+    pictures[index].applyManualKeyframeTrack({ type: 'PROPERTY', name: field }, {
+      baseValue: value(keyframes[0].value),
+      keyframes: keyframes.map(k => ({ timelinePosition: k.t, value: value(k.value), easing: { type: k.easing } })),
+    });
+  }
 }
 
 /** CSS brightness() on vector artwork: every solid fill and stroke's colour
@@ -341,9 +380,11 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
   }
 
   const missingMedia = new Set<string>();
-  for (const v of doc.variants) for (const l of v.layers)
+  for (const v of doc.variants) for (const l of v.layers) {
     if (l.type === 'image' && !(l.src in (doc.assets || {}))
       && !(l.src in (doc.vectors || {}))) missingMedia.add(l.src);
+    if (l.type === 'motion') for (const fr of l.frames) if (!(fr.src in (doc.assets || {}))) missingMedia.add(fr.src);
+  }
   if (missingMedia.size)
     throw Error(`${missingMedia.size} images are missing from this export. `
       + `Re-export the campaign from SAC Studio. First missing: ${missingMedia.values().next().value}`);
@@ -379,6 +420,7 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
       // what's inside it is placed in that container's own px (and turn).
       const clips = new Map<number, Holder>();
       const nodes: SceneNode[] = [];
+      const gifs: { node: FrameNode; l: Extract<Layer, { type: 'motion' }> }[] = [];
       for (const l of v.layers) {
         const node = makeNode(l, images, doc.vectors || {}, have);
         const holder = l.parent !== undefined ? clips.get(l.parent) : undefined;
@@ -414,8 +456,17 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
         look(node, l);
         node.setPluginData('sac-layer', String(l.n));
         nodes.push(node);
+        if (l.type === 'motion' && node.type === 'FRAME') gifs.push({ node, l });
       }
       groupRuns(nodes, v.layers);
+
+      // Keyframes last: the nodes are where they stay. The frame's one timeline is the longest loop.
+      for (const { node, l } of gifs) animate(node, l.tracks);
+      if (gifs.length) {
+        const first = gifs[0].node.children[0] as RectangleNode;
+        const [timeline] = first.timelines;
+        if (timeline) first.setTimelineDuration(timeline.id, Math.max(...gifs.map(g => g.l.duration)));
+      }
 
       if (i % 4 === 0 && i) { x = 0; y += rowTall + 160; rowTall = 0; }
       frame.x = x; frame.y = y;

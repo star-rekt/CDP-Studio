@@ -34,6 +34,12 @@ export type Layer = ({ parent?: number } & Look & (
       draw: { x: number; y: number; width: number; height: number };
       /** Mirrored left for right (a flipped board section's photo). */
       flip?: boolean }
+  | { n: number; name: string; group?: string; type: 'motion';
+      /** A GIF: one clipped frame holding the pictures stacked, first at the bottom, each
+       *  animated on the timeline by `tracks` (src/gif/motion.ts). `duration` is the loop's. */
+      x: number; y: number; width: number; height: number; radius?: number; rotation?: number;
+      frames: { src: string; draw: { x: number; y: number; width: number; height: number } }[];
+      duration: number; tracks: MotionFrameTracks[] }
   | { n: number; name: string; group?: string; type: 'rect'; fill: string;
       opacity?: number; radius?: number; rotation?: number;
       /** A mark from the graphics library, cut to its own path rather than
@@ -49,6 +55,13 @@ export type Layer = ({ parent?: number } & Look & (
       /** Ranges of `text` set differently (a paragraph's bold green code word). */
       runs?: { from: number; to: number; weight?: number; colour?: string }[];
       x: number; y: number; width: number; height: number }));
+
+/** One image's Motion keyframes: `field` is Figma's own KeyframePropertyFieldName, `t` seconds on the
+ *  timeline, a vector value for SCALE_XY and a number for the rest. */
+export type MotionKeyframe = { t: number; value: number | { x: number; y: number };
+  easing: 'LINEAR' | 'EASE_IN_AND_OUT' | 'HOLD' };
+export type MotionFrameTracks = { index: number;
+  tracks: { field: 'TRANSLATION_X' | 'TRANSLATION_Y' | 'OPACITY' | 'SCALE_XY'; keyframes: MotionKeyframe[] }[] };
 
 export type Variant = {
   id: string; name: string; width: number; height: number; layers: Layer[];

@@ -1,7 +1,9 @@
 // Needs Chrome and ffmpeg; skipped (not failed) on a machine without them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validate } from '../validate.mjs';
 import { schedule } from '../timeline.mjs';
@@ -24,9 +26,13 @@ test('carousel renders a looping GIF whose frames move', { skip: skipRender, tim
   assert.ok(res.ms > 0);
 });
 
-test('a recipe that needs the cut-out model or a transparent canvas is refused', { skip: skipRender }, async () => {
-  const cut = carousel(); cut.images[0].background = 'cutout';
-  await assert.rejects(render(cut), /cut-outs are not available/);
+test('a cut-out without alpha, or a transparent canvas, is refused', { skip: skipRender }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gif-noalpha-'));
+  const flat = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=64x64', '-frames:v', '1', '-pix_fmt', 'rgb24', join(dir, 'flat.png')]);
+  assert.equal(flat.status, 0, String(flat.stderr));
+  const cut = carousel(); cut.images[0].background = 'cutout'; cut.images[0].src = 'flat.png';
+  await assert.rejects(render(cut, dir), /is a cut-out but has no alpha/);
+  rmSync(dir, { recursive: true, force: true });
   const clear = carousel(); clear.canvas.background = { type: 'none' };
   await assert.rejects(render(clear), /transparent canvas is not available/);
 });

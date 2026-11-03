@@ -19,6 +19,9 @@ import { tmpdir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
+import { get as getSession } from './sessions.ts';
+import { gifOfRecipe } from './gif/route.ts';
+import { toRecipe, type GifRecipe } from '../src/gif/recipe.ts';
 import { PUBLIC } from './paths.ts';
 
 export type Asset = {
@@ -71,8 +74,8 @@ export type Report = {
  *  compile so the concurrent batch always hits an already-warm server.
  *  Best-effort: a failed warm-up is not fatal, since the real batch still
  *  carries its own per-asset retry. */
-async function warmUp(session: string, origin: string, asset: Asset, file: string) {
-  await shoot(`${origin}/?shot=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(session)}`,
+async function warmUp(session: string, origin: string, asset: Asset, file: string, take = shoot) {
+  await take(`${origin}/?shot=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(session)}`,
     asset.size[0], asset.size[1], file, { small: false }).catch(() => undefined);
 }
 
@@ -306,13 +309,23 @@ ONE WAY ONLY
 
 /** Every asset as a PNG, zipped: what a designer hands on when the campaign
  *  needs no Figma. Rendered as the Figma export is (the shot page, the
- *  session's own edits), into a temp folder that goes once the zip is read. */
-export async function pngZip(session: string, name: string, assets: Asset[], origin: string): Promise<Buffer> {
+ *  session's own edits), into a temp folder that goes once the zip is read.
+ *
+ *  A photo slot the designer made a GIF (`edits.gif`, by slot id, which starts
+ *  with its asset's id) also gets its `.gif`, at the slot's full size as the
+ *  shot measured it, beside the asset's PNG: `<asset file>-<slot>.gif`. The
+ *  GIFs are made one at a time once the PNGs are done. */
+export type ZipDeps = { shoot: typeof shoot; gif: (recipe: unknown) => Promise<Buffer> };
+
+export async function pngZip(session: string, name: string, assets: Asset[], origin: string,
+                             deps: ZipDeps = { shoot, gif: gifOfRecipe }): Promise<Buffer> {
   const scratch = await mkdtemp(join(tmpdir(), 'sac-png-'));
   const dir = join(scratch, slug(name) || session);
   try {
     await mkdir(dir);
-    if (assets[0]) await warmUp(session, origin, assets[0], join(scratch, 'warmup.png'));
+    if (assets[0]) await warmUp(session, origin, assets[0], join(scratch, 'warmup.png'), deps.shoot);
+    const gifs = ((await getSession(session))?.edits?.gif ?? {}) as Record<string, GifRecipe>;
+    const slides: { stem: string; slot: string; recipe: GifRecipe; box: { w: number; h: number } }[] = [];
     const queue = assets.map((asset, index) => ({ asset, index }));
     const failed: string[] = [];
     await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
@@ -320,11 +333,21 @@ export async function pngZip(session: string, name: string, assets: Asset[], ori
         const { asset, index } = job;
         const url = `${origin}/?shot=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(session)}`;
         const file = join(dir, `${nameFor(asset, index)}.png`);
-        let shot = await shoot(url, asset.size[0], asset.size[1], file, { small: false });
-        if (!shot.ok) shot = await shoot(url, asset.size[0], asset.size[1], file, { small: false });
-        if (!shot.ok) failed.push(`${asset.label}: ${shot.error}`);
+        let shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
+        if (!shot.ok) shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
+        if (!shot.ok) { failed.push(`${asset.label}: ${shot.error}`); continue; }
+        for (const [slot, recipe] of Object.entries(gifs).filter(([id]) => id.startsWith(`${asset.id}/`))) {
+          const part = shot.parts.find(p => p.id === slot);
+          if (!part) failed.push(`${asset.label}: the GIF on ${slot} has no slot on the page to take its size from`);
+          else slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(asset.id.length + 1))}`, slot, recipe,
+            box: { w: part.box[2], h: part.box[3] } });
+        }
       }
     }));
+    for (const s of slides) {
+      try { await writeFile(join(dir, `${s.stem}.gif`), await deps.gif(toRecipe(s.recipe, s.box, s.slot))); }
+      catch (e) { failed.push(`${s.slot}: ${e instanceof Error ? e.message : String(e)}`); }
+    }
     if (failed.length) throw Error(`${failed.length} asset${failed.length === 1 ? '' : 's'} did not render -- ${failed.join('; ')}`);
     return await readFile(await zipUp(dir));
   } finally {

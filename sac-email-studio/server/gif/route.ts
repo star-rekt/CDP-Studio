@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXPORTS, openPage, shoot } from '../shot.ts';
+import { fileFor } from './files.ts';
 import { renderGif, slidesRecipe, type RenderGifOpts } from './index.ts';
 
 export type GifOpts = {
@@ -38,6 +39,10 @@ const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => {
   queue = run.catch(() => undefined);
   return run;
 };
+
+/** A slot's own recipe as a GIF (the PNG zip's), full size, queued behind any other GIF. */
+export const gifOfRecipe = (recipe: unknown, page: RenderGifOpts['page'] = openPage): Promise<Buffer> =>
+  oneAtATime(async () => (await renderGif(recipe, { page, files: fileFor, assets: GIF_DIR, ffmpeg: FFMPEG })).gif);
 
 /** The GIF's path: `EXPORTS/<session>/<asset>-<module>.gif`. */
 export const gifFor = (session: string, assetId: string, moduleId: string, opts: GifOpts,
@@ -66,7 +71,7 @@ export const gifFor = (session: string, assetId: string, moduleId: string, opts:
       if (!size) throw new Error('a GIF needs at least one slide');
 
       const { gif } = await renderGif(slidesRecipe(pngs, size, opts.motion),
-        { page: deps.page, files: src => src, assets: GIF_DIR, ffmpeg: FFMPEG });
+        { page: deps.page, files: fileFor, assets: GIF_DIR, ffmpeg: FFMPEG });
       const dir = join(EXPORTS, session);
       mkdirSync(dir, { recursive: true });
       const out = join(dir, `${safe(assetId)}-${safe(moduleId)}.gif`);
