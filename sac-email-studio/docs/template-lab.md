@@ -124,7 +124,14 @@ factor), `lh` (line height). A step is kept only if it improves that layer's own
 `--passes` (default 6) or when nothing helps, never swaps a layer for an image of itself, and
 exits 1 if a frame is under target. Results: `out/results.json` and `out/<slug>/{ours,figma,heat}.png`.
 Missing fonts are listed; add local ones with `node fonts.mjs <dir|file>...` (copies into `fonts/`
-and rewrites `fonts/fonts.json`, faces named as Figma names them).
+and rewrites `fonts/fonts.json`, faces named as Figma names them)). Web cuts (`.woff`, `.woff2`) aren't read from the file, and some name
+themselves wrongly (Flama's are each "Flama Book" etc., all weight 600): `fonts/names.json` gives
+them by file as Figma names them (family, weight, italic, style). Flama's weights are Figma's own
+(Book 550, Basic 600, Medium 650, Bold 750, read from the boards; Light 300, Semibold 700,
+Extrabold 800, Black 900 guessed in between); the app's `public/fonts/fonts.css` declares the same.
+The org fonts (Flama, Flama Condensed, Bright Topic, Aktiv Grotesk, Tiempos Headline's web cut)
+were added on 2026-11-03 (Aktiv Grotesk's files all say weight 400: `names.json` gives Hairline 100 to
+Black 900); the trial Tiempos Headline cuts they replace are in `backups/before-org-fonts/replaced/`.
 
 ### 5. Vectors
 `vectors.mjs` reads the last `out/results.json`. A layer still `--min` (15) % off that is no slot and
@@ -275,3 +282,14 @@ From `sac-email-studio/`:
 | `roles.dictionary.json` | Layer-name data for roles, logos, sections, removals |
 | `heroes.json` | Hero block node per Named Sale email |
 | `backups/` | Pre-change copies of lab scripts and data |
+
+## Changes
+Newest first. The lab is outside git: each change backs up the script it touches in
+`template-lab/backups/`, the rollback is copying it back.
+- **2026-11-03, `fix.mjs` saves its nudges once, at the end** (backup: `backups/fix.before-end-save.mjs`).
+  It had written `code/nudges.ts` after every pass, and the dev server reloaded the page on each write.
+  A tall frame (CDP's MDF_Template_1, a 1200 × 3718 email) was still reloading at the next
+  screenshot, which never returned: the run hung at 0% CPU, twice. The nudges are applied live in
+  the page during the run, so nothing else changes; a run that crashes midway loses its nudges
+  (a re-run finds them again).
+- **2026-11-03, org fonts and `fonts/names.json`** (backup: `backups/before-org-fonts/`): see the font note under The pipeline.

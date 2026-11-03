@@ -50,6 +50,7 @@ board by the template lab (`template-lab/`, outside the repo). Branch `named-sal
 
 ## History
 Newest first.
+- **2026-11-03** (uncommitted): Tiempos Headline 300–700 (and 600 italic) is the org's web cut, not the trial cut. The trial cut has no `$ { } % & ' : ? !`, curly apostrophes or dashes, so those drew in a fallback font: the emails' product price lines ("${Sale Price} ${Original Price}") now draw them in Tiempos (4 of 34 Wireframe-test assets change there, about 2px; the other 30 pixel-identical).
 - **2026-10-30** `4673f63`: the email header is its email's hero section, under the email's ids; the 15 separately compiled header designs removed (lab: integrate no longer pairs them).
 - **2026-10-30** `2990c3f` … `ec583ba`: sections (see `../email-sections-log.md`).
 - **2026-10-30** `e46cc8e`: brand logos are brand slots, not library graphics (50 marks → 32).

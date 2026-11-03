@@ -4,7 +4,7 @@
 |---|---|
 | What's in the desktop app, when it shipped, how to release or roll back | `releases.md` |
 | The app itself: Plan, Build, Fine-tune, Export and their changes | `studio-log.md` |
-| A template's history: how it was made, its fixes, its Figma export | `templates/bump.md`, `templates/bump2.md`, `templates/flash.md`, `templates/named-sale.md` |
+| A template's history: how it was made, its fixes, its Figma export | `templates/bump.md`, `templates/bump2.md`, `templates/flash.md`, `templates/named-sale.md`, `templates/cdp-campaigns.md` (in progress) |
 | How the template lab turns a Figma board into a template, and how to re-run or add one | `template-lab.md` |
 | Email sections (all templates) | `email-sections-log.md` |
 | Compiling templates from Figma, and Figma export fixes | `figma-compile-log.md` |
