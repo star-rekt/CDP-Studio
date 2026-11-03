@@ -1,6 +1,6 @@
 {
-  "name": "SAC Studio Importer",
-  "id": "sac-email-studio-build",
+  "name": "SAC Studio Importer (CDP)",
+  "id": "sac-email-studio-build-cdp",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
