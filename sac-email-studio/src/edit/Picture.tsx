@@ -178,7 +178,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
     style={{ pointerEvents: 'auto', ...style }} onMouseDown={() => on && api.select(id)}
     title={on ? 'GIF · click to edit' : undefined}>
-    <GifStack gif={gif} editing={on && api.selected === id} onBox={b => api.setGif(id, { ...gif, box: b })} />
+    <GifStack slot={id} gif={gif} editing={on && api.selected === id} onChange={g => api.setGif(id, g)} />
   </div>;
 
   return (
@@ -254,7 +254,7 @@ export function PicturePanel({ id }: { id: string }) {
       if (src) api.setGif(id, startGif([{ src }]));
     }}>GIF</button>
   </div>;
-  if (gif) return <>{mode}<GifPanel gif={gif} onChange={g => api.setGif(id, g)} /></>;
+  if (gif) return <>{mode}<GifPanel slot={id} gif={gif} onChange={g => api.setGif(id, g)} /></>;
   return (
     <>
       {mode}

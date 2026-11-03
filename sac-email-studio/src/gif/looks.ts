@@ -27,7 +27,7 @@ export const FRAMINGS: { id: string; name: string }[] = [
  *  sits whole in the slot, on what's behind it or on the off-white, with its shadow; a
  *  photo fills the slot as shot, or sits in an off-white frame. */
 function framed(i: GifImage, framing: string): GifImage {
-  const base = { src: i.src, source: i.source, shadowOpts: i.shadowOpts };
+  const base = { src: i.src, source: i.source, shadowOpts: i.shadowOpts, focus: i.focus };
   if (i.source) return { ...base, background: framing === 'framed' ? 'color' : 'cutout', bgColor: OFF_WHITE,
     fit: 'contain', scale: 0.8, shadow: i.shadow ?? 'contact' };
   return framing === 'framed'

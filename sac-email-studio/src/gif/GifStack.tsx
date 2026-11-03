@@ -1,8 +1,10 @@
 /** A GIF slot's layers: what's behind (a picture, or another GIF filling the
  *  slot and looping on its own), then the GIF in its own box. Picked in Build,
  *  the box can be dragged to move it and by a corner to size it, snapping to
- *  the slot's edges and centre. */
+ *  the slot's edges and centre. While one of its pictures is being framed
+ *  (focus.ts), the GIF holds on it and a drag moves the picture instead. */
 import { GifSlot } from './GifSlot';
+import { usePaused } from './focus';
 import { WHOLE, type GifBox, type GifRecipe } from './recipe';
 
 const SNAP = 0.02, LEAST = 0.1;
@@ -13,8 +15,31 @@ const pct = (v: number) => `${v * 100}%`;
 
 type Corner = 'nw' | 'ne' | 'sw' | 'se';
 
-export function GifStack({ gif, editing, onBox }: { gif: GifRecipe; editing: boolean; onBox: (box: GifBox) => void }) {
+export function GifStack({ slot, gif, editing, onChange }: { slot: string; gif: GifRecipe; editing: boolean;
+  onChange: (gif: GifRecipe) => void }) {
   const b = gif.box ?? WHOLE;
+  const onBox = (box: GifBox) => onChange({ ...gif, box });
+  const front = usePaused(slot), back = usePaused(`${slot}#behind`);
+
+  // Framing a picture: the drag slides it under its box, its focus following the pointer
+  // (in the picture's own width and height, so the pointer and the picture move together).
+  const frame = (e: React.MouseEvent, behind: boolean) => {
+    e.stopPropagation(); e.preventDefault();
+    const target = behind && gif.behind?.kind === 'gif' ? gif.behind.gif : gif, i = (behind ? back : front)!;
+    const layer = (e.currentTarget as HTMLElement).closest('.pic')!.querySelectorAll('.gif-slot')[behind ? 0 : gif.behind?.kind === 'gif' ? 1 : 0];
+    const img = layer?.querySelectorAll('img')[i];
+    if (!img) return;
+    const r = img.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+    const from = target.images[i].focus ?? { x: 0.5, y: 0.5 };
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const onMove = (m: MouseEvent) => {
+      const focus = { x: clamp01(from.x - (m.clientX - x0) / r.width), y: clamp01(from.y - (m.clientY - y0) / r.height) };
+      const images = target.images.map((im, k) => k === i ? { ...im, focus } : im);
+      onChange(behind ? { ...gif, behind: { kind: 'gif', gif: { ...target, images } } } : { ...gif, images });
+    };
+    const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+  };
 
   // Fractions of the slot from the pointer, whatever the canvas zoom: the
   // slot's own on-screen rect is the measure.
@@ -46,11 +71,17 @@ export function GifStack({ gif, editing, onBox }: { gif: GifRecipe; editing: boo
   return <>
     {gif.behind?.kind === 'image' && <img src={gif.behind.src} alt="" draggable={false}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
-    {gif.behind?.kind === 'gif' && <GifSlot gif={gif.behind.gif} />}
-    <div className={'gif-box' + (editing ? ' editing' : '')} onMouseDown={editing ? e => drag(e) : undefined}
-      style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }}>
-      <GifSlot gif={gif} />
-      {editing && (['nw', 'ne', 'sw', 'se'] as Corner[]).map(c =>
+    {gif.behind?.kind === 'gif' && <div style={{ position: 'absolute', inset: 0 }}
+      className={editing && back !== undefined ? 'gif-framing' : undefined}
+      onMouseDown={editing && back !== undefined ? e => frame(e, true) : undefined}>
+      <GifSlot gif={gif.behind.gif} held={back} /></div>}
+    <div className={'gif-box' + (editing ? front !== undefined ? ' editing gif-framing' : ' editing' : '')}
+      onMouseDown={editing ? e => front !== undefined ? frame(e, false) : drag(e) : undefined}
+      style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h),
+        // A picture behind being framed takes the pointer through the GIF in front.
+        pointerEvents: editing && back !== undefined ? 'none' : undefined }}>
+      <GifSlot gif={gif} held={front} />
+      {editing && front === undefined && back === undefined && (['nw', 'ne', 'sw', 'se'] as Corner[]).map(c =>
         <span key={c} className={`gif-handle ${c}`} data-export="skip" onMouseDown={e => drag(e, c)} />)}
     </div>
   </>;

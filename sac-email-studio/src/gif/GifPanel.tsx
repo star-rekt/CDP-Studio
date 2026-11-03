@@ -3,11 +3,12 @@
  *  images, its timing, and its images, each cut-out with its own shadow. The
  *  slot's GIF also has its place in the slot and what's behind it: nothing, a
  *  picture, or another GIF, edited with these same controls (`inner`). */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { byKind } from '../model/media';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
 import { FRAMINGS, MOTIONS, lookName, lookOf, shuffle, startGif, withLook } from './looks';
 import { keyOut } from './key';
+import { pauseOn, subjectOf, usePaused } from './focus';
 import { WHOLE, type GifBox, type GifImage, type GifRecipe } from './recipe';
 
 /** A picture into the GIF store (server/gif/files.ts): the recipe keeps its URL, not its bytes. */
@@ -18,12 +19,31 @@ const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
 const SHADOWS: { id: NonNullable<GifImage['shadow']>; name: string }[] =
   [{ id: 'contact', name: 'Contact shadow' }, { id: 'drop', name: 'Drop shadow' }, { id: 'none', name: 'No shadow' }];
 
-export function GifPanel({ gif, onChange: set, inner }: { gif: GifRecipe; onChange: (g: GifRecipe) => void; inner?: boolean }) {
+/** `slot`: the slot's id (with "#behind" for the GIF behind), for pausing it on a picture. */
+export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gif: GifRecipe;
+  onChange: (g: GifRecipe) => void; inner?: boolean }) {
   const file = useRef<HTMLInputElement>(null), behindFile = useRef<HTMLInputElement>(null);
   // Keying in progress; an upload's failure.
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   const [motionId, framingId] = lookOf(gif);
+  const framing = usePaused(slot);
+  // Leaving the panel lets the GIF play again.
+  useEffect(() => () => pauseOn(null), []);
+  // A picture without a focus gets its subject's (the photo's analysis, on-device, cached): new
+  // ones, and the slot's own photo. Applied to the recipe as it is by then, not as it was.
+  const latest = useRef({ gif, set }); latest.current = { gif, set };
+  const unframed = gif.images.filter(i => !i.focus && !i.source).map(i => i.src).join('\n');
+  useEffect(() => {
+    if (!unframed) return;
+    let live = true;
+    void Promise.all(unframed.split('\n').map(async src => [src, await subjectOf(src)] as const)).then(found => {
+      const at = new Map(found), { gif: g, set: save } = latest.current;
+      if (live) save({ ...g, images: g.images.map(i => !i.focus && !i.source && at.has(i.src)
+        ? { ...i, focus: at.get(i.src) ?? { x: 0.5, y: 0.5 } } : i) });
+    });
+    return () => { live = false; };
+  }, [unframed]);
   // Every change goes through the look, so a new or re-keyed image is framed as the others are.
   const framed = (images: GifImage[]) => set(withLook({ ...gif, images }, motionId, framingId));
   const setImage = (i: number, patch: Partial<GifImage>) => framed(gif.images.map((x, k) => k === i ? { ...x, ...patch } : x));
@@ -137,7 +157,8 @@ export function GifPanel({ gif, onChange: set, inner }: { gif: GifRecipe; onChan
       </>}
       {gif.behind?.kind === 'gif' && <details open className="gif-behind">
         <summary>The GIF behind</summary>
-        <GifPanel inner gif={gif.behind.gif} onChange={g => set({ ...gif, behind: { kind: 'gif', gif: g } })} />
+        <GifPanel inner slot={`${slot}#behind`} gif={gif.behind.gif}
+          onChange={g => set({ ...gif, behind: { kind: 'gif', gif: g } })} />
       </details>}
     </>}
 
@@ -146,6 +167,9 @@ export function GifPanel({ gif, onChange: set, inner }: { gif: GifRecipe; onChan
       {gif.images.map((im, i) => <li key={i}>
         <div className="st-row">
           <img src={im.src} alt="" className={im.source ? 'cut' : undefined} />
+          {/* A cropped picture can be framed by hand: the GIF holds on it, a drag moves it. */}
+          {im.fit === 'cover' && <button className={framing === i ? 'on' : ''}
+            onClick={() => pauseOn(framing === i ? null : { slot, image: i })}>{framing === i ? 'Done' : 'Frame'}</button>}
           <button disabled={i === 0} onClick={() => move(i, -1)} aria-label="Earlier">▲</button>
           <button disabled={i === gif.images.length - 1} onClick={() => move(i, 1)} aria-label="Later">▼</button>
           <button disabled={gif.images.length < 2} aria-label="Remove"
@@ -162,6 +186,9 @@ export function GifPanel({ gif, onChange: set, inner }: { gif: GifRecipe; onChan
             onChange={e => setImage(i, { shadowOpts: { ...im.shadowOpts, opacity: Number(e.target.value) } })} />}
         </div>}
         {!im.source && gif.cutOut && !busy && <p className="muted">No flat background: kept as shot.</p>}
+        {framing === i && <p className="muted gif-frame-note">Drag on the asset to move the picture in its box.{' '}
+          <button className="st-link" onClick={() => void subjectOf(im.src).then(f =>
+            setImage(i, { focus: f ?? { x: 0.5, y: 0.5 } }))}>Auto</button> frames its subject again.</p>}
       </li>)}
     </ol>
 

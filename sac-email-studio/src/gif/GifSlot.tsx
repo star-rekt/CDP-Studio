@@ -12,7 +12,8 @@ import { toRecipe, type GifRecipe } from './recipe';
 /** A moment, in seconds, to hold every GIF at; unset, they play. */
 export const GifTime = createContext<number | undefined>(undefined);
 
-export function GifSlot({ gif }: { gif: GifRecipe }) {
+/** `held`: the picture to hold on (framing it by hand), else it plays. */
+export function GifSlot({ gif, held }: { gif: GifRecipe; held?: number }) {
   const at = useContext(GifTime);
   const host = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -43,7 +44,8 @@ export function GifSlot({ gif }: { gif: GifRecipe }) {
     // Clear: a cut-out shows what's behind the slot, not white.
     style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
     {typeof recipe === 'string' && <span className="gif-error">{recipe}</span>}
-    {recipe && typeof recipe !== 'string' && <Frame recipe={recipe} t={at ?? t} natural={natural}
+    {recipe && typeof recipe !== 'string' && <Frame recipe={recipe} t={held !== undefined ? held * (recipe.motion.hold + recipe.motion.move) : at ?? t}
+      natural={natural}
       loaded={(src, w, h) => setNatural(n => n[src] ? n : { ...n, [src]: { w, h } })} />}
   </div>;
 }

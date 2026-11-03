@@ -47,7 +47,10 @@ const hex = (v, dflt, path) => {
 function image(raw, i) {
   const p = `images[${i}]`;
   if (!isObj(raw)) fail(p, 'must be an object');
-  only(raw, ['src', 'kind', 'start', 'loop', 'background', 'bgColor', 'shadow', 'shadowOpts', 'fit', 'scale', 'dx', 'dy'], p);
+  only(raw, ['src', 'kind', 'start', 'loop', 'background', 'bgColor', 'shadow', 'shadowOpts', 'fit', 'scale', 'dx', 'dy', 'focus'], p);
+  const focus = raw.focus ?? {};
+  if (!isObj(focus)) fail(`${p}.focus`, 'must be an object');
+  only(focus, ['x', 'y'], `${p}.focus`);
   if (typeof raw.src !== 'string' || !raw.src) fail(`${p}.src`, 'is required (a file path)');
   const so = raw.shadowOpts ?? {};
   if (!isObj(so)) fail(`${p}.shadowOpts`, 'must be an object');
@@ -73,7 +76,9 @@ function image(raw, i) {
       spread: num(so.spread, [0.2, 2], 1, `${p}.shadowOpts.spread`) },
     fit: pick(raw.fit, FITS, 'contain', `${p}.fit`),
     scale: num(raw.scale, [0.1, 3], 1, `${p}.scale`),
-    dx: num(raw.dx, [-2000, 2000], 0, `${p}.dx`), dy: num(raw.dy, [-2000, 2000], 0, `${p}.dy`) };
+    dx: num(raw.dx, [-2000, 2000], 0, `${p}.dx`), dy: num(raw.dy, [-2000, 2000], 0, `${p}.dy`),
+    // The point of the picture (0-1 across and down) a cover crop keeps in the middle, as near as its edges allow.
+    focus: { x: num(focus.x, [0, 1], 0.5, `${p}.focus.x`), y: num(focus.y, [0, 1], 0.5, `${p}.focus.y`) } };
 }
 
 export function validate(raw) {

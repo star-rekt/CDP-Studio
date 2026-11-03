@@ -13,6 +13,8 @@ export type Recipe = {
     shadow: 'none' | 'contact' | 'drop';
     shadowOpts: { opacity: number; blur: number; offsetY: number; spread: number };
     fit: 'contain' | 'cover'; scale: number; dx: number; dy: number;
+    /** The point (0-1) a cover crop keeps in the middle, as near as the picture's edges allow. */
+    focus: { x: number; y: number };
   }[];
   motion: {
     transition: Transition; transitions: Transition[];

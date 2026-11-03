@@ -19,6 +19,9 @@ export type GifImage = {
   shadowOpts?: Partial<Recipe['images'][number]['shadowOpts']>;
   fit?: Recipe['images'][number]['fit'];
   scale?: number;
+  /** Its subject, 0-1 across and down: a crop keeps it in the middle at any
+   *  size of GIF (set from the photo's analysis, or by hand). */
+  focus?: { x: number; y: number };
 };
 
 export type GifRecipe = {

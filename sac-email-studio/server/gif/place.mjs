@@ -2,11 +2,15 @@
  *  and the studio's live preview (src/gif/GifSlot.tsx) draw from the same
  *  geometry, so what Build plays is what the .gif and Figma get. */
 
-/** The box an image is drawn in inside its cell, from its natural size. */
+/** The box an image is drawn in inside its cell, from its natural size. A
+ *  picture bigger than its cell (a cover crop, a zoom) is placed so its focus
+ *  sits in the middle, as near as its edges allow, so any size of cell keeps
+ *  its subject; a smaller one is centred. */
 export function boxOf(nw, nh, cellW, cellH, spec) {
   const k = (spec.fit === 'cover' ? Math.max : Math.min)(cellW / nw, cellH / nh) * spec.scale;
-  const w = nw * k, h = nh * k;
-  return { x: (cellW - w) / 2 + spec.dx, y: (cellH - h) / 2 + spec.dy, w, h };
+  const w = nw * k, h = nh * k, f = spec.focus ?? { x: 0.5, y: 0.5 };
+  const at = (cell, size, point) => size > cell ? Math.min(0, Math.max(cell - size, cell / 2 - point * size)) : (cell - size) / 2;
+  return { x: at(cellW, w, f.x) + spec.dx, y: at(cellH, h, f.y) + spec.dy, w, h };
 }
 
 /** Outgoing and incoming placement for a transition at eased progress p:
