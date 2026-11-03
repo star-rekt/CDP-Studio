@@ -51,6 +51,13 @@ export type Layer = ({ parent?: number } & Look & (
       draw: { x: number; y: number; width: number; height: number };
       /** Mirrored left for right (a flipped board section's photo). */
       flip?: boolean }
+  | { n: number; name: string; type: 'motion';
+      /** A photo slot's GIF: its pictures stacked in its box, first at the
+       *  bottom, each drawn where the GIF draws it and moved by its keyframe
+       *  tracks (src/gif/motion.ts); `duration` is the loop's. */
+      x: number; y: number; width: number; height: number;
+      frames: { src: string; draw: { x: number; y: number; width: number; height: number } }[];
+      duration: number; tracks: Motion['frames'] }
   | { n: number; name: string; type: 'rect'; fill: string; opacity?: number;
       radius?: number; rotation?: number;
       /** A mark from the graphics library, cut to its own path rather than
@@ -206,6 +213,8 @@ function broken(el: HTMLElement, leading: number, turn = 0): string {
 import STEP from '../data/stepped-window.json';
 import BUMP2_WINDOW from '../data/bump2-window.json';
 import MARK_SHAPES from '../data/mark-shapes.json';
+import { motionTracks, type Motion } from '../gif/motion';
+import type { Recipe } from '../../server/gif/validate.mjs';
 
 /** The shapes a slot may be cut to, by the name the renderer marks it with.
  *  One place, so the mask the browser draws and the mask Figma builds cannot
@@ -409,6 +418,19 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
       // Its own paint and contents are inside it: opacity and effects are
       // the container's now.
       parent = n; fade = 1; look = {}; passed.blur = undefined; passed.shadows = undefined; passed.blend = undefined;
+    }
+
+    // A photo slot playing a GIF: not the picture showing now, but all of
+    // them and how they move, so Figma's timeline plays what Build plays.
+    const recipe = el instanceof HTMLElement ? el.dataset.recipe : undefined;
+    if (recipe) {
+      const motion = motionTracks(JSON.parse(recipe) as Recipe);
+      const at = (r: DOMRect) => ({ x: r1(r.left - base.left), y: r1(r.top - base.top), width: r1(r.width), height: r1(r.height) });
+      layers.push({ n: ++n, parent, ...look, name: name(el.closest('[data-id]') ?? el, 'gif'), type: 'motion', ...at(b),
+        // Every picture, the hidden ones too: each lies where it's drawn when it shows.
+        frames: Array.from(el.querySelectorAll('img')).map(img => ({ src: srcOf(img), draw: at(img.getBoundingClientRect()) })),
+        duration: motion.duration, tracks: motion.frames });
+      return;
     }
 
     if (el instanceof HTMLImageElement) {

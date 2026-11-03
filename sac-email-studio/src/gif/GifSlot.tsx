@@ -38,7 +38,9 @@ export function GifSlot({ gif }: { gif: GifRecipe }) {
     return () => cancelAnimationFrame(frame);
   }, [at]);
 
-  return <div ref={host} className="gif-slot" style={{ position: 'absolute', inset: 0, overflow: 'hidden',
+  // data-recipe: what the export reads to rebuild it in Figma as frames and keyframes (toLayers).
+  return <div ref={host} className="gif-slot" data-recipe={recipe && typeof recipe !== 'string' ? JSON.stringify(recipe) : undefined}
+    style={{ position: 'absolute', inset: 0, overflow: 'hidden',
     background: '#fff' }}>
     {typeof recipe === 'string' && <span className="gif-error">{recipe}</span>}
     {recipe && typeof recipe !== 'string' && <Frame recipe={recipe} t={at ?? t} natural={natural}

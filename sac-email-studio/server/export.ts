@@ -21,6 +21,7 @@ import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
 import { get as getSession } from './sessions.ts';
 import { gifOfRecipe } from './gif/route.ts';
+import { fileFor } from './gif/files.ts';
 import { toRecipe, type GifRecipe } from '../src/gif/recipe.ts';
 import { PUBLIC } from './paths.ts';
 
@@ -39,17 +40,29 @@ const nameFor = (a: Asset, n: number) =>
  * often have the same extension, but only one of those directories has the
  * actual file; flattening both into photographs made Figma use grey boxes. */
 export function bundledImage(layer: Record<string, unknown>, want?: Map<string, string>) {
-  if (layer.type !== 'image' || typeof layer.src !== 'string' || layer.src.startsWith('data:'))
-    return layer;
-  const web = layer.src;
+  // A GIF's pictures are its frames'.
+  if (layer.type === 'motion' && Array.isArray(layer.frames))
+    return { ...layer, frames: (layer.frames as { src: string }[]).map(f => ({ ...f, src: bundled(f.src, want) })) };
+  if (layer.type !== 'image' || typeof layer.src !== 'string') return layer;
+  return { ...layer, src: bundled(layer.src, want) };
+}
+
+function bundled(web: string, want?: Map<string, string>) {
+  if (web.startsWith('data:')) return web;
   const relative = web.replace(/^\/+/, '');
+  // A GIF's keyed picture, from the studio's store (server/gif/files.ts).
+  if (relative.startsWith('api/gif/file/')) {
+    const name = `gif/${relative.split('/').pop()}`;
+    want?.set(name, web);
+    return name;
+  }
   // figma-assets: the images the compiled templates take from their boards
   // (Bump 2's photos and textures, say) -- a default design's own pictures.
   if (!/^(photos|reference|logos|graphics|figma-assets)\//.test(relative))
     throw Error(`Cannot export image outside the media library: ${web}`);
-  const bundled = `media/${relative}`;
-  want?.set(bundled, web);
-  return { ...layer, src: bundled };
+  const name = `media/${relative}`;
+  want?.set(name, web);
+  return name;
 }
 
 export type Report = {
@@ -201,7 +214,7 @@ export async function exportCampaign(
   // metadata is not necessarily the image the selected template rendered.
   const missing: string[] = [];
   for (const [to, web] of want) {
-    const from = join(PUBLIC, web.replace(/^\//, ''));
+    const from = web.startsWith('/api/gif/file/') ? fileFor(web) : join(PUBLIC, web.replace(/^\//, ''));
     if (existsSync(from)) {
       await mkdir(dirname(join(dir, to)), { recursive: true });
       await copyFile(from, join(dir, to));
@@ -399,6 +412,7 @@ export async function figmaDocument(
 
   const read = async (rel: string) => {
     const publicRoot = PUBLIC;
+    if (rel.startsWith('gif/')) return readFile(fileFor(`/api/gif/file/${rel.slice('gif/'.length)}`)).catch(() => null);
     if (rel.startsWith('media/'))
       return readFile(join(publicRoot, rel.slice('media/'.length))).catch(() => null);
     // Older briefs used flattened paths. Keep those readable, but all new
@@ -417,8 +431,11 @@ export async function figmaDocument(
   // out so the bundle holds it once and the layer points at it, rather than
   // carrying a megabyte of base64 twice over.
   const named = new Map<string, string>();
-  for (const f of brief.build ?? []) for (const l of f.layers) {
-    if (l.type !== 'image' || typeof l.src !== 'string') continue;
+  // Every picture a layer holds: an image's, and each of a GIF's frames.
+  const pictures = (brief.build ?? []).flatMap(f => f.layers.flatMap(l =>
+    l.type === 'image' ? [l] : l.type === 'motion' && Array.isArray(l.frames) ? l.frames as Record<string, unknown>[] : []));
+  for (const l of pictures) {
+    if (typeof l.src !== 'string') continue;
     if (l.src.startsWith('data:')) {
       const was = l.src;
       let name = named.get(was);
