@@ -182,19 +182,38 @@ const deadline = <T,>(work: Promise<T>, ms: number, what: string) =>
   Promise.race([work, new Promise<never>((_, bad) =>
     setTimeout(() => bad(new Error(`${what} after ${ms / 1000}s`)), ms).unref())]);
 
-/** `small: false` for a bundle someone will open. The reduced copy exists for
- *  the model to read and has no business sitting next to the deliverable --
- *  in an export folder it doubles the file count and a designer drags in
- *  thirty-seven low-resolution duplicates alongside the real thing. */
-export async function shoot(url: string, w: number, h: number, file: string,
-                            opts: { small?: boolean; svg?: boolean; layers?: boolean } = {}): Promise<Shot> {
-  const started = Date.now();
+/** An open browser page, kept open: evaluate in it and photograph it as often
+ *  as you like. `shoot()` is one URL to one PNG; an animation is one page at
+ *  many moments, and starting Chrome per frame would take minutes. */
+export type Wait = { ms?: number; what?: string };
+export type PageShot = Wait & {
+  format?: 'png' | 'jpeg'; quality?: number;
+  /** Defaults to the whole w x h the page was opened at. */
+  clip?: { x: number; y: number; width: number; height: number; scale: number };
+};
+export type Page = {
+  eval(js: string, wait?: Wait): Promise<unknown>;
+  screenshot(opts?: PageShot): Promise<Buffer>;
+  /** What Chrome has said on stderr; the tail of a failure's message. */
+  stderr(): string;
+  close(): Promise<void>;
+};
+
+/** The page, or Chrome, refused: the script threw, or no image came back. Not
+ *  a timeout, which stays a plain Error: `shoot()` carried on past the first
+ *  (with the sheet's own size) and has never carried on past the second. */
+export class PageError extends Error {}
+
+const quiet = (e: unknown) => { if (e instanceof PageError) return undefined; throw e; };
+const chromeSaid = (stderr: string) =>
+  stderr.trim() ? ` — ${stderr.trim().split('\n').slice(-1)[0]}` : '';
+
+export async function openPage(url: string, w: number, h: number): Promise<Page> {
   const bin = chrome();
-  if (!bin) return { ok: false, error: 'no Chrome on this machine', ms: 0 };
+  if (!bin) throw new Error('no Chrome on this machine');
 
   const until = Date.now() + 40_000;
   const profile = join(tmpdir(), `sac-shot-${process.pid}-${Math.random().toString(36).slice(2)}`);
-  mkdirSync(dirname(file), { recursive: true });
   rmSync(profile, { recursive: true, force: true });
 
   const p = spawn(bin, [
@@ -214,6 +233,17 @@ export async function shoot(url: string, w: number, h: number, file: string,
   p.stderr.on('data', d => { stderr += d; });
 
   let cdp: Cdp | null = null;
+  const close = async () => {
+    cdp?.close();
+    p.kill('SIGKILL');
+    // Tidying up must never fail the shot. A browser being killed is still
+    // writing its profile out, so a concurrent batch hits ENOTEMPTY here --
+    // which threw out of `finally` and turned four good screenshots into one
+    // failed asset.
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
+    catch { /* a temp directory left behind is not worth failing over */ }
+  };
+
   try {
     const port = await portOf(profile, until);
     const list = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json()) as
@@ -221,36 +251,70 @@ export async function shoot(url: string, w: number, h: number, file: string,
     const page = list.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
     if (!page?.webSocketDebuggerUrl) throw new Error('Chrome opened no page to drive');
 
-    cdp = await Cdp.connect(page.webSocketDebuggerUrl, until);
-    await cdp.send('Page.enable');
-    await cdp.send('Emulation.setDeviceMetricsOverride',
+    const live = cdp = await Cdp.connect(page.webSocketDebuggerUrl, until);
+    await live.send('Page.enable');
+    await live.send('Emulation.setDeviceMetricsOverride',
       { width: Math.round(w), height: Math.max(600, Math.min(Math.round(h), 2000)),
         deviceScaleFactor: 1, mobile: false });
 
-    const loaded = cdp.once('Page.loadEventFired', 20_000);
-    await cdp.send('Page.navigate', { url });
+    const loaded = live.once('Page.loadEventFired', 20_000);
+    await live.send('Page.navigate', { url });
     await loaded;
+
+    return {
+      async eval(js, wait = {}) {
+        const got = await deadline(
+          live.send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true }),
+          wait.ms ?? 30_000, wait.what ?? 'the page did not answer');
+        if (got?.exceptionDetails)
+          throw new PageError(got.exceptionDetails.exception?.description ?? got.exceptionDetails.text ?? 'the page threw');
+        return got?.result?.value;
+      },
+      async screenshot(o = {}) {
+        const shot = await deadline(live.send('Page.captureScreenshot', {
+          format: o.format ?? 'png', ...(o.quality ? { quality: o.quality } : {}), captureBeyondViewport: true,
+          clip: o.clip ?? { x: 0, y: 0, width: Math.round(w), height: Math.round(h), scale: 1 },
+        }), o.ms ?? 30_000, o.what ?? 'Chrome did not return an image');
+        if (!shot?.data) throw new PageError('Chrome returned no image');
+        return Buffer.from(shot.data, 'base64');
+      },
+      stderr: () => stderr,
+      close,
+    };
+  } catch (e) {
+    await close();
+    throw new Error((e instanceof Error ? e.message : String(e)) + chromeSaid(stderr));
+  }
+}
+
+/** `small: false` for a bundle someone will open. The reduced copy exists for
+ *  the model to read and has no business sitting next to the deliverable --
+ *  in an export folder it doubles the file count and a designer drags in
+ *  thirty-seven low-resolution duplicates alongside the real thing. */
+export async function shoot(url: string, w: number, h: number, file: string,
+                            opts: { small?: boolean; svg?: boolean; layers?: boolean } = {}): Promise<Shot> {
+  const started = Date.now();
+  if (!chrome()) return { ok: false, error: 'no Chrome on this machine', ms: 0 };
+  mkdirSync(dirname(file), { recursive: true });
+
+  let page: Page | null = null;
+  try {
+    page = await openPage(url, w, h);
 
     // The page measures itself, so a fluid-height email is cropped to what it
     // actually drew rather than to whatever the sheet guessed.
-    const measured = await deadline(
-      cdp.send('Runtime.evaluate', { expression: SETTLED, awaitPromise: true, returnByValue: true }),
-      30_000, 'the page never finished rendering');
-    const box = measured?.result?.value as
+    const measured = await page.eval(SETTLED,
+      { ms: 30_000, what: 'the page never finished rendering' }).catch(quiet);
+    const box = measured as
       { w: number; h: number; parts?: Part[]; failed?: string;
-        band?: { box: [number, number, number, number]; why: string } | null } | null;
+        band?: { box: [number, number, number, number]; why: string } | null } | null | undefined;
     // Photographing a page that said it could not render produces a verdict on
     // an error message, which is worse than no verdict.
     if (box?.failed) throw new Error(box.failed);
     const W = Math.max(1, Math.round(box?.w || w));
     const H = Math.max(1, Math.round(box?.h || h));
 
-    const png = await deadline(cdp.send('Page.captureScreenshot', {
-      format: 'png', captureBeyondViewport: true,
-      clip: { x: 0, y: 0, width: W, height: H, scale: 1 },
-    }), 30_000, 'Chrome did not return an image');
-    if (!png?.data) throw new Error('Chrome returned no image');
-    writeFileSync(file, Buffer.from(png.data, 'base64'));
+    writeFileSync(file, await page.screenshot({ clip: { x: 0, y: 0, width: W, height: H, scale: 1 } }));
 
     // A second, smaller capture for the model to read. The PNG is the export
     // and stays full size; a review does not need 860KB to see that a tag sits
@@ -261,11 +325,8 @@ export async function shoot(url: string, w: number, h: number, file: string,
     // two cannot disagree about what was on the page.
     let svg: string | undefined;
     if (opts.svg) {
-      const got = await deadline(
-        cdp.send('Runtime.evaluate', { expression: 'window.__svg && window.__svg()',
-                                       awaitPromise: true, returnByValue: true }),
-        30_000, 'the page did not produce SVG');
-      const v = got?.result?.value;
+      const v = await page.eval('window.__svg && window.__svg()',
+        { ms: 30_000, what: 'the page did not produce SVG' }).catch(quiet);
       if (typeof v === 'string' && v.startsWith('<svg')) svg = v;
     }
 
@@ -278,18 +339,14 @@ export async function shoot(url: string, w: number, h: number, file: string,
       // thrown away. Catching it here and returning the message instead
       // means a real bug in toLayers() shows its own error on the next try,
       // rather than looking identical to a page that never rendered.
-      const got = await deadline(
-        cdp.send('Runtime.evaluate', {
-          expression: `(() => { try {
+      const v = await page.eval(`(() => { try {
               if (typeof window.__layers !== 'function')
                 return { __layersError: 'window.__layers is ' + typeof window.__layers
                   + '; data-shot=' + (document.documentElement.dataset.shot || '(unset)')
                   + '; root=' + (document.getElementById('root')?.firstElementChild?.tagName ?? '(none)') };
               return window.__layers();
             } catch (e) { return { __layersError: String(e && e.stack || e) }; } })()`,
-          awaitPromise: true, returnByValue: true }),
-        30_000, 'the page did not produce layers');
-      const v = got?.result?.value as { __layersError?: string } | undefined;
+        { ms: 30_000, what: 'the page did not produce layers' }).catch(quiet) as { __layersError?: string } | undefined;
       if (v?.__layersError) throw new Error(`toLayers() threw: ${v.__layersError}`);
       layers = v ?? undefined;
     }
@@ -300,28 +357,19 @@ export async function shoot(url: string, w: number, h: number, file: string,
                ms: Date.now() - started };
 
     const scale = Math.min(1, 760 / Math.max(W, H));
-    const jpg = await deadline(cdp.send('Page.captureScreenshot', {
-      format: 'jpeg', quality: 62, captureBeyondViewport: true,
+    const jpg = await page.screenshot({ format: 'jpeg', quality: 62,
       clip: { x: 0, y: 0, width: W, height: H, scale },
-    }), 30_000, 'Chrome did not return a reduced image');
+      what: 'Chrome did not return a reduced image' }).catch(quiet);
     const small = file.replace(/\.png$/, '.look.jpg');
-    if (jpg?.data) writeFileSync(small, Buffer.from(jpg.data, 'base64'));
+    if (jpg) writeFileSync(small, jpg);
 
-    return { ok: true, file, small: jpg?.data ? small : file,
+    return { ok: true, file, small: jpg ? small : file,
              w: W, h: H, parts: box?.parts ?? [], band: box?.band ?? undefined, svg, layers,
              ms: Date.now() - started };
   } catch (e) {
     return { ok: false, ms: Date.now() - started,
-      error: (e instanceof Error ? e.message : String(e))
-        + (stderr.trim() ? ` — ${stderr.trim().split('\n').slice(-1)[0]}` : '') };
+      error: (e instanceof Error ? e.message : String(e)) + (page ? chromeSaid(page.stderr()) : '') };
   } finally {
-    cdp?.close();
-    p.kill('SIGKILL');
-    // Tidying up must never fail the shot. A browser being killed is still
-    // writing its profile out, so a concurrent batch hits ENOTEMPTY here --
-    // which threw out of `finally` and turned four good screenshots into one
-    // failed asset.
-    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
-    catch { /* a temp directory left behind is not worth failing over */ }
+    await page?.close();
   }
 }

@@ -28,6 +28,7 @@
     "preview": "vite preview",
     "preview:bump": "vite --config vite.bump-preview.config.ts",
     "figma:pull": "node --import tsx scripts/figma-pull.ts",
+    "test:gif": "node --test \"server/gif/tests/*.test.mjs\"",
     "check:positions": "node scripts/check-positions.mjs",
     "positions:bump": "vite --config vite.bump-positions.config.ts",
     "check:positions:bump": "POSITIONS_URL=http://localhost:5182/ node scripts/check-positions.mjs"
