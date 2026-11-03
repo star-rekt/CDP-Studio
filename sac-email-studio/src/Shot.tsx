@@ -21,6 +21,7 @@ import { ZONE_LIST } from './model/compose';
 import { placeOn, safeBox } from './model/safe';
 import { toSvg } from './render/toSvg';
 import { toLayers } from './render/toLayers';
+import { GifTime } from './gif/GifSlot';
 import type { Sheet } from './sheet/types';
 import { listUserMedia, type UserMedia } from './model/userMedia';
 
@@ -28,7 +29,7 @@ const NOOP = {
   mode: 'preview' as const, selected: null, selectedGroup: [], library: [],
   select: () => {}, toggleGroup: () => {}, addToGroup: () => {}, setGroup: () => {}, clearGroup: () => {},
   setText: () => {}, nudge: () => {}, resize: () => {},
-  setPic: () => {}, setPaint: () => {}, reset: () => {}, resetAll: () => {},
+  setPic: () => {}, setGif: () => {}, setPaint: () => {}, reset: () => {}, resetAll: () => {},
   addLibrary: async () => { throw new Error('preview is read only'); },
   retagLibrary: async () => {}, removeLibrary: async () => {},
   addGraphic: () => '', removeGraphic: () => {},
@@ -109,11 +110,14 @@ export default function Shot({ id, session }: { id: string; session: string }) {
 
   return (
     <Ctx.Provider value={{ ...NOOP, edits: sheet.edits ?? EMPTY, library: library ?? [] }}>
-      <div style={{ width: asset.size[0], background: '#fff' }}
-           data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
-           data-band-why={zone ? placeOn(zone).why : ''}>
-        <One asset={asset} doc={doc} template={template} outlook={outlook} />
-      </div>
+      {/* A GIF holds still for a photograph: its first image (what Outlook shows), or the moment &t= names. */}
+      <GifTime.Provider value={Number(new URLSearchParams(location.search).get('t')) || 0}>
+        <div style={{ width: asset.size[0], background: '#fff' }}
+             data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
+             data-band-why={zone ? placeOn(zone).why : ''}>
+          <One asset={asset} doc={doc} template={template} outlook={outlook} />
+        </div>
+      </GifTime.Provider>
     </Ctx.Provider>
   );
 }

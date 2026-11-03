@@ -36,6 +36,10 @@ export function useEditApi({ edits, setEdits, library, setLibrary, mode = 'edit'
     nudge: (id, dx, dy) => setEdits(e => ({ ...e, move: { ...e.move, [id]: { dx, dy } } })),
     resize: (id, scale) => setEdits(e => ({ ...e, size: { ...e.size, [id]: scale } })),
     setPic: (id, p: Partial<Pic>) => setEdits(e => ({ ...e, pic: { ...e.pic, [id]: { ...(e.pic[id] ?? FRESH_PIC), ...p } } })),
+    setGif: (id, gif) => setEdits(e => {
+      const { [id]: _, ...rest } = e.gif ?? {};
+      return { ...e, gif: gif ? { ...rest, [id]: gif } : rest };
+    }),
     setPaint: (id, p: Paint) => setEdits(e => ({ ...e, paint: { ...e.paint, [id]: { ...(e.paint?.[id] ?? {}), ...p } } })),
     addLibrary: async item => {
       const saved = await addUserMedia(item);
@@ -98,7 +102,8 @@ export function useEditApi({ edits, setEdits, library, setLibrary, mode = 'edit'
     },
     reset: id => setEdits(e => {
       const drop = <T,>(m: Record<string, T> = {}) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== id));
-      return { ...e, text: drop(e.text), move: drop(e.move), pic: drop(e.pic), size: drop(e.size), paint: drop(e.paint) };
+      return { ...e, text: drop(e.text), move: drop(e.move), pic: drop(e.pic), size: drop(e.size), paint: drop(e.paint),
+        gif: drop(e.gif) };
     }),
     resetAll: () => setEdits(() => EMPTY),
   };

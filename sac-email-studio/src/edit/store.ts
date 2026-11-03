@@ -4,6 +4,7 @@
  *  top of it. Keeping them separate means re-reading the brief never discards
  *  the work, and every edit can be shown, undone and exported as a diff
  *  against what the brief asked for. */
+import type { GifRecipe } from '../gif/recipe';
 import { createContext, useContext } from 'react';
 import type { Kind } from '../model/media';
 import type { UserMedia } from '../model/userMedia';
@@ -60,10 +61,12 @@ export type Edits = {
   graphics?: Record<string, GraphicLayer[]>;
   customText?: Record<string, CustomTextLayer[]>;
   customBackground?: Record<string, string>;
+  /** A photo slot turned into a GIF, by slot id (src/gif/recipe.ts). */
+  gif?: Record<string, GifRecipe>;
 };
 
 export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {},
-  graphics: {}, customText: {}, customBackground: {} };
+  graphics: {}, customText: {}, customBackground: {}, gif: {} };
 
 export type Api = {
   edits: Edits;
@@ -94,6 +97,8 @@ export type Api = {
   nudge: (id: string, dx: number, dy: number) => void;
   resize: (id: string, scale: number) => void;
   setPic: (id: string, p: Partial<Pic>) => void;
+  /** A slot's GIF, or null to make it a photo again. */
+  setGif: (id: string, gif: GifRecipe | null) => void;
   setPaint: (id: string, p: Paint) => void;
   addLibrary: (item: { name: string; kind: Kind; file: string; tags: string[] }) => Promise<UserMedia>;
   retagLibrary: (id: string, tags: string[]) => Promise<void>;

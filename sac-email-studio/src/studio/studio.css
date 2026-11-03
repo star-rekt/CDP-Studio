@@ -193,3 +193,17 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-sheet { grid-template-columns: minmax(0, 1fr); }
 .st-bar h2, .st-bar > .st-link { white-space: nowrap; }
 .st-tabs { flex: 1; min-width: 0; }
+
+/* A photo slot's GIF (src/gif): the Image | GIF switch, the look row, the image list. */
+.st-edit .gif-mode { gap: 0; margin-bottom: 10px; }
+.st-edit .gif-mode button { flex: 1; margin: 0; border-radius: 0; }
+.st-edit .gif-mode button.on { background: var(--ink, #111); color: #fff; }
+.st-edit .gif-look { align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.st-edit .gif-panel select { flex: 1; min-width: 0; }
+.st-edit .gif-panel .st-row { margin-bottom: 8px; }
+.gif-images { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.gif-images li { display: flex; gap: 4px; align-items: center; }
+.gif-images img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; margin-right: auto; }
+.st-edit .gif-images button { width: auto; margin: 0; padding: 4px 8px; }
+.gif-error { position: absolute; inset: 8px; font: 12px monospace; color: #b00; }
+.st-edit .gif-look .gif-shuffle { width: auto; margin: 0; padding: 6px 14px; }

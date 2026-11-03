@@ -14,6 +14,9 @@ import { byKind, PHOTOS } from '../model/media';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
+import { GifSlot } from '../gif/GifSlot';
+import { GifPanel } from '../gif/GifPanel';
+import { startGif } from '../gif/looks';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
@@ -169,6 +172,12 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   };
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
+  const gif = api.edits.gif?.[id];
+  // A GIF fills the same slot, so it's picked, exported and laid out as the photo was.
+  if (gif) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
+    className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
+    style={{ pointerEvents: 'auto', ...style }} onMouseDown={() => on && api.select(id)}
+    title={on ? 'GIF · click to edit' : undefined}><GifSlot gif={gif} /></div>;
 
   return (
     <div ref={box} data-id={id} data-slot={slot ? '' : undefined}
@@ -233,8 +242,20 @@ export function PicturePanel({ id }: { id: string }) {
                ...(k === 'scale' || k === 'x' || k === 'y' ? { auto: false } : null) } as Partial<Pic>)} />
     </label>
   );
+  const gif = api.edits.gif?.[id];
+  // Image or GIF: a GIF starts from the photo the slot shows now.
+  const mode = <div className="st-row gif-mode" role="radiogroup" aria-label="Image or GIF">
+    <button className={gif ? '' : 'on'} aria-pressed={!gif} onClick={() => gif && api.setGif(id, null)}>Image</button>
+    <button className={gif ? 'on' : ''} aria-pressed={!!gif} onClick={() => {
+      if (gif) return;
+      const src = document.querySelector(`[data-id="${CSS.escape(id)}"] img`)?.getAttribute('src');
+      if (src) api.setGif(id, startGif([{ src }]));
+    }}>GIF</button>
+  </div>;
+  if (gif) return <>{mode}<GifPanel id={id} gif={gif} /></>;
   return (
     <>
+      {mode}
       <GalleryTabs title="Image gallery" local={<>
       <ul className="lib photos">
         {byKind('photo').map(i => (
