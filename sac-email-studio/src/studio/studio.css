@@ -202,8 +202,11 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-edit .gif-panel select { flex: 1; min-width: 0; }
 .st-edit .gif-panel .st-row { margin-bottom: 8px; }
 .gif-images { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
-.gif-images li { display: flex; gap: 4px; align-items: center; }
+.gif-images .st-row { gap: 4px; align-items: center; margin: 0; }
 .gif-images img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; margin-right: auto; }
 .st-edit .gif-images button { width: auto; margin: 0; padding: 4px 8px; }
 .gif-error { position: absolute; inset: 8px; font: 12px monospace; color: #b00; }
 .st-edit .gif-look .gif-shuffle { width: auto; margin: 0; padding: 6px 14px; }
+.gif-images .gif-key { display: flex; gap: 6px; align-items: center; margin: 4px 0 0; }
+/* A cut-out's thumbnail on a checkerboard, so its removed background shows. */
+.gif-images img.cut { background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 12px 12px; object-fit: contain; }
