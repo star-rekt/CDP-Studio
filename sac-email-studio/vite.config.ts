@@ -15,7 +15,7 @@ export default defineConfig({
     // is to hunt for a free port, and the next one up is the connector's. It
     // lands there, /ai and /api proxy to themselves, and the studio looks up
     // while quietly running against nothing.
-    port: 5178, strictPort: true, open: true,
+    port: Number(process.env.SAC_PORT ?? 5178), strictPort: true, open: true,
     proxy: {
       '/ai': { target: `http://127.0.0.1:${process.env.SAC_AI_PORT ?? 5179}`, changeOrigin: true },
       '/api': { target: `http://127.0.0.1:${process.env.SAC_AI_PORT ?? 5179}`, changeOrigin: true },
