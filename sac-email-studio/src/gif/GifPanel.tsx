@@ -1,13 +1,14 @@
 /** A GIF slot's controls, as the gif-lab has them: its look (Shuffle, or the
  *  motion and the framing picked by hand), Remove background for all its
- *  images, its timing, and its images, each cut-out with its own shadow. */
+ *  images, its timing, and its images, each cut-out with its own shadow. The
+ *  slot's GIF also has its place in the slot and what's behind it: nothing, a
+ *  picture, or another GIF, edited with these same controls (`inner`). */
 import { useRef, useState } from 'react';
-import { useEdits } from '../edit/store';
 import { byKind } from '../model/media';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
-import { FRAMINGS, MOTIONS, lookName, lookOf, shuffle, withLook } from './looks';
+import { FRAMINGS, MOTIONS, lookName, lookOf, shuffle, startGif, withLook } from './looks';
 import { keyOut } from './key';
-import type { GifImage, GifRecipe } from './recipe';
+import { WHOLE, type GifBox, type GifImage, type GifRecipe } from './recipe';
 
 /** A picture into the GIF store (server/gif/files.ts): the recipe keeps its URL, not its bytes. */
 const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
@@ -17,14 +18,12 @@ const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
 const SHADOWS: { id: NonNullable<GifImage['shadow']>; name: string }[] =
   [{ id: 'contact', name: 'Contact shadow' }, { id: 'drop', name: 'Drop shadow' }, { id: 'none', name: 'No shadow' }];
 
-export function GifPanel({ id, gif }: { id: string; gif: GifRecipe }) {
-  const api = useEdits();
-  const file = useRef<HTMLInputElement>(null);
+export function GifPanel({ gif, onChange: set, inner }: { gif: GifRecipe; onChange: (g: GifRecipe) => void; inner?: boolean }) {
+  const file = useRef<HTMLInputElement>(null), behindFile = useRef<HTMLInputElement>(null);
   // Keying in progress; an upload's failure.
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   const [motionId, framingId] = lookOf(gif);
-  const set = (g: GifRecipe) => api.setGif(id, g);
   // Every change goes through the look, so a new or re-keyed image is framed as the others are.
   const framed = (images: GifImage[]) => set(withLook({ ...gif, images }, motionId, framingId));
   const setImage = (i: number, patch: Partial<GifImage>) => framed(gif.images.map((x, k) => k === i ? { ...x, ...patch } : x));
@@ -55,6 +54,15 @@ export function GifPanel({ id, gif }: { id: string; gif: GifRecipe }) {
   const add = async (src: string) => framed([...gif.images, ...(gif.cutOut ? await cutOut([{ src }]) : [{ src }])]);
   // With Remove background on, an image that isn't a cut-out had no flat background to key.
   const unkeyed = gif.cutOut ? gif.images.filter(i => !i.source).length : 0;
+  // Its place in the slot, as a % typed in: kept inside the slot, never smaller than a tenth of it.
+  const box = gif.box ?? WHOLE;
+  const placeAt = (k: keyof GifBox, v: number) => {
+    const b = { ...box, [k]: v };
+    b.w = Math.min(1, Math.max(0.1, b.w)); b.h = Math.min(1, Math.max(0.1, b.h));
+    b.x = Math.min(1 - b.w, Math.max(0, b.x)); b.y = Math.min(1 - b.h, Math.max(0, b.y));
+    set({ ...gif, box: b });
+  };
+  const firstPhoto = byKind('photo')[0]?.file ?? '';
   const motion = gif.motion ?? {};
   const timing = (k: 'hold' | 'move', lo: number, hi: number, name: string) => <label>
     <span>{name}<b>{(motion[k] ?? 0).toFixed(2)} s</b></span>
@@ -95,6 +103,43 @@ export function GifPanel({ id, gif }: { id: string; gif: GifRecipe }) {
     </div>
     {timing('hold', 0.3, 4, 'Hold')}
     {motion.transition !== 'cut' && timing('move', 0.1, 1.5, 'Move')}
+
+    {!inner && <>
+      <h4>Place in the slot</h4>
+      <div className="st-row gif-place">
+        {(['x', 'y', 'w', 'h'] as const).map(k => <label key={k}><span>{k.toUpperCase()} %</span>
+          <input type="number" min={0} max={100} step={1} value={Math.round(box[k] * 100)}
+            onChange={e => placeAt(k, Number(e.target.value) / 100)} /></label>)}
+      </div>
+      <button disabled={!gif.box} onClick={() => set({ ...gif, box: undefined })}>Fill the slot</button>
+      <p className="muted">Or drag the GIF on the asset, and a corner to size it.</p>
+
+      <h4>Behind it</h4>
+      <select value={gif.behind?.kind ?? 'none'} aria-label="Behind it" onChange={e => set({ ...gif,
+        behind: e.target.value === 'image' ? { kind: 'image', src: firstPhoto }
+          : e.target.value === 'gif' ? { kind: 'gif', gif: startGif([{ src: firstPhoto }]) } : undefined })}>
+        <option value="none">Nothing: the design shows through</option>
+        <option value="image">A picture</option>
+        <option value="gif">Another GIF (loops on its own)</option>
+      </select>
+      {gif.behind?.kind === 'image' && <>
+        <ul className="lib photos">
+          {byKind('photo').map(i => <li key={i.id} className={gif.behind?.kind === 'image' && gif.behind.src === i.file ? 'on' : ''}>
+            <button title={i.name} onClick={() => set({ ...gif, behind: { kind: 'image', src: i.file } })}>
+              <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
+        </ul>
+        <button onClick={() => behindFile.current?.click()}>Upload a picture…</button>
+        <input ref={behindFile} type="file" accept="image/png,image/jpeg" hidden onChange={e => {
+          const f = e.target.files?.[0]; e.target.value = '';
+          if (f) void store(f).then(src => set({ ...gif, behind: { kind: 'image', src } }),
+            err => setSaid(err instanceof Error ? err.message : String(err)));
+        }} />
+      </>}
+      {gif.behind?.kind === 'gif' && <details open className="gif-behind">
+        <summary>The GIF behind</summary>
+        <GifPanel inner gif={gif.behind.gif} onChange={g => set({ ...gif, behind: { kind: 'gif', gif: g } })} />
+      </details>}
+    </>}
 
     <h4>Images · {gif.images.length}</h4>
     <ol className="gif-images">

@@ -14,7 +14,7 @@ import { byKind, PHOTOS } from '../model/media';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
-import { GifSlot } from '../gif/GifSlot';
+import { GifStack } from '../gif/GifStack';
 import { GifPanel } from '../gif/GifPanel';
 import { startGif } from '../gif/looks';
 
@@ -177,7 +177,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   if (gif) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
     className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
     style={{ pointerEvents: 'auto', ...style }} onMouseDown={() => on && api.select(id)}
-    title={on ? 'GIF · click to edit' : undefined}><GifSlot gif={gif} /></div>;
+    title={on ? 'GIF · click to edit' : undefined}>
+    <GifStack gif={gif} editing={on && api.selected === id} onBox={b => api.setGif(id, { ...gif, box: b })} />
+  </div>;
 
   return (
     <div ref={box} data-id={id} data-slot={slot ? '' : undefined}
@@ -252,7 +254,7 @@ export function PicturePanel({ id }: { id: string }) {
       if (src) api.setGif(id, startGif([{ src }]));
     }}>GIF</button>
   </div>;
-  if (gif) return <>{mode}<GifPanel id={id} gif={gif} /></>;
+  if (gif) return <>{mode}<GifPanel gif={gif} onChange={g => api.setGif(id, g)} /></>;
   return (
     <>
       {mode}

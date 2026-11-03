@@ -213,3 +213,16 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .gif-images .gif-shadow input[type=range] { flex: 1; }
 /* A cut-out's thumbnail on a checkerboard, so its removed background shows. */
 .gif-images img.cut { background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 12px 12px; object-fit: contain; }
+/* A picked GIF's box: drag it to move, a corner to size it. */
+/* Sizes divided by the stage's zoom (--z), so they stay the same on screen. */
+.gif-box.editing { outline: calc(2px / var(--z, 1)) solid #1e6bff; cursor: move; }
+.gif-handle { --s: calc(14px / var(--z, 1)); --o: calc(-8px / var(--z, 1)); position: absolute; width: var(--s); height: var(--s);
+  background: #fff; border: calc(2px / var(--z, 1)) solid #1e6bff; border-radius: calc(3px / var(--z, 1)); z-index: 2; box-sizing: border-box; }
+.gif-handle.nw { left: var(--o); top: var(--o); cursor: nwse-resize; }
+.gif-handle.ne { right: var(--o); top: var(--o); cursor: nesw-resize; }
+.gif-handle.sw { left: var(--o); bottom: var(--o); cursor: nesw-resize; }
+.gif-handle.se { right: var(--o); bottom: var(--o); cursor: nwse-resize; }
+.st-edit .gif-place label { flex: 1; min-width: 0; }
+.st-edit .gif-place input { width: 100%; }
+.st-edit .gif-behind { border-left: 3px solid #e5e5e5; padding-left: 10px; margin: 8px 0; }
+.st-edit .gif-behind summary { font-weight: 600; cursor: pointer; margin-bottom: 8px; }

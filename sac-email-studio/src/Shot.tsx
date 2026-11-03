@@ -50,6 +50,13 @@ function flag(state: 'ready' | 'failed') {
 }
 
 export default function Shot({ id, session }: { id: string; session: string }) {
+  const [gifTime, setGifTime] = useState(() => Number(new URLSearchParams(location.search).get('t')) || 0);
+  useEffect(() => {
+    // Every GIF on the page to time t, resolved once it's painted.
+    (window as unknown as { __gifTime: (t: number) => Promise<void> }).__gifTime = t => new Promise(done => {
+      setGifTime(t); requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    });
+  }, []);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [library, setLibrary] = useState<UserMedia[] | null>(null);
   const [err, setErr] = useState('');
@@ -110,8 +117,9 @@ export default function Shot({ id, session }: { id: string; session: string }) {
 
   return (
     <Ctx.Provider value={{ ...NOOP, edits: sheet.edits ?? EMPTY, library: library ?? [] }}>
-      {/* A GIF holds still for a photograph: its first image (what Outlook shows), or the moment &t= names. */}
-      <GifTime.Provider value={Number(new URLSearchParams(location.search).get('t')) || 0}>
+      {/* A GIF holds still for a photograph: its first image (what Outlook shows), the moment
+          &t= names, or one window.__gifTime sets (the composite .gif, server/gif/slot.ts). */}
+      <GifTime.Provider value={gifTime}>
         <div style={{ width: asset.size[0], background: '#fff' }}
              data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
              data-band-why={zone ? placeOn(zone).why : ''}>

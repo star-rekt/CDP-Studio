@@ -30,10 +30,19 @@ export type GifRecipe = {
   /** Remove background: on, every image is a cut-out (its original in `source`),
    *  an image added later too. Not a gif-lab field: the cut-outs are. */
   cutOut?: boolean;
+  /** Its place in the slot, as fractions of the slot (absent: the whole slot). */
+  box?: GifBox;
+  /** What's behind it in the slot: nothing (the design shows through), a picture,
+   *  or another GIF, which fills the slot and loops on its own. */
+  behind?: { kind: 'image'; src: string } | { kind: 'gif'; gif: GifRecipe };
 };
 
-/** The full gif-lab recipe for a slot of this size. */
-export const toRecipe = ({ cutOut: _, ...gif }: GifRecipe, box: { w: number; h: number }, name = 'slot'): unknown => ({
+export type GifBox = { x: number; y: number; w: number; h: number };
+export const WHOLE: GifBox = { x: 0, y: 0, w: 1, h: 1 };
+
+/** The full gif-lab recipe for a GIF this size (its own box: the slot, or its place in it). */
+export const toRecipe = ({ cutOut: _c, box: _b, behind: _h, ...gif }: GifRecipe, box: { w: number; h: number },
+  name = 'slot'): unknown => ({
   name,
   canvas: { w: Math.round(box.w), h: Math.round(box.h), background: { type: 'color', value: '#ffffff' } },
   // A slot clips what moves in it: the photo it replaces never spilled out either.
