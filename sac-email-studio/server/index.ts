@@ -58,6 +58,7 @@ import * as photoAnalysis from './photoAnalysis.ts';
 import * as gallery from './figmaGallery.ts';
 import * as logos from './figmaLogos.ts';
 import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
+import { gifFor } from './gif/route.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 const DESKTOP = process.env.SAC_STUDIO_DESKTOP === '1';
@@ -252,6 +253,35 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'content-type': 'application/zip',
           'content-disposition': `attachment; filename="${safeName(sheet.name ?? id)}-png.zip"` });
         return res.end(zip);
+      } catch (e) {
+        return send(500, { error: e instanceof Error ? e.message : String(e) });
+      }
+    }
+
+    // One module of one asset as a GIF: ?module=<id>&slides=<n>&w=&h=&origin=. Same
+    // origin rule and session check as the PNG zip; one GIF is made at a time.
+    if (url.pathname.startsWith('/api/gif/') && req.method === 'GET') {
+      // An asset's id has slashes in it (cb/all/main-campaign/base): the session is the first segment, the asset the rest.
+      const [id, ...rest] = url.pathname.slice('/api/gif/'.length).split('/').map(decodeURIComponent);
+      const assetId = rest.join('/');
+      if (!id || !assetId) return send(400, { error: 'expected /api/gif/:session/:asset' });
+      if (!sessions.legal(id)) return send(400, { error: `not a session id: ${id}` });
+      const sheet = await sessions.get(id);
+      if (!sheet) return send(404, { error: `no session ${id}` });
+      if (!sheet.assets.some(a => a.id === assetId)) return send(404, { error: `no asset ${assetId} in ${id}` });
+      const moduleId = url.searchParams.get('module');
+      const [slides, w, h] = ['slides', 'w', 'h'].map(k => Number(url.searchParams.get(k)));
+      if (!moduleId) return send(400, { error: 'module is required' });
+      if (!Number.isInteger(slides) || slides < 2 || slides > 40) return send(400, { error: 'slides must be a whole number from 2 to 40' });
+      if (![w, h].every(n => Number.isInteger(n) && n >= 1 && n <= 4096)) return send(400, { error: 'w and h must be whole numbers from 1 to 4096' });
+      const reqOrigin = url.searchParams.get('origin');
+      const shotOrigin = reqOrigin && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(reqOrigin)
+        ? reqOrigin : studioOrigin();
+      try {
+        const file = await gifFor(id, assetId, moduleId, { origin: shotOrigin, slides, box: { w, h } });
+        res.writeHead(200, { 'content-type': 'image/gif',
+          'content-disposition': `inline; filename="${safeName(sheet.name ?? id)}-${safeName(moduleId)}.gif"` });
+        return res.end(await readFile(file));
       } catch (e) {
         return send(500, { error: e instanceof Error ? e.message : String(e) });
       }
