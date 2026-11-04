@@ -224,8 +224,7 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .gif-handle.se { right: var(--o); bottom: var(--o); cursor: nwse-resize; }
 .st-edit .gif-place label { flex: 1; min-width: 0; }
 .st-edit .gif-place input { width: 100%; }
-.st-edit .gif-behind { border-left: 3px solid #e5e5e5; padding-left: 10px; margin: 8px 0; }
-.st-edit .gif-behind summary { font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+.st-edit .gif-panel.gif-drop { outline: 2px dashed #1e6bff; outline-offset: 4px; background: #f2f6ff; }
 /* Framing a picture by hand: drag to move it under its box. */
 .gif-framing { cursor: grab; }
 .gif-box.gif-framing { outline-style: dashed; }

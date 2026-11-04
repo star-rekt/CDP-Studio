@@ -141,6 +141,11 @@ lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
 
 ## History
 Newest first.
+- **2026-11-03**: The GIF panel's layers are side by side: **The GIF** and **Behind**, picked at
+  the top (the GIF behind was a panel nested in the GIF's). Images upload several at once, or
+  drop on the panel from Finder; a picture that isn't PNG or JPEG by its bytes (a WebP saved as
+  ".jpg") is redrawn as a PNG at full size, a dropped web link says to save the file first, and a
+  failed upload says why.
 - **2026-11-03**: Phase 1, the template in the CDP folder (above). GIF engine G1–G3 by the gif-lab
   session (`server/gif/`, `server/shot.ts` `openPage`; `npm run test:gif`), reviewed: 34/34 tests,
   and the Wireframe test export byte-identical before and after.

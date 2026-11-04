@@ -2,7 +2,10 @@
  *  motion and the framing picked by hand), Remove background for all its
  *  images, its timing, and its images, each cut-out with its own shadow. The
  *  slot's GIF also has its place in the slot and what's behind it: nothing, a
- *  picture, or another GIF, edited with these same controls (`inner`). */
+ *  picture, or another GIF. The two are layers side by side, picked at the
+ *  top: the GIF, or what's behind it (another GIF edited with these same
+ *  controls, `inner`). Images are added from the library, or uploaded,
+ *  several at once or dropped on the panel. */
 import { useEffect, useRef, useState } from 'react';
 import { byKind } from '../model/media';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
@@ -16,6 +19,20 @@ const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
   .then(r => r.ok ? r.json() as Promise<{ src: string }> : r.json().then(e => { throw new Error(e.error ?? r.statusText); }))
   .then(r => r.src);
 
+/** The pictures among the files picked or dropped. */
+const pictures = (files: FileList | null) => [...files ?? []].filter(f => f.type.startsWith('image/'));
+
+/** A picture as the store keeps it, PNG or JPEG by its bytes (not its name: a ".jpg" saved from a
+ *  web page is often WebP). Anything else the browser can draw is redrawn as a PNG, at full size. */
+async function storable(f: File): Promise<Blob> {
+  const b = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+  if ((b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8)) return f;
+  const bitmap = await createImageBitmap(f).catch(() => { throw new Error(`${f.name}: not a picture this browser can read`); });
+  const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+  return new Promise((ok, bad) => canvas.toBlob(png => png ? ok(png) : bad(new Error(`${f.name}: could not be redrawn`)), 'image/png'));
+}
+
 const SHADOWS: { id: NonNullable<GifImage['shadow']>; name: string }[] =
   [{ id: 'contact', name: 'Contact shadow' }, { id: 'drop', name: 'Drop shadow' }, { id: 'none', name: 'No shadow' }];
 
@@ -26,6 +43,9 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
   // Keying in progress; an upload's failure.
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
+  // The layer being edited (the GIF, or what's behind it), and a drop on its way in.
+  const [layer, setLayer] = useState<'gif' | 'behind'>('gif');
+  const [over, setOver] = useState(false);
   const [motionId, framingId] = lookOf(gif);
   const framing = usePaused(slot);
   // Leaving the panel lets the GIF play again.
@@ -71,7 +91,22 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
     const images = on ? await cutOut(gif.images) : gif.images.map(i => ({ ...i, src: i.source ?? i.src, source: undefined }));
     set(withLook({ ...gif, cutOut: on, images }, motionId, framingId));
   };
-  const add = async (src: string) => framed([...gif.images, ...(gif.cutOut ? await cutOut([{ src }]) : [{ src }])]);
+  // New images go on the end of the recipe as it is once they're in (an upload or a key takes a while).
+  const add = async (...srcs: string[]) => {
+    const fresh = srcs.map(src => ({ src })), images = gif.cutOut ? await cutOut(fresh) : fresh;
+    const { gif: g, set: save } = latest.current, [m, f] = lookOf(g);
+    save(withLook({ ...g, images: [...g.images, ...images] }, m, f));
+  };
+  const upload = async (files: File[]) => {
+    if (!files.length) return setSaid('None of those are pictures.');
+    setSaid(''); setBusy(true);
+    const stored = await Promise.allSettled(files.map(f => storable(f).then(store)
+      .catch(e => { throw new Error(String(e?.message ?? e).startsWith(f.name) ? e.message : `${f.name}: ${e?.message ?? e}`); })));
+    setBusy(false);
+    const failed = stored.flatMap(r => r.status === 'rejected' ? [String(r.reason?.message ?? r.reason)] : []);
+    if (failed.length) setSaid(`${failed.length} of ${files.length} could not be added. ${failed.join('; ')}`);
+    await add(...stored.flatMap(r => r.status === 'fulfilled' ? [r.value] : []));
+  };
   // With Remove background on, an image that isn't a cut-out had no flat background to key.
   const unkeyed = gif.cutOut ? gif.images.filter(i => !i.source).length : 0;
   // Its place in the slot, as a % typed in: kept inside the slot, never smaller than a tenth of it.
@@ -90,7 +125,48 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       onChange={e => set({ ...gif, motion: { ...motion, [k]: Number(e.target.value) } })} />
   </label>;
 
-  return <div className="gif-panel">
+  const behindName = gif.behind ? { image: 'A picture', gif: 'A GIF' }[gif.behind.kind] : 'Nothing';
+  const layers = !inner && <div className="st-row gif-mode">
+    {(['gif', 'behind'] as const).map(l => <button key={l} className={layer === l ? 'on' : ''}
+      onClick={() => { pauseOn(null); setLayer(l); }}>{l === 'gif' ? 'The GIF' : `Behind: ${behindName}`}</button>)}
+  </div>;
+  if (layers && layer === 'behind') return <div className="gif-panel">
+    {layers}
+    <select value={gif.behind?.kind ?? 'none'} aria-label="Behind it" onChange={e => set({ ...gif,
+      behind: e.target.value === 'image' ? { kind: 'image', src: firstPhoto }
+        : e.target.value === 'gif' ? { kind: 'gif', gif: startGif([{ src: firstPhoto }]) } : undefined })}>
+      <option value="none">Nothing: the design shows through</option>
+      <option value="image">A picture</option>
+      <option value="gif">Another GIF (loops on its own)</option>
+    </select>
+    {gif.behind?.kind === 'image' && <>
+      <ul className="lib photos">
+        {byKind('photo').map(i => <li key={i.id} className={gif.behind?.kind === 'image' && gif.behind.src === i.file ? 'on' : ''}>
+          <button title={i.name} onClick={() => set({ ...gif, behind: { kind: 'image', src: i.file } })}>
+            <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
+      </ul>
+      <button onClick={() => behindFile.current?.click()}>Upload a picture…</button>
+      <input ref={behindFile} type="file" accept="image/png,image/jpeg" hidden onChange={e => {
+        const f = e.target.files?.[0]; e.target.value = '';
+        if (f) void store(f).then(src => set({ ...gif, behind: { kind: 'image', src } }),
+          err => setSaid(err instanceof Error ? err.message : String(err)));
+      }} />
+    </>}
+    {gif.behind?.kind === 'gif' && <GifPanel inner slot={`${slot}#behind`} gif={gif.behind.gif}
+      onChange={g => set({ ...gif, behind: { kind: 'gif', gif: g } })} />}
+    {said && <p className="muted">{said}</p>}
+  </div>;
+
+  return <div className={'gif-panel' + (over ? ' gif-drop' : '')}
+    onDragOver={e => { e.preventDefault(); setOver(true); }}
+    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
+    onDrop={e => {
+      e.preventDefault(); setOver(false);
+      // A picture dragged out of a web page comes as its link, which the page's site won't hand over.
+      if (!e.dataTransfer.files.length) return setSaid('That came as a link, not a file. Save the picture first, then drop the file from Finder.');
+      void upload(pictures(e.dataTransfer.files));
+    }}>
+    {layers}
     <div className="st-row gif-look">
       <b>{lookName(gif.look) || 'Custom'}</b>
       <button className="gif-shuffle" onClick={() => set(shuffle(gif))}>Shuffle</button>
@@ -144,32 +220,6 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       <button disabled={!gif.box} onClick={() => set({ ...gif, box: undefined })}>Fill the slot</button>
       <p className="muted">Or drag the GIF on the asset, and a corner to size it.</p>
 
-      <h4>Behind it</h4>
-      <select value={gif.behind?.kind ?? 'none'} aria-label="Behind it" onChange={e => set({ ...gif,
-        behind: e.target.value === 'image' ? { kind: 'image', src: firstPhoto }
-          : e.target.value === 'gif' ? { kind: 'gif', gif: startGif([{ src: firstPhoto }]) } : undefined })}>
-        <option value="none">Nothing: the design shows through</option>
-        <option value="image">A picture</option>
-        <option value="gif">Another GIF (loops on its own)</option>
-      </select>
-      {gif.behind?.kind === 'image' && <>
-        <ul className="lib photos">
-          {byKind('photo').map(i => <li key={i.id} className={gif.behind?.kind === 'image' && gif.behind.src === i.file ? 'on' : ''}>
-            <button title={i.name} onClick={() => set({ ...gif, behind: { kind: 'image', src: i.file } })}>
-              <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
-        </ul>
-        <button onClick={() => behindFile.current?.click()}>Upload a picture…</button>
-        <input ref={behindFile} type="file" accept="image/png,image/jpeg" hidden onChange={e => {
-          const f = e.target.files?.[0]; e.target.value = '';
-          if (f) void store(f).then(src => set({ ...gif, behind: { kind: 'image', src } }),
-            err => setSaid(err instanceof Error ? err.message : String(err)));
-        }} />
-      </>}
-      {gif.behind?.kind === 'gif' && <details open className="gif-behind">
-        <summary>The GIF behind</summary>
-        <GifPanel inner slot={`${slot}#behind`} gif={gif.behind.gif}
-          onChange={g => set({ ...gif, behind: { kind: 'gif', gif: g } })} />
-      </details>}
     </>}
 
     <h4>Images · {gif.images.length}</h4>
@@ -215,10 +265,11 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       {byKind('photo').map(i => <li key={i.id}><button title={i.name} disabled={busy} onClick={() => void add(i.file)}>
         <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
     </ul>
-    <button onClick={() => file.current?.click()}>Upload an image…</button>
-    <input ref={file} type="file" accept="image/png,image/jpeg" hidden onChange={e => {
-      const f = e.target.files?.[0]; e.target.value = '';
-      if (f) void store(f).then(add, err => setSaid(err instanceof Error ? err.message : String(err)));
+    <button disabled={busy} onClick={() => file.current?.click()}>Upload images…</button>
+    <p className="muted">Pick several at once, or drop them anywhere on this panel.</p>
+    <input ref={file} type="file" accept="image/*" multiple hidden onChange={e => {
+      const files = pictures(e.target.files); e.target.value = '';
+      void upload(files);
     }} />
     {said && <p className="muted">{said}</p>}
   </div>;
