@@ -26,7 +26,12 @@ test('the POC goggles: 5 images, push left, hold 1.2, move 0.3, linear, in the d
   // The last one comes in and stays: the loop back to image 1 is a cut.
   assert.deepEqual(times(track(m, 4, 'TRANSLATION_X')), [0, 5.7, 6]);
   assert.deepEqual(values(track(m, 4, 'TRANSLATION_X')), [742, 742, 0]);
-  assert.ok(m.frames.every(f => f.tracks.every(t => t.field === 'TRANSLATION_X' && t.keyframes.every(k => k.easing === 'LINEAR'))));
+  assert.ok(m.frames.every(f => f.tracks.filter(t => t.field === 'TRANSLATION_X').every(t => t.keyframes.every(k => k.easing === 'LINEAR'))));
+  // At rest only the first shows: each later one is hidden until it starts in, and again once pushed out.
+  assert.equal(m.frames[0].tracks.find(t => t.field === 'OPACITY'), undefined);
+  assert.deepEqual([times(track(m, 1, 'OPACITY')), values(track(m, 1, 'OPACITY'))], [[0, 1.2, 3], [0, 1, 0]]);
+  assert.deepEqual([times(track(m, 4, 'OPACITY')), values(track(m, 4, 'OPACITY'))], [[0, 5.7], [0, 1]]);
+  assert.ok(track(m, 1, 'OPACITY').keyframes.every(k => k.easing === 'HOLD'));
 });
 
 test('direction picks the axis and the sign; easeInOut is EASE_IN_AND_OUT', () => {
@@ -83,8 +88,9 @@ test('per-gap transitions are respected, and a track mixes them', () => {
   // Frame 2 arrives by push (x) and leaves by fade (opacity); frame 3 only fades in.
   assert.deepEqual(m.frames[1].tracks.map(t => t.field).sort(), ['OPACITY', 'TRANSLATION_X']);
   assert.deepEqual(times(track(m, 1, 'TRANSLATION_X')), [0, 1, 1.5]);
-  assert.deepEqual(times(track(m, 1, 'OPACITY')), [0, 2.5, 3]);
-  assert.deepEqual(values(track(m, 1, 'OPACITY')), [1, 1, 0]);
+  // Hidden at rest until it starts in at 1, then the fade out at 2.5-3.
+  assert.deepEqual(times(track(m, 1, 'OPACITY')), [0, 1, 2.5, 3]);
+  assert.deepEqual(values(track(m, 1, 'OPACITY')), [0, 1, 1, 0]);
   assert.deepEqual(m.frames[2].tracks.map(t => t.field), ['OPACITY']);
 });
 

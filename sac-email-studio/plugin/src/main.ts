@@ -281,6 +281,9 @@ function animate(gif: FrameNode, tracks: MotionFrameTracks[]): void {
       baseValue: value(keyframes[0].value),
       keyframes: keyframes.map(k => ({ timelinePosition: k.t, value: value(k.value), easing: { type: k.easing } })),
     });
+    // At rest (the timeline not playing) Figma shows the layer's own opacity: make it the
+    // track's at 0, so the canvas shows the GIF's first picture, as the studio does.
+    if (field === 'OPACITY' && typeof keyframes[0].value === 'number') pictures[index].opacity = keyframes[0].value;
   }
 }
 

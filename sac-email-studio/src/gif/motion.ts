@@ -72,6 +72,21 @@ export function motionTracks(recipe: Recipe): Motion {
     }
   }
 
+  // At rest -- Figma's canvas when the timeline isn't playing -- a frame is where its layer
+  // is and as opaque as its layer, not where its keyframes put it at 0. So a frame after the
+  // first is hidden until it starts coming in, and hidden again once a push or a slide has
+  // taken it out of view; the plugin sets each layer's own opacity to its track's value at 0,
+  // so at rest only the first picture shows, as it does at 0.
+  for (let i = 1; i < n; i++) {
+    const arrive = sec((i - 1) * step + hold);
+    const keys = tracks[i].get('OPACITY');
+    if (keys && keys[0].value === 0) continue;
+    const shown: MotionKeyframe[] = [{ t: 0, value: 0, easing: 'HOLD' }, { t: arrive, value: 1, easing: 'HOLD' }];
+    if (keys) { tracks[i].set('OPACITY', [...shown, ...keys.filter(k => k.t > arrive)]); continue; }
+    const leaves = i < n - 1 && move > 0 && ['push', 'slide'].includes(recipe.motion.transitions[i]);
+    tracks[i].set('OPACITY', leaves ? [...shown, { t: sec(i * step + hold + move), value: 0, easing: 'HOLD' }] : shown);
+  }
+
   return {
     duration: sec(durationOf(recipe)),
     frames: tracks.map((byField, index) => ({ index, tracks: [...byField].map(([prop, keyframes]) => ({ field: prop, keyframes })) })),
