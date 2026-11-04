@@ -31,9 +31,9 @@ const preview: Api = {
 };
 
 assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'),
-  /<title>SAC Studio<\/title>/);
+  /<title>CDP Studio<\/title>/);
 assert.match(readFileSync(new URL('../src/studio/Studio.tsx', import.meta.url), 'utf8'),
-  /className="st-brand">SAC Studio</);
+  /className="st-brand">CDP Studio</);
 
 const brief = 'Launch: Extra 20% off select outdoor gear. Email x1. Paid Social x1. Campaign Banner x1.';
 const upload: UserMedia = {
