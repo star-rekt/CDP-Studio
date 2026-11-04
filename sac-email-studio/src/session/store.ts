@@ -85,7 +85,7 @@ export async function downloadFigmaFile(session: string, name: string): Promise<
   // A Vite page can hot-reload while its separate connector remains stale.
   // Older connectors returned a valid-looking file without all used media.
   if (response.headers.get('x-sac-media-complete') !== '1')
-    throw Error('The studio connector is out of date. Restart SAC Studio, then download the Figma file again.');
+    throw Error('The studio connector is out of date. Restart CDP Studio, then download the Figma file again.');
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = url;

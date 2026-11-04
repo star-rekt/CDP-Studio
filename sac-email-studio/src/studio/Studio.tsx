@@ -583,7 +583,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
 
   return <main className="st st-start">
     <header className="st-hero">
-      <h1 className="st-brand">SAC Studio<span aria-hidden>.</span></h1>
+      <h1 className="st-brand">CDP Studio<span aria-hidden>.</span></h1>
     </header>
     <div className="st-start-grid">
       <section className="st-card">
