@@ -10,6 +10,12 @@ import type { Recipe } from '../../server/gif/validate.mjs';
 export type GifImage = {
   /** What's drawn: a library photo (/photos/…), a stored file (/api/gif/file/…). */
   src: string;
+  /** A video clip (socials only): it plays from `start` (its in point, seconds) for `length`
+   *  seconds, its own hold in place of the GIF's; `duration` is the whole video's, for the sliders. */
+  kind?: 'video';
+  start?: number;
+  length?: number;
+  duration?: number;
   /** Before its background was keyed out: what a re-key starts from. */
   source?: string;
   background?: Recipe['images'][number]['background'];
@@ -30,6 +36,8 @@ export type GifImage = {
 
 export type GifRecipe = {
   images: GifImage[];
+  /** A Video slot (socials): one clip, nothing else moving. Absent: a GIF. */
+  as?: 'video';
   motion?: Partial<Omit<Recipe['motion'], 'fps'>>;
   indicator?: Partial<Recipe['indicator']>;
   /** The Shuffle look it came from (src/gif/looks.ts), its pieces' ids. */
@@ -48,7 +56,7 @@ export type GifBox = { x: number; y: number; w: number; h: number };
 export const WHOLE: GifBox = { x: 0, y: 0, w: 1, h: 1 };
 
 /** The full gif-lab recipe for a GIF this size (its own box: the slot, or its place in it). */
-export const toRecipe = ({ cutOut: _c, box: _b, behind: _h, ...gif }: GifRecipe, box: { w: number; h: number },
+export const toRecipe = ({ cutOut: _c, box: _b, behind: _h, as: _a, ...gif }: GifRecipe, box: { w: number; h: number },
   name = 'slot'): unknown => ({
   name,
   canvas: { w: Math.round(box.w), h: Math.round(box.h), background: { type: 'color', value: '#ffffff' } },
@@ -56,7 +64,9 @@ export const toRecipe = ({ cutOut: _c, box: _b, behind: _h, ...gif }: GifRecipe,
   form: 'frame',
   slot: { x: 0, y: 0, w: Math.round(box.w), h: Math.round(box.h) },
   // A picture's move and zoom in this box's pixels, as the gif-lab draws them.
-  images: gif.images.map(({ source: _s, shift, zoom, ...image }) => ({ ...image,
+  images: gif.images.map(({ source: _s, shift, zoom, length, duration: _d, ...image }) => ({ ...image,
+    // A clip's length is its own hold (server/gif/timeline.mjs holdOf).
+    ...(length ? { hold: length } : null),
     ...(zoom ? { scale: (image.scale ?? 1) * zoom } : null),
     ...(shift ? { dx: shift.x * box.w, dy: shift.y * box.h } : null) })),
   motion: gif.motion ?? {},

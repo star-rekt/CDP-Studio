@@ -59,7 +59,7 @@ import * as gallery from './figmaGallery.ts';
 import * as logos from './figmaLogos.ts';
 import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
 import { gifFor } from './gif/route.ts';
-import { readBytes, storeFile, storedFile, storedName } from './gif/files.ts';
+import { readBytes, sendStored, storeFile, storedFile, storedName } from './gif/files.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5179);
 const DESKTOP = process.env.SAC_STUDIO_DESKTOP === '1';
@@ -267,11 +267,8 @@ const server = createServer(async (req, res) => {
     const stored = storedName(url.pathname);
     if (stored !== null && req.method === 'GET') {
       const file = storedFile(stored);
-      const bytes = file ? await readFile(file).catch(() => null) : null;
-      if (!file || !bytes) return send(404, { error: 'no such picture' });
-      res.writeHead(200, { 'content-type': file.endsWith('.png') ? 'image/png' : 'image/jpeg',
-        'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' });
-      return res.end(bytes);
+      if (!file) return send(404, { error: 'no such picture' });
+      return sendStored(req, res, file);
     }
 
     // One module of one asset as a GIF: ?module=<id>&slides=<n>&w=&h=&origin=. Same

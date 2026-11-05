@@ -5,7 +5,9 @@
  *  picture, or another GIF. The two are layers side by side, picked at the
  *  top: the GIF, or what's behind it (another GIF edited with these same
  *  controls, `inner`). Images are added from the library, or uploaded,
- *  several at once or dropped on the panel. */
+ *  several at once or dropped on the panel. On socials (`video`) a GIF can
+ *  hold clips too, each with its own in point and length, and a slot can be
+ *  a Video: one clip (`as: 'video'`), with only the clip's own controls. */
 import { useEffect, useRef, useState } from 'react';
 import { byKind } from '../model/media';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
@@ -19,12 +21,23 @@ const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
   .then(r => r.ok ? r.json() as Promise<{ src: string }> : r.json().then(e => { throw new Error(e.error ?? r.statusText); }))
   .then(r => r.src);
 
-/** The pictures among the files picked or dropped. */
-const pictures = (files: FileList | null) => [...files ?? []].filter(f => f.type.startsWith('image/'));
+/** The pictures (and videos) among the files picked or dropped. */
+const media = (files: FileList | null) => [...files ?? []].filter(f => /^(image|video)\//.test(f.type));
+const isClip = (f: File) => f.type.startsWith('video/');
+
+/** A stored video as a clip: from its start, for 3 s or less (as long as it is, up to a hold's 10 s). */
+const clipOf = (src: string) => new Promise<GifImage>((ok, bad) => {
+  const v = Object.assign(document.createElement('video'), { preload: 'metadata', muted: true });
+  v.onloadedmetadata = () => ok({ src, kind: 'video', start: 0, duration: v.duration, length: Math.min(3, v.duration, 10) });
+  v.onerror = () => bad(new Error('not a video this browser can play'));
+  v.src = src;
+});
 
 /** A picture as the store keeps it, PNG or JPEG by its bytes (not its name: a ".jpg" saved from a
  *  web page is often WebP). Anything else the browser can draw is redrawn as a PNG, at full size. */
 async function storable(f: File): Promise<Blob> {
+  // A video is kept as it is; the store checks its bytes.
+  if (isClip(f)) return f;
   const b = new Uint8Array(await f.slice(0, 4).arrayBuffer());
   if ((b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8)) return f;
   const bitmap = await createImageBitmap(f).catch(() => { throw new Error(`${f.name}: not a picture this browser can read`); });
@@ -37,8 +50,10 @@ const SHADOWS: { id: NonNullable<GifImage['shadow']>; name: string }[] =
   [{ id: 'contact', name: 'Contact shadow' }, { id: 'drop', name: 'Drop shadow' }, { id: 'none', name: 'No shadow' }];
 
 /** `slot`: the slot's id (with "#behind" for the GIF behind), for pausing it on a picture. */
-export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gif: GifRecipe;
-  onChange: (g: GifRecipe) => void; inner?: boolean }) {
+/** `video`: clips are allowed (socials). */
+export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: string; gif: GifRecipe;
+  onChange: (g: GifRecipe) => void; inner?: boolean; video?: boolean }) {
+  const asVideo = gif.as === 'video';
   const file = useRef<HTMLInputElement>(null), behindFile = useRef<HTMLInputElement>(null);
   // Keying in progress; an upload's failure.
   const [busy, setBusy] = useState(false);
@@ -53,7 +68,7 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
   // A picture without a focus gets its subject's (the photo's analysis, on-device, cached): new
   // ones, and the slot's own photo. Applied to the recipe as it is by then, not as it was.
   const latest = useRef({ gif, set }); latest.current = { gif, set };
-  const unframed = gif.images.filter(i => !i.focus && !i.source).map(i => i.src).join('\n');
+  const unframed = gif.images.filter(i => !i.focus && !i.source && !i.kind).map(i => i.src).join('\n');
   useEffect(() => {
     if (!unframed) return;
     let live = true;
@@ -78,7 +93,8 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
     setBusy(true);
     const out: GifImage[] = [];
     for (const im of images) {
-      if (im.source) { out.push(im); continue; }
+      // A clip is kept as shot: keying every frame isn't built.
+      if (im.source || im.kind) { out.push(im); continue; }
       // A new cut-out starts with the default shadow (a photo shown as shot has none).
       try { out.push({ ...im, src: await store(await keyOut(im.src)), source: im.src, shadow: undefined }); }
       catch { out.push(im); }
@@ -92,15 +108,20 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
     set(withLook({ ...gif, cutOut: on, images }, motionId, framingId));
   };
   // New images go on the end of the recipe as it is once they're in (an upload or a key takes a while).
-  const add = async (...srcs: string[]) => {
-    const fresh = srcs.map(src => ({ src })), images = gif.cutOut ? await cutOut(fresh) : fresh;
+  // A Video's clip is replaced, not added to.
+  const add = async (...fresh: GifImage[]) => {
+    const images = gif.cutOut ? await cutOut(fresh) : fresh;
     const { gif: g, set: save } = latest.current, [m, f] = lookOf(g);
+    if (asVideo) return images[0] && save({ ...g, images: [{ ...images[0], fit: 'cover' }] });
     save(withLook({ ...g, images: [...g.images, ...images] }, m, f));
   };
-  const upload = async (files: File[]) => {
-    if (!files.length) return setSaid('None of those are pictures.');
-    setSaid(''); setBusy(true);
-    const stored = await Promise.allSettled(files.map(f => storable(f).then(store)
+  const upload = async (all: File[]) => {
+    // Video is for socials; a Video takes one clip and nothing else.
+    const files = asVideo ? all.filter(isClip).slice(0, 1) : video ? all : all.filter(f => !isClip(f));
+    if (!files.length) return setSaid(asVideo ? 'Drop or pick a video (MP4, MOV or WebM).'
+      : all.some(isClip) ? 'Video is for socials only.' : 'None of those are pictures.');
+    setSaid(all.length > files.length && !asVideo ? 'Video is for socials only: those were left out.' : ''); setBusy(true);
+    const stored = await Promise.allSettled(files.map(f => storable(f).then(store).then(src => isClip(f) ? clipOf(src) : { src })
       .catch(e => { throw new Error(String(e?.message ?? e).startsWith(f.name) ? e.message : `${f.name}: ${e?.message ?? e}`); })));
     setBusy(false);
     const failed = stored.flatMap(r => r.status === 'rejected' ? [String(r.reason?.message ?? r.reason)] : []);
@@ -108,7 +129,8 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
     await add(...stored.flatMap(r => r.status === 'fulfilled' ? [r.value] : []));
   };
   // With Remove background on, an image that isn't a cut-out had no flat background to key.
-  const unkeyed = gif.cutOut ? gif.images.filter(i => !i.source).length : 0;
+  const unkeyed = gif.cutOut ? gif.images.filter(i => !i.source && !i.kind).length : 0;
+  const clips = gif.images.some(i => i.kind), stills = gif.images.some(i => !i.kind);
   // Its place in the slot, as a % typed in: kept inside the slot, never smaller than a tenth of it.
   const box = gif.box ?? WHOLE;
   const placeAt = (k: keyof GifBox, v: number) => {
@@ -128,7 +150,7 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
   const behindName = gif.behind ? { image: 'A picture', gif: 'A GIF' }[gif.behind.kind] : 'Nothing';
   const layers = !inner && <div className="st-row gif-mode">
     {(['gif', 'behind'] as const).map(l => <button key={l} className={layer === l ? 'on' : ''}
-      onClick={() => { pauseOn(null); setLayer(l); }}>{l === 'gif' ? 'The GIF' : `Behind: ${behindName}`}</button>)}
+      onClick={() => { pauseOn(null); setLayer(l); }}>{l === 'gif' ? asVideo ? 'The video' : 'The GIF' : `Behind: ${behindName}`}</button>)}
   </div>;
   if (layers && layer === 'behind') return <div className="gif-panel">
     {layers}
@@ -152,7 +174,7 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
           err => setSaid(err instanceof Error ? err.message : String(err)));
       }} />
     </>}
-    {gif.behind?.kind === 'gif' && <GifPanel inner slot={`${slot}#behind`} gif={gif.behind.gif}
+    {gif.behind?.kind === 'gif' && <GifPanel inner video={video} slot={`${slot}#behind`} gif={gif.behind.gif}
       onChange={g => set({ ...gif, behind: { kind: 'gif', gif: g } })} />}
     {said && <p className="muted">{said}</p>}
   </div>;
@@ -164,9 +186,12 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       e.preventDefault(); setOver(false);
       // A picture dragged out of a web page comes as its link, which the page's site won't hand over.
       if (!e.dataTransfer.files.length) return setSaid('That came as a link, not a file. Save the picture first, then drop the file from Finder.');
-      void upload(pictures(e.dataTransfer.files));
+      void upload(media(e.dataTransfer.files));
     }}>
     {layers}
+    {asVideo && !gif.images.length && <p className="muted">Upload a video (MP4, MOV or WebM), or drop one on this panel.
+      It plays muted, from its in point, for as long as you set.</p>}
+    {!asVideo && <>
     <div className="st-row gif-look">
       <b>{lookName(gif.look) || 'Custom'}</b>
       <button className="gif-shuffle" onClick={() => set(shuffle(gif))}>Shuffle</button>
@@ -207,8 +232,10 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
           {['left', 'right', 'up', 'down'].map(d => <option key={d} value={d}>{d}</option>)}
         </select>}
     </div>
-    {timing('hold', 0.3, 4, 'Hold')}
+    {/* Hold is the stills'; a clip holds for its own length. */}
+    {stills && timing('hold', 0.3, 4, clips ? 'Hold (stills)' : 'Hold')}
     {motion.transition !== 'cut' && timing('move', 0.1, 1.5, 'Move')}
+    </>}
 
     {!inner && <>
       <h4>Place in the slot</h4>
@@ -218,23 +245,39 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
             onChange={e => placeAt(k, Number(e.target.value) / 100)} /></label>)}
       </div>
       <button disabled={!gif.box} onClick={() => set({ ...gif, box: undefined })}>Fill the slot</button>
-      <p className="muted">Or drag the GIF on the asset, and a corner to size it.</p>
+      <p className="muted">Or drag the {asVideo ? 'video' : 'GIF'} on the asset, and a corner to size it.</p>
 
     </>}
 
-    <h4>Images · {gif.images.length}</h4>
+    {!asVideo && <h4>Images · {gif.images.length}</h4>}
     <ol className="gif-images">
       {gif.images.map((im, i) => <li key={i}>
         <div className="st-row">
-          <img src={im.src} alt="" className={im.source ? 'cut' : undefined} />
+          {im.kind ? <span className="gif-clip"><video src={`${im.src}#t=${im.start ?? 0}`} muted preload="metadata" /><b>▶</b></span>
+            : <img src={im.src} alt="" className={im.source ? 'cut' : undefined} />}
           {/* Framed by hand: the GIF holds on it, a drag on the asset moves it, the wheel zooms. */}
           <button className={framing === i ? 'on' : ''}
             onClick={() => pauseOn(framing === i ? null : { slot, image: i })}>{framing === i ? 'Done' : 'Frame'}</button>
+          {!asVideo && <>
           <button disabled={i === 0} onClick={() => move(i, -1)} aria-label="Earlier">▲</button>
           <button disabled={i === gif.images.length - 1} onClick={() => move(i, 1)} aria-label="Later">▼</button>
           <button disabled={gif.images.length < 2} aria-label="Remove"
             onClick={() => set({ ...gif, images: gif.images.filter((_, k) => k !== i) })}>✕</button>
+          </>}
         </div>
+        {/* A clip's own in point and length (its hold): on clips only. */}
+        {im.kind && (() => {
+          const whole = im.duration ?? 10, from = im.start ?? 0, most = Math.max(0.5, Math.min(10, whole - from));
+          return <div className="gif-trim">
+            <label><span>In<b>{from.toFixed(2)} s</b></span>
+              <input type="range" min={0} max={Math.max(0, whole - 0.5)} step={0.05} value={from}
+                onChange={e => { const start = Number(e.target.value);
+                  setImage(i, { start, length: Math.min(im.length ?? 3, Math.max(0.5, Math.min(10, whole - start))) }); }} /></label>
+            <label><span>Length<b>{(im.length ?? most).toFixed(2)} s</b></span>
+              <input type="range" min={0.5} max={most} step={0.05} value={Math.min(im.length ?? most, most)}
+                onChange={e => setImage(i, { length: Number(e.target.value) })} /></label>
+          </div>;
+        })()}
         {/* A cut-out's own shadow, and how strong it is. */}
         {im.source && <div className="st-row gif-shadow">
           <select value={im.shadow ?? 'contact'} aria-label="Shadow"
@@ -245,7 +288,7 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
             value={im.shadowOpts?.opacity ?? 0.45} aria-label="Shadow strength" title="Shadow strength"
             onChange={e => setImage(i, { shadowOpts: { ...im.shadowOpts, opacity: Number(e.target.value) } })} />}
         </div>}
-        {!im.source && gif.cutOut && !busy && <p className="muted">No flat background: kept as shot.</p>}
+        {!im.source && gif.cutOut && !busy && <p className="muted">{im.kind ? 'A clip is' : 'No flat background:'} kept as shot.</p>}
         {framing === i && <div className="gif-frame-note">
           <p className="muted">Drag on the asset to move the picture{im.fit === 'cover' ? ' under its box' : ' in the GIF'};
             scroll to zoom.</p>
@@ -260,15 +303,19 @@ export function GifPanel({ slot, gif, onChange: set, inner }: { slot: string; gi
       </li>)}
     </ol>
 
-    <h4>Add an image</h4>
-    <ul className="lib photos">
-      {byKind('photo').map(i => <li key={i.id}><button title={i.name} disabled={busy} onClick={() => void add(i.file)}>
-        <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
-    </ul>
-    <button disabled={busy} onClick={() => file.current?.click()}>Upload images…</button>
-    <p className="muted">Pick several at once, or drop them anywhere on this panel.</p>
-    <input ref={file} type="file" accept="image/*" multiple hidden onChange={e => {
-      const files = pictures(e.target.files); e.target.value = '';
+    {asVideo ? <>
+      <button disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Uploading…' : gif.images.length ? 'Replace the video…' : 'Upload a video…'}</button>
+    </> : <>
+      <h4>Add an image{video ? ' or clip' : ''}</h4>
+      <ul className="lib photos">
+        {byKind('photo').map(i => <li key={i.id}><button title={i.name} disabled={busy} onClick={() => void add({ src: i.file })}>
+          <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
+      </ul>
+      <button disabled={busy} onClick={() => file.current?.click()}>{video ? 'Upload images or clips…' : 'Upload images…'}</button>
+      <p className="muted">Pick several at once, or drop them anywhere on this panel.{video ? ' Clips play muted.' : ''}</p>
+    </>}
+    <input ref={file} type="file" accept={asVideo ? 'video/*' : video ? 'image/*,video/*' : 'image/*'} multiple={!asVideo} hidden onChange={e => {
+      const files = media(e.target.files); e.target.value = '';
       void upload(files);
     }} />
     {said && <p className="muted">{said}</p>}

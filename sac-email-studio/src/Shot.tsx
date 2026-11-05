@@ -54,7 +54,11 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   useEffect(() => {
     // Every GIF on the page to time t, resolved once it's painted.
     (window as unknown as { __gifTime: (t: number) => Promise<void> }).__gifTime = t => new Promise(done => {
-      setGifTime(t); requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      setGifTime(t);
+      // Painted, and every clip parked on its frame (GifSlot's Clip marks one still seeking).
+      const settled = () => document.querySelector('video[data-seeking]') || [...document.querySelectorAll('video')].some(v => v.readyState < 2)
+        ? setTimeout(settled, 10) : requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      requestAnimationFrame(settled);
     });
   }, []);
   const [sheet, setSheet] = useState<Sheet | null>(null);

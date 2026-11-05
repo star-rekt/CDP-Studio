@@ -47,7 +47,7 @@ const hex = (v, dflt, path) => {
 function image(raw, i) {
   const p = `images[${i}]`;
   if (!isObj(raw)) fail(p, 'must be an object');
-  only(raw, ['src', 'kind', 'start', 'loop', 'background', 'bgColor', 'shadow', 'shadowOpts', 'fit', 'scale', 'dx', 'dy', 'focus'], p);
+  only(raw, ['src', 'kind', 'start', 'loop', 'background', 'bgColor', 'shadow', 'shadowOpts', 'fit', 'scale', 'dx', 'dy', 'focus', 'hold'], p);
   const focus = raw.focus ?? {};
   if (!isObj(focus)) fail(`${p}.focus`, 'must be an object');
   only(focus, ['x', 'y'], `${p}.focus`);
@@ -67,7 +67,9 @@ function image(raw, i) {
   // background is gone. On a retained photo it would be a box.
   if (shadow !== 'none' && background === 'retain')
     fail(`${p}.shadow`, `'${shadow}' needs background 'cutout' or 'color'; a retained photo has no outline to shadow`);
-  return { src: raw.src, kind, start: num(raw.start, [0, 3600], 0, `${p}.start`),
+  // This cell's own hold; absent means the recipe's shared `motion.hold`.
+  const hold = raw.hold === undefined ? {} : { hold: num(raw.hold, LIMITS.hold, undefined, `${p}.hold`) };
+  return { ...hold, src: raw.src, kind, start: num(raw.start, [0, 3600], 0, `${p}.start`),
     loop: raw.loop === undefined ? true : (typeof raw.loop === 'boolean' ? raw.loop : fail(`${p}.loop`, 'must be true or false')),
     background, bgColor: hex(raw.bgColor, '#000000', `${p}.bgColor`), shadow,
     shadowOpts: { opacity: num(so.opacity, [0, 1], 0.45, `${p}.shadowOpts.opacity`),
@@ -147,8 +149,9 @@ export function validate(raw) {
 /** The frame count a recipe produces; kept here so validate needs no import cycle. */
 export function framesFor(r) {
   const n = r.images.length, { move, fps, hold } = r.motion;
+  const holds = r.images.reduce((a, i) => a + (i.hold ?? hold), 0);
   // A video moves during its hold, so every instant of the loop is sampled.
-  if (r.images.some(i => i.kind === 'video')) return Math.round((n * hold + (n - 1) * move) * fps);
+  if (r.images.some(i => i.kind === 'video')) return Math.round((holds + (n - 1) * move) * fps);
   const steps = move === 0 ? 0 : Math.max(1, Math.round(move * fps));
   return n + (n - 1) * Math.max(0, steps - 1);
 }

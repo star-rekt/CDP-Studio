@@ -7,7 +7,7 @@
  *  A loop is N holds with N-1 transitions between them, and the restart from
  *  the last image to the first is a cut (Figma loops the timeline, so every
  *  track says where it starts at 0). A recipe with `move: 0` is all cuts. */
-import { durationOf } from '../../server/gif/timeline.mjs';
+import { durationOf, holdOf, startOf } from '../../server/gif/timeline.mjs';
 import type { Recipe } from '../../server/gif/validate.mjs';
 
 /** The properties used here, by the names Figma's `KeyframePropertyFieldName` gives them. */
@@ -21,10 +21,9 @@ export type Motion = { duration: number; frames: { index: number; tracks: Motion
 const sec = (t: number) => Math.round(t * 1e4) / 1e4;
 
 export function motionTracks(recipe: Recipe): Motion {
-  const { hold, move, direction, ease } = recipe.motion;
+  const { move, direction, ease } = recipe.motion;
   const { w, h } = recipe.slot;
   const n = recipe.images.length;
-  const step = hold + move;
   const easing = ease === 'easeInOut' ? 'EASE_IN_AND_OUT' : 'LINEAR';
   const vertical = direction === 'up' || direction === 'down';
   const field: MotionField = vertical ? 'TRANSLATION_Y' : 'TRANSLATION_X';
@@ -45,7 +44,7 @@ export function motionTracks(recipe: Recipe): Motion {
 
   for (let g = 0; g < n - 1; g++) {
     const out = g, into = g + 1;
-    const t0 = g * step + hold, t1 = t0 + move;
+    const t0 = startOf(recipe, g) + holdOf(recipe, g), t1 = t0 + move;
     // With no time to move in, every gap is a cut, whatever it was called (as stateAt draws it).
     const kind = move === 0 ? 'cut' : recipe.motion.transitions[g];
     switch (kind) {
@@ -78,13 +77,13 @@ export function motionTracks(recipe: Recipe): Motion {
   // taken it out of view; the plugin sets each layer's own opacity to its track's value at 0,
   // so at rest only the first picture shows, as it does at 0.
   for (let i = 1; i < n; i++) {
-    const arrive = sec((i - 1) * step + hold);
+    const arrive = sec(startOf(recipe, i - 1) + holdOf(recipe, i - 1));
     const keys = tracks[i].get('OPACITY');
     if (keys && keys[0].value === 0) continue;
     const shown: MotionKeyframe[] = [{ t: 0, value: 0, easing: 'HOLD' }, { t: arrive, value: 1, easing: 'HOLD' }];
     if (keys) { tracks[i].set('OPACITY', [...shown, ...keys.filter(k => k.t > arrive)]); continue; }
     const leaves = i < n - 1 && move > 0 && ['push', 'slide'].includes(recipe.motion.transitions[i]);
-    tracks[i].set('OPACITY', leaves ? [...shown, { t: sec(i * step + hold + move), value: 0, easing: 'HOLD' }] : shown);
+    tracks[i].set('OPACITY', leaves ? [...shown, { t: sec(startOf(recipe, i) + holdOf(recipe, i) + move), value: 0, easing: 'HOLD' }] : shown);
   }
 
   return {

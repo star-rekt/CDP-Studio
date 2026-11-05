@@ -2,10 +2,11 @@
  *  recipe is validated as the gif-lab's (toRecipe + validate), timed by its
  *  stateAt and placed by its geometry (server/gif/place.mjs), so this is the
  *  picture the .gif and the Figma Motion export are made of. GifTime freezes
- *  every GIF at one moment (the export page's &t=). */
+ *  every GIF at one moment (the export page's &t=). A clip (socials) plays
+ *  while it's on, from its in point; frozen, it's parked on the instant. */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { validate, type Recipe } from '../../server/gif/validate.mjs';
-import { stateAt } from '../../server/gif/timeline.mjs';
+import { clipElapsed, startOf, stateAt } from '../../server/gif/timeline.mjs';
 import { boxOf, place } from '../../server/gif/place.mjs';
 import { toRecipe, type GifRecipe } from './recipe';
 
@@ -44,13 +45,13 @@ export function GifSlot({ gif, held }: { gif: GifRecipe; held?: number }) {
     // Clear: a cut-out shows what's behind the slot, not white.
     style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
     {typeof recipe === 'string' && <span className="gif-error">{recipe}</span>}
-    {recipe && typeof recipe !== 'string' && <Frame recipe={recipe} t={held !== undefined ? held * (recipe.motion.hold + recipe.motion.move) : at ?? t}
-      natural={natural}
+    {recipe && typeof recipe !== 'string' && <Frame recipe={recipe} t={held !== undefined ? startOf(recipe, held) : at ?? t}
+      live={held === undefined && at === undefined} natural={natural}
       loaded={(src, w, h) => setNatural(n => n[src] ? n : { ...n, [src]: { w, h } })} />}
   </div>;
 }
 
-function Frame({ recipe: r, t, natural, loaded }: { recipe: Recipe; t: number;
+function Frame({ recipe: r, t, live, natural, loaded }: { recipe: Recipe; t: number; live: boolean;
   natural: Record<string, { w: number; h: number }>; loaded: (src: string, w: number, h: number) => void }) {
   const s = stateAt(r, t), { w: W, h: H } = r.slot;
   const m = s.from === s.to ? null : place(r.motion.transitions[s.from], r.motion.direction, s.progress, W, H);
@@ -70,12 +71,41 @@ function Frame({ recipe: r, t, natural, loaded }: { recipe: Recipe; t: number;
         return <div style={{ position: 'absolute', left: box.x + (box.w - w) / 2, top: box.y + box.h - h * 0.35,
           width: w, height: h, borderRadius: '50%', background: `rgba(0,0,0,${o.opacity})`, filter: `blur(${o.blur / 2}px)` }} />;
       })()}
-      <img src={spec.src} alt="" draggable={false}
-        ref={el => { if (el?.complete && el.naturalWidth) loaded(spec.src, el.naturalWidth, el.naturalHeight); }}
-        onLoad={e => loaded(spec.src, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
-        style={box ? { position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h,
+      {(() => {
+        const style: React.CSSProperties = box ? { position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h,
           filter: spec.shadow === 'drop' ? `drop-shadow(0 ${o.offsetY}px ${o.blur}px rgba(0,0,0,${o.opacity}))` : undefined }
-          : { position: 'absolute', opacity: 0 }} />
+          : { position: 'absolute', opacity: 0 };
+        return spec.kind === 'video'
+          ? <Clip src={spec.src} at={spec.start + clipElapsed(r, i, t)} from={spec.start} loop={spec.loop} on={!!pose} live={live}
+            style={style} loaded={(w, h) => loaded(spec.src, w, h)} />
+          : <img src={spec.src} alt="" draggable={false}
+            ref={el => { if (el?.complete && el.naturalWidth) loaded(spec.src, el.naturalWidth, el.naturalHeight); }}
+            onLoad={e => loaded(spec.src, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} style={style} />;
+      })()}
     </div>;
   })}</>;
+}
+
+/** A clip in its cell. Live, it plays while it's on screen, put back where the loop says it
+ *  is whenever it drifts (so it keeps to its in point and length, not the whole video's), and
+ *  goes back to its in point when it leaves; frozen, it's parked on the instant `at`, marked
+ *  `data-seeking` until it's there (the export waits on that). */
+function Clip({ src, at, from, loop, on, live, style, loaded }: { src: string; at: number; from: number; loop: boolean;
+  on: boolean; live: boolean; style: React.CSSProperties; loaded: (w: number, h: number) => void }) {
+  const v = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = v.current; if (!el || el.readyState < 1) return;
+    if (!on) { el.pause(); if (el.currentTime !== from) el.currentTime = from; return; }
+    const dur = el.duration || 1, want = loop ? at % dur : Math.min(at, dur - 0.05);
+    if (live) {
+      if (Math.abs(el.currentTime - want) > 0.25) el.currentTime = want;
+      if (el.paused) void el.play().catch(() => {});
+      return;
+    }
+    el.pause();
+    if (Math.abs(el.currentTime - want) > 0.01) { el.dataset.seeking = ''; el.currentTime = want; }
+  });
+  return <video ref={v} src={src} muted playsInline preload="auto" style={style}
+    onLoadedMetadata={e => loaded(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+    onSeeked={e => { delete e.currentTarget.dataset.seeking; }} />;
 }

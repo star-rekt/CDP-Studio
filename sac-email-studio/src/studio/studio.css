@@ -233,3 +233,7 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-edit .gif-play button { width: auto; margin: 0; padding: 6px 10px; }
 .st-edit .gif-play .gif-pause { min-width: 92px; }
 .st-edit .gif-frame-note { border-left: 3px solid #1e6bff; padding-left: 8px; margin: 6px 0; }
+.gif-images .gif-clip { position: relative; margin-right: auto; }
+.gif-images .gif-clip video { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; display: block; background: #111; }
+.gif-images .gif-clip b { position: absolute; left: 4px; bottom: 2px; color: #fff; font-size: 11px; text-shadow: 0 0 3px #000; }
+.st-edit .gif-trim { margin-top: 4px; }

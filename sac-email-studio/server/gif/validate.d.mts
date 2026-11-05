@@ -15,6 +15,8 @@ export type Recipe = {
     fit: 'contain' | 'cover'; scale: number; dx: number; dy: number;
     /** The point (0-1) a cover crop keeps in the middle, as near as the picture's edges allow. */
     focus: { x: number; y: number };
+    /** This cell's own hold in seconds (within `LIMITS.hold`); absent means `motion.hold`. */
+    hold?: number;
   }[];
   motion: {
     transition: Transition; transitions: Transition[];

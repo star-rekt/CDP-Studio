@@ -173,8 +173,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
   const gif = api.edits.gif?.[id];
-  // A GIF fills the same slot, so it's picked, exported and laid out as the photo was.
-  if (gif) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
+  // A GIF fills the same slot, so it's picked, exported and laid out as the photo was
+  // (a Video with no clip yet shows the photo until one is added).
+  if (gif?.images.length) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
     className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
     style={{ pointerEvents: 'auto', ...style }} onMouseDown={() => on && api.select(id)}
     title={on ? 'GIF · click to edit' : undefined}>
@@ -245,16 +246,23 @@ export function PicturePanel({ id }: { id: string }) {
     </label>
   );
   const gif = api.edits.gif?.[id];
-  // Image or GIF: a GIF starts from the photo the slot shows now.
-  const mode = <div className="st-row gif-mode" role="radiogroup" aria-label="Image or GIF">
-    <button className={gif ? '' : 'on'} aria-pressed={!gif} onClick={() => gif && api.setGif(id, null)}>Image</button>
-    <button className={gif ? 'on' : ''} aria-pressed={!!gif} onClick={() => {
-      if (gif) return;
+  // Image, GIF or (socials only: an asset's id starts with its format) Video. A GIF starts
+  // from the photo the slot shows now; a Video from a clip uploaded or dropped.
+  const social = /^paid-social/.test(id);
+  const now = gif?.as === 'video' ? 'video' : gif ? 'gif' : 'image';
+  const mode = <div className="st-row gif-mode" role="radiogroup" aria-label="Image, GIF or Video">
+    <button className={now === 'image' ? 'on' : ''} aria-pressed={now === 'image'} onClick={() => gif && api.setGif(id, null)}>Image</button>
+    <button className={now === 'gif' ? 'on' : ''} aria-pressed={now === 'gif'} onClick={() => {
+      if (now === 'gif') return;
+      // From a Video, the GIF starts from its clip (the slot shows the clip, not the photo).
       const src = document.querySelector(`[data-id="${CSS.escape(id)}"] img`)?.getAttribute('src');
-      if (src) api.setGif(id, startGif([{ src }]));
+      const from = gif?.images.length ? gif.images : src ? [{ src }] : [];
+      if (from.length) api.setGif(id, startGif(from));
     }}>GIF</button>
+    {social && <button className={now === 'video' ? 'on' : ''} aria-pressed={now === 'video'}
+      onClick={() => now !== 'video' && api.setGif(id, { as: 'video', images: [] })}>Video</button>}
   </div>;
-  if (gif) return <>{mode}<GifPanel slot={id} gif={gif} onChange={g => api.setGif(id, g)} /></>;
+  if (gif) return <>{mode}<GifPanel slot={id} gif={gif} video={social} onChange={g => api.setGif(id, g)} /></>;
   return (
     <>
       {mode}

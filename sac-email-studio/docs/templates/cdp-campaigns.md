@@ -141,6 +141,13 @@ lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
 
 ## History
 Newest first.
+- **2026-11-05**: Video on socials (`paid-social-*` only). A photo slot there is **Image | GIF |
+  Video**: a Video is one clip (In, Length, Frame, Place, Behind); a GIF takes clips beside stills,
+  each clip with its own In and Length (its own hold: the gif-lab session's G11, `holdOf`/`startOf`
+  in `server/gif/timeline.mjs`), and Hold becomes "Hold (stills)". The store keeps MP4/MOV/WebM
+  up to 100 MB (pictures 20 MB) and serves byte ranges; the preview plays a clip muted within its
+  window, and the export page waits for every clip to be parked on its frame. Still to come: the
+  `.mp4` in the zip (G12) and video fills in Figma (after the Motion video spike).
 - **2026-11-03**: The GIF panel's layers are side by side: **The GIF** and **Behind**, picked at
   the top (the GIF behind was a panel nested in the GIF's). Images upload several at once, or
   drop on the panel from Finder; a picture that isn't PNG or JPEG by its bytes (a WebP saved as

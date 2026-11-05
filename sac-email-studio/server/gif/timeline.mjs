@@ -11,22 +11,32 @@ export const EASE = {
   easeInOut: p => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2),
 };
 
+/** Cell i's hold: its own, else the recipe's shared one. */
+export const holdOf = (r, i) => r.images[i].hold ?? r.motion.hold;
+
+/** When cell i's hold begins: the earlier holds and moves summed. */
+export const startOf = (r, i) => {
+  let t = 0;
+  for (let k = 0; k < i; k++) t += holdOf(r, k) + r.motion.move;
+  return t;
+};
+
 export const durationOf = r => {
   const n = r.images.length;
-  return n * r.motion.hold + (n - 1) * r.motion.move;
+  return startOf(r, n - 1) + holdOf(r, n - 1);
 };
 
 /** What is on screen at t (seconds, wrapped into the loop). `progress` is
  *  already eased; 0 means `from` alone, 1 means `to` alone. */
 export function stateAt(r, t) {
-  const { hold, move, ease } = r.motion, n = r.images.length;
+  const { move, ease } = r.motion, n = r.images.length;
   const D = durationOf(r);
   const at = ((t % D) + D) % D;
-  const step = hold + move;
   // A moment that is meant to be the start of a clip can land a hair before it
   // (3 * 1.2 is 3.5999999999999996), which would show the clip before it.
-  const i = Math.min(n - 1, Math.floor(at / step + 1e-9));
-  const into = at - i * step;
+  let i = 0;
+  while (i < n - 1 && at + 1e-9 >= startOf(r, i + 1)) i++;
+  const into = at - startOf(r, i), hold = holdOf(r, i);
   if (i === n - 1 || into < hold || move === 0) return { from: i, to: i, progress: 0, index: i };
   const p = EASE[ease]((into - hold) / move);
   return { from: i, to: i + 1, progress: p, index: p >= 0.5 ? i + 1 : i };
@@ -40,7 +50,7 @@ export const hasVideo = r => r.images.some(i => i.kind === 'video');
  *  `start` and wraps or clamps to its length. */
 export function clipElapsed(r, i, t) {
   const D = durationOf(r), at = ((t % D) + D) % D;
-  return Math.max(0, at - i * (r.motion.hold + r.motion.move));
+  return Math.max(0, at - startOf(r, i));
 }
 
 /** Frames to capture. A still recipe: one frame per hold, and (move * fps - 1) between each
@@ -49,7 +59,7 @@ export function clipElapsed(r, i, t) {
  *  forward instead of accumulating, so the loop's length stays true.
  *  A recipe with a video is sampled at every 1/fps instead. */
 export function schedule(r) {
-  const { hold, move, fps } = r.motion, n = r.images.length;
+  const { move, fps } = r.motion, n = r.images.length;
   if (hasVideo(r)) {
     const count = Math.round(durationOf(r) * fps);
     let carry = 0;
@@ -62,7 +72,7 @@ export function schedule(r) {
   const steps = move === 0 ? 0 : Math.max(1, Math.round(move * fps));
   const frames = [];
   for (let i = 0; i < n; i++) {
-    const t0 = i * (hold + move), tweens = i < n - 1 && steps > 0;
+    const t0 = startOf(r, i), hold = holdOf(r, i), tweens = i < n - 1 && steps > 0;
     // A hold that leads into a tween also covers the tween's first interval
     // (the tween's own frames start at interval 1), so the spans add up to
     // hold + move exactly.
