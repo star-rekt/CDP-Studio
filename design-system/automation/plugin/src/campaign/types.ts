@@ -1,1 +1,0 @@
-export type Requirement = {id:string;channel:string;placement:string;phase:string;kind:'visual'|'copy'|'handoff';sourceQuote:string;parentId?:string;dependsOn?:string[];relation?:'derive-design-from';source?:{start:number;end:number;line:number};origin?:'brief-explicit'|'derived-from-reuse';details?:string;expectedText?:string};

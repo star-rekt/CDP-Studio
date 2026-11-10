@@ -1,7 +1,29 @@
+node_modules
+dist
+dist-desktop
+desktop-release
+public/photos/*.jpg
+tsconfig.tsbuildinfo
+server/.shots
+data/sessions
+data/media-library.json
+data/photo-analysis.json
+data/figma-gallery/
+data/exports
+measured/
+
+# Figma frame renders for the position overlay (npm run figma:pull)
+dev/bump-preview/figma/
+
+# Figma vendor-logo search cache (server/figmaLogos.ts)
+data/figma-logos/
+
+# Carried over from the SAC monorepo's root
 .DS_Store
-node_modules/
 .codegraphy/
 .env*
 *.log
 **/release/
 **/src/config/image-bytes.json
+.gstack/
+data/gif-cache/

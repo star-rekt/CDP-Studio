@@ -1,4 +1,0 @@
-import {it,expect} from 'vitest';
-import {readFileSync} from 'node:fs';
-const read=(p:string)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-it('ships no Claude SDK, local server endpoint or experimental mutation path',()=>{const pkg=JSON.parse(read('package.json'));expect(pkg.dependencies).toBeUndefined();const manifest=JSON.parse(read('manifest.json'));expect(manifest.networkAccess.devAllowedDomains).toBeUndefined();expect(manifest.networkAccess.allowedDomains).toEqual(['https://www.wrike.com','https://app-eu.wrike.com','https://app-us2.wrike.com','https://api.figma.com']);const bundle=read('dist/code.js')+read('dist/ui.html');expect(bundle).not.toMatch(/api\.anthropic\.com|localhost:3847|sac_studio_write|DesktopBridge|dangerouslyAllowBrowser/);expect(read('dist/ui.html')).toContain('Read pasted brief');});

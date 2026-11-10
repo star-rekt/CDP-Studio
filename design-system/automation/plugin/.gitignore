@@ -1,7 +1,0 @@
-node_modules/
-dist/
-release/
-coverage/
-src/config/image-bytes.json
-src/config/brand-artwork.json
-*.tsbuildinfo

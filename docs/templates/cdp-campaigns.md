@@ -1,0 +1,171 @@
+# CDP Campaigns — template notes
+
+Backcountry brand campaigns (CDP). Unlike Bump, Flash and Named Sale, where the brief picks one
+template, a CDP board carries **several designs per asset type** in one file: the designs are
+the template's options, not separate templates. Dev server only for now; being compiled in the
+template lab (`template-lab/work/<frame>--<node>`). A gif lab (`SAC_Sale_Template_Automation/gif-lab/`,
+outside git; its engine is in `server/gif/`) packages with this template and is to join the brief build later.
+
+## Where it lives
+CDP Studio is **its own app and repo** (since 2026-11-10), `~/BC-Workspaces/CDP-Studio`, branch
+`main`, with the app at the root. It was split from SAC's `cdp-campaigns` branch with its history;
+the SAC repo is the local remote `sac`, fetch only (push is disabled), for cherry-picking SAC
+features. It ships on its own and bundles nothing from SAC.
+- **Run:** `cd ~/BC-Workspaces/CDP-Studio && npm run dev` → http://localhost:5188 (connector :5189,
+  the defaults now, so it runs beside the SAC app on :5178).
+- **Its own copies:** `public/photos`, `data/figma-gallery`, `data/figma-logos` and `.env` (the Figma
+  token) are real files now, not links into SAC. All are git-ignored.
+- **Templates:** still made in SAC's template lab, pointed here:
+  `SAC_STUDIO_SRC=~/BC-Workspaces/CDP-Studio ./run.sh`.
+- **The old worktree** is kept at `~/BC-Workspaces/CDP-Studio.worktree-old` until this repo is
+  trusted; then `git -C ~/BC-Workspaces/SAC_Sale_Template_Automation worktree remove
+  ~/BC-Workspaces/CDP-Studio.worktree-old`.
+
+## In the app (Phase 1, 2026-11-03)
+- **Template `cdp_campaigns`** (`src/templates/specs/cdp_campaigns.ts`): Bump 2's vocabulary for
+  the formats the boards don't have (as Named Sale), plus **its own formats**: `lp-desktop`,
+  `lp-mobile`, `plp-card-desktop`, `plp-card-mobile` and `paid-social-story`, each at its board
+  size. These come from a new spec field, `own`, which no other template uses. Its board record is in
+  `src/data/references.json` (no measured assets, type `cdp`).
+- **Frames:** `src/render/templates/cdp-campaigns/` (`designs.ts`, `components.ts`, `frames/`,
+  router `Cdp.tsx`), 26 designs; images in `public/figma-assets/cdp-campaigns/` (62 MB), 49 marks
+  `cdp-campaigns-*`. Routed by one line in `src/render/One.tsx`; designs offered in Build via
+  `EMAIL_VARIANTS` / `SITE_VARIANTS` (`src/templates/variants.ts`). Emails are whole designs for
+  now (modules: Phase 2).
+- **Integrated** by the lab: `node integrate.mjs --template cdp-campaigns --formats cdp-formats.json <26 projects>`,
+  with `SAC_STUDIO_SRC` pointing at this folder's `sac-email-studio` when re-run (`../template-lab.md`).
+- **Checked:** a campaign with every design (26 assets, `data/sessions/cdptest01.json`) exported as
+  PNGs and compared with the lab's own render of each frame:
+  - 22 of 26 match at 96–99.9%;
+  - the 4×5 and 9×16 feeds and Cardiff Story 2 match at 90–93%, as they score in the lab;
+  - four emails are 2–5 px wider in the lab's render (content past the frame) and match at
+    97–99.8% over the 1200 width.
+
+  The gap to the board on the Cardiff socials (a texture's blend and halftone) is the lab's, not
+  the integration's.
+- **Pending:** the Rossignol desktop card (`2:277`) still renders without its photo: its roles are
+  fixed (`"edited": true`), and it needs a **Run again** in the lab, then a re-integration.
+
+## Boards
+| Board | Figma file | Brand, campaign |
+|---|---|---|
+| BC26_0377 | `DsjO8k1F6V8TlVRlTOPYpp` | Picture Organic, "Winter Is Better Shared" |
+| BC26_0394 | `xNPucrwuCtBb08EGnj9oyZ` | Rossignol FW26-27 ski and snow, "For Every Turn" |
+| BC26_0400 | `ZZKkrRsq0jB9BuKC2Kcxvg` | Patagonia, "We've Got This Down" |
+| BC26_0340 | `uDK5kAghrXa082GSvIV3PB` | POC: Goggles email, Arcus helmet email |
+| BC26_0345 | `JuqhP9UV4cA983FTRftsiG` | Cardiff Snowcraft, "The HAWK Has Landed" |
+
+## Asset types, by bucket
+Every frame the lab has compiled (2026-11-03), by bucket, then by design. Score is the lab's
+match to the board (target 98%).
+
+### Email (1200 wide)
+Every email has the same frame: subject line and preview text above it, Backcountry header and
+nav, the campaign body, footer. The body is what differs: these are the designs.
+
+| Design | Board | Frame | Node | Height | Score | Body |
+|---|---|---|---|---|---|---|
+| MDF Template 1 | Picture | MDF_Template_1 | `1:5327` | 3718 | 99.38% | Hero photo with the brand logo, body copy, Shop Now, 2 × 3 product grid, Shop All. |
+| MDF Template 1 | Patagonia | MDF_Template_1 | `1:10070` | 8774 | 97.67% | The same design, longer (48 images): more product rows. |
+| MDF Template 2 | Rossignol | MDF_Template_2 | `2:9769` | 5619 | 92.20% | The second MDF design. |
+| BC Basic Email | Cardiff | BC_Basic_Email_Template | `2094:5656` | 5799 | 94.51% | Product launch: "Sender Name / SL" above, product story. |
+| Product launch, goggles | POC | Goggles email - SKUs TBC | `2015:14558` | 7573 | 97.78% | 24 images; a goggle carousel (the gif lab's `goggles-carousel` fixture). |
+| Product launch, hero style | POC | Arcus helmet email - hero style is the new Arcus helmet, SKUs TBC | `2001:4135` | 6590 | 78.55% | "DROP ALERT"; uses Bright Topic. Low score: to look at. |
+
+### Landing pages (LP)
+Desktop and mobile LPs use **one fixed template**. The only thing a campaign changes is the **LP
+image**, with the brand logo centred on it. Everything else (site header, filters, product grid,
+footer, T&Cs) stays as the board draws it.
+
+| Board | Frame | Node | Size | Score |
+|---|---|---|---|---|
+| Picture | Desktop | `1:4554` | 1280 × 5528 | 98.56% |
+| Cardiff | Desktop | `2094:4458` | 1280 × 6625 | 98.32% |
+| Cardiff | Mobile | `2094:4089` | 360 × 7042 | 96.91% (has a carousel) |
+
+### PLP card
+The listing page's brand card: photo; logo, headline, subhead, Shop Now.
+
+| Board | Frame | Node | Size | Score |
+|---|---|---|---|---|
+| Picture | BC_PLP Card Desktop | `1:4466` | 1757 × 657 | 99.66% |
+| Picture | BC_PLP Card Mobile | `1:4481` | 879 × 1314 | 99.37% |
+| Rossignol | BC_PLP Card Desktop | `2:277` | 1757 × 657 | 57.26% (photo dropped, see Integration checks) |
+| Rossignol | BC_PLP Card Mobile | `2:322` | 879 × 1314 | 99.36% |
+
+### Paid social: stories (1080 × 1920, with Instagram's story chrome)
+Three-frame sequences.
+
+| Board | Frame | Node | Score | Copy |
+|---|---|---|---|---|
+| Picture | Story_1 | `24:4103` | 99.61% | "All-new from" + logo, "Winter is better shared", Shop Now sticker |
+| Picture | Story_2 | `24:4115` | 99.57% | "Organic gear for shared adventures" |
+| Picture | Story_3 | `24:4124` | 99.66% | "Explore the latest from Picture Organic", Shop Now |
+| Rossignol | Story 1_1 | `2:635` | 87.95% | "Perfect your agility across every terrain", "For Every Turn", "GRIP, FLOAT, GO" |
+| Rossignol | Story 1_1 (another version) | `122:1902` | 88.93% | "Now Available At", "For Every Turn", "GRIP, FLOAT, GO" |
+| Rossignol | Story 1_2 | `29:19499` | 99.76% | "Find your flow with our new faves from Rossignol" |
+| Rossignol | Story 1_3 | `2:615` | 99.54% | "Explore more on Rossignol skis and boots", Shop Now |
+| Cardiff | Story 1 | `2094:5644` | 98.17% | "All-mountain freeride, built to charge", "The HAWK Has Landed" |
+| Cardiff | Story 2 | `2094:5615` | 91.50% | Spec callouts (ENDUROedge, AMERIcore, HALF camber) |
+| Cardiff | Story 3 | `2094:5600` | 99.84% | "Now available" |
+
+### Paid social: feed ads
+| Board | Frame | Node | Size | Score |
+|---|---|---|---|---|
+| Cardiff | Paid Social 1x1 | `2094:5943` | 1080 × 1080 | 95.59% |
+| Cardiff | Paid Social 4x5 | `2094:5964` | 1080 × 1350 | 92.40% |
+| Cardiff | Paid Social 9x16 | `2094:5988` | 1080 × 1920 | 88.11% |
+
+## GIFs
+Most GIFs are in the emails (your list, 2026-11-03): Cardiff's BC Basic Email, POC's Arcus
+and Goggles emails, Patagonia's and Picture's MDF Template 1. Socials are images, GIFs or video.
+In Figma a GIF is drawn as **its frames stacked at one position**: BC Basic's Hero holds
+"Hero_Full Price - 1" to "- 5" at the same place; the Goggles email has two frames overlapping
+at y 907; the Arcus email two Heroes. Figma's API exports each frame as a still.
+
+## Integration checks
+Before a frame is integrated, its photo slots must be there. No lab code change for these (your
+call, 2026-11-03): the frame's `code/roles.json` is corrected instead, with `"edited": true` so a
+regenerate keeps it.
+- **Rossignol BC_PLP Card Desktop (`2:277`):** the photo ("BC_PLP Card Image", `24:17105`) came
+  out as `role: "remove"`. The lab's Named Sale rule for a cut-out over the copy
+  (`codegen.mjs`) takes out a PNG covering at least half the frame and stacked above text. This
+  photo is 50.03% of the card and sits beside the copy, not over it. Picture Organic's card is
+  878 px wide (49.9%), so it stayed a photo, and the mobile cards are below the line too. At
+  integration it must be `role: "photo"` (a swappable slot, as on the other cards), not removed.
+- **Under 90%:** Rossignol's desktop card (above), the Arcus helmet email (78.55%), Rossignol's
+  Story 1_1 (both versions, ~88%) and Cardiff's 9x16 (88.11%): to look at before integrating.
+
+## Fonts
+Flama, Flama Condensed, Aktiv Grotesk, Tiempos Headline and Bright Topic: all in the app and the
+lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
+- **Flama 625** (Patagonia's and POC's emails) is between Basic (600) and Medium (650): which
+  cut Figma means is unknown.
+- **Flama 700** is used, but which style Figma gives 700 is a guess (Semibold).
+- **Dosis 500** (the stories' Shop Now sticker) isn't among the app's fonts.
+- **Figma export:** the plugin needs Flama's style names first (550 → Book, not Semibold).
+
+## History
+Newest first.
+- **2026-11-10**: CDP Studio is a standalone repo (`~/BC-Workspaces/CDP-Studio`, `main`), split
+  from SAC's `cdp-campaigns` with its history. The app is at the root; SAC's reference folders
+  (`design-system`, `sac-recreate`, `SAC Style Guide 2`, `breif.txt`) are left out. Package
+  `cdp-studio`; default ports 5188/5189; photos, the Figma gallery and logos, and `.env` copied in
+  (they were links to SAC's).
+- **2026-11-05**: Video on socials (`paid-social-*` only). A photo slot there is **Image | GIF |
+  Video**: a Video is one clip (In, Length, Frame, Place, Behind); a GIF takes clips beside stills,
+  each clip with its own In and Length (its own hold: the gif-lab session's G11, `holdOf`/`startOf`
+  in `server/gif/timeline.mjs`), and Hold becomes "Hold (stills)". The store keeps MP4/MOV/WebM
+  up to 100 MB (pictures 20 MB) and serves byte ranges; the preview plays a clip muted within its
+  window, and the export page waits for every clip to be parked on its frame. Still to come: the
+  `.mp4` in the zip (G12) and video fills in Figma (after the Motion video spike).
+- **2026-11-03**: The GIF panel's layers are side by side: **The GIF** and **Behind**, picked at
+  the top (the GIF behind was a panel nested in the GIF's). Images upload several at once, or
+  drop on the panel from Finder; a picture that isn't PNG or JPEG by its bytes (a WebP saved as
+  ".jpg") is redrawn as a PNG at full size, a dropped web link says to save the file first, and a
+  failed upload says why.
+- **2026-11-03**: Phase 1, the template in the CDP folder (above). GIF engine G1–G3 by the gif-lab
+  session (`server/gif/`, `server/shot.ts` `openPage`; `npm run test:gif`), reviewed: 34/34 tests,
+  and the Wireframe test export byte-identical before and after.
+- **2026-11-03**: 26 frames compiled from five boards (above); org fonts added; the lab's fix
+  step saves its nudges at the end (a tall email hung it, `../template-lab.md`).
