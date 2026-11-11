@@ -268,7 +268,8 @@ export function PicturePanel({ id }: { id: string }) {
       {mode}
       <GalleryTabs title="Image gallery" local={<>
       <ul className="lib photos">
-        {byKind('photo').map(i => (
+        {/* A brief's own pictures (its files, the catalogue's products, uploads) first, newest first. */}
+        {[...api.library.filter(i => i.kind === 'photo' || i.kind === 'product').reverse(), ...byKind('photo')].map(i => (
           <li key={i.id} className={p.zone === i.id ? 'on' : ''}>
             {/* A crop/zoom tuned for the template's own default photo (or a
                 prior swap) has no reason to carry onto a different image --
