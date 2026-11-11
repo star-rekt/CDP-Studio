@@ -5,7 +5,8 @@
  *  that means what is seen here is what the exported asset is, rather than a
  *  preview that has to be reproduced somewhere else. */
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useEdits, picOf, FRESH_PIC, type Pic } from './store';
+import { useEdits, picOf, moveOf, sizeOf, FRESH_PIC, type Pic } from './store';
+import { SizeRow, PositionRow } from './Controls';
 import { asDataUrl } from './Media';
 import { FigmaGallery } from './FigmaGallery';
 import { GalleryTabs } from './GalleryTabs';
@@ -22,6 +23,9 @@ import { startGif } from '../gif/looks';
 
 const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
+
+/** Pictures already cut out (or tried): a cut-out slot doesn't key the same picture twice. */
+const KEYED = new Set<string>();
 
 export function Picture({ id, zone, style, label, focus, initialSrc,
   initialScale = 1, initialRotate = 0, zoomOrigin, slot, initialCrop }: {
@@ -49,6 +53,14 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   focus?: { x: number; y: number };
 }) {
   const api = useEdits();
+  // A slot the board fills with a cut-out (a transparent PNG product): any picture put in it is cut out too.
+  const cutoutSlot = !!initialSrc && /\.png(\?|$)/i.test(initialSrc);
+  const chosenUrl = api.edits.pic[id]?.url;
+  useEffect(() => {
+    if (!cutoutSlot || !chosenUrl || KEYED.has(chosenUrl)) return;
+    KEYED.add(chosenUrl);
+    void cutOut(chosenUrl).then(url => { KEYED.add(url); if (url !== chosenUrl) api.setPic(id, { url }); });
+  }, [cutoutSlot, chosenUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestion = useContext(SuggestedImage);
   const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
   const box = useRef<HTMLDivElement>(null);
@@ -129,8 +141,18 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     return () => cancelAnimationFrame(frame);
   }, [p.x, p.y, p.scale, p.follow, p.auto, natural]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Alt-drag moves the slot's box (as it moves text and logos); a plain drag crops.
+  const moveBox = (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    api.select(id);
+    const at = moveOf(api.edits, `${id}/box`), x0 = e.clientX, y0 = e.clientY, zoom = canvasZoom(e.currentTarget);
+    const move = (m: MouseEvent) => api.nudge(`${id}/box`, at.dx + (m.clientX - x0) / zoom, at.dy + (m.clientY - y0) / zoom);
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  };
   const drag = (e: React.MouseEvent) => {
     if (!on) return;
+    if (e.altKey) return moveBox(e);
     e.preventDefault(); e.stopPropagation();
     api.select(id);
     if (p.hidden) return;
@@ -175,12 +197,18 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
   const gif = api.edits.gif?.[id];
+  // The slot's own box, moved (Alt-drag, or the panel) and scaled from its top left: the picture,
+  // its crop, a GIF or a video in it go with it.
+  const bmv = moveOf(api.edits, `${id}/box`), bsc = sizeOf(api.edits, `${id}/box`);
+  const boxed = bmv.dx || bmv.dy || bsc !== 1 ? {
+    transform: [style?.transform, `translate(${bmv.dx}px, ${bmv.dy}px)`, bsc !== 1 ? `scale(${bsc})` : ''].filter(Boolean).join(' '),
+    transformOrigin: '0 0' } : null;
   // A GIF fills the same slot, so it's picked, exported and laid out as the photo was
   // (a Video with no clip yet shows the photo until one is added).
   if (gif?.images.length) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
     className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
-    style={{ pointerEvents: 'auto', ...style }} onMouseDown={() => on && api.select(id)}
-    title={on ? 'GIF · click to edit' : undefined}>
+    style={{ pointerEvents: 'auto', ...style, ...boxed }} onMouseDown={e => { if (!on) return; if (e.altKey) moveBox(e); else api.select(id); }}
+    title={on ? 'GIF · click to edit · Alt-drag to move it' : undefined}>
     <GifStack slot={id} gif={gif} editing={on && api.selected === id} onChange={g => api.setGif(id, g)} />
   </div>;
 
@@ -188,11 +216,11 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     <div ref={box} data-id={id} data-slot={slot ? '' : undefined}
          className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
            + (p.hidden ? ' removed' : '')}
-         style={{ pointerEvents: 'auto', ...style, background: p.hidden ? 'transparent'
+         style={{ pointerEvents: 'auto', ...style, ...boxed, background: p.hidden ? 'transparent'
            : initialSrc && !missing ? 'transparent' : standIn(z) }}
          onMouseDown={drag} onWheel={wheel}
          title={on ? p.hidden ? 'Image removed · click to restore from the editor'
-           : 'Drag to crop · scroll to zoom' : undefined}>
+           : 'Drag to crop · scroll to zoom · Alt-drag to move it' : undefined}>
       {!p.hidden && <img src={src} alt={label ?? z.id} draggable={false}
            // A cached image can finish loading before this onLoad listener
            // is even attached, so the load event never fires and `natural`
@@ -265,7 +293,8 @@ export function PicturePanel({ id }: { id: string }) {
     {social && <button className={now === 'video' ? 'on' : ''} aria-pressed={now === 'video'}
       onClick={() => now !== 'video' && api.setGif(id, { as: 'video', images: [] })}>Video</button>}
   </div>;
-  if (gif) return <>{mode}<GifPanel slot={id} gif={gif} video={social} onChange={g => api.setGif(id, g)} /></>;
+  if (gif) return <>{mode}<GifPanel slot={id} gif={gif} video={social} onChange={g => api.setGif(id, g)} />
+    <h4>Position & size</h4><SizeRow id={`${id}/box`} /><PositionRow id={`${id}/box`} /></>;
   return (
     <>
       {mode}
@@ -294,6 +323,9 @@ export function PicturePanel({ id }: { id: string }) {
       <button onClick={() => api.setPic(id, { hidden: !p.hidden })}>
         {p.hidden ? 'Restore image on this asset' : 'Remove image from this asset'}
       </button>
+      <h4>Position & size</h4>
+      <SizeRow id={`${id}/box`} />
+      <PositionRow id={`${id}/box`} />
       {/* A product on a flat background (a catalogue shot) cut out where it is, on this machine. */}
       <button disabled={cutting} onClick={() => {
         const src = document.querySelector(`[data-id="${CSS.escape(id)}"] img`)?.getAttribute('src');

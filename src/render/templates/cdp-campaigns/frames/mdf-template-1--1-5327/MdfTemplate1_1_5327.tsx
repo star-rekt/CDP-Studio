@@ -3,14 +3,15 @@
  *  (FigmaLayers); the slots below are what a designer edits, each in its
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2, cta-3;
- *    board copy, editable -- sl-picture-organic-s-latest-styles-earned-our-top-marks-preview-their-latest-sustainably-made-outerwear-is-here, men-s, women-s, sale, winter-is-better-shared-explore-organic-gear-for-shared-adventures-from-the-brand-that-knows-longevity-and-community, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119, bcakcountrycom-all-rights-reserved, talk-to-a-gearhead, unsubscribe;
- *    photos -- skus/photo, skus/photo-2, skus/photo-3, skus/photo-4, skus/photo-5, skus/photo-6; brand slots -- none.
+ *    board copy, editable -- sl-picture-organic-s-latest-styles-earned-our-top-marks-preview-their-latest-sustainably-made-outerwear-is-here, men-s, women-s, sale, winter-is-better-shared-explore-organic-gear-for-shared-adventures-from-the-brand-that-knows-longevity-and-community, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119, bcakcountrycom-all-rights-reserved, talk-to-a-gearhead, unsubscribe, all-new-from;
+ *    photos -- skus/photo, skus/photo-2, skus/photo-3, skus/photo-4, skus/photo-5, skus/photo-6; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -30,6 +31,7 @@ export const MDF_TEMPLATE_1_1_5327_FIGMA = {
   "bcakcountrycom-all-rights-reserved": "I1:5507;5256:7972", // text: ©Bcakcountrycom. All rights reserved.
   "talk-to-a-gearhead": "I1:5507;5256:7973", // text: Talk to a Gearhead
   "unsubscribe": "I1:5507;5256:7974", // text: Unsubscribe
+  "all-new-from": "24:4143~text", // text: All-new from
   "bc-logos/wordmark": "I1:5332;1:4421;1082:731", // graphic: Wordmark
   "bc-hero-full-price/bc-hero-full-price/photo": "24:4143", // backdrop: BC_Hero_Full_Price
   "skus/photo": "27:4313", // photo: Variant Image
@@ -38,6 +40,7 @@ export const MDF_TEMPLATE_1_1_5327_FIGMA = {
   "skus/photo-4": "27:4318", // photo: Variant Image
   "skus/photo-5": "27:4321", // photo: Variant Image
   "skus/photo-6": "27:4322", // photo: Variant Image
+  "brand/0": "24:4143~logo", // brand: Picture Organic
 } as const;
 
 export function MdfTemplate1_1_5327({ asset }: { asset: SheetAsset }) {
@@ -67,6 +70,8 @@ export function MdfTemplate1_1_5327({ asset }: { asset: SheetAsset }) {
     [MDF_TEMPLATE_1_1_5327_FIGMA["talk-to-a-gearhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/talk-to-a-gearhead`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [MDF_TEMPLATE_1_1_5327_FIGMA["all-new-from"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/all-new-from`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["bc-logos/wordmark"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/bc-logos/wordmark/mark`} src="/graphics/cdp-campaigns-wordmark-1fxzlsz.svg"
       fill="#FFFFFF" layout={layout} />,
@@ -152,6 +157,9 @@ export function MdfTemplate1_1_5327({ asset }: { asset: SheetAsset }) {
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [MDF_TEMPLATE_1_1_5327_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-24-4136.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
   };
   const [w, h] = layout.size;
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).

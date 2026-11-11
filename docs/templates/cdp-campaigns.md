@@ -205,6 +205,22 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), round 3** (the user: email 3's background still a
+  graphic; email 1's header as a regular image with the lockup as placeholders; cut-outs not
+  automatic, containers not movable or sizable):
+  - **Section backgrounds:** every CDP email section, not only the hero, has its background as a slot
+    where no photo fills it -- a textured fill, or a big shape at the back (Cardiff's torn-paper
+    spec section was a 1131×1355 vector made a library graphic: what was clicked). A click on the
+    section's bare art selects it.
+  - **Email 1's hero** (lab override, `roles.dictionary.json` `cdp.overrides`): a regular photo
+    slot (the clean photo of the same shoot, from Picture's story frame) with "All-new from" as an
+    editable text layer and the Picture Organic logo as a logo slot, copied from the story frame
+    (its type and logo) at the email's lockup position.
+  - **Photo slots move and size:** Alt-drag moves a photo slot's box (photo, GIF or video), and the
+    panel's Position & size scales and nudges it; the picture and its crop go with it
+    (`<slot>/box` edits).
+  - **Auto cut-out:** a slot whose board picture is a transparent PNG (a product cut-out) cuts out
+    any picture put in it, from the galleries or an upload.
 - **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 5, emails from the brief**:
   - **Copy blocks** (`cdpBrief.ts` `blocksIn`): the Featured SKUs field's blocks -- a short title,
     its line, its paragraph -- after the brief's "Email copy" marker where it has one; product-code

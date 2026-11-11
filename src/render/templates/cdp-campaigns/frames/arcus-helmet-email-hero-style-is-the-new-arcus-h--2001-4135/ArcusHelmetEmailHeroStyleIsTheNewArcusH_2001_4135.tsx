@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpBackground, CdpHeroClick } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -56,6 +57,9 @@ export const ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA = 
   "cta-2": "2001:13040", // cta: Shop Sale
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2001:13062", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2001:13064", // text: Unsubscribe
+  "secondary-tech-callout-component/background/photo": "2016:2957", // background: Secondary tech callout component
+  "frame-4588/background/photo": "2186:2333", // background: Saunders_Backcountry_Fall23_5155
+  "frame-4588/click": "2186:2340", // heroclick: Frame 4588
   "art/ellipse-583": "2186:2343", // graphic: Ellipse 583
   "art/vector": "2186:2347", // graphic: Vector
   "art/vector-2": "2186:2350", // graphic: Vector
@@ -156,6 +160,11 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["secondary-tech-callout-component/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/secondary-tech-callout-component/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
+      board={board()} bare={board({ bare: true })} hero />,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/frame-4588/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
+      board={board()} bare={board({ bare: true })} />,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/frame-4588/background/photo`}>{board()}</CdpHeroClick>,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["art/ellipse-583"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/ellipse-583/mark`} src="/graphics/cdp-campaigns-ellipse-583-1ub4qne.svg"
       fill="#393939" layout={layout} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-zfn7v2.svg"

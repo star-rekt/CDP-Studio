@@ -69,12 +69,13 @@ export const BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA = {
   "unsubscribe": "2094:5919", // text: Unsubscribe
   "hero/background/photo": "2094:5682", // background: BG
   "hero/click": "2094:5680", // heroclick: Hero
-  "art/vector": "2094:5779", // graphic: Vector
-  "art/vector-2": "2094:5782", // graphic: Vector
-  "art/vector-3": "2094:5783", // graphic: Vector
-  "art/vector-4": "2094:5787", // graphic: Vector
-  "art/vector-5": "2094:5788", // graphic: Vector
-  "art/vector-6": "2094:5789", // graphic: Vector
+  "frame-634542/background/photo": "2094:5779", // background: Vector
+  "frame-634542/click": "2094:5776", // heroclick: Frame 634542
+  "art/vector": "2094:5782", // graphic: Vector
+  "art/vector-2": "2094:5783", // graphic: Vector
+  "art/vector-3": "2094:5787", // graphic: Vector
+  "art/vector-4": "2094:5788", // graphic: Vector
+  "art/vector-5": "2094:5789", // graphic: Vector
   "secondary-ski-n-snow-on-sale/vector": "2094:5798", // graphic: Vector
   "div/vector": "2094:5806", // graphic: Vector
   "div/a-bc-pill": "2094:5824", // pill: a.bc-pill
@@ -196,17 +197,18 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
       board={board()} bare={board({ bare: true })} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/hero/background/photo`}>{board()}</CdpHeroClick>,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-sgeqo5.svg"
-      fill="#171717" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-2/mark`} src="/graphics/cdp-campaigns-vector-9d1glo.svg"
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["frame-634542/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/frame-634542/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
+      board={board()} bare={board({ bare: true })} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["frame-634542/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/frame-634542/background/photo`}>{board()}</CdpHeroClick>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-9d1glo.svg"
       fill="#FFFFFF" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-3"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-3/mark`} src="/graphics/cdp-campaigns-vector-m26w86.svg"
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-2/mark`} src="/graphics/cdp-campaigns-vector-m26w86.svg"
       fill="#FFFFFF" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-4"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-4/mark`} src="/graphics/cdp-campaigns-vector-1rb3271.svg"
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-3"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-3/mark`} src="/graphics/cdp-campaigns-vector-1rb3271.svg"
+      fill="#FFFFFF" layout={layout} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-4"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-4/mark`} src="/graphics/cdp-campaigns-vector-bzuuce.svg"
       fill="#FFFFFF" layout={layout} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-5"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-5/mark`} src="/graphics/cdp-campaigns-vector-bzuuce.svg"
-      fill="#FFFFFF" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-6"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-6/mark`} src="/graphics/cdp-campaigns-vector-bzuuce.svg"
       fill="#FFFFFF" layout={layout} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["secondary-ski-n-snow-on-sale/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/secondary-ski-n-snow-on-sale/vector/mark`} src="/graphics/cdp-campaigns-vector-dp9n55.svg"
       fill="#171717" layout={layout} />,
