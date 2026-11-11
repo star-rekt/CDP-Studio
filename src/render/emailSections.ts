@@ -11,6 +11,7 @@ import type { EmailPart } from '../sheet/types';
 import type { Section } from '../model/sections';
 import type { FigmaLayout } from './figma/layout';
 import { DESIGNS as NAMED_SALE } from './templates/named-sale/designs';
+import { cdpSections, cdpOwnParts, CDP_OFFERED } from './templates/cdp-campaigns/sections';
 import { EMAIL_VARIANTS } from '../templates/variants';
 import bump1 from '../data/figma/bump-body-1.json';
 import bump2 from '../data/figma/bump-body-2.json';
@@ -21,7 +22,7 @@ import b2d3 from '../data/figma/bump2-body-3.json';
 import b2d4 from '../data/figma/bump2-body-4.json';
 import b2d5 from '../data/figma/bump2-body-5.json';
 
-export type SectionKind = 'inbox' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands'
+export type SectionKind = 'notes' | 'inbox' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands'
   | 'categories' | 'deals' | 'section' | 'cta' | 'buttons' | 'footer';
 /** A design's block: a section, or a part of one (a title bar, a product feed). */
 export type BlockKind = Exclude<SectionKind, 'products'> | 'header' | 'feed';
@@ -33,14 +34,16 @@ export type EmailSection = { kind: SectionKind; label?: string; look: string; he
 
 /** What each kind of section is called, in the Sections list and in Figma. */
 export const SECTION_NAMES: Record<SectionKind, string> = {
-  inbox: 'Inbox', banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
+  notes: 'Notes', inbox: 'Inbox', banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
   brands: 'Brand tiles', categories: 'Category tiles', deals: 'More deals', section: 'Section', cta: 'Button',
   buttons: 'Category buttons', footer: 'Footer',
 };
 export const sectionName = (s: { kind: SectionKind; label?: string }) => s.label ? `${SECTION_NAMES[s.kind]} · ${s.label}` : SECTION_NAMES[s.kind];
 
-/** The kinds a designer adds, removes and restyles; the rest stay as designed. */
+/** The kinds a designer adds, removes and restyles; the rest stay as designed.
+ *  CDP's emails are built of sections, so every kind there but the notes. */
 export const OFFERED: SectionKind[] = ['products', 'brands', 'categories', 'buttons'];
+export const offeredOf = (templateId: string): readonly SectionKind[] => templateId === 'cdp_campaigns' ? CDP_OFFERED : OFFERED;
 
 /** A design's blocks, grouped: a title bar opens a section that takes the
  *  products or tiles after it, until a button closes it; tiles with no title
@@ -149,6 +152,8 @@ const flashSection = (sec: Section): EmailSection => {
 /** Each template's sections, by design (its email designs' ids); Flash's by its brief's. */
 const SECTIONS: Record<string, (design: string, brief?: Section[]) => EmailSection[]> = {
   sc26_0021: (design, brief = []) => (design === 'added' ? FLASH_ADDED : design === 'brief' ? brief : []).map(flashSection),
+  cdp_campaigns: design => cdpSections(design)
+    .map((s, i) => ({ kind: s.kind, label: s.label, look: s.look, height: s.height, blocks: [i] })),
   named_sale: design => (NAMED_SALE.find(d => d.format === 'email-body' && d.id === design)?.sections ?? [])
     .map((s, i) => ({ kind: s.kind, label: s.label, look: s.look, height: s.height, blocks: [i] })),
   sc26_bump2: fromLayouts(BUMP2_LAYOUTS, bump2Blocks),
@@ -162,6 +167,7 @@ export const hasSections = (templateId: string) => templateId in SECTIONS;
 export const sectionsOf = (templateId: string, design: string, brief?: Section[]) => SECTIONS[templateId]?.(design, brief) ?? [];
 /** An email's own sections, as parts: its design's (a Flash email's, its brief's). */
 export const ownParts = (templateId: string, design: string, brief?: Section[]): EmailPart[] => {
+  if (templateId === 'cdp_campaigns') return cdpOwnParts(design);
   const own = templateId === 'sc26_0021' ? 'brief' : design;
   return sectionsOf(templateId, own, brief).map((_, section) => ({ design: own, section, key: '' }));
 };

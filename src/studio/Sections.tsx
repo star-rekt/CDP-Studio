@@ -2,11 +2,12 @@
  *  style of any of its template's designs' sections of the kind, and any
  *  section added. Sections stay inside their template (render/emailSections.ts).
  *  Only the content sections are offered; the nav, hero, copy and footer stay
- *  as the design has them. */
+ *  as the design has them -- except in CDP, whose emails are built of
+ *  sections: every kind but the designer's notes. */
 import { useMemo, useState } from 'react';
 import type { EmailPart, SheetAsset } from '../sheet/types';
 import type { Section } from '../model/sections';
-import { OFFERED, SECTION_NAMES, emailDesigns, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
+import { SECTION_NAMES, emailDesigns, offeredOf, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
 
 const ref = (p: { design: string; section: number }) => `${p.design}:${p.section}`;
 const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -17,7 +18,7 @@ const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).sl
 function stylesOf(templateId: string) {
   const library = emailDesigns(templateId)
     .flatMap(design => sectionsOf(templateId, design).map((s, section) => ({ design, section, s })));
-  return library.filter((x, i) => OFFERED.includes(x.s.kind)
+  return library.filter((x, i) => offeredOf(templateId).includes(x.s.kind)
     && library.findIndex(y => y.s.kind === x.s.kind && y.s.look === x.s.look) === i)
     .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1 }));
 }
@@ -29,6 +30,7 @@ export function Sections({ templateId, asset, design, brief, setParts, show }: {
   /** Bring the email's section into view: its marker on the page, else this height. */
   show: (part: number, top: number) => void }) {
   const STYLES = useMemo(() => stylesOf(templateId), [templateId]);
+  const OFFERED = offeredOf(templateId);
   const styleOf = (s: { kind: SectionKind; look: string }) => STYLES.find(x => x.s.kind === s.kind && x.s.look === s.look);
   const sectionOf = (p: { design: string; section: number }) => sectionsOf(templateId, p.design, brief)[p.section];
   const parts = asset.parts ?? ownParts(templateId, design, brief);

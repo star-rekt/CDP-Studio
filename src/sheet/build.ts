@@ -22,6 +22,8 @@ import { assetId, type Sheet, type SheetAsset, type Scope, type Copy } from './t
 import { EMPTY } from '../edit/store';
 import type { AiParse, AiSend } from '../ai/types';
 import { readCdpBrief, type CdpBrief } from '../model/cdpBrief';
+import { DESIGNS as CDP_DESIGNS } from '../render/templates/cdp-campaigns/designs';
+import { cdpNotes } from '../render/templates/cdp-campaigns/sections';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -461,7 +463,10 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         custom: t.formats.some(known => known.format === f.format) ? undefined : true,
         scope: s.scope, label: s.label,
         variant,
-        copy: { ...copy, title: (cdp?.deliverables.length && copy.title) || brief.name, dates: brief.dates },
+        // A CDP email's subject and preview: the brief's, else what its design's notes say.
+        copy: { ...(t.id === 'cdp_campaigns' && f.format === 'email-body'
+            ? cdpNotes(variant === 'base' ? CDP_DESIGNS.find(d => d.format === 'email-body')?.id ?? '' : variant) : {}),
+          ...copy, title: (cdp?.deliverables.length && copy.title) || brief.name, dates: brief.dates },
         media: { ...(photo ? { photo } : {}), brands: brief.brands },
         sections: f.format === 'email-body' ? send?.sections : undefined,
         // A Named Sale email whose brief lists its sections is built of them.

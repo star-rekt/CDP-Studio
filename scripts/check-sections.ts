@@ -8,6 +8,8 @@ import { DESIGNS } from '../src/render/templates/named-sale/designs.ts';
 import { briefParts, sectionOf } from '../src/render/templates/named-sale/sections.ts';
 import { ownParts as partsOf, sectionsOf, emailDesigns } from '../src/render/emailSections.ts';
 import type { Section } from '../src/model/sections.ts';
+import { DESIGNS as CDP } from '../src/render/templates/cdp-campaigns/designs.ts';
+import { cdpOwnParts, cdpNotes } from '../src/render/templates/cdp-campaigns/sections.ts';
 
 const faults: string[] = [];
 const expect = (ok: boolean, what: string) => { if (!ok) faults.push(what); };
@@ -22,6 +24,19 @@ for (const d of emails) {
   const end = s.at(-1)!.top + s.at(-1)!.height;
   expect(Math.abs(end - d.size[1]) < 0.01, `${d.id}: sections end at ${end}, the frame at ${d.size[1]}`);
   expect(s.filter(x => x.kind === 'hero').length === 1, `${d.id}: one hero`);
+}
+
+// 1a. CDP's: the same, each with one hero and its notes first (left out of its own parts, read for its subject).
+const cdpEmails = CDP.filter(d => d.format === 'email-body');
+expect(cdpEmails.length > 0 && cdpEmails.every(d => d.sections?.length), 'every CDP email design has sections');
+for (const d of cdpEmails) {
+  const s = d.sections ?? [];
+  expect(s[0]?.top === 0, `cdp ${d.id}: starts at 0`);
+  s.forEach((x, i) => i && expect(x.top === s[i - 1].top + s[i - 1].height, `cdp ${d.id}: section ${i} follows the one above`));
+  const end = s.at(-1)!.top + s.at(-1)!.height;
+  expect(Math.abs(end - d.size[1]) < 1, `cdp ${d.id}: sections end at ${end}, the frame at ${d.size[1]}`);
+  expect(s.filter(x => x.kind === 'hero').length === 1, `cdp ${d.id}: one hero`);
+  expect(s[0]?.kind !== 'notes' || (!cdpOwnParts(d.id).some(p => p.section === 0) && !!cdpNotes(d.id).subject), `cdp ${d.id}: notes left out, subject read`);
 }
 
 // 1b. Bump's and Bump 2's: every block of a design in exactly one section, in order.
@@ -62,4 +77,4 @@ expect(!('heading' in parts.find(p => sectionOf(p)?.kind === 'categories')!), 'n
 expect(JSON.stringify(briefParts('design-5', asked)) === JSON.stringify(parts), 'the same brief builds the same sections');
 
 if (faults.length) { console.error(`check:sections -- ${faults.length} failed:\n  ${faults.join('\n  ')}`); process.exit(1); }
-console.log(`check:sections -- ${emails.length} designs, ${emails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections, brief mapping OK`);
+console.log(`check:sections -- CDP ${cdpEmails.length} emails, ${cdpEmails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections; Named Sale ${emails.length} designs, ${emails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections, brief mapping OK`);
