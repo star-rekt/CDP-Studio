@@ -1,18 +1,21 @@
-/** The SAC image gallery in Figma, as a photo library: thumbnails up front,
- *  the full image only when a designer actually picks one.
+/** The Figma gallery: the pictures in a set of Figma files, one flat grid.
+ *  It starts with the files the CDP templates were compiled from (their
+ *  placeholder pictures), and any file can be added by its link.
  *
- *  Reads one page of one file (every node on it with an image fill is a
- *  photo; its layer name carries its pursuit tags), renders a ~240px
- *  thumbnail of each in batches, and renders a full-size one (~3200px on the
- *  long edge) on demand. Everything is cached under DATA/figma-gallery and
- *  the listing is only rebuilt when the Figma file's version changes.
+ *  Figma lists every image a file uses in one call (/files/:key/images), at
+ *  its original size, so a file is scraped whole: each picture downloaded
+ *  once, a ~240px thumbnail made (sips), and kept under DATA/figma-gallery/
+ *  files/<key>. A file is scraped again only when its version changes.
+ *  Logos, icons and strips are left out by their size and shape.
  *
  *  The token comes from FIGMA_TOKEN: in the desktop app, a .env in the app's settings folder
  *  (written by the studio's Figma token dialog, or the app menu's Figma Token…); in development,
  *  a gitignored .env in sac-email-studio/ or the workspace above it. The studio can save or
  *  remove it (saveToken / removeToken) but never reads it back -- only whether one is saved
  *  and its last four characters. Without one, only the gallery is off. */
-import { readFile, writeFile, mkdir, rename, chmod } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, chmod, rm } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -40,19 +43,23 @@ for (const file of [...new Set([envFile(), join(ROOT, '.env'), join(ROOT, '..', 
   }
 }
 
-const FILE_KEY = 'ZbmNd04wAFBvGUpE7AQsKD';
-const PAGE = '0:1';
 const DIR = join(DATA, 'figma-gallery');
-const INDEX = join(DIR, 'index.json');
-const THUMB = 240, FULL = 3200;
+const SOURCES = join(DIR, 'sources.json');
+const THUMB = 240;
 
-// Words in a layer name that name a pursuit; everything else in the name is
-// still a searchable tag, just not a filter chip.
-export const PURSUITS = ['ski', 'snowboard', 'snow', 'swim', 'surf', 'paddle', 'kayak', 'water', 'hike',
-  'camp', 'climb', 'bike', 'run', 'trail', 'fish', 'travel', 'lifestyle', 'gear'];
+export type Source = { key: string; name: string };
+export type GalleryItem = { id: string; name: string; w: number; h: number };
+type Scraped = { version: string; name: string; items: GalleryItem[] };
 
-export type GalleryItem = { id: string; name: string; tags: string[]; pursuits: string[]; w: number; h: number };
-type Index = { version: string; items: GalleryItem[] };
+/** The CDP boards the templates were compiled from. */
+const START: Source[] = [
+  { key: 'DsjO8k1F6V8TlVRlTOPYpp', name: 'BC26_0377 Picture Organic' },
+  { key: 'xNPucrwuCtBb08EGnj9oyZ', name: 'BC26_0394 Rossignol' },
+  { key: 'ZZKkrRsq0jB9BuKC2Kcxvg', name: 'BC26_0400 Patagonia' },
+  { key: 'uDK5kAghrXa082GSvIV3PB', name: 'BC26_0340 POC' },
+  { key: 'JuqhP9UV4cA983FTRftsiG', name: 'BC26_0345 Cardiff' },
+  { key: 'ZkUaL04Ik11hHEraogDiqH', name: 'MDF Template 2 (L.L.Bean)' },
+];
 
 export class NoToken extends Error {}
 
@@ -101,8 +108,7 @@ export async function api<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-const fileOf = (id: string, kind: 'thumb' | 'full') => join(DIR, kind, `${id.replace(/[^0-9A-Za-z;-]/g, '-')}.jpg`);
-export const validId = (id: string) => /^[0-9A-Za-z:;-]{1,80}$/.test(id);
+export const validId = (id: string) => /^[0-9A-Za-z]{10,40}-[0-9a-f]{20,64}$/.test(id);
 
 export async function save(path: string, data: Buffer | string) {
   await mkdir(join(path, '..'), { recursive: true });
@@ -111,88 +117,112 @@ export async function save(path: string, data: Buffer | string) {
   await rename(pending, path);
 }
 
-type Node = { id: string; name: string; visible?: boolean; children?: Node[];
-  fills?: { type: string; visible?: boolean }[]; absoluteBoundingBox?: { width: number; height: number } };
+const run = promisify(execFile);
+const filesOf = (key: string) => join(DIR, 'files', key);
 
-/** Tags from a layer name, split on anything that isn't a letter -- the
- *  gallery names its photos "Climb1", "Hike5", so a pursuit word runs
- *  straight into its number. Worked out on every read, not cached, so a
- *  change here applies without re-fetching the file. */
-const tagged = (item: Omit<GalleryItem, 'tags' | 'pursuits'>): GalleryItem => {
-  const tags = [...new Set(item.name.toLowerCase().match(/[a-z]{2,}/g) ?? [])];
-  return { ...item, tags, pursuits: tags.filter(t => PURSUITS.includes(t)) };
-};
+/** A file's key from its link (design, file, proto or board), or as pasted. */
+export const keyOf = (link: string) =>
+  /figma\.com\/(?:design|file|proto|board)\/([0-9A-Za-z]{10,40})/.exec(link)?.[1]
+  ?? (/^[0-9A-Za-z]{10,40}$/.test(link.trim()) ? link.trim() : null);
 
-function photosIn(node: Node, out: GalleryItem[] = []): GalleryItem[] {
-  if (node.visible === false) return out;
-  if (node.fills?.some(f => f.type === 'IMAGE' && f.visible !== false) && node.absoluteBoundingBox) {
-    out.push(tagged({ id: node.id, name: node.name,
-      w: node.absoluteBoundingBox.width, h: node.absoluteBoundingBox.height }));
-    return out;
-  }
-  for (const child of node.children ?? []) photosIn(child, out);
-  return out;
+export async function sources(): Promise<Source[]> {
+  return readFile(SOURCES, 'utf8').then(JSON.parse, () => START);
 }
 
-/** Renders `items` as JPEGs about `edge` px on their long side and saves
- *  them -- grouped by scale, 50 ids a request, since Figma renders one scale
- *  per call. */
-async function render(items: GalleryItem[], edge: number, kind: 'thumb' | 'full') {
-  const groups = new Map<number, GalleryItem[]>();
-  for (const item of items) {
-    const scale = Math.max(0.01, Math.min(4, +(edge / Math.max(item.w, item.h)).toFixed(2)));
-    groups.set(scale, [...(groups.get(scale) ?? []), item]);
-  }
-  for (const [scale, group] of groups)
-    for (let i = 0; i < group.length; i += 50) {
-      const ids = group.slice(i, i + 50).map(item => item.id);
-      const { images } = await api<{ images: Record<string, string | null> }>(
-        `/images/${FILE_KEY}?ids=${encodeURIComponent(ids.join(','))}&format=jpg&scale=${scale}`);
-      await Promise.all(ids.map(async id => {
-        const url = images[id];
-        if (!url) return;
-        const res = await fetch(url);
-        if (res.ok) await save(fileOf(id, kind), Buffer.from(await res.arrayBuffer()));
-      }));
+export async function addSource(link: string): Promise<Source[]> {
+  const key = keyOf(link);
+  if (!key) throw new Error('That isn’t a Figma file link');
+  const now = await sources();
+  if (now.some(x => x.key === key)) return now;
+  const { name } = await api<{ name: string }>(`/files/${key}?depth=1`);
+  const next = [...now, { key, name }];
+  await save(SOURCES, JSON.stringify(next));
+  checked.delete(key);
+  return next;
+}
+
+export async function removeSource(key: string): Promise<Source[]> {
+  const next = (await sources()).filter(x => x.key !== key);
+  await save(SOURCES, JSON.stringify(next));
+  return next;
+}
+
+const kindOf = (b: Buffer) => b[0] === 0x89 && b[1] === 0x50 ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : null;
+
+/** One file's pictures, downloaded and thumbnailed (only what isn't kept already). */
+async function scrape(key: string): Promise<Scraped> {
+  const dir = filesOf(key), index = join(dir, 'index.json');
+  const { version, name } = await api<{ version: string; name: string }>(`/files/${key}?depth=1`);
+  const kept: Scraped | null = await readFile(index, 'utf8').then(JSON.parse, () => null);
+  if (kept?.version === version) return kept;
+  const { meta } = await api<{ meta: { images: Record<string, string> } }>(`/files/${key}/images`);
+  const items: GalleryItem[] = [];
+  const refs = Object.entries(meta.images ?? {});
+  for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(async ([ref, url]) => {
+    if (!/^[0-9a-f]{20,64}$/.test(ref) || !url) return;
+    const base = join(dir, ref);
+    let full = ['png', 'jpg'].map(x => `${base}.${x}`).find(f => existsSync(f));
+    if (!full) {
+      const res = await fetch(url).catch(() => null);
+      if (!res?.ok) return;
+      let bytes = Buffer.from(await res.arrayBuffer());
+      let ext = kindOf(bytes);
+      if (!ext) {
+        // GIF, WebP, TIFF: drawn to a PNG, the store's kind.
+        const raw = `${base}.src`;
+        await save(raw, bytes);
+        await run('sips', ['-s', 'format', 'png', raw, '--out', `${base}.png`]).catch(() => null);
+        await rm(raw, { force: true });
+        if (!existsSync(`${base}.png`)) return;
+        bytes = await readFile(`${base}.png`); ext = 'png';
+      } else await save(`${base}.${ext}`, bytes);
+      full = `${base}.${ext}`;
     }
+    const size = await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', full]).then(r => r.stdout, () => '');
+    const w = Number(/pixelWidth:\s*(\d+)/.exec(size)?.[1]), h = Number(/pixelHeight:\s*(\d+)/.exec(size)?.[1]);
+    // A picture: big enough to fill a slot, and not a strip or a lockup.
+    if (!w || !h || Math.min(w, h) < 400 || Math.max(w / h, h / w) > 3) { await rm(full, { force: true }); return; }
+    if (!existsSync(`${base}.thumb.jpg`))
+      await run('sips', ['-Z', String(THUMB), '-s', 'format', 'jpeg', full, '--out', `${base}.thumb.jpg`]).catch(() => null);
+    items.push({ id: `${key}-${ref}`, name, w, h });
+  }));
+  const done = { version, name, items };
+  await save(index, JSON.stringify(done));
+  return done;
 }
 
-let building: Promise<Index> | null = null;
-let fresh: { at: number; index: Index } | null = null;
+/** When each file's version was last checked, and what's being scraped. */
+const checked = new Map<string, number>();
+const scraping = new Map<string, Promise<Scraped>>();
+const failed = new Map<string, string>();
 
-/** The gallery listing, rebuilt only when the Figma file has changed (and
- *  that only checked once a minute). */
-export function list(): Promise<Index> {
-  if (fresh && Date.now() - fresh.at < 60_000) return Promise.resolve(fresh.index);
-  return building ??= (async () => {
-    const cached: Index | null = await readFile(INDEX, 'utf8').then(JSON.parse).catch(() => null);
-    const { version } = await api<{ version: string }>(`/files/${FILE_KEY}?depth=1`);
-    if (cached?.version === version && cached.items.every(item => existsSync(fileOf(item.id, 'thumb')))) {
-      const index = { version, items: cached.items.map(tagged) };
-      fresh = { at: Date.now(), index };
-      return index;
+/** Every kept picture now, and which files are still being scraped (started
+ *  here, in the background, for files not checked in the last ten minutes). */
+export async function list() {
+  token();
+  const all = await sources();
+  const items: GalleryItem[] = [], refs = new Set<string>();
+  for (const { key } of all) {
+    const kept: Scraped | null = await readFile(join(filesOf(key), 'index.json'), 'utf8').then(JSON.parse, () => null);
+    // The same picture in several files (Figma names a picture by its content) is shown once.
+    for (const i of kept?.items ?? []) if (!refs.has(i.id.split('-')[1])) { refs.add(i.id.split('-')[1]); items.push(i); }
+    if (!scraping.has(key) && Date.now() - (checked.get(key) ?? 0) > 10 * 60_000) {
+      checked.set(key, Date.now());
+      scraping.set(key, scrape(key).then(x => { failed.delete(key); return x; },
+        e => { failed.set(key, e instanceof Error ? e.message : String(e)); throw e; })
+        .finally(() => scraping.delete(key)));
+      scraping.get(key)!.catch(() => {});
     }
-    const { nodes } = await api<{ nodes: Record<string, { document: Node } | null> }>(
-      `/files/${FILE_KEY}/nodes?ids=${encodeURIComponent(PAGE)}`);
-    const page = nodes[PAGE]?.document;
-    if (!page) throw new Error(`Page ${PAGE} not found in the Figma gallery file`);
-    const items = photosIn(page);
-    await render(items.filter(item => !existsSync(fileOf(item.id, 'thumb'))), THUMB, 'thumb');
-    const index = { version, items };
-    await save(INDEX, JSON.stringify(index));
-    fresh = { at: Date.now(), index };
-    return index;
-  })().finally(() => { building = null; });
+  }
+  return { items, sources: all, pending: [...scraping.keys()], failed: Object.fromEntries(failed) };
 }
 
-/** One image's bytes: its thumbnail, or its full render (fetched from Figma
- *  the first time it's asked for, then kept). */
-export async function image(id: string, kind: 'thumb' | 'full'): Promise<Buffer | null> {
-  const path = fileOf(id, kind);
-  if (!existsSync(path)) {
-    const item = (await list()).items.find(i => i.id === id);
-    if (!item) return null;
-    await render([item], kind === 'thumb' ? THUMB : FULL, kind);
-  }
-  return existsSync(path) ? readFile(path) : null;
+/** A picture's thumbnail or its original, with its type. */
+export async function image(id: string, kind: 'thumb' | 'full'): Promise<{ bytes: Buffer; type: string } | null> {
+  if (!validId(id)) return null;
+  const [key, ref] = id.split('-');
+  const base = join(filesOf(key), ref);
+  const file = kind === 'thumb' ? `${base}.thumb.jpg` : ['png', 'jpg'].map(x => `${base}.${x}`).find(f => existsSync(f));
+  if (!file || !existsSync(file)) return null;
+  return { bytes: await readFile(file), type: file.endsWith('.png') ? 'image/png' : 'image/jpeg' };
 }

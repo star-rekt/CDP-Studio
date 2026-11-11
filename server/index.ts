@@ -30,9 +30,11 @@
  *    GET    /api/figma/:id    the campaign as one .figma.json for the plugin
  *    GET    /api/figma-token   whether a Figma token is saved (and its last 4 characters)
  *    PUT    /api/figma-token {token}  save it (checked with Figma); DELETE  remove it
- *    GET    /api/figma-gallery              the Figma photo gallery (thumbnails listed)
- *    GET    /api/figma-gallery/thumb/:node  a ~240px thumbnail
- *    GET    /api/figma-gallery/full/:node   the full image, fetched on first pick
+ *    GET    /api/figma-gallery              the Figma gallery: its pictures, files, files still scraping
+ *    POST   /api/figma-gallery/sources      add a Figma file by its link
+ *    DELETE /api/figma-gallery/sources/:key take a file out
+ *    GET    /api/figma-gallery/thumb/:id    a ~240px thumbnail
+ *    GET    /api/figma-gallery/full/:id     the picture at its original size
  *    GET    /api/figma-logos              the Figma vendor logo library (every variant listed)
  *    GET    /api/figma-logos/thumb/:node  a ~240px PNG, rendered when a search shows it
  *    GET    /api/figma-logos/full/:node   the logo as SVG, fetched on first pick
@@ -405,22 +407,26 @@ const server = createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/figma-gallery' && req.method === 'GET') {
-      try {
-        const { items } = await gallery.list();
-        return send(200, { items });
-      } catch (e) {
+      try { return send(200, await gallery.list()); }
+      catch (e) {
         if (e instanceof gallery.NoToken) return send(503, { error: e.message });
         throw e;
       }
     }
+    // The gallery's files: add one by its link, or take one out.
+    if (url.pathname === '/api/figma-gallery/sources' && req.method === 'POST') {
+      const { link } = JSON.parse(await body(req, 4_000)) as { link?: string };
+      try { return send(200, { sources: await gallery.addSource(String(link ?? '')) }); }
+      catch (e) { return send(400, { error: e instanceof Error ? e.message : String(e) }); }
+    }
+    const source = url.pathname.match(/^\/api\/figma-gallery\/sources\/([0-9A-Za-z]{10,40})$/);
+    if (source && req.method === 'DELETE') return send(200, { sources: await gallery.removeSource(source[1]) });
     const pictured = url.pathname.match(/^\/api\/figma-gallery\/(thumb|full)\/([^/]+)$/);
     if (pictured && req.method === 'GET') {
-      const id = decodeURIComponent(pictured[2]);
-      if (!gallery.validId(id)) return send(400, { error: 'invalid node id' });
-      const bytes = await gallery.image(id, pictured[1] as 'thumb' | 'full');
-      if (!bytes) return send(404, { error: 'not in the Figma gallery' });
-      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' });
-      return res.end(bytes);
+      const got = await gallery.image(decodeURIComponent(pictured[2]), pictured[1] as 'thumb' | 'full');
+      if (!got) return send(404, { error: 'not in the Figma gallery' });
+      res.writeHead(200, { 'content-type': got.type, 'cache-control': 'private, max-age=86400' });
+      return res.end(got.bytes);
     }
 
     if (url.pathname === '/api/figma-logos' && req.method === 'GET') {
