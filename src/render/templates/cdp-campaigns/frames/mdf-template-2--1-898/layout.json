@@ -850,10 +850,20 @@
     "trim": false
    }
   },
+  "33:1805~wordmark": {
+   "name": "Wordmark",
+   "type": "GROUP",
+   "parent": "33:1805",
+   "visible": true,
+   "x": 446.98,
+   "y": 409.37,
+   "w": 306.03999999999996,
+   "h": 59.14999999999998
+  },
   "33:1807": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 709.24,
    "y": 424.3,
@@ -871,7 +881,7 @@
   "33:1808": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 664.68,
    "y": 424.3,
@@ -889,7 +899,7 @@
   "33:1809": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 620.46,
    "y": 424.31,
@@ -907,7 +917,7 @@
   "33:1810": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 569.92,
    "y": 409.92,
@@ -925,7 +935,7 @@
   "33:1811": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 553.83,
    "y": 457.53,
@@ -943,7 +953,7 @@
   "33:1812": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 507.77,
    "y": 409.37,
@@ -961,7 +971,7 @@
   "33:1813": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 493.03,
    "y": 457.53,
@@ -979,7 +989,7 @@
   "33:1814": {
    "name": "Vector",
    "type": "VECTOR",
-   "parent": "33:1805",
+   "parent": "33:1805~wordmark",
    "visible": true,
    "x": 446.98,
    "y": 409.37,

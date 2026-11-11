@@ -12,7 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
-import { CdpBackground } from '../../../../../render/templates/cdp-campaigns/Background';
+import { CdpBackground, CdpHeroClick } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -68,6 +68,7 @@ export const BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA = {
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2094:5917", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2094:5919", // text: Unsubscribe
   "hero/background/photo": "2094:5682", // background: BG
+  "hero/click": "2094:5680", // heroclick: Hero
   "art/vector": "2094:5779", // graphic: Vector
   "art/vector-2": "2094:5782", // graphic: Vector
   "art/vector-3": "2094:5783", // graphic: Vector
@@ -194,6 +195,7 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
       text={l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
       board={board()} bare={board({ bare: true })} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/hero/background/photo`}>{board()}</CdpHeroClick>,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-sgeqo5.svg"
       fill="#171717" layout={layout} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-2/mark`} src="/graphics/cdp-campaigns-vector-9d1glo.svg"

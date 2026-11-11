@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), hero fixes, round 2** (the user: email 3's and 4's
+  backgrounds still graphics; a "Background" pill on the hero; emails 1 and 7's logos part of the image):
+  - **No pill:** a click on any bare part of a hero (not a photo, logo, line or button) selects its
+    background (`CdpHeroClick`), on the hero frame itself, so it reaches a background under GIF
+    frames (Cardiff) as well as a hero's own fill (POC).
+  - **Loose letters:** a logo drawn as loose letter shapes in a group with other things (L.L.Bean's
+    wordmark over "Fall New Arrivals") is gathered by the lab into a "Wordmark" group, a logo slot
+    whose SVG is built from the letters' outlines.
+  - **Email 1 (Picture):** its hero is one flattened picture in Figma (a frame filled with an image,
+    no layers in it): the logo and lines are pixels. Needs separating in Figma, then a lab re-run.
 - **2026-11-11 (branch `cdp-email-sections`), hero fixes** (the user: email 3's hero background a
   graphic, its logo not a logo; the same on 4): in the lab, for CDP only (Named Sale still
   byte-identical):

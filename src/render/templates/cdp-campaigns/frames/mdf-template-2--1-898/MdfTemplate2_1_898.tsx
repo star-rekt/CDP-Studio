@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2, cta-3, cta-4, cta-5, cta-6, cta-7, cta-8;
  *    board copy, editable -- sl-fall-lives-here-new-arrivals-with-l-l-bean-ph-classic-fall-favorites-for-the-whole-family, men-s, women-s, sale, fall-new-arrivals, men-s-cotton-lined-field-coat, canvas-outside-cotton-inside-styled-to-fit-in-everywhere-fall-takes-you, women-s-adirondack-barn-coat, the-work-coat-that-stopped-being-only-a-work-coat, men-s-classic-raggwool-crew-sweater, soft-hardwearing-and-made-to-last-through-many-seasons-to-come, original-double-l-rollneck-sweater, 100-combed-cotton-cut-in-a-relaxed-fit-that-falls-at-the-hip, infants-hi-pile-fleece-jacket, soft-and-cozy-warmth-for-nature-s-most-adorable-explorers, more-new-arrivals, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119, bcakcountrycom-all-rights-reserved, talk-to-a-gearhead, unsubscribe;
- *    photos -- image/photo, image/photo-2, image/photo-3, image/photo-4, image/photo-5, email-skus/photo, email-skus/photo-2, email-skus/photo-3, email-skus/photo-4, email-skus/photo-5, email-skus/photo-6; brand slots -- none.
+ *    photos -- image/photo, image/photo-2, image/photo-3, image/photo-4, image/photo-5, email-skus/photo, email-skus/photo-2, email-skus/photo-3, email-skus/photo-4, email-skus/photo-5, email-skus/photo-6; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -48,6 +49,7 @@ export const MDF_TEMPLATE_2_1_898_FIGMA = {
   "unsubscribe": "I1:973;1:384", // text: Unsubscribe
   "bc-logos/wordmark": "I1:973;1:380;1082:731", // graphic: Wordmark
   "primary-hero/primary-hero/photo": "33:1803", // backdrop: Primary Hero
+  "brand/0": "33:1805~wordmark", // brand: Wordmark
   "image/photo": "1:4025", // photo: image 692
   "image/photo-2": "1:4028", // photo: image 693
   "image/photo-3": "1:4044", // photo: image 694
@@ -138,6 +140,9 @@ export function MdfTemplate2_1_898({ asset }: { asset: SheetAsset }) {
         {board({ bare: true })}
       </>;
     },
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [MDF_TEMPLATE_2_1_898_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-33-1805-wordmark.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

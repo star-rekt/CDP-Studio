@@ -155,7 +155,7 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
-      board={board()} bare={board({ bare: true })} />,
+      board={board()} bare={board({ bare: true })} hero />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/ellipse-585"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1-email-2/ellipse-585/mark`} src="/graphics/cdp-campaigns-ellipse-585-1eqcry8.svg"
       fill="#000000" layout={layout} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/ellipse-586"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1-email-2/ellipse-586/mark`} src="/graphics/cdp-campaigns-ellipse-586-obkwu3.svg"
