@@ -28,3 +28,8 @@ export const BOARD_PHOTOS: BoardPhoto[] = (() => {
   }
   return out;
 })();
+
+/** What a picture slot offers: the library's photos and product shots (a
+ *  brief's files, the catalogue's, uploads), newest first, then the boards'. */
+export const galleryPhotos = <T extends { kind: string },>(library: T[]): (T | BoardPhoto)[] =>
+  [...library.filter(i => i.kind === 'photo' || i.kind === 'product').reverse(), ...BOARD_PHOTOS];

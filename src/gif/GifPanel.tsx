@@ -9,7 +9,8 @@
  *  hold clips too, each with its own in point and length, and a slot can be
  *  a Video: one clip (`as: 'video'`), with only the clip's own controls. */
 import { useEffect, useRef, useState } from 'react';
-import { byKind } from '../model/media';
+import { galleryPhotos } from '../model/boardPhotos';
+import { useEdits } from '../edit/store';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
 import { FRAMINGS, MOTIONS, lookName, lookOf, shuffle, startGif, withLook } from './looks';
 import { keyOut } from './key';
@@ -139,7 +140,8 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
     b.x = Math.min(1 - b.w, Math.max(0, b.x)); b.y = Math.min(1 - b.h, Math.max(0, b.y));
     set({ ...gif, box: b });
   };
-  const firstPhoto = byKind('photo')[0]?.file ?? '';
+  const photos = galleryPhotos(useEdits().library);
+  const firstPhoto = photos[0]?.file ?? '';
   const motion = gif.motion ?? {};
   const timing = (k: 'hold' | 'move', lo: number, hi: number, name: string) => <label>
     <span>{name}<b>{(motion[k] ?? 0).toFixed(2)} s</b></span>
@@ -163,7 +165,7 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
     </select>
     {gif.behind?.kind === 'image' && <>
       <ul className="lib photos">
-        {byKind('photo').map(i => <li key={i.id} className={gif.behind?.kind === 'image' && gif.behind.src === i.file ? 'on' : ''}>
+        {photos.map(i => <li key={i.id} className={gif.behind?.kind === 'image' && gif.behind.src === i.file ? 'on' : ''}>
           <button title={i.name} onClick={() => set({ ...gif, behind: { kind: 'image', src: i.file } })}>
             <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
       </ul>
@@ -308,7 +310,7 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
     </> : <>
       <h4>Add an image{video ? ' or clip' : ''}</h4>
       <ul className="lib photos">
-        {byKind('photo').map(i => <li key={i.id}><button title={i.name} disabled={busy} onClick={() => void add({ src: i.file })}>
+        {photos.map(i => <li key={i.id}><button title={i.name} disabled={busy} onClick={() => void add({ src: i.file })}>
           <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
       </ul>
       <button disabled={busy} onClick={() => file.current?.click()}>{video ? 'Upload images or clips…' : 'Upload images…'}</button>

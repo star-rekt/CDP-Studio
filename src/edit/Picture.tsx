@@ -11,7 +11,7 @@ import { FigmaGallery } from './FigmaGallery';
 import { GalleryTabs } from './GalleryTabs';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { PHOTOS } from '../model/media';
-import { BOARD_PHOTOS } from '../model/boardPhotos';
+import { galleryPhotos } from '../model/boardPhotos';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
@@ -271,7 +271,7 @@ export function PicturePanel({ id }: { id: string }) {
       <ul className="lib photos">
         {/* A brief's own pictures (its files, the catalogue's products, uploads) first, newest
             first; then the photographs on the CDP boards the templates came from. */}
-        {[...api.library.filter(i => i.kind === 'photo' || i.kind === 'product').reverse(), ...BOARD_PHOTOS].map(i => (
+        {galleryPhotos(api.library).map(i => (
           <li key={i.id} className={p.zone === i.id ? 'on' : ''}>
             {/* A crop/zoom tuned for the template's own default photo (or a
                 prior swap) has no reason to carry onto a different image --
