@@ -194,11 +194,11 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
-      board={board()} bare={board({ bare: true })} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box) => <Picture id={`${id}/hero/background/photo`} zone={zone} initialSrc="/figma-assets/cdp-campaigns/background-2094-5682.png" slot
+      style={{ ...box, overflow: 'hidden', borderRadius: l.radius }} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/hero/background/photo`}>{board()}</CdpHeroClick>,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["frame-634542/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/frame-634542/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
-      board={board()} bare={board({ bare: true })} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["frame-634542/background/photo"]]: (l, box) => <Picture id={`${id}/frame-634542/background/photo`} zone={zone} initialSrc="/figma-assets/cdp-campaigns/background-2094-5779.png" slot
+      style={{ ...box, overflow: 'hidden', borderRadius: l.radius }} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["frame-634542/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/frame-634542/background/photo`}>{board()}</CdpHeroClick>,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-9d1glo.svg"
       fill="#FFFFFF" layout={layout} />,

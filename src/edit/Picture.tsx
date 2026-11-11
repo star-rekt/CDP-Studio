@@ -197,12 +197,13 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
   const gif = api.edits.gif?.[id];
-  // The slot's own box, moved (Alt-drag, or the panel) and scaled from its top left: the picture,
-  // its crop, a GIF or a video in it go with it.
+  // The slot's own box, moved (Alt-drag, or the panel) and sized from its top left: a bigger box
+  // is a bigger frame the picture (a GIF, a video) re-fits, not the same crop enlarged.
   const bmv = moveOf(api.edits, `${id}/box`), bsc = sizeOf(api.edits, `${id}/box`);
   const boxed = bmv.dx || bmv.dy || bsc !== 1 ? {
-    transform: [style?.transform, `translate(${bmv.dx}px, ${bmv.dy}px)`, bsc !== 1 ? `scale(${bsc})` : ''].filter(Boolean).join(' '),
-    transformOrigin: '0 0' } : null;
+    ...(bsc !== 1 && typeof style?.width === 'number' ? { width: style.width * bsc } : {}),
+    ...(bsc !== 1 && typeof style?.height === 'number' ? { height: style.height * bsc } : {}),
+    transform: [style?.transform, `translate(${bmv.dx}px, ${bmv.dy}px)`].filter(Boolean).join(' ') } : null;
   // A GIF fills the same slot, so it's picked, exported and laid out as the photo was
   // (a Video with no clip yet shows the photo until one is added).
   if (gif?.images.length) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""

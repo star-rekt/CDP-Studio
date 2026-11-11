@@ -205,6 +205,23 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), round 4** (the user: graphics and colours were SAC's;
+  email 3's background a placeholder image; emails 1 and 2's nav; a bigger cut-out box kept its crop):
+  - **Colours:** the Type and Fill swatches are Backcountry's (Style Guide 2026, BC26_0001, p. 9):
+    Hilo Black #121212, White, Gearhead Green #36827F, Burnt Orange #DB6626, Sandstone #F4EDE1,
+    Moab Red #9E4026, Goat Gold #D68C26, Sale Red #B20000 (the guide's hex; its RGB says #EF3B28 and
+    the email boards use #D30909 -- to confirm), Dark Grey #333333, Medium Grey #CACACA, Light Grey
+    #E8E5E5. The print-only Gearhead Green #39A8A4 is left out.
+  - **Graphics:** the library offers Backcountry's components cut from the CDP boards (the white
+    Backcountry logo, Gearhead Pick, the Summit Club gold pill, buttons, a bar, a product shadow, a
+    torn-paper edge, the four social icons); SAC's design-system and Named Sale marks are gone from it.
+  - **Background placeholders:** a section background that is a layer of its own (Cardiff's hero
+    texture, its torn-paper spec section) is rendered by Figma as a PNG (lab: `cdp-logos.mjs`,
+    `backgrounds.json`) and is an ordinary photo slot starting with it.
+  - **Nav:** emails 1 and 2 (Picture, Patagonia) take Backcountry's standard nav, as emails 3 to 5
+    have it (`sections.ts` `NAV_FROM`).
+  - **Box size:** a photo slot's size changes its box's width and height (the picture re-fits),
+    not a scale of the box and its crop.
 - **2026-11-11 (branch `cdp-email-sections`), round 3** (the user: email 3's background still a
   graphic; email 1's header as a regular image with the lockup as placeholders; cut-outs not
   automatic, containers not movable or sizable):

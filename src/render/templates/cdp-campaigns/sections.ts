@@ -23,9 +23,19 @@ export const cdpSectionDesigns = () => [...EMAILS.map(d => d.id), ...SOURCES.map
  *  a part's number is its place in the design's own list). */
 export const cdpSections = (design: string) => cdpDesign(design)?.sections ?? [];
 
-/** An email's own sections as parts: every one but the notes. */
-export const cdpOwnParts = (design: string): EmailPart[] =>
-  cdpSections(design).flatMap((s, section) => s.kind === 'notes' ? [] : [{ design, section, key: '' }]);
+/** Emails whose own nav is replaced by another's (the user, 2026-11-11: Picture's and
+ *  Patagonia's MDF navs set their Shop link badly; Backcountry's standard nav, as emails 3 to
+ *  5 have it, instead), by board node. */
+const NAV_FROM: Record<string, string> = { '1:5327': '2094:5656', '1:10070': '2094:5656' };
+
+/** An email's own sections as parts: every one but the notes (its nav another's, where NAV_FROM says). */
+export const cdpOwnParts = (design: string): EmailPart[] => {
+  const donor = EMAILS.find(d => d.node === NAV_FROM[cdpDesign(design)?.node ?? '']);
+  const nav = donor?.sections?.findIndex(s => s.kind === 'nav') ?? -1;
+  return cdpSections(design).flatMap((s, section) => s.kind === 'notes' ? []
+    : s.kind === 'nav' && donor && nav >= 0 ? [{ design: donor.id, section: nav, key: 'nav' }]
+    : [{ design, section, key: '' }]);
+};
 
 /** A part's section, if its design still has it. */
 export const cdpSectionOf = (p: EmailPart) => cdpSections(p.design)[p.section];

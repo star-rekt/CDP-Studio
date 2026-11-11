@@ -7,12 +7,15 @@
  */
 import { useEffect, useState } from 'react';
 import { useEdits, paintOf, sizeOf, moveOf } from './store';
-import { BRAND } from '../model/compose';
 import { alignGroup, type Align } from './align';
 
+/** Backcountry's colours (Style Guide 2026, BC26_0001: screen values; the print-only
+ *  Gearhead Green is left out). Sale Red is the guide's printed hex. */
 const PALETTE: [string, string][] = [
-  ['orange', BRAND.orange], ['cream', BRAND.cream], ['green', BRAND.green],
-  ['ink', BRAND.ink], ['white', BRAND.white], ['charcoal', '#333333'],
+  ['Hilo Black', '#121212'], ['White', '#FFFFFF'], ['Gearhead Green', '#36827F'],
+  ['Burnt Orange', '#DB6626'], ['Sandstone', '#F4EDE1'],
+  ['Moab Red', '#9E4026'], ['Goat Gold', '#D68C26'], ['Sale Red', '#B20000'],
+  ['Dark Grey', '#333333'], ['Medium Grey', '#CACACA'], ['Light Grey', '#E8E5E5'],
 ];
 
 export function Swatches({ id, fill = true, type = true }: {

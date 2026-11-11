@@ -162,8 +162,8 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["secondary-tech-callout-component/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/secondary-tech-callout-component/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
       board={board()} bare={board({ bare: true })} hero />,
-    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/frame-4588/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
-      board={board()} bare={board({ bare: true })} />,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/background/photo"]]: (l, box) => <Picture id={`${id}/frame-4588/background/photo`} zone={zone} initialSrc="/figma-assets/cdp-campaigns/background-2186-2333.png" slot
+      style={{ ...box, overflow: 'hidden', borderRadius: l.radius }} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/frame-4588/background/photo`}>{board()}</CdpHeroClick>,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["art/ellipse-583"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/ellipse-583/mark`} src="/graphics/cdp-campaigns-ellipse-583-1ub4qne.svg"
       fill="#393939" layout={layout} />,

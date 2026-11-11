@@ -13,7 +13,6 @@
  */
 
 import { ZONE_LIST, photoUrl } from './compose';
-import NAMED_SALE_MARKS from '../render/templates/named-sale/marks.json';
 
 export type Kind = 'photo' | 'product' | 'brand' | 'wordmark' | 'social' | 'mark' | 'texture';
 
@@ -43,34 +42,23 @@ const brand = (id: string, name: string, file: string, aka?: string[]): Item =>
 const mark = (id: string, name: string): Item =>
   ({ id, kind: 'mark', name, file: `/graphics/${id}.svg`, vector: true });
 
-/** The marks, as the design system publishes them. */
+/** The graphics a designer adds and swaps: Backcountry's own, cut from the CDP boards by the
+ *  template lab (public/graphics/cdp-campaigns-*). SAC's design-system marks are no longer offered.
+ *  Logos come through the logo slots and the Logo gallery, not here. */
 const MARKS: [string, string][] = [
-  ['brush-strip', 'Brush strip'], ['brush-stroke', 'Brush stroke'],
-  ['torn-paper-wide', 'Torn paper, wide'],
-  ['torn-paper-tall', 'Torn paper, tall'],
-  ['bolt', 'Lightning bolt'], ['bolt-ink', 'Lightning bolt, ink'],
-  ['burst-01', 'Burst 1'], ['burst-02', 'Burst 2'],
-  ['circle-1', 'Circle 1'], ['circle-2', 'Circle 2'], ['circle-3', 'Circle 3'],
-  ['line-1', 'Line 1'], ['line-2', 'Line 2'], ['line-3', 'Line 3'],
-  ['line-4', 'Line 4'], ['line-5', 'Line 5'],
-  ['arrow-01', 'Arrow 1'], ['arrow-02', 'Arrow 2'], ['arrow-05', 'Arrow 5'],
-  ['arrow-07', 'Arrow 7'], ['arrow-09', 'Arrow 9'], ['arrow-12', 'Arrow 12'],
-  ['arrow-14', 'Arrow 14'], ['arrow-16', 'Arrow 16'],
-  ['ticket-tag', 'Ticket, punched corner'], ['ticket-tag-1x1', 'Ticket, Bump social 1x1'],
-  ['ticket-tag-4x5', 'Ticket, Bump social 4x5'], ['ticket-tag-9x16', 'Ticket, Bump social 9x16'],
-  ['ticket-tag-email-1', 'Ticket, Bump email send 1'], ['ticket-tag-email-2', 'Ticket, Bump email send 2'],
-  ['ticket-tag-email-3', 'Ticket, Bump email send 3'],
-  ['panel-step', 'Panel, stepped'],
-  ['pill', 'Button pill'], ['pill-wide', 'Button pill, wide'],
-  ['pill-tile', 'Button pill, tile'], ['pill-soft', 'Button pill, soft corner'],
-  ['bump2-window-outline', 'Stepped window outline'],
-  ['bump2-window-1x1', 'Stepped window, Bump 2 social 1x1'], ['bump2-window-4x5', 'Stepped window, Bump 2 social 4x5'],
-  ['bump2-window-9x16', 'Stepped window, Bump 2 social 9x16'],
-  ['bump2-email-1-window', 'Stepped window, Bump 2 email 1'], ['bump2-email-2-window', 'Stepped window, Bump 2 email 2'],
-  ['bump2-email-3-window', 'Stepped window, Bump 2 email 3'], ['bump2-email-4-window', 'Stepped cut-out, Bump 2 email 4'],
-  ['bump2-arrow', 'Brush arrow, Bump 2'],
-  // Named Sale's pills and art, cut from its board by the template lab.
-  ...NAMED_SALE_MARKS as [string, string][],
+  ['cdp-campaigns-backcountry-standard-white-1bf3ii', 'Backcountry logo, white'],
+  ['cdp-campaigns-gearhead-pick-m1y0lu', 'Gearhead Pick'],
+  ['cdp-campaigns-pill-202x53-127d19u', 'Summit Club pill, gold'],
+  ['cdp-campaigns-pill-469x100-28-xij9y7', 'Button, Hilo Black'],
+  ['cdp-campaigns-pill-518-31x112-98-66i7a5', 'Button, white'],
+  ['cdp-campaigns-button-rykxde', 'Button, small'],
+  ['cdp-campaigns-pill-328x35-1eylcxh', 'Bar'],
+  ['cdp-campaigns-ellipse-583-1ub4qne', 'Product shadow'],
+  ['cdp-campaigns-vector-1yvxb12', 'Torn paper edge'],
+  ['cdp-campaigns-button-facebook-10n437k', 'Facebook'],
+  ['cdp-campaigns-button-instagram-1ki68uy', 'Instagram'],
+  ['cdp-campaigns-button-twitter-1y6j2wf', 'X (Twitter)'],
+  ['cdp-campaigns-button-youtube-274jw7', 'YouTube'],
 ];
 
 /** The photographs, with the band a person reviewed by eye.
@@ -141,10 +129,6 @@ export const LIBRARY: Item[] = [
   // No longer a separate catalog item: the real outline is `brush-stroke`
   // (registered via MARKS above), the same mark Flash's own hero/email
   // brush uses, recoloured green here instead of a second flattened asset.
-  { id: 'bump-last-chance', kind: 'mark', name: 'Bump last-chance lines',
-    file: '/reference/bump-last-chance-lines.svg', vector: true },
-  { id: 'bump-tomorrow-panel', kind: 'mark', name: 'Bump tomorrow panel',
-    file: '/reference/bump-ends-tomorrow-panel.png', vector: false },
   { id: 'chevron-left', kind: 'mark', name: 'Chevron left',
     file: '/reference/chevron-left.svg', vector: true },
   { id: 'chevron-right', kind: 'mark', name: 'Chevron right',
