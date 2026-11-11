@@ -93,6 +93,15 @@ body:has(.st) { background: var(--paper); }
 .st-paste { min-height: 220px; max-height: 420px; overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 1.5; outline: 0; }
 .st-paste:focus { border-color: var(--ink); }
 .st-paste:empty::before { content: attr(data-empty); color: var(--muted); }
+/* A CDP brief's files: Wrike's attachments and any dropped here, each to take or leave. */
+.st-in .st-row input { flex: 1; min-width: 0; }
+.st-files { display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; max-height: 260px; overflow: auto; }
+.st-file { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.st-file span:nth-child(2) { overflow-wrap: anywhere; }
+.st-check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.st-report { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.st-report h3 { margin: 0; font-size: 15px; }
+.st-report ul { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 4px; max-height: 260px; overflow: auto; }
 .st-card .st-primary { justify-self: start; padding: 10px 20px; }
 .st-list { list-style: none; padding: 0; margin: 0; display: grid; }
 .st-list button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; cursor: pointer; border-radius: 6px; }

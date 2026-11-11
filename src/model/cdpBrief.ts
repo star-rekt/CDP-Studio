@@ -1,0 +1,218 @@
+/** A CDP brief, read as the Wrike CDP forms write it.
+ *
+ *  Three forms are in use (CDP Vendor Campaign, General Creative Request, and
+ *  the newer one with Channel Deliverables), all labelled fields. What's built
+ *  comes from Channel Deliverables and the Contractual Obligations' list, not
+ *  from WHERE: WHERE disagrees with them often (Patagonia Down has a CPLP in
+ *  its obligations and none in WHERE), so it's only used when neither lists
+ *  anything. Quantities are in the words ("Email x2", "3 vertical frames").
+ *
+ *  Briefs are corrected in place with dated "Update" blocks lower down, and
+ *  the November Rossignol rejection came from the earlier fields being built
+ *  instead. So a copy line read later in the brief wins over an earlier one,
+ *  and a placeholder ("[TO CONFIRM…]", "[NOT SPECIFIED…]") is never copy.
+ *
+ *  Same rules as brief.ts: keywords, never a required shape; anything missing
+ *  is a gap to report, not a stop. */
+
+export type CdpCopy = { subject?: string; preview?: string; cta?: string; headline?: string; subheadline?: string; body?: string };
+
+export type CdpBrief = {
+  brand: string;
+  /** BC (Backcountry) or CC (Competitive Cyclist). */
+  site: 'BC' | 'CC' | '';
+  /** What's asked for, in CDP Studio's formats. */
+  deliverables: { format: string; count: number; evidence: string }[];
+  copy: CdpCopy;
+  /** The story's slides in order, as the brief scripts them. */
+  slides: { headline: string; body?: string }[];
+  /** Words the vendor requires verbatim ("About Rossignol"). */
+  mandated?: string;
+  skus: { sku: string; label?: string }[];
+  /** The PLP cards' categories and flight dates, as written. */
+  plpTargeting?: string;
+};
+
+/** Whether this reads as a CDP brief (any of its forms). */
+export const isCdpBrief = (text: string) =>
+  /\bCDP\s*Brand\b|\bCDP\s*[-–]\s*Vendor\s*Campaign\b|\bCDP\s+Contractual\s+Obligations\b|\bChannel\s+Deliverables\b[\s\S]{0,4000}\b(CPLP|PLP\s*Card)\b/i.test(text);
+
+/** The form's labels, so a field's value runs to the next one. */
+const LABELS: [string, RegExp][] = [
+  ['owner', /^(brief\s+owner|requestor)\b/i],
+  ['site', /^what\s+site\b/i],
+  ['revenue', /^expected\s+revenue\b/i],
+  ['description', /^(brief|request)\s+description\b/i],
+  ['figma', /^figma(\s+board)?(\s+link)?\b\s*:?\s*$/i],
+  ['brand', /^cdp\s+brand\b/i],
+  ['where', /^where\s*\?/i],
+  ['hp', /^homepage\s+placement\b/i],
+  ['plp', /^plp\s+cards\s+targeted\b/i],
+  ['hr', /^hr\s+banners\s+targeted\b/i],
+  ['rules', /^rules\s+pages?\b/i],
+  ['skus', /^featured\s+skus\b/i],
+  ['insight', /^campaign\s+insight\b/i],
+  ['search', /^targeted\s+search\s+terms\b/i],
+  ['obligations', /^cdp\s+contractual\s+obligations\b/i],
+  ['site-experience', /^site\s+experience\b/i],
+  ['channels', /^channel\s+deliverables\b/i],
+  ['where-brand', /^where\s+on\s+brand\s+page\b/i],
+  ['gh', /^gh\s+to\s+be\s+featured\b/i],
+  ['videos', /^(about|campaign)\s+page\s+video\s+links\b/i],
+  ['pitchbacks', /^organic\s+social\s+pitchbacks\b/i],
+  ['teams', /^teams\s+inv(ol|lo)ved\b/i],
+  ['comments', /^comments\b/i],
+  ['attachments', /^attachments\b\s*:?\s*$/i],
+];
+
+const clean = (line: string) => line.replace(/ /g, ' ').replace(/^[\s•\-–*·>]+/, '').trim();
+
+function sections(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let key = 'head';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = clean(raw);
+    const hit = LABELS.find(([, re]) => re.test(line));
+    if (hit) {
+      key = hit[0];
+      // A value on the label's own line, after its colon or question mark.
+      const rest = line.replace(/^[^:?]*[:?]\s*/, '').replace(/^\)?\s*:?\s*/, '');
+      out[key] = (out[key] ? out[key] + '\n' : '') + (rest !== line ? rest : '');
+      continue;
+    }
+    out[key] = (out[key] ? out[key] + '\n' : '') + line;
+  }
+  for (const k of Object.keys(out)) out[k] = out[k].trim();
+  return out;
+}
+
+/** What a deliverable's name is, in CDP Studio's formats. Custom slugs are
+ *  asked-for types with no CDP design yet: the plan lists them to size. */
+const KINDS: { re: RegExp; formats: string[]; name: string }[] = [
+  { re: /^(?:organic\s+social\b[^:]*|(?:ig|instagram)\s+stor(?:y|ies)|stor(?:y|ies)\b)/i, formats: ['paid-social-story'], name: 'IG Story' },
+  { re: /^secondary\s+e-?mails?\b/i, formats: ['secondary-email'], name: 'Secondary email' },
+  { re: /^(?:primary\s+|paid\s+dedicated\s+|dedicated\s+)?e-?mails?\b/i, formats: ['email-body'], name: 'Email' },
+  { re: /^(?:cplp|brand\s+(?:landing\s+)?page|(?:campaign\s+)?landing\s+page)\b/i, formats: ['lp-desktop', 'lp-mobile'], name: 'CPLP' },
+  { re: /^plp\s+cards?\b/i, formats: ['plp-card-desktop', 'plp-card-mobile'], name: 'PLP Card' },
+  { re: /^paid\s+social\b/i, formats: ['paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16'], name: 'Paid Social' },
+  { re: /^(?:hp|home\s*page)\s+cards?\b/i, formats: ['hp-card'], name: 'HP Card' },
+  { re: /^brand\s+billboard\b/i, formats: ['brand-billboard'], name: 'Brand Billboard' },
+  { re: /^(?:pdp\s+)?a\s*\+(?:\s+content)?/i, formats: ['pdp-a-plus'], name: 'PDP A+ Content' },
+  { re: /^(?:gt|text|tex)\s+banners?\b/i, formats: ['text-banner'], name: 'Text Banner' },
+];
+
+/** How many a piece asks for: "x2", "2x", "Email: x1", "1 HP card", "1 set, 3 frames". */
+function countOf(text: string, story: boolean): number {
+  if (story) {
+    const frames = /(\d+)\s*(?:vertical\s+)?(?:slides?|frames?)\b/i.exec(text) ?? /\bx\s*(\d+)\s*(?:slides?|frames?)/i.exec(text);
+    const sets = /(\d+)\s*sets?\b/i.exec(text);
+    return Math.min(20, (frames ? Number(frames[1]) : 3) * (sets ? Number(sets[1]) : 1));
+  }
+  const n = /^(\d+)\s+\D/.exec(text) ?? /\bx\s*(\d+)\b|\b(\d+)\s*x\b|:\s*x?\s*(\d+)\b/i.exec(text);
+  return n ? Math.max(1, Math.min(20, Number(n[1] ?? n[2] ?? n[3]))) : 1;
+}
+
+/** The deliverables a block names. A line can name several ("CPLP x1, HP Card
+ *  x1, Email x1"), and a deliverable's details can run on after commas
+ *  ("Organic Social (Instagram Story): 1 set, 3 vertical frames"), so each line
+ *  is cut into pieces, a piece naming a deliverable starts one, and the pieces
+ *  after it are its details. "No IG Story" names nothing. */
+function deliverablesIn(block: string) {
+  const found = new Map<string, { format: string; count: number; evidence: string }>();
+  for (const raw of block.split('\n')) {
+    const segments: { kind: (typeof KINDS)[number]; text: string }[] = [];
+    for (const bit of clean(raw).replace(/^\*+|\*+$/g, '').split(/,\s+|;\s*|\.\s+/)) {
+      // "CDP Deliverables: 1 CPLP (brand page)": the label off, the count kept.
+      const piece = bit.trim().replace(/^[^:]{0,40}\bdeliverables?\b[^:]*:\s*/i, '');
+      const named = piece.replace(/^\d+\s+/, '');
+      const kind = /^no\b/i.test(piece) ? undefined : KINDS.find(k => k.re.test(named));
+      if (kind) segments.push({ kind, text: piece });
+      else if (segments.length) segments[segments.length - 1].text += `, ${piece}`;
+    }
+    for (const { kind, text } of segments) {
+      const count = countOf(text, kind.formats[0] === 'paid-social-story');
+      for (const format of kind.formats) {
+        const had = found.get(format);
+        // The same thing named twice (the list, then its details) is one ask.
+        found.set(format, { format, count: Math.max(had?.count ?? 0, count), evidence: had?.evidence ?? text.slice(0, 160) });
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+/** A copy line's value: unquoted, without the editor's notes, never a placeholder. */
+function value(s: string): string | undefined {
+  const v = s.replace(/\s*\((?:corrected|added|updated|see|was|this is)[^)]*\)\s*$/i, '')
+    .replace(/^["“”'‘’]+|["“”'‘’]+$/g, '').trim();
+  return !v || /^\[|^tbd\b|^n\/?a$|^(?:not\s+(?:supplied|specified|provided)|incomplete|to\s+confirm|missing)\b/i.test(v) ? undefined : v;
+}
+
+const COPY: [keyof CdpCopy, RegExp][] = [
+  ['subject', /^(?:e-?mail\s+)?subject(?:\s+line)?\s*[:\-–]\s*(.+)$/i],
+  ['preview', /^(?:preview|pre-?header)(?:\s+text)?\s*[:\-–]\s*(.+)$/i],
+  ['cta', /^(?:button(?:\s+copy)?|cta(?:\s+copy)?)\s*[:\-–]\s*(.+)$/i],
+  ['subheadline', /^(?:hero\s+)?sub\s*-?\s*head(?:line|er)?(?:\s+text)?\s*[:\-–]\s*(.+)$/i],
+  ['headline', /^(?:hero\s+headline|headline|below\s+hero\s+image)\s*[:\-–]\s*(.+)$/i],
+  ['body', /^hero\s+body(?:\s+copy)?\s*[:\-–]\s*(.+)$/i],
+];
+
+/** Backcountry SKUs and style codes, with the words beside them where the
+ *  brief gives some ("RAPMR03 – SOUL 102"). Upper case, or after "item #". */
+export function skusIn(text: string): { sku: string; label?: string }[] {
+  const out = new Map<string, string | undefined>();
+  const re = /(?:\b(?:item|sku|style)\s*#?\s*:?\s*([a-z]{3}[a-z0-9]{4}(?:-[a-z0-9]{2,10}){0,2})\b)|\b([A-Z]{3}[A-Z0-9]{4}(?:-[A-Z0-9]{2,10}){0,2})\b/gi;
+  for (const line of text.split('\n')) {
+    for (const m of line.matchAll(re)) {
+      const raw = m[1] ?? m[2];
+      // Upper-case codes only, unless it was introduced as an item or a SKU.
+      if (!m[1] && raw !== raw.toUpperCase()) continue;
+      if (!/\d/.test(raw.slice(3, 7))) continue;
+      const sku = raw.toUpperCase();
+      const label = line.replace(m[0], '').replace(/^[\s\-–:|•*]+|[\s\-–:|•*]+$/g, '').slice(0, 80) || undefined;
+      if (!out.has(sku) || (!out.get(sku) && label)) out.set(sku, label);
+    }
+  }
+  return [...out].map(([sku, label]) => ({ sku, ...(label ? { label } : {}) }));
+}
+
+export function readCdpBrief(text: string): CdpBrief {
+  const s = sections(text);
+  const brand = (s.brand ?? '').split('\n')[0].trim();
+  const site = /\bCC\b|competitive\s*cyclist/i.test(s.site ?? '') ? 'CC' : /\bBC\b|backcountry/i.test(s.site ?? '') ? 'BC' : '';
+
+  const stated = deliverablesIn([s.channels, s.obligations, s['site-experience']].filter(Boolean).join('\n'));
+  const listed = stated.length ? stated : deliverablesIn(s.where ?? '');
+  // A General Creative Request lists its pieces in its description.
+  const deliverables = listed.length ? listed : deliverablesIn(s.description ?? '');
+
+  // Later lines win: the dated updates sit below the fields they correct.
+  const copy: CdpCopy = {};
+  const slides: { headline: string; body?: string }[] = [];
+  for (const raw of text.split('\n')) {
+    const line = clean(raw).replace(/\*\*/g, '');
+    for (const [key, re] of COPY) {
+      const m = re.exec(line);
+      const v = m && value(m[1]);
+      if (v) copy[key] = v;
+    }
+    // "Slide 1: "For Every Turn." / The all-new…", or several "Frame n:" on one line.
+    for (const m of line.matchAll(/\b(?:slide|frame)\s*(\d+)\s*:\s*(.+?)(?=\b(?:slide|frame)\s*\d+\s*:|$)/gi)) {
+      const at = Number(m[1]) - 1;
+      if (at < 0 || at > 19) continue;
+      const said = m[2].trim().replace(/[.;,]\s*$/, '');
+      const [head, ...rest] = said.split(/\s+\/\s+/);
+      // The quoted words are the slide's line; what follows " / " is its second line.
+      const quoted = /["“]([^"”]+)["”]/.exec(head)?.[1];
+      slides[at] = { headline: (quoted ?? head).trim(), ...(rest.length ? { body: rest.join(' / ').trim() } : {}) };
+    }
+  }
+
+  const mandated = /mandated\s+brand\s+copy[^\n]*\n?\s*["“]?([^\n]{40,})/i.exec(text)?.[1]?.replace(/["”]\s*$/, '').trim();
+  return {
+    brand, site, deliverables, copy, slides: slides.filter(Boolean), mandated,
+    // Updates in the comments list products too (Rossignol's Oct 26 list).
+    skus: skusIn([s.skus, s.comments].filter(Boolean).join('\n')),
+    plpTargeting: s.plp || undefined,
+  };
+}

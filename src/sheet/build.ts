@@ -21,6 +21,7 @@ import { photoFor, pursuitOf } from '../model/compose';
 import { assetId, type Sheet, type SheetAsset, type Scope, type Copy } from './types';
 import { EMPTY } from '../edit/store';
 import type { AiParse, AiSend } from '../ai/types';
+import { readCdpBrief, type CdpBrief } from '../model/cdpBrief';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -250,6 +251,22 @@ function copyFor_(f: FormatSpec, scope: Scope, b: Brief, sends: Send[],
   };
 }
 
+/** A CDP asset's copy, as the brief scripts it: the hero's lines on every
+ *  format, the email's subject and preview, and each story slide its own. */
+function cdpCopy(format: string, i: number, c: CdpBrief): { copy: Copy; because: string } {
+  const slide = format === 'paid-social-story' ? c.slides[i] : undefined;
+  const said = (x: Copy) => Object.fromEntries(Object.entries(x).filter(([, v]) => v)) as Copy;
+  const asked = c.deliverables.find(d => d.format === format)?.evidence;
+  return {
+    copy: said({
+      title: slide?.headline ?? c.copy.headline, body: slide ? slide.body : c.copy.subheadline ?? c.copy.body,
+      cta: c.copy.cta,
+      ...(format === 'email-body' ? { subject: c.copy.subject, preview: c.copy.preview } : {}),
+    }),
+    because: slide ? `the brief scripts story slide ${i + 1}` : asked ? `the brief asks for it: ${asked}` : 'the brief asks for it',
+  };
+}
+
 /** Claude's reading, with the deterministic parse behind it.
  *
  *  The pattern parser is exact on anything with a shape and silent on anything
@@ -339,12 +356,27 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
                            html?: string, ai?: AiParse, plan?: Sheet['plan']): Sheet {
   const t: Template | undefined = templateById(templateId);
   if (!t) throw new Error(`unknown template: ${templateId}`);
-  const brief = resolveBrief(briefText, html, ai);
-  const parsed = readSends(briefText);
+  const resolved = resolveBrief(briefText, html, ai);
+  // A CDP brief says what it wants in its own form (src/model/cdpBrief.ts):
+  // its deliverables replace the sale vocabulary's guesses, and its emails are
+  // its sends. Nothing it doesn't state is changed.
+  const cdp = t.id === 'cdp_campaigns' ? readCdpBrief(briefText) : undefined;
+  const brief: Brief = cdp?.deliverables.length ? {
+    ...resolved,
+    name: name || (cdp.brand ? `${cdp.brand} campaign` : resolved.name),
+    brands: cdp.brand ? [cdp.brand] : resolved.brands,
+    formats: cdp.deliverables.map(d => d.format),
+    quantities: Object.fromEntries(cdp.deliverables.map(d => [d.format, d.count])),
+    deliverableMessages: cdp.slides.length ? { 'paid-social-story': cdp.slides.map(x => x.headline) } : {},
+  } : resolved;
+  const emails = cdp?.deliverables.length ? brief.quantities['email-body'] ?? 0 : 0;
+  const parsed = emails ? Array.from({ length: emails }, (_, i): Send =>
+    ({ id: `E${i + 1}`, date: '', label: emails > 1 ? `Email ${i + 1}` : 'Email', tb: '', sections: [] }))
+    : readSends(briefText);
   // The model decides how many sends there are and what each is for; the
   // section stack still comes from the brief's own structure where it has one,
   // because that is a list of parts, not a reading of intent.
-  const sends: Send[] = ai?.sends?.length
+  const sends: Send[] = ai?.sends?.length && !emails
     ? ai.sends.map(a => {
         const found = parsed.find(x => x.id === a.id);
         return { id: a.id, date: found?.date ?? '', label: a.label || found?.label || a.id,
@@ -390,7 +422,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   for (const f of building) {
     const scopes = scopesFor(f, brief, sends, plan);
     scopes.forEach((s, i) => {
-      const made = copyFor_(f, s.scope, brief, sends, aiById), why = made.because;
+      const made = cdp?.deliverables.length ? cdpCopy(f.format, i, cdp) : copyFor_(f, s.scope, brief, sends, aiById), why = made.because;
       const sentBy = s.scope.send ? sends.find(x => x.id === s.scope.send) : undefined;
       // What this asset is about, for a named sale's phase: its topic, phase,
       // concept, or its send's angle. A category tile keeps its own copy.
@@ -429,7 +461,7 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         custom: t.formats.some(known => known.format === f.format) ? undefined : true,
         scope: s.scope, label: s.label,
         variant,
-        copy: { ...copy, title: brief.name, dates: brief.dates },
+        copy: { ...copy, title: (cdp?.deliverables.length && copy.title) || brief.name, dates: brief.dates },
         media: { ...(photo ? { photo } : {}), brands: brief.brands },
         sections: f.format === 'email-body' ? send?.sections : undefined,
         // A Named Sale email whose brief lists its sections is built of them.

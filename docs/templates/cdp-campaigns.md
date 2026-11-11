@@ -150,6 +150,30 @@ lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
 
 ## History
 Newest first.
+- **2026-11-11 (branch `wrike-intake`)**: briefs from Wrike, brand files and the catalogue.
+  - **Start screen:** a Wrike link is fetched (`server/wrike.ts`, read-only; `WRIKE_TOKEN` in
+    `.env`); its description fills the brief, the campaign's name is the project's, and its
+    attachments (the project's and its tasks') are listed to take, with a drop area for files
+    from this computer.
+  - **Brand files** (`server/intake.ts`, macOS tools only): zips opened (and zips inside them),
+    `__MACOSX` and dotfiles skipped; JPEG and PNG kept as sent; TIFF, PSD, HEIC, WebP become PNG
+    (JPEG past 20 MB); `.ai` and a logo's PDF drawn to PNG; `.eps` skipped when the same file came
+    in another form, else its own preview, else listed; SVG kept as vector. Pictures go to the
+    file store and the media library, tagged with the brand, the campaign and their folder and
+    file words, as logos, products or photos by those words. Word documents and spreadsheets are
+    read as text; videos and PDF documents are listed, not taken.
+  - **Catalogue** (`server/catalogue.ts`): every SKU in the brief, its documents and style lists,
+    from `content.backcountry.com/images/items/1200/` (its largest size). Vendor codes and
+    colourless styles not on the site are reported for Merch.
+  - **Reading the brief** (`src/model/cdpBrief.ts`): the CDP forms by their labels. Deliverables
+    from Channel Deliverables and Contractual Obligations (WHERE only when they list nothing),
+    with counts from the words; copy (subject, preview, button, headline, subheadline) with later
+    lines winning, so dated updates override; each story slide's lines; SKUs. No AI call for a
+    CDP brief. Asked-for types with no CDP design yet (HP Card, Brand Billboard, PDP A+,
+    secondary email) are planned as custom types to size until the lab compiles them.
+  - **Copy in the frames:** the parsed copy is in each asset's fields; the compiled frames still
+    show their board copy except the CTAs (mapping is with the template fixes).
+  - **Rollback:** `git switch main` (the branch is unmerged), or revert its commit.
 - **2026-11-11**: L.L.Bean's MDF Template 2 (`1:898`, file `ZkUaL04Ik11hHEraogDiqH`, 1200 × 11101,
   99.37% in the lab, 11 photo slots, roles as compiled) added as email **Design 7 · fall new
   arrivals**. Re-integrated all 27 frames; the other 26 came out byte-identical.

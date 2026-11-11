@@ -11,8 +11,12 @@ const KINDS = new Set(['photo', 'product', 'brand', 'wordmark', 'social', 'mark'
 
 export type UserMedia = {
   id: string; kind: string; name: string; file: string; vector: boolean;
-  tags: string[]; userAdded: true; addedAt: string;
+  tags: string[]; userAdded: true; addedAt: string; note?: string;
 };
+
+/** A picture the server has already put in the file store (a brief's zip, a
+ *  catalogue image): its `/api/gif/file/` address, or an SVG as a data URL. */
+export type Stored = { kind: 'photo' | 'product' | 'brand'; name: string; file: string; tags: string[]; note?: string };
 
 const cleanTags = (tags: unknown): string[] => Array.isArray(tags)
   ? [...new Set(tags.map(x => String(x).trim().toLowerCase()).filter(Boolean))].slice(0, 20)
@@ -50,6 +54,27 @@ export async function add(input: unknown): Promise<UserMedia> {
   const items = await list();
   await save([...items, item]);
   return item;
+}
+
+/** Several stored pictures at once, each kept once: a file already in the
+ *  library (the same zip pulled twice) gets the new tags, not a second entry. */
+export async function addStored(entries: Stored[]): Promise<UserMedia[]> {
+  const items = await list();
+  const byFile = new Map(items.map((item, i) => [item.file, i]));
+  const added: UserMedia[] = [];
+  for (const e of entries) {
+    if (!/^\/api\/gif\/file\/[0-9a-f]{16}\.(png|jpg)$/.test(e.file) && !e.file.startsWith('data:image/svg+xml;base64,')) continue;
+    const at = byFile.get(e.file);
+    if (at !== undefined) { items[at] = { ...items[at], tags: cleanTags([...items[at].tags, ...e.tags]) }; added.push(items[at]); continue; }
+    const item: UserMedia = {
+      id: `user-${randomUUID()}`, kind: KINDS.has(e.kind) ? e.kind : 'photo', name: e.name.slice(0, 120),
+      file: e.file, vector: e.file.startsWith('data:image/svg+xml;'), tags: cleanTags(e.tags),
+      userAdded: true, addedAt: new Date().toISOString(), ...(e.note ? { note: e.note } : {}),
+    };
+    byFile.set(e.file, items.length); items.push(item); added.push(item);
+  }
+  await save(items);
+  return added;
 }
 
 export async function retag(id: string, tags: unknown): Promise<UserMedia | null> {

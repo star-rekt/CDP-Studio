@@ -42,7 +42,9 @@
  *    PUT    /api/photo-analysis/:hash  keep one (worked out in the studio)
  */
 import { createServer } from 'node:http';
-import { readFile, writeFile, rm } from 'node:fs/promises';
+import { readFile, writeFile, rm, mkdtemp } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { join, normalize, relative, isAbsolute } from 'node:path';
@@ -59,6 +61,9 @@ import * as gallery from './figmaGallery.ts';
 import * as logos from './figmaLogos.ts';
 import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
 import { gifFor } from './gif/route.ts';
+import * as wrike from './wrike.ts';
+import { intake } from './intake.ts';
+import { fetchProducts, type Wanted } from './catalogue.ts';
 import { readBytes, sendStored, storeFile, storedFile, storedName } from './gif/files.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5189);
@@ -333,6 +338,45 @@ const server = createServer(async (req, res) => {
         'cache-control': 'no-store',
       });
       return res.end(bytes);
+    }
+
+    // A CDP brief from Wrike: the project's description and its attachments' names.
+    if (url.pathname === '/api/wrike/brief' && req.method === 'GET') {
+      try { return send(200, await wrike.fetchBrief(url.searchParams.get('link') ?? '')); }
+      catch (e) { return send(400, { error: e instanceof Error ? e.message : String(e) }); }
+    }
+
+    // A brief's files into the media library: one Wrike attachment by id, or a
+    // file dropped on the brief (streamed to disk: vendor zips run to gigabytes).
+    // One at a time, so the studio can say which it is on.
+    if ((url.pathname === '/api/intake/wrike' || url.pathname === '/api/intake/file') && req.method === 'POST') {
+      const dir = await mkdtemp(join(tmpdir(), 'cdp-in-'));
+      try {
+        const file = join(dir, 'received');
+        let name: string, brand: string, campaign: string;
+        if (url.pathname === '/api/intake/wrike') {
+          const ask = JSON.parse(await body(req)) as { id?: string; name?: string; brand?: string; campaign?: string };
+          ({ name = 'attachment', brand = '', campaign = '' } = ask);
+          await wrike.download(String(ask.id ?? ''), file);
+        } else {
+          ({ name = 'upload', brand = '', campaign = '' } = Object.fromEntries(url.searchParams) as Record<string, string>);
+          await pipeline(req, createWriteStream(file));
+        }
+        const got = await intake(file, name, brand.trim().toLowerCase(), campaign.trim().toLowerCase());
+        return send(200, { added: await media.addStored(got.media), documents: got.documents, skipped: got.skipped });
+      } catch (e) {
+        return send(500, { error: e instanceof Error ? e.message.split('\n')[0] : String(e) });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    }
+
+    // Catalogue pictures for a brief's SKUs.
+    if (url.pathname === '/api/catalogue' && req.method === 'POST') {
+      const ask = JSON.parse(await body(req)) as { skus?: Wanted[]; brand?: string; campaign?: string };
+      const { found, missing } = await fetchProducts(Array.isArray(ask.skus) ? ask.skus : [],
+        String(ask.brand ?? '').toLowerCase(), String(ask.campaign ?? '').toLowerCase());
+      return send(200, { added: await media.addStored(found), missing });
     }
 
     if (url.pathname === '/api/media' && req.method === 'GET')

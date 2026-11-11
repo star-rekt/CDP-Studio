@@ -28,6 +28,8 @@ import { AddPanel, FrameSize } from './AddPanel';
 import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
+import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
+import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
 import type { AiParse } from '../ai/types';
 import { SPECS } from '../templates/spec';
 import { templateLabel } from '../templates/labels';
@@ -202,7 +204,7 @@ function Campaigns() {
         </ol>
         <span className="st-quiet">{save.state === 'saving' ? 'Saving…' : save.state === 'failed' ? 'Not saved' : 'Saved'}</span>
       </header>
-      {!sheet.brief.ai && <p className="st-note">The brief was read without AI. Check each asset's copy as you build it.</p>}
+      {!sheet.brief.ai && sheet.templateId !== 'cdp_campaigns' && <p className="st-note">The brief was read without AI. Check each asset's copy as you build it.</p>}
       <ul className="st-plan">
         {formats.map(f => {
           const list = sheet.assets.filter(a => a.format === f), done = list.filter(a => statusOf(sheet, a) === 'done').length;
@@ -535,20 +537,91 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   // The brief says what kind of sale it is; the templates that fit come first, the one fit chosen.
   const shown = SPECS.filter(t => t.exposed !== false);
   const read = brief.trim().length >= 40 ? readBrief(field.current?.innerHTML || brief, '', brief) : undefined;
-  const fits = read?.typeConfident ? shown.filter(t => t.type === read.type) : [];
+  // A CDP brief (any of its Wrike forms) is CDP Campaigns' whatever its words say about sales.
+  const cdp = brief.trim().length >= 40 && isCdpBrief(brief);
+  const fits = cdp ? shown.filter(t => t.id === 'cdp_campaigns') : read?.typeConfident ? shown.filter(t => t.type === read.type) : [];
   const [chosen, setChosen] = useState<string | null>(null);
   const templateId = chosen && shown.some(t => t.id === chosen) ? chosen : (fits[0] ?? shown[0]).id;
 
+  // The brief from Wrike: its description into the field, its files listed to take.
+  const [link, setLink] = useState(''), [wrike, setWrike] = useState<WrikeBrief | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const [take, setTake] = useState<Set<string>>(new Set());
+  const [local, setLocal] = useState<File[]>([]);
+  const [useDocs, setUseDocs] = useState(true);
+  const [step, setStep] = useState('');
+  const [report, setReport] = useState<{ sheet: Sheet; lines: string[] } | null>(null);
+  const fromWrike = async () => {
+    setFetching(true); setProblem('');
+    try {
+      const got = await fetchWrikeBrief(link);
+      if (field.current) { field.current.innerHTML = briefMarkup(got.html); setBrief(field.current.innerText); }
+      if (!name.trim()) setName(got.title);
+      setWrike(got);
+      // Everything but the agency-wide naming guide, which comes with every project.
+      setTake(new Set(got.attachments.filter(a => !/naming\s+convention/i.test(a.name)).map(a => a.id)));
+    } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); }
+    setFetching(false);
+  };
+
   const create = async () => {
     setBusy(true); setProblem('');
+    const facts = cdp ? readCdpBrief(brief) : undefined;
+    const brandTag = facts?.brand ?? '', campaignTag = (name.trim() || facts?.brand || 'campaign').slice(0, 60);
+    const lines: string[] = [];
+    let text = brief, added = 0;
+    const documents: { name: string; text: string }[] = [];
+    // The vendor's files first: the copy decks and style lists they hold are read with the brief.
+    const files = [...(wrike?.attachments.filter(a => take.has(a.id)) ?? []).map(a => ({ name: a.name, size: a.size, go: () => takeWrikeFile(a, brandTag, campaignTag) })),
+      ...local.map(f => ({ name: f.name, size: f.size, go: () => takeLocalFile(f, brandTag, campaignTag) }))];
+    for (const [i, f] of files.entries()) {
+      setStep(`Taking ${f.name} (${megabytes(f.size)}), ${i + 1} of ${files.length}…`);
+      try {
+        const got = await f.go();
+        added += got.added.length;
+        documents.push(...got.documents);
+        for (const x of got.skipped) lines.push(`Not taken: ${x.name}: ${x.why}`);
+      } catch (e) { lines.push(`${f.name} could not be taken: ${e instanceof Error ? e.message : String(e)}`); }
+    }
+    if (files.length) lines.unshift(`${added} picture${added === 1 ? '' : 's'} added to the media library from ${files.length} file${files.length === 1 ? '' : 's'}.`);
+    // Word documents (copy decks, the vendor's brief) go in ahead of the brief, so
+    // the brief and its dated updates, read later, have the last word.
+    const words = documents.filter(d => !/\.xlsx$/i.test(d.name));
+    if (useDocs && words.length) {
+      text = words.map(d => `From ${d.name}:\n${d.text}`).join('\n\n') + '\n\n' + brief;
+      lines.push(`Read into the brief: ${words.map(d => d.name).join(', ')}.`);
+    }
+    if (cdp) {
+      // The catalogue: every SKU the brief, its documents and its style lists name.
+      const skus = skusIn([brief, ...documents.map(d => d.text)].join('\n'));
+      if (skus.length) {
+        setStep(`Getting ${skus.length} product picture${skus.length === 1 ? '' : 's'} from the catalogue…`);
+        try {
+          const got = await fetchCatalogue(skus, brandTag, campaignTag);
+          lines.push(`${got.added.length} product picture${got.added.length === 1 ? '' : 's'} from the catalogue.`);
+          if (got.missing.length) lines.push(`Not in the catalogue: ${got.missing.map(m => `${m.sku} (${m.why})`).join('; ')}.`);
+        } catch (e) { lines.push(`The catalogue could not be reached: ${e instanceof Error ? e.message : String(e)}`); }
+      }
+    }
+    setStep('Reading the brief…');
     let ai: AiParse | undefined;
-    try { ai = (await readBriefWithAi(brief)).parse; }
-    catch { /* built from the brief's own wording; the plan screen says so */ }
+    // CDP's form is read by its labels, on this machine; the sale reading isn't asked.
+    if (!cdp) {
+      try { ai = (await readBriefWithAi(text)).parse; }
+      catch { /* built from the brief's own wording; the plan screen says so */ }
+    }
     try {
-      const sheet = buildSheet(brief, templateId, name.trim(), field.current?.innerHTML ?? '', ai);
+      const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
+      const sheet = buildSheet(text, templateId, name.trim(), html, ai);
       await saveSession(sheet);
-      onOpen(sheet);
-    } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); setBusy(false); }
+      if (cdp) {
+        const asked = readCdpBrief(text).deliverables;
+        lines.unshift(asked.length ? `The brief asks for: ${asked.map(d => `${d.format} ×${d.count}`).join(', ')}.`
+          : 'No deliverables found in Channel Deliverables, Contractual Obligations or WHERE: the plan uses the template\u2019s defaults.');
+      }
+      if (lines.length) { setReport({ sheet, lines }); setBusy(false); setStep(''); }
+      else onOpen(sheet);
+    } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); setBusy(false); setStep(''); }
   };
   const open = async (id: string) => {
     try { onOpen(await loadSession(id)); } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); }
@@ -590,16 +663,40 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
         <h2>New campaign</h2>
         <label className="st-in"><span>Name</span>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="From the brief if left empty" /></label>
+        <div className="st-in"><span>From Wrike</span>
+          <div className="st-row">
+            <input value={link} onChange={e => setLink(e.target.value)} placeholder="The project\u2019s Wrike link" />
+            <button className="st-ghost" disabled={!link.trim() || fetching} onClick={fromWrike}>{fetching ? 'Fetching…' : 'Fetch'}</button>
+          </div></div>
         <label className="st-in"><span>Brief</span>
           <div ref={field} className="st-paste" contentEditable suppressContentEditableWarning
-            data-empty="Paste the brief here" onInput={e => setBrief(e.currentTarget.innerText)} /></label>
+            data-empty="Paste the brief here, or fetch it from Wrike" onInput={e => setBrief(e.currentTarget.innerText)} /></label>
+        {(wrike?.attachments.length || local.length || cdp) ? <div className="st-in"><span>Brand files</span>
+          <div className="st-files"
+            onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
+            onDrop={e => { e.preventDefault(); setLocal(l => [...l, ...[...e.dataTransfer.files]]); }}>
+            {wrike?.attachments.map(a => <label key={a.id} className="st-file">
+              <input type="checkbox" checked={take.has(a.id)} onChange={() => setTake(t => { const n = new Set(t); n.has(a.id) ? n.delete(a.id) : n.add(a.id); return n; })} />
+              <span>{a.name}</span><span className="st-quiet">{megabytes(a.size)}{a.task ? ' · on a task' : ''}</span></label>)}
+            {local.map((f, i) => <label key={`${f.name}-${i}`} className="st-file">
+              <input type="checkbox" checked onChange={() => setLocal(l => l.filter((_, j) => j !== i))} />
+              <span>{f.name}</span><span className="st-quiet">{megabytes(f.size)} · from this computer</span></label>)}
+            <p className="st-quiet">Zips are opened and their pictures added to the media library; Word documents and spreadsheets are read for copy and SKUs. Drop more files here.</p>
+          </div>
+          <label className="st-check"><input type="checkbox" checked={useDocs} onChange={e => setUseDocs(e.target.checked)} /> Read the Word documents into the brief (the brief itself still has the last word)</label>
+        </div> : null}
         <label className="st-in"><span>Template</span>
           <select value={templateId} onChange={e => setChosen(e.target.value)}>
             {[...fits, ...shown.filter(t => !fits.includes(t))].map(t => <option key={t.id} value={t.id}>{templateLabel(t.id, t.name)}</option>)}
           </select></label>
         {problem && <p className="st-note">{problem}</p>}
         <button className="st-primary" disabled={brief.trim().length < 40 || busy} onClick={create}>
-          {busy ? 'Reading the brief…' : 'Create campaign'}</button>
+          {busy ? step || 'Reading the brief…' : 'Create campaign'}</button>
+        {report && <div className="st-report">
+          <h3>{report.sheet.name}</h3>
+          <ul>{report.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+          <button className="st-primary" onClick={() => onOpen(report.sheet)}>Open the campaign</button>
+        </div>}
       </section>
       <section className="st-card">
         <h2>{all ? 'All campaigns' : 'Recent'}</h2>
