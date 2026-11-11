@@ -4,14 +4,15 @@
  *  board place and stacking order:
  *    copy tied to the brief -- button/button-text;
  *    board copy, editable -- header, subhead;
- *    photos -- image/photo; brand slots -- none.
+ *    photos -- image/photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
-import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
@@ -21,8 +22,8 @@ export const BC_PLP_CARD_MOBILE_1_4481_FIGMA = {
   "header": "1:4487", // text: Header
   "subhead": "1:4488", // text: Subhead
   "button/button-text": "I1:4489;1:906", // cta: Button Text
-  "picture-organic/picture-organic-black": "I1:4486;1:4480;4322:37759", // graphic: Picture Organic/Black
   "image/photo": "1:4482", // photo: BC_PLP Card Image
+  "brand/0": "I1:4486;1:4480", // brand: Picture Organic
 } as const;
 
 export function BcPlpCardMobile_1_4481({ asset }: { asset: SheetAsset }) {
@@ -35,8 +36,6 @@ export function BcPlpCardMobile_1_4481({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars} />,
     [BC_PLP_CARD_MOBILE_1_4481_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
-    [BC_PLP_CARD_MOBILE_1_4481_FIGMA["picture-organic/picture-organic-black"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/picture-organic/picture-organic-black/mark`} src="/graphics/cdp-campaigns-picture-organic-black-ucovts.svg"
-      fill="#000000" layout={layout} />,
     [BC_PLP_CARD_MOBILE_1_4481_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
@@ -49,6 +48,9 @@ export function BcPlpCardMobile_1_4481({ asset }: { asset: SheetAsset }) {
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [BC_PLP_CARD_MOBILE_1_4481_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-I1-4486-1-4480.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
   };
   const [w, h] = layout.size;
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).

@@ -65,7 +65,7 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "div/vector": "2015:14664", // graphic: Vector
   "div/a-bc-pill": "2015:14682", // pill: a.bc-pill
   "a/vector": "2015:14692", // graphic: Vector
-  "brand/0": "I2264:2623;876:3872", // brand: POC / Black
+  "brand/0": "2264:2623", // brand: POC
   "1-email-2/photo": "2264:2648", // photo: image 4
   "1-email-2/photo-2": "2264:2653", // photo: image 5
   "1-email-2/photo-3": "2264:2658", // photo: image 3
@@ -180,11 +180,9 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
     </>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["a/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/a/vector/mark`} src="/graphics/cdp-campaigns-vector-yh2i92.svg"
       fill="#000000" layout={layout} />,
-    // The board's logo until the brief names a brand.
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["brand/0"]]: (l, box, _n, board) => asset.media.brands?.[0]
-      ? <BrandMark id={`${id}/brand/0`} name={asset.media.brands[0]} fallback="/logos/brand-patagonia.svg"
-          style={{ ...box, objectFit: 'contain' }} />
-      : board(),
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2264-2623.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

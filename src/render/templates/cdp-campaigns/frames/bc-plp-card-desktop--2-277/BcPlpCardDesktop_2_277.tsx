@@ -4,13 +4,15 @@
  *  board place and stacking order:
  *    copy tied to the brief -- button/button-text;
  *    board copy, editable -- header, subhead;
- *    photos -- none; brand slots -- none.
+ *    photos -- image/photo; brand slots -- none.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
-import { FigmaLayers, useBand, FigmaText, type Slot } from '../../../../../render/figma/FigmaLayers';
-import { type FigmaLayout } from '../../../../../render/figma/layout';
+import { Picture } from '../../../../../edit/Picture';
+import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
 
@@ -19,11 +21,12 @@ export const BC_PLP_CARD_DESKTOP_2_277_FIGMA = {
   "header": "2:11339", // text: Header
   "subhead": "2:11340", // text: Subhead
   "button/button-text": "I2:11341;1:906", // cta: Button Text
-  "removed": "24:17105", // remove: BC_PLP Card Image
+  "image/photo": "24:17105", // photo: BC_PLP Card Image
 } as const;
 
 export function BcPlpCardDesktop_2_277({ asset }: { asset: SheetAsset }) {
   const layout = board as unknown as FigmaLayout, id = asset.id;
+  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}
       text={l.text!.chars} />,
@@ -31,7 +34,18 @@ export function BcPlpCardDesktop_2_277({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars} />,
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
-    [BC_PLP_CARD_DESKTOP_2_277_FIGMA["removed"]]: () => null,
+    [BC_PLP_CARD_DESKTOP_2_277_FIGMA["image/photo"]]: (l, box) => {
+      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
+      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
+      // The board's fade, kept for whatever photo fills the slot.
+      const fade = l.images?.[0]?.opacity;
+      return <>
+        <Picture id={`${id}/image/photo`} zone={zone} initialSrc={img?.src} slot
+          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
+          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
+        <FigmaStroke l={l} box={box} />
+      </>;
+    },
   };
   const [w, h] = layout.size;
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).

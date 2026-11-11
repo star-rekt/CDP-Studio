@@ -302,3 +302,11 @@ Newest first. The lab is outside git: each change backs up the script it touches
   the page during the run, so nothing else changes; a run that crashes midway loses its nudges
   (a re-run finds them again).
 - **2026-11-03, org fonts and `fonts/names.json`** (backup: `backups/before-org-fonts/`): see the font note under The pipeline.
+
+## CDP Campaigns rules (2026-11-11)
+Frames listed in `cdp-formats.json` get their own rules in `codegen.mjs` (`CDP`), from
+`roles.dictionary.json` `cdp`: vendor logos as brand slots (`houseLogo`, `brandName`), and email
+sections (`cdp.sections`, `heroes.json`) with a `notes` kind for the designer's subject/preview
+block, narrower centred bands, and small blocks riding on the one they lie over. `cdp-logos.mjs`
+packages each logo's SVG (run between two codegen runs). Every other frame's output is unchanged.
+Backups: `backups/before-cdp-sections/`. Details: `templates/cdp-campaigns.md`.

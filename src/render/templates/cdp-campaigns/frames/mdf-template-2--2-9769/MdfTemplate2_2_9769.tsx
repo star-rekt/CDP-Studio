@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2, cta-3, cta-4, cta-5, cta-6;
  *    board copy, editable -- sl-rossignol-sets-a-new-standard-ph-level-up-with-the-latest-from-our-top-pick, men-s, women-s, sale, for-every-turn, grip-float-go, perfect-your-agility-across-every-terrain-to-extend-your-range-in-bounds-and-out, soul-102, find-your-flow-on-every-run-from-groomers-and-glades-to-open-bowls, soul-92, spirited-and-sporty-performance-that-sets-a-new-freeride-standard, vizion, effortless-precise-entry-for-control-down-every-descent, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119, bcakcountrycom-all-rights-reserved, talk-to-a-gearhead, unsubscribe;
- *    photos -- sku-6/photo, sku-8/photo, sku-10/photo; brand slots -- none.
+ *    photos -- sku-6/photo, sku-8/photo, sku-10/photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -46,6 +47,7 @@ export const MDF_TEMPLATE_2_2_9769_FIGMA = {
   "sku-10/vector": "24:17097", // graphic: Vector
   "bc-logos/wordmark": "I2:9826;2:9753;1082:731", // graphic: Wordmark
   "primary-hero/primary-hero/photo": "2:9780", // backdrop: Primary Hero
+  "brand/0": "2:11354", // brand: Rossignol
   "sku-6/photo": "17:11537", // photo: image
   "sku-8/photo": "24:17010", // photo: image
   "sku-10/photo": "24:17083", // photo: image
@@ -119,6 +121,9 @@ export function MdfTemplate2_2_9769({ asset }: { asset: SheetAsset }) {
         {board({ bare: true })}
       </>;
     },
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [MDF_TEMPLATE_2_2_9769_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2-11354.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["sku-6/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

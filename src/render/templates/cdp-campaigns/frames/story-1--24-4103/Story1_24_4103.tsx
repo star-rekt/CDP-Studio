@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta;
  *    board copy, editable -- all-new-from, winter-is-better-shared;
- *    photos -- photo; brand slots -- none.
+ *    photos -- photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -21,8 +22,8 @@ export const STORY_1_24_4103_FIGMA = {
   "all-new-from": "24:4110", // text: All-new from
   "winter-is-better-shared": "24:4175", // text: Winter is better shared
   "cta": "24:4183", // cta: Shop NOw
-  "picture-organic/picture-organic-black": "I24:4136;4322:37759", // graphic: Picture Organic/Black
   "ig-link/ig-link": "24:4177", // pill: IG Link
+  "brand/0": "24:4136", // brand: Picture Organic
 } as const;
 
 export function Story1_24_4103({ asset }: { asset: SheetAsset }) {
@@ -35,12 +36,13 @@ export function Story1_24_4103({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars} />,
     [STORY_1_24_4103_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
-    [STORY_1_24_4103_FIGMA["picture-organic/picture-organic-black"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/picture-organic/picture-organic-black/mark`} src="/graphics/cdp-campaigns-picture-organic-black-p6s44z.svg"
-      fill="#FFFFFF" layout={layout} />,
     [STORY_1_24_4103_FIGMA["ig-link/ig-link"]]: (l, box, _n, board) => <>
       <FigmaMark l={l} box={box} id={`${id}/ig-link/ig-link/mark`} src="/graphics/cdp-campaigns-pill-518-31x112-98-66i7a5.svg" fill="#FFFFFF" layout={layout} />
       {board({ bare: true })}
     </>,
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [STORY_1_24_4103_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-24-4136.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
   };
   const [w, h] = layout.size;
   // The frame's own photo, swappable, under every layer (and not drawn again by FigmaLayers).

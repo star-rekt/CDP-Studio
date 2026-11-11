@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- none;
  *    board copy, editable -- copy, for-every-turn, grip-float-go;
- *    photos -- photo; brand slots -- none.
+ *    photos -- photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -21,8 +22,8 @@ export const STORY_1_1_2_635_FIGMA = {
   "copy": "2:637", // text: Copy
   "for-every-turn": "25:19344", // text: For Every Turn
   "grip-float-go": "25:19345", // text: GRIP, FLOAT, GO
+  "brand/0": "25:19346", // brand: Rossignol
   "vector/I2-638-125-9796": "I2:638;125:9796", // vector: BC Logos
-  "vector/25-19346": "25:19346", // vector: Rossignol
 } as const;
 
 export function Story11_2_635({ asset }: { asset: SheetAsset }) {
@@ -35,9 +36,10 @@ export function Story11_2_635({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars} />,
     [STORY_1_1_2_635_FIGMA["grip-float-go"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/grip-float-go`} contract="lab.text" layout={layout}
       text={l.text!.chars} />,
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [STORY_1_1_2_635_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-25-19346.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [STORY_1_1_2_635_FIGMA["vector/I2-638-125-9796"]]: (_l, box) => <img src="/figma-assets/cdp-campaigns/vector-I2-638-125-9796.svg" alt="" data-figma-vector style={{ position: 'absolute',
-      left: box.left, top: box.top, width: box.width, height: box.height, transform: box.transform, pointerEvents: 'none' }} />,
-    [STORY_1_1_2_635_FIGMA["vector/25-19346"]]: (_l, box) => <img src="/figma-assets/cdp-campaigns/vector-25-19346.svg" alt="" data-figma-vector style={{ position: 'absolute',
       left: box.left, top: box.top, width: box.width, height: box.height, transform: box.transform, pointerEvents: 'none' }} />,
   };
   const [w, h] = layout.size;

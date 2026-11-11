@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- button/button-text;
  *    board copy, editable -- header, subhead;
- *    photos -- image/photo; brand slots -- none.
+ *    photos -- image/photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -22,6 +23,7 @@ export const BC_PLP_CARD_MOBILE_2_322_FIGMA = {
   "subhead": "2:11313", // text: Subhead
   "button/button-text": "I2:11314;1:906", // cta: Button Text
   "image/photo": "24:17107", // photo: BC_PLP Card Image
+  "brand/0": "2:11323", // brand: Rossignol
 } as const;
 
 export function BcPlpCardMobile_2_322({ asset }: { asset: SheetAsset }) {
@@ -46,6 +48,9 @@ export function BcPlpCardMobile_2_322({ asset }: { asset: SheetAsset }) {
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [BC_PLP_CARD_MOBILE_2_322_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2-11323.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
   };
   const [w, h] = layout.size;
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).

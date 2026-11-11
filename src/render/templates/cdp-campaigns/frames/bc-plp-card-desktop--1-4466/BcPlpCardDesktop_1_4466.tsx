@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- button/button-text;
  *    board copy, editable -- header, subhead;
- *    photos -- image/photo; brand slots -- none.
+ *    photos -- image/photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -21,6 +22,7 @@ export const BC_PLP_CARD_DESKTOP_1_4466_FIGMA = {
   "header": "1:4471", // text: Header
   "subhead": "1:4472", // text: Subhead
   "button/button-text": "I1:4473;1:906", // cta: Button Text
+  "brand/0": "I1:4470;1:4480", // brand: Picture Organic
   "image/photo": "1:4474", // photo: BC_PLP Card Image
 } as const;
 
@@ -34,6 +36,9 @@ export function BcPlpCardDesktop_1_4466({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars} />,
     [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-I1-4470-1-4480.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

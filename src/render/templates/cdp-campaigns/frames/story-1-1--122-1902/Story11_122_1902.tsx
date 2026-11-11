@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- none;
  *    board copy, editable -- copy, for-every-turn, grip-float-go;
- *    photos -- photo; brand slots -- none.
+ *    photos -- photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { FigmaLayers, useBand, FigmaText, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -22,8 +23,8 @@ export const STORY_1_1_122_1902_FIGMA = {
   "for-every-turn": "122:1908", // text: For Every Turn
   "grip-float-go": "122:1909", // text: GRIP, FLOAT, GO
   "backcountry/backcountry-standard-white": "I127:1948;10314:13023", // graphic: Backcountry/Standard/White
+  "brand/0": "122:1910", // brand: Rossignol
   "vector/I122-1906-125-9796": "I122:1906;125:9796", // vector: BC Logos
-  "vector/122-1910": "122:1910", // vector: Rossignol
 } as const;
 
 export function Story11_122_1902({ asset }: { asset: SheetAsset }) {
@@ -38,9 +39,12 @@ export function Story11_122_1902({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars} />,
     [STORY_1_1_122_1902_FIGMA["backcountry/backcountry-standard-white"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/backcountry/backcountry-standard-white/mark`} src="/graphics/cdp-campaigns-backcountry-standard-white-1bf3ii.svg"
       fill="#FFFFFF" layout={layout} />,
+    // The board's logo until the brief names a brand.
+    [STORY_1_1_122_1902_FIGMA["brand/0"]]: (l, box, _n, board) => asset.media.brands?.[0]
+      ? <BrandMark id={`${id}/brand/0`} name={asset.media.brands[0]} fallback="/logos/brand-patagonia.svg"
+          style={{ ...box, objectFit: 'contain' }} />
+      : board(),
     [STORY_1_1_122_1902_FIGMA["vector/I122-1906-125-9796"]]: (_l, box) => <img src="/figma-assets/cdp-campaigns/vector-I122-1906-125-9796.svg" alt="" data-figma-vector style={{ position: 'absolute',
-      left: box.left, top: box.top, width: box.width, height: box.height, transform: box.transform, pointerEvents: 'none' }} />,
-    [STORY_1_1_122_1902_FIGMA["vector/122-1910"]]: (_l, box) => <img src="/figma-assets/cdp-campaigns/vector-122-1910.svg" alt="" data-figma-vector style={{ position: 'absolute',
       left: box.left, top: box.top, width: box.width, height: box.height, transform: box.transform, pointerEvents: 'none' }} />,
   };
   const [w, h] = layout.size;

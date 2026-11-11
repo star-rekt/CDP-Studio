@@ -68,7 +68,7 @@ export const ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA = 
   "image/photo": "2218:2073", // photo: Hero-3 1
   "hero/photo": "2218:2045", // photo: Hero
   "hero/photo-2": "2218:2046", // photo: image 19
-  "brand/0": "I2218:2049;876:3848", // brand: POC / White
+  "brand/0": "2218:2049", // brand: POC
   "shop-the-look/photo": "2016:2946", // photo: Saunders_Backcountry_Fall23_5136 (1) 2
   "shop-the-look/photo-2": "2016:2949", // photo: Saunders_Backcountry_Fall23_5155
   "shop-the-look/photo-3": "2016:3003", // photo: Saunders_Backcountry_Fall23_5136 (1) 4
@@ -212,11 +212,9 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
         <FigmaStroke l={l} box={box} />
       </>;
     },
-    // The board's logo until the brief names a brand.
-    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["brand/0"]]: (l, box, _n, board) => asset.media.brands?.[0]
-      ? <BrandMark id={`${id}/brand/0`} name={asset.media.brands[0]} fallback="/logos/brand-patagonia.svg"
-          style={{ ...box, objectFit: 'contain' }} />
-      : board(),
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2218-2049.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["shop-the-look/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
