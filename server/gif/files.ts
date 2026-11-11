@@ -9,9 +9,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { DATA, PUBLIC } from '../paths.ts';
 
 export const CACHE = join(DATA, 'gif-cache');
-/** A video up to Figma's own limit for a video fill; a picture far less. */
-export const MAX_BYTES = 100 * 1024 * 1024;
-export const MAX_PICTURE_BYTES = 20 * 1024 * 1024;
+/** No size limit, pictures or videos: full resolution is the point. (A
+ *  Figma video fill takes 100 MB at most; that's Figma's limit, met there.) */
 const URL_PREFIX = '/api/gif/file/';
 const NAME = /^[0-9a-f]{16}\.(png|jpg|mp4|mov|webm)$/;
 
@@ -25,12 +24,11 @@ const kindOf = (b: Buffer) =>
 
 export const isVideo = (name: string) => /\.(mp4|mov|webm)$/.test(name);
 
-/** The request's body as bytes, or an error naming the limit (the rest is read and dropped, so the client gets an answer). */
+/** The request's body as bytes. */
 export const readBytes = (req: IncomingMessage) => new Promise<Buffer>((ok, bad) => {
   const parts: Buffer[] = [];
-  let size = 0;
-  req.on('data', (c: Buffer) => { size += c.length; if (size <= MAX_BYTES) parts.push(c); });
-  req.on('end', () => size > MAX_BYTES ? bad(new RangeError(`over ${MAX_BYTES / 1024 / 1024} MB`)) : ok(Buffer.concat(parts)));
+  req.on('data', (c: Buffer) => parts.push(c));
+  req.on('end', () => ok(Buffer.concat(parts)));
   req.on('error', bad);
 });
 
@@ -38,7 +36,6 @@ export const readBytes = (req: IncomingMessage) => new Promise<Buffer>((ok, bad)
 export function storeFile(bytes: Buffer): { src: string } {
   const kind = kindOf(bytes);
   if (!kind) throw new TypeError('only PNG and JPEG pictures and MP4, MOV and WebM videos are kept');
-  if (!isVideo(`.${kind}`) && bytes.length > MAX_PICTURE_BYTES) throw new RangeError(`a picture over ${MAX_PICTURE_BYTES / 1024 / 1024} MB`);
   const name = `${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.${kind}`;
   mkdirSync(CACHE, { recursive: true });
   const file = join(CACHE, name);

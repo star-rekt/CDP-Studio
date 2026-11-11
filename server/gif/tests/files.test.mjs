@@ -34,13 +34,13 @@ test('a JPEG is kept as a .jpg; anything else is refused by its bytes, not its n
   assert.throws(() => storeFile(Buffer.alloc(0)), TypeError);
 });
 
-test('a video is kept as .mp4, .mov or .webm by its bytes; a picture is held to 20 MB, a video to 100', () => {
+test('a video is kept as .mp4, .mov or .webm by its bytes; nothing is refused for its size', () => {
   const iso = brand => Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftyp' + brand, 'latin1'), Buffer.alloc(64)]);
   assert.match(storeFile(iso('isom')).src, /\.mp4$/);
   assert.match(storeFile(iso('qt  ')).src, /\.mov$/);
   assert.match(storeFile(Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(64)])).src, /\.webm$/);
   const big = Buffer.alloc(21 * 1024 * 1024);
-  assert.throws(() => storeFile(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), big])), RangeError);
+  assert.match(storeFile(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), big])).src, /\.jpg$/);
   assert.match(storeFile(Buffer.concat([iso('isom'), big])).src, /\.mp4$/);
 });
 

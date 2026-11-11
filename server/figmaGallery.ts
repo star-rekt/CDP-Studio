@@ -2,20 +2,20 @@
  *  It starts with the files the CDP templates were compiled from (their
  *  placeholder pictures), and any file can be added by its link.
  *
- *  Figma lists every image a file uses in one call (/files/:key/images), at
- *  its original size, so a file is scraped whole: each picture downloaded
- *  once, a ~240px thumbnail made (sips), and kept under DATA/figma-gallery/
- *  files/<key>. A file is scraped again only when its version changes.
- *  Logos, icons and strips are left out by their size and shape.
+ *  Nothing is downloaded ahead: a file is read once (per version) for the
+ *  layers with a picture fill and their sizes, and only that list is kept
+ *  (DATA/figma-gallery/files/<key>.json). Thumbnails are Figma's own small
+ *  renders, the browser sent straight to them; a picture's original is
+ *  fetched only when it's picked, and then put in the file store. Each
+ *  picture once (Figma names a picture by its content); icons and strips
+ *  are left out by their size and shape.
  *
  *  The token comes from FIGMA_TOKEN: in the desktop app, a .env in the app's settings folder
  *  (written by the studio's Figma token dialog, or the app menu's Figma Token…); in development,
  *  a gitignored .env in sac-email-studio/ or the workspace above it. The studio can save or
  *  remove it (saveToken / removeToken) but never reads it back -- only whether one is saved
  *  and its last four characters. Without one, only the gallery is off. */
-import { readFile, writeFile, mkdir, rename, chmod, rm } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { readFile, writeFile, mkdir, rename, chmod } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -46,10 +46,13 @@ for (const file of [...new Set([envFile(), join(ROOT, '.env'), join(ROOT, '..', 
 const DIR = join(DATA, 'figma-gallery');
 const SOURCES = join(DIR, 'sources.json');
 const THUMB = 240;
+/** Figma's render links last 30 days; thumbnails are asked for again after 20. */
+const THUMB_DAYS = 20;
 
 export type Source = { key: string; name: string };
 export type GalleryItem = { id: string; name: string; w: number; h: number };
-type Scraped = { version: string; name: string; items: GalleryItem[] };
+type Kept = GalleryItem & { node: string; thumb?: string };
+type Scraped = { version: string; name: string; at: number; items: Kept[] };
 
 /** The CDP boards the templates were compiled from. */
 const START: Source[] = [
@@ -117,8 +120,7 @@ export async function save(path: string, data: Buffer | string) {
   await rename(pending, path);
 }
 
-const run = promisify(execFile);
-const filesOf = (key: string) => join(DIR, 'files', key);
+const filesOf = (key: string) => join(DIR, 'files', `${key}.json`);
 
 /** A file's key from its link (design, file, proto or board), or as pasted. */
 export const keyOf = (link: string) =>
@@ -147,47 +149,52 @@ export async function removeSource(key: string): Promise<Source[]> {
   return next;
 }
 
-const kindOf = (b: Buffer) => b[0] === 0x89 && b[1] === 0x50 ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : null;
+type Node = { id: string; name: string; visible?: boolean; children?: Node[];
+  fills?: { type: string; visible?: boolean; imageRef?: string }[]; absoluteBoundingBox?: { width: number; height: number } };
 
-/** One file's pictures, downloaded and thumbnailed (only what isn't kept already). */
-async function scrape(key: string): Promise<Scraped> {
-  const dir = filesOf(key), index = join(dir, 'index.json');
-  const { version, name } = await api<{ version: string; name: string }>(`/files/${key}?depth=1`);
-  const kept: Scraped | null = await readFile(index, 'utf8').then(JSON.parse, () => null);
-  if (kept?.version === version) return kept;
-  const { meta } = await api<{ meta: { images: Record<string, string> } }>(`/files/${key}/images`);
-  const items: GalleryItem[] = [];
-  const refs = Object.entries(meta.images ?? {});
-  for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(async ([ref, url]) => {
-    if (!/^[0-9a-f]{20,64}$/.test(ref) || !url) return;
-    const base = join(dir, ref);
-    let full = ['png', 'jpg'].map(x => `${base}.${x}`).find(f => existsSync(f));
-    if (!full) {
-      const res = await fetch(url).catch(() => null);
-      if (!res?.ok) return;
-      let bytes = Buffer.from(await res.arrayBuffer());
-      let ext = kindOf(bytes);
-      if (!ext) {
-        // GIF, WebP, TIFF: drawn to a PNG, the store's kind.
-        const raw = `${base}.src`;
-        await save(raw, bytes);
-        await run('sips', ['-s', 'format', 'png', raw, '--out', `${base}.png`]).catch(() => null);
-        await rm(raw, { force: true });
-        if (!existsSync(`${base}.png`)) return;
-        bytes = await readFile(`${base}.png`); ext = 'png';
-      } else await save(`${base}.${ext}`, bytes);
-      full = `${base}.${ext}`;
+/** Each picture fill once, on the first layer that shows it, with that layer's size. */
+function picturesIn(node: Node, out: Map<string, { node: string; w: number; h: number }>) {
+  if (node.visible === false) return;
+  const fill = node.fills?.find(f => f.type === 'IMAGE' && f.visible !== false && f.imageRef);
+  const box = node.absoluteBoundingBox;
+  // Big enough to be a picture someone would place, and not a strip or a lockup.
+  if (fill && box && !out.has(fill.imageRef!) && Math.min(box.width, box.height) >= 150
+      && Math.max(box.width / box.height, box.height / box.width) <= 3)
+    out.set(fill.imageRef!, { node: node.id, w: Math.round(box.width), h: Math.round(box.height) });
+  for (const child of node.children ?? []) picturesIn(child, out);
+}
+
+/** Small renders of these layers: Figma's links, grouped by scale, 50 a call. */
+async function thumbs(key: string, items: Kept[]) {
+  const groups = new Map<number, Kept[]>();
+  for (const i of items) {
+    const scale = [0.05, 0.1, 0.2, 0.3, 0.5, 1].find(x => x * Math.max(i.w, i.h) >= THUMB) ?? 1;
+    groups.set(scale, [...(groups.get(scale) ?? []), i]);
+  }
+  for (const [scale, group] of groups)
+    for (let n = 0; n < group.length; n += 50) {
+      const part = group.slice(n, n + 50);
+      const { images } = await api<{ images: Record<string, string | null> }>(
+        `/images/${key}?ids=${encodeURIComponent(part.map(i => i.node).join(','))}&format=jpg&scale=${scale}`);
+      for (const i of part) i.thumb = images[i.node] ?? undefined;
     }
-    const size = await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', full]).then(r => r.stdout, () => '');
-    const w = Number(/pixelWidth:\s*(\d+)/.exec(size)?.[1]), h = Number(/pixelHeight:\s*(\d+)/.exec(size)?.[1]);
-    // A picture: big enough to fill a slot, and not a strip or a lockup.
-    if (!w || !h || Math.min(w, h) < 400 || Math.max(w / h, h / w) > 3) { await rm(full, { force: true }); return; }
-    if (!existsSync(`${base}.thumb.jpg`))
-      await run('sips', ['-Z', String(THUMB), '-s', 'format', 'jpeg', full, '--out', `${base}.thumb.jpg`]).catch(() => null);
-    items.push({ id: `${key}-${ref}`, name, w, h });
-  }));
-  const done = { version, name, items };
-  await save(index, JSON.stringify(done));
+}
+
+/** One file's pictures: read again when its version changed, thumbnails asked for again when old. */
+async function scrape(key: string): Promise<Scraped> {
+  const { version, name } = await api<{ version: string; name: string }>(`/files/${key}?depth=1`);
+  const kept: Scraped | null = await readFile(filesOf(key), 'utf8').then(JSON.parse, () => null);
+  if (kept?.version === version && Date.now() - kept.at < THUMB_DAYS * 86_400_000) return kept;
+  let items = kept?.version === version ? kept.items : null;
+  if (!items) {
+    const { document } = await api<{ document: Node }>(`/files/${key}`);
+    const found = new Map<string, { node: string; w: number; h: number }>();
+    picturesIn(document, found);
+    items = [...found].map(([ref, x]) => ({ id: `${key}-${ref}`, name, ...x }));
+  }
+  await thumbs(key, items);
+  const done = { version, name, at: Date.now(), items };
+  await save(filesOf(key), JSON.stringify(done));
   return done;
 }
 
@@ -203,9 +210,10 @@ export async function list() {
   const all = await sources();
   const items: GalleryItem[] = [], refs = new Set<string>();
   for (const { key } of all) {
-    const kept: Scraped | null = await readFile(join(filesOf(key), 'index.json'), 'utf8').then(JSON.parse, () => null);
+    const kept: Scraped | null = await readFile(filesOf(key), 'utf8').then(JSON.parse, () => null);
     // The same picture in several files (Figma names a picture by its content) is shown once.
-    for (const i of kept?.items ?? []) if (!refs.has(i.id.split('-')[1])) { refs.add(i.id.split('-')[1]); items.push(i); }
+    for (const { node: _, thumb: __, ...i } of kept?.items.filter(x => x.thumb) ?? [])
+      if (!refs.has(i.id.split('-')[1])) { refs.add(i.id.split('-')[1]); items.push(i); }
     if (!scraping.has(key) && Date.now() - (checked.get(key) ?? 0) > 10 * 60_000) {
       checked.set(key, Date.now());
       scraping.set(key, scrape(key).then(x => { failed.delete(key); return x; },
@@ -217,12 +225,24 @@ export async function list() {
   return { items, sources: all, pending: [...scraping.keys()], failed: Object.fromEntries(failed) };
 }
 
-/** A picture's thumbnail or its original, with its type. */
-export async function image(id: string, kind: 'thumb' | 'full'): Promise<{ bytes: Buffer; type: string } | null> {
+/** Where a picture's thumbnail is (Figma's render link), or null. */
+export async function thumbOf(id: string): Promise<string | null> {
+  if (!validId(id)) return null;
+  const kept: Scraped | null = await readFile(filesOf(id.split('-')[0]), 'utf8').then(JSON.parse, () => null);
+  return kept?.items.find(i => i.id === id)?.thumb ?? null;
+}
+
+/** A picture's original, fetched from Figma now (a file's picture links, kept for an hour). */
+const links = new Map<string, { at: number; images: Record<string, string> }>();
+export async function original(id: string): Promise<Buffer | null> {
   if (!validId(id)) return null;
   const [key, ref] = id.split('-');
-  const base = join(filesOf(key), ref);
-  const file = kind === 'thumb' ? `${base}.thumb.jpg` : ['png', 'jpg'].map(x => `${base}.${x}`).find(f => existsSync(f));
-  if (!file || !existsSync(file)) return null;
-  return { bytes: await readFile(file), type: file.endsWith('.png') ? 'image/png' : 'image/jpeg' };
+  let got = links.get(key);
+  if (!got || Date.now() - got.at > 3_600_000) {
+    got = { at: Date.now(), images: (await api<{ meta: { images: Record<string, string> } }>(`/files/${key}/images`)).meta.images ?? {} };
+    links.set(key, got);
+  }
+  const url = got.images[ref];
+  const res = url ? await fetch(url) : null;
+  return res?.ok ? Buffer.from(await res.arrayBuffer()) : null;
 }

@@ -1,8 +1,9 @@
 /** The Figma gallery inside a photo slot's panel: the pictures in a set of
  *  Figma files (server/figmaGallery.ts), one grid. It starts with the CDP
  *  boards the templates came from; any file can be added by its link.
- *  Picking one puts its original in the file store and the slot uses that
- *  address, so a big board picture never sits in the campaign file. */
+ *  Nothing is downloaded ahead: thumbnails are Figma's own, and picking one
+ *  has the server fetch its original into the file store, so a big board
+ *  picture never sits in the campaign file. */
 import { useEffect, useState } from 'react';
 
 type GalleryItem = { id: string; name: string; w: number; h: number };
@@ -41,9 +42,7 @@ export function FigmaGallery({ onPick }: { onPick: (url: string) => void }) {
   const pick = async (item: GalleryItem) => {
     setBusy(item.id);
     try {
-      const res = await fetch(`/api/figma-gallery/full/${encodeURIComponent(item.id)}`);
-      if (!res.ok) throw new Error(`Could not get that picture (${res.status})`);
-      const { src } = await read<{ src: string }>(await fetch('/api/gif/file', { method: 'POST', body: await res.blob() }));
+      const { src } = await read<{ src: string }>(await fetch(`/api/figma-gallery/full/${encodeURIComponent(item.id)}`, { method: 'POST' }));
       onPick(src);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(null); }

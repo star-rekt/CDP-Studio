@@ -6,8 +6,7 @@
  *  .ai) and `textutil` (Word) ship with the system.
  *
  *  - JPEG and PNG are kept as they are; anything sips can read (TIFF, PSD,
- *    HEIC, WebP, BMP, GIF) becomes a PNG, or a JPEG where a PNG would pass the
- *    store's 20 MB picture limit.
+ *    HEIC, WebP, BMP, GIF) becomes a PNG, at full size.
  *  - .ai and a logo's .pdf are drawn to a PNG (an .ai is a PDF inside). A PDF
  *    that isn't named as a logo is a document and is listed, not drawn.
  *  - .eps: macOS no longer draws PostScript. Skipped where the same file came
@@ -21,7 +20,7 @@ import { promisify } from 'node:util';
 import { copyFile, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, relative } from 'node:path';
-import { storeFile, MAX_PICTURE_BYTES } from './gif/files.ts';
+import { storeFile } from './gif/files.ts';
 import type { Stored } from './media.ts';
 
 const run = promisify(execFile);
@@ -61,16 +60,10 @@ async function sips(from: string, format: 'png' | 'jpeg', to: string, extra: str
   return readFile(to);
 }
 
-/** A picture's bytes, ready for the store (JPEG or PNG, under its limit). */
+/** A picture's bytes, ready for the store: a JPEG or PNG as sent, anything else drawn to a PNG. */
 async function picture(file: string, work: string): Promise<{ bytes: Buffer; note?: string }> {
-  const out = join(work, `${Math.random().toString(36).slice(2)}`);
-  let bytes = PICTURE.test(file) ? await readFile(file) : await sips(file, 'png', `${out}.png`);
-  if (bytes.length > MAX_PICTURE_BYTES) bytes = await sips(file, 'jpeg', `${out}.jpg`, ['-s', 'formatOptions', '90']);
-  if (bytes.length > MAX_PICTURE_BYTES) {
-    bytes = await sips(file, 'jpeg', `${out}-s.jpg`, ['-s', 'formatOptions', '85', '-Z', '8000']);
-    return { bytes, note: 'scaled to 8000 px to fit the 20 MB picture limit' };
-  }
-  return { bytes };
+  if (PICTURE.test(file)) return { bytes: await readFile(file) };
+  return { bytes: await sips(file, 'png', join(work, `${Math.random().toString(36).slice(2)}.png`)) };
 }
 
 /** A DOS EPS's TIFF preview (the header says where it is), or null. */
@@ -171,7 +164,6 @@ export async function intake(file: string, name: string, brand: string, campaign
           else result.skipped.push({ name: path, why: 'EPS, which macOS no longer draws: open it in Illustrator and save as PDF or SVG' });
         } else if (/\.svg$/i.test(f)) {
           const svg = await readFile(f);
-          if (svg.length > 4 * 1024 * 1024) { result.skipped.push({ name: path, why: 'an SVG over 4 MB' }); continue; }
           result.media.push({ kind: kindOf(path), name: leaf.replace(/\.[^.]+$/, ''), file: `data:image/svg+xml;base64,${svg.toString('base64')}`,
             tags: tagsOf(path, brand, campaign, source) });
         } else if (WORD.test(f)) {

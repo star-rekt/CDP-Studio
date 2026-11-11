@@ -33,8 +33,8 @@
  *    GET    /api/figma-gallery              the Figma gallery: its pictures, files, files still scraping
  *    POST   /api/figma-gallery/sources      add a Figma file by its link
  *    DELETE /api/figma-gallery/sources/:key take a file out
- *    GET    /api/figma-gallery/thumb/:id    a ~240px thumbnail
- *    GET    /api/figma-gallery/full/:id     the picture at its original size
+ *    GET    /api/figma-gallery/thumb/:id    a ~240px thumbnail (a redirect to Figma's render)
+ *    POST   /api/figma-gallery/full/:id     the picture at its original size, into the file store
  *    GET    /api/figma-logos              the Figma vendor logo library (every variant listed)
  *    GET    /api/figma-logos/thumb/:node  a ~240px PNG, rendered when a search shows it
  *    GET    /api/figma-logos/full/:node   the logo as SVG, fetched on first pick
@@ -269,7 +269,7 @@ const server = createServer(async (req, res) => {
     // A picture a GIF is drawn from that is not in the photo library (a keyed cut-out): stored once by content.
     if (url.pathname === '/api/gif/file' && req.method === 'POST') {
       try { return send(200, storeFile(await readBytes(req))); }
-      catch (e) { return send(e instanceof RangeError ? 413 : e instanceof TypeError ? 415 : 500, { error: e instanceof Error ? e.message : String(e) }); }
+      catch (e) { return send(e instanceof TypeError ? 415 : 500, { error: e instanceof Error ? e.message : String(e) }); }
     }
     const stored = storedName(url.pathname);
     if (stored !== null && req.method === 'GET') {
@@ -421,12 +421,21 @@ const server = createServer(async (req, res) => {
     }
     const source = url.pathname.match(/^\/api\/figma-gallery\/sources\/([0-9A-Za-z]{10,40})$/);
     if (source && req.method === 'DELETE') return send(200, { sources: await gallery.removeSource(source[1]) });
-    const pictured = url.pathname.match(/^\/api\/figma-gallery\/(thumb|full)\/([^/]+)$/);
-    if (pictured && req.method === 'GET') {
-      const got = await gallery.image(decodeURIComponent(pictured[2]), pictured[1] as 'thumb' | 'full');
-      if (!got) return send(404, { error: 'not in the Figma gallery' });
-      res.writeHead(200, { 'content-type': got.type, 'cache-control': 'private, max-age=86400' });
-      return res.end(got.bytes);
+    // A thumbnail: Figma's own render, the browser sent to it.
+    const thumbed = url.pathname.match(/^\/api\/figma-gallery\/thumb\/([^/]+)$/);
+    if (thumbed && req.method === 'GET') {
+      const to = await gallery.thumbOf(decodeURIComponent(thumbed[1]));
+      if (!to) return send(404, { error: 'not in the Figma gallery' });
+      res.writeHead(302, { location: to, 'cache-control': 'private, max-age=3600' });
+      return res.end();
+    }
+    // A picked picture: its original from Figma, into the file store.
+    const picked = url.pathname.match(/^\/api\/figma-gallery\/full\/([^/]+)$/);
+    if (picked && req.method === 'POST') {
+      const bytes = await gallery.original(decodeURIComponent(picked[1]));
+      if (!bytes) return send(404, { error: 'Figma no longer has that picture' });
+      try { return send(200, storeFile(bytes)); }
+      catch (e) { return send(415, { error: e instanceof Error ? e.message : String(e) }); }
     }
 
     if (url.pathname === '/api/figma-logos' && req.method === 'GET') {
