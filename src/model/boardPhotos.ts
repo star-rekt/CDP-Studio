@@ -6,14 +6,15 @@ import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
 
 type Asset = { src: string; w: number; h: number };
 
-const LAYOUTS = import.meta.glob<Record<string, Asset>>('../render/templates/cdp-campaigns/frames/*/layout.json',
-  { eager: true, import: 'assets' });
+// The whole layout, not its `assets`: a frame with no pictures (a text-only intro) has none.
+const LAYOUTS = import.meta.glob<{ assets?: Record<string, Asset> }>('../render/templates/cdp-campaigns/frames/*/layout.json',
+  { eager: true, import: 'default' });
 
 export type BoardPhoto = { id: string; name: string; file: string; note: string };
 
 export const BOARD_PHOTOS: BoardPhoto[] = (() => {
   const seen = new Set<string>(), out: BoardPhoto[] = [];
-  for (const [path, assets] of Object.entries(LAYOUTS)) {
+  for (const [path, { assets }] of Object.entries(LAYOUTS)) {
     // frames/<name>--<node>/layout.json: the node names the design.
     const node = /--(\d+)-(\d+)\/layout\.json$/.exec(path);
     const design = node && DESIGNS.find(d => d.node === `${node[1]}:${node[2]}`);
