@@ -199,11 +199,33 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const gif = api.edits.gif?.[id];
   // The slot's own box, moved (Alt-drag, or the panel) and sized from its top left: a bigger box
   // is a bigger frame the picture (a GIF, a video) re-fits, not the same crop enlarged.
-  const bmv = moveOf(api.edits, `${id}/box`), bsc = sizeOf(api.edits, `${id}/box`);
-  const boxed = bmv.dx || bmv.dy || bsc !== 1 ? {
-    ...(bsc !== 1 && typeof style?.width === 'number' ? { width: style.width * bsc } : {}),
-    ...(bsc !== 1 && typeof style?.height === 'number' ? { height: style.height * bsc } : {}),
-    transform: [style?.transform, `translate(${bmv.dx}px, ${bmv.dy}px)`].filter(Boolean).join(' ') } : null;
+  // Its handles (free transform) change its width and height apart: `<slot>/boxsize`.
+  const bmv = moveOf(api.edits, `${id}/box`), bsc = sizeOf(api.edits, `${id}/box`), bsz = moveOf(api.edits, `${id}/boxsize`);
+  const w0 = typeof style?.width === 'number' ? style.width : undefined, h0 = typeof style?.height === 'number' ? style.height : undefined;
+  const boxed = bmv.dx || bmv.dy || bsc !== 1 || bsz.dx || bsz.dy ? {
+    ...(w0 !== undefined ? { width: Math.max(20, w0 * bsc + bsz.dx) } : {}),
+    ...(h0 !== undefined ? { height: Math.max(20, h0 * bsc + bsz.dy) } : {}),
+    transform: [`translate(${bmv.dx}px, ${bmv.dy}px)`, style?.transform].filter(Boolean).join(' ') } : null;
+  // A corner dragged: the box's width and height apart (Shift: in proportion), the opposite corner kept.
+  const handle = (corner: 'nw' | 'ne' | 'sw' | 'se') => (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    if (w0 === undefined || h0 === undefined) return;
+    const zoom = canvasZoom(e.currentTarget), x0 = e.clientX, y0 = e.clientY;
+    const W = w0 * bsc + bsz.dx, H = h0 * bsc + bsz.dy, start = { ...bmv }, size0 = { ...bsz };
+    const west = corner[1] === 'w', north = corner[0] === 'n';
+    const move = (m: MouseEvent) => {
+      let dw = ((m.clientX - x0) / zoom) * (west ? -1 : 1), dh = ((m.clientY - y0) / zoom) * (north ? -1 : 1);
+      if (m.shiftKey) { const k = Math.max((W + dw) / W, (H + dh) / H); dw = W * k - W; dh = H * k - H; }
+      dw = Math.max(20 - W, dw); dh = Math.max(20 - H, dh);
+      api.nudge(`${id}/boxsize`, size0.dx + dw, size0.dy + dh);
+      api.nudge(`${id}/box`, start.dx - (west ? dw : 0), start.dy - (north ? dh : 0));
+    };
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  };
+  const handles = on && api.selected === id && w0 !== undefined
+    ? (['nw', 'ne', 'sw', 'se'] as const).map(c => <span key={c} className={`pic-handle is-${c}`} title="Drag to size it · Shift keeps its proportions"
+      onMouseDown={handle(c)} />) : null;
   // A GIF fills the same slot, so it's picked, exported and laid out as the photo was
   // (a Video with no clip yet shows the photo until one is added).
   if (gif?.images.length) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
@@ -211,6 +233,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     style={{ pointerEvents: 'auto', ...style, ...boxed }} onMouseDown={e => { if (!on) return; if (e.altKey) moveBox(e); else api.select(id); }}
     title={on ? 'GIF · click to edit · Alt-drag to move it' : undefined}>
     <GifStack slot={id} gif={gif} editing={on && api.selected === id} onChange={g => api.setGif(id, g)} />
+    {handles}
   </div>;
 
   return (
@@ -256,6 +279,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
           <em>FIGMA_TOKEN=… npm run photos</em>
         </div>
       )}
+      {handles}
     </div>
   );
 }

@@ -11,9 +11,9 @@
  *  a wrapper here would be felt four files away.
  */
 import { useEffect, useRef, useState } from 'react';
-import { useEdits, picOf, sizeOf, paintOf, moveOf, isCutOutSlot } from './store';
+import { useEdits, picOf, sizeOf, paintOf, moveOf, rotOf, isCutOutSlot } from './store';
 import { cutOut } from './cutout';
-import { Swatches, SizeRow, PositionRow } from './Controls';
+import { Swatches, SizeRow, PositionRow, RotateRow } from './Controls';
 import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS,
          type Item, type Kind } from '../model/media';
 import { FigmaLogos } from './FigmaLogos';
@@ -58,13 +58,17 @@ export function Media({ id, src, alt, style, title, fill }: {
     width: typeof style?.width === 'number' ? style.width * sc : style?.width,
     height: typeof style?.height === 'number' ? style.height * sc : style?.height,
   };
-  const moved = (mv.dx || mv.dy)
-    ? [sized?.transform, `translate(${mv.dx}px, ${mv.dy}px)`].filter(Boolean).join(' ')
+  // Moved in the page's own axes (first), then the board's turn, then any turn of the designer's
+  // own (about its centre): moved after a turn it went the turned way and pivoted.
+  const rot = rotOf(api.edits, id);
+  const moved = (mv.dx || mv.dy || rot)
+    ? [(mv.dx || mv.dy) && `translate(${mv.dx}px, ${mv.dy}px)`, sized?.transform, rot && `rotate(${rot}deg)`].filter(Boolean).join(' ')
     : sized?.transform;
   // Alt-drag, same modifier as every other editable thing -- a plain click
   // still just selects it, which is what opens the panel to swap or recolour.
+  // Alt-drag, or a plain drag once it's selected.
   const drag = (e: React.MouseEvent) => {
-    if (!on || !(e.altKey || e.shiftKey || e.metaKey)) return;
+    if (!on || !(e.altKey || e.metaKey || (api.selected === id && !e.shiftKey))) return;
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX, y0 = e.clientY, { dx, dy } = mv;
     const zoom = canvasZoom(e.currentTarget);
@@ -202,6 +206,8 @@ export function MediaControls({ id }: { id: string }) {
       <SizeRow id={id} />
       <h4>Position</h4>
       <PositionRow id={id} />
+      <h4>Rotate</h4>
+      <RotateRow id={id} />
       {kind === 'mark' && (
         <>
           <h4>Colour</h4>

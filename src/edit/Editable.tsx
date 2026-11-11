@@ -142,7 +142,7 @@ export function Ground({ id, style, className, children, ...rest }: {
     height: typeof style?.height === 'number' ? style.height * sc : style?.height,
   };
   const moved = (mv.dx || mv.dy)
-    ? [style?.transform, `translate(${mv.dx}px, ${mv.dy}px)`].filter(Boolean).join(' ')
+    ? [`translate(${mv.dx}px, ${mv.dy}px)`, style?.transform].filter(Boolean).join(' ')
     : style?.transform;
 
   const drag = (e: React.MouseEvent) => {

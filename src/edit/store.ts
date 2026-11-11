@@ -130,4 +130,6 @@ export const textOf = (e: Edits, id: string, fallback: string) =>
 export const moveOf = (e: Edits, id: string): Move => e.move[id] ?? { dx: 0, dy: 0 };
 export const sizeOf = (e: Edits, id: string): number => e.size[id] ?? 1;
 export const picOf = (e: Edits, id: string): Pic => e.pic[id] ?? FRESH_PIC;
+/** A designer's own turn of a graphic, logo or cut-out, in degrees (kept beside its size). */
+export const rotOf = (e: Edits, id: string): number => e.size[`${id}/rot`] ?? 0;
 export const paintOf = (e: Edits, id: string): Paint => e.paint?.[id] ?? {};

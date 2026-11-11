@@ -11,6 +11,7 @@ import TYPE from '../data/typography.json';
 import './studio.css';
 import { compose } from '../model/compose';
 import { buildSheet, resolveBrief, sendsOf } from '../sheet/build';
+import { useUndo } from './undo';
 import { templateById } from '../templates/registry';
 import { specById } from '../templates/spec';
 import { One } from '../render/One';
@@ -138,6 +139,8 @@ function Campaigns() {
   // Read again whenever a campaign opens: a brief's files are added to it just before.
   useEffect(() => { listUserMedia().then(setLibrary, noop); }, [sheet?.id]);
   const save = useAutosave(sheet as Sheet, !!sheet);
+  // Cmd+Z / Cmd+Shift+Z: the campaign a step back or forward.
+  useUndo(sheet, setSheet);
   const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library, setLibrary,
     setEdits: f => setSheet(s => s && ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() })) });
   const { selected, select } = api;

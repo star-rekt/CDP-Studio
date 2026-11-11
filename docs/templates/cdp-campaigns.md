@@ -205,6 +205,17 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), undo and transforms**:
+  - **Undo:** Cmd+Z / Cmd+Shift+Z (Ctrl on Windows) take the campaign a step back or forward -- any
+    change; a run of changes (a drag, a slider) is one step; up to 100. A text field or a line of
+    copy being typed in keeps its own undo (`src/studio/undo.ts`).
+  - **Move after a turn:** a graphic, logo or cut-out is moved in the page's axes, then turned (it
+    was moved the turned way and pivoted, "only went in circles").
+  - **Rotate:** graphics, logos and cut-outs have Rotate (a slider, ±15°, 0°), about their centre.
+  - **Drag:** a selected graphic, logo or cut-out moves with a plain drag (Alt-drag still works).
+  - **Free transform:** a selected photo slot (a product cut-out, a photo, a GIF, a video) has corner
+    handles: width and height apart, Shift in proportion, the opposite corner kept; the picture
+    re-fits the box.
 - **2026-11-11 (branch `cdp-email-sections`), email 3 restored** (the user: "all over the place … restore
   that to default"): Cardiff's BC Basic Email (`2094:5656`) is drawn as compiled from its board again
   -- no background slots, logo slots or hero clicks -- keeping its sections (lab:

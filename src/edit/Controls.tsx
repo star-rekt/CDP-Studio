@@ -6,7 +6,7 @@
  *  that belongs to more than one kind of selection belongs in neither of them.
  */
 import { useEffect, useState } from 'react';
-import { useEdits, paintOf, sizeOf, moveOf } from './store';
+import { useEdits, paintOf, sizeOf, moveOf, rotOf } from './store';
 import { alignGroup, type Align } from './align';
 
 /** Backcountry's colours (Style Guide 2026, BC26_0001: screen values; the print-only
@@ -56,6 +56,24 @@ export function TextRow({ id }: { id: string }) {
     <textarea value={value} rows={Math.max(2, Math.min(5, value.split('\n').length))}
       onChange={event => { setValue(event.target.value); api.setText(id, event.target.value); }} />
   </label>;
+}
+
+/** A graphic, logo or cut-out turned about its centre: a slider, and steps of 15°. */
+export function RotateRow({ id }: { id: string }) {
+  const api = useEdits();
+  const at = rotOf(api.edits, id);
+  const set = (v: number) => api.resize(`${id}/rot`, Math.round(((v + 540) % 360 - 180) * 10) / 10);
+  return <>
+    <label>
+      <span>Rotate<b>{at.toFixed(0)}°</b></span>
+      <input type="range" min={-180} max={180} step={1} value={at} onChange={e => set(Number(e.target.value))} />
+    </label>
+    <div className="nudge">
+      <button onClick={() => set(at - 15)}>−15°</button>
+      <button onClick={() => set(at + 15)}>+15°</button>
+      <button onClick={() => set(0)}>0°</button>
+    </div>
+  </>;
 }
 
 export function SizeRow({ id }: { id: string }) {
