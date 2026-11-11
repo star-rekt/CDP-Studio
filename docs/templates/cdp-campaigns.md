@@ -148,6 +148,62 @@ lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
 - **Dosis 500** (the stories' Shop Now sticker) isn't among the app's fonts.
 - **Figma export:** the plugin needs Flama's style names first (550 → Book, not Semibold).
 
+## Build plan and catalog coverage (2026-11-11)
+Every asset type in `CDP Asset Catalog (Aug–Nov 2026).md` (28 briefs), and where it's built.
+CDP Studio holds **unique building blocks**, not one frame per campaign: the lab frames reviewed on
+2026-11-11 were mostly the same few layouts with different words and photos.
+
+**Order:** 1 Emails as sections · 2 CPLP, HP Card and A+ as ContentStack modules · 3 Social layouts
+· 4 One-off lab frames · 5 Outputs. Status: ✅ done · 1–5 the phase · — outside the studio.
+
+**Across the phases**
+- **GIF placements are templated:** a section or module says which of its picture slots can be a GIF
+  (an email hero, a header's product), rather than any slot anywhere.
+- **Product cut-outs:** a slot can be a cut-out (a product as the second or third element on a hero or
+  section). Catalogue pictures (on white) are keyed out on this machine as they're placed
+  (`src/gif/key.ts`); photographs wait for the on-device background model.
+- **Meta safe zones:** social text and logos stay inside the Template for Brands bases' guides
+  (9x16: 285 top, 297 bottom, 105 each side, of 1080 × 1920; the Backcountry stacked logo at bottom
+  centre on 1x1 and 4x5). Instagram's own UI (profile bar, progress, send-message bar) is a preview
+  overlay only, never in the delivered image.
+
+| Catalog asset (briefs) | Variants and notes | Phase |
+|---|---|---|
+| **Email** (28) | Primary | 1: sections (2 navs, 5 heroes incl. text-only, copy block, 4 product blocks, product grid, promo banner, 2 footers) |
+| | Secondary email (Gearhead Picks) | 1: 2 secondary layouts, also as sections |
+| | Paid dedicated (FORM: hero with logo, comparison chart, offer image) | 1: sections |
+| | Two sends under one brief | ✅ counted from the brief |
+| | Video-led hero (GORE-TEX, Columbia) | 1: GIF-capable hero slot (email can't play video) |
+| | Theme emails (New Arrivals, Bestsellers, Gearhead Picks, New Gear) | 1: text-only hero section, badge optional |
+| | Product round-up; system graphic (PEARL "1-2-3"); pairing story | 1: hero + product blocks / graphic section + grid |
+| | Copy: subject, preview, button, hero headline/sub/body, intro, mandated copy | ✅ read from the brief; 1: into the sections' text |
+| **CPLP** (~24) | Full brand page with modules | 2: module stack, responsive (one content, desktop and mobile) |
+| | Hero only, boosted styles; hero 3x1 (min 1440×480); looping video hero 4x3 | 2: Card Hero (Left/Right/Centred, text style, size, colour), Hero Overlay; video in the hero |
+| | Modules: Brand Billboard, Callout Full-width Left/Right, Collection 1, Social Widget | 2: Callouts = Card Hero Left/Right; Collection = Curated Collection; Billboard: to define |
+| | Category tiles 1x1 (min 1440×1440), order matters | 2: Grid of Cards |
+| | Brand intro / About, featured product, product grid, viz nav, text links, footer | 2: Expanding Text, Product List/Grid, Anchor Nav |
+| | "No tiles" rules-page version | — site configuration |
+| **PLP Card** (~23) | Content Stack card; grid ad; one per gender | ✅ designs (desktop, mobile); ✅ per-gender counts |
+| | Category targeting, start/end flight | ✅ read; 5: carried on the asset and its export |
+| **IG Story** (~20) | 3 frames, 4 on TNF; link sticker; 9:16 | ✅ slide count and lines read; 3: 5 story layouts in the safe zone, sticker placed |
+| | Vendor 4:5 art to 9:16 | 3: reframed (auto-frame) |
+| **HP Card** (14) | 1x full width, 2x, 3x; 2x1 hero still card | 2: Grid and Card modules |
+| **Brand Billboard** (14) | WHERE option and CPLP module | 2: module, once defined |
+| **PDP A+ Content** (6) | Several per brief (TNF men's and women's) | 2: A+ modules (the A+ Layout v2 page: hero, product row, icon grid, image gallery, feature story, brand story, attribute grid) |
+| **Video** (3) | Columbia, GORE-TEX, GTX | ✅ socials take a video; CPLP video hero in 2; the rest routes to creative (—) |
+| **Brand logo** | 320×150 PNG, transparent, white and black | 4: export preset from the library's logo |
+| **Flyouts** (Men, Women) | | 4: 1 flyout layout (lab) |
+| **GT, Text Banner, HR banners** | | 4: CDP-look GT and Text Banner, desktop and mobile (lab), replacing Bump 2's |
+| **Narvar** (desktop 312×520, mobile 360×280) | | 4: lab frames from Template for Brands |
+| **Badge Curation**, curated GTX PLP | | — merchandising and rules pages |
+| **Paid Social** (1 lifestyle + copy, logo visible) | Feed 1x1, 4x5, 9x16 | 3: the same layouts at feed sizes |
+| **Social x3, Reels :15, YouTube 16:9** | Columbia | ✅ video on socials; reels and YouTube to creative (—) |
+| **Organic Social Pitchbacks** | Slide-by-slide copy | ✅ read as story slide lines |
+| **Rules pages, PLC, planogram, LP properties, search terms** | | — site build (Mark Ops) |
+| **SKU verification, SKUs for email** | | ✅ SKUs read and fetched from the catalogue |
+| **Copy doc (page, email, banner, social)** | | 5: exported from the campaign |
+| **File naming** | Promo IDs `YearMonth_Campaign_Placement_Asset`; CPLP module names as the Site Assets task | 5: export names |
+
 ## History
 Newest first.
 - **2026-11-11 (branch `wrike-intake`)**: briefs from Wrike, brand files and the catalogue.
