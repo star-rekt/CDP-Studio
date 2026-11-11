@@ -62,7 +62,8 @@ export function useEditApi({ edits, setEdits, library, setLibrary, mode = 'edit'
       const width = fill ? size[0] : Math.min(180, Math.round(size[0] * .2));
       const layer = { id, src: item.file, name: item.name,
         left: fill ? 0 : Math.round(size[0] * .08), top: fill ? 0 : Math.round(size[1] * .08),
-        width, height: fill ? size[1] : width, ...opts.at, ...(opts.logo ? { logo: true as const } : {}) };
+        width, height: fill ? size[1] : width, ...opts.at, ...(opts.logo ? { logo: true as const } : {}),
+        ...(opts.cutout ? { cutout: true as const } : {}) };
       setEdits(e => ({ ...e, graphics: { ...e.graphics, [assetId]: [...(e.graphics?.[assetId] ?? []), layer] } }));
       const slot = graphicSlot(assetId, layer);
       select(slot);

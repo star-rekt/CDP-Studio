@@ -12,6 +12,7 @@ import { GalleryTabs } from './GalleryTabs';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { PHOTOS } from '../model/media';
 import { galleryPhotos } from '../model/boardPhotos';
+import { cutOut } from './cutout';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
@@ -238,6 +239,7 @@ export function PicturePanel({ id }: { id: string }) {
   const api = useEdits();
   const p = picOf(api.edits, id);
   const file = useRef<HTMLInputElement>(null);
+  const [cutting, setCutting] = useState(false);
   const row = (k: keyof Pic, lo: number, hi: number, step: number, name: string) => (
     <label key={k}>
       <span>{name}<b>{(p[k] as number).toFixed(2)}</b></span>
@@ -292,6 +294,13 @@ export function PicturePanel({ id }: { id: string }) {
       <button onClick={() => api.setPic(id, { hidden: !p.hidden })}>
         {p.hidden ? 'Restore image on this asset' : 'Remove image from this asset'}
       </button>
+      {/* A product on a flat background (a catalogue shot) cut out where it is, on this machine. */}
+      <button disabled={cutting} onClick={() => {
+        const src = document.querySelector(`[data-id="${CSS.escape(id)}"] img`)?.getAttribute('src');
+        if (!src) return;
+        setCutting(true);
+        void cutOut(src).then(url => { if (url !== src) api.setPic(id, { url, zone: undefined, hidden: false }); setCutting(false); });
+      }}>{cutting ? 'Cutting out…' : 'Remove background'}</button>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => {
         const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
         // Not createObjectURL: that blob: reference dies with the document, so

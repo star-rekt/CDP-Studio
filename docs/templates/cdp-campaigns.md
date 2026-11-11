@@ -205,6 +205,15 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 4, cut-outs and GIF places**:
+  - **+ Product cut-out** (Build's Add panel): the newest product in the library (the brief's SKUs,
+    its zip's product shots) cut out of its background on this machine (`src/edit/cutout.ts`, the
+    GIF panel's key), as a layer over the asset, right of the hero, to move and size. Selected, it's
+    a product slot (`…/graphic/<id>/product/0`): any product picked or uploaded is cut out as it's
+    placed. A picture with no flat background to key is kept as shot.
+  - **Remove background** on any photo slot: the product in it cut out where it is.
+  - **GIF places:** the GIF panel's "Place in the slot" has presets (Left half, Right half, Centre,
+    Bottom band) beside Fill the slot and the numbers.
 - **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 3, intros and secondaries**: the four
   theme heroes (text only) and the four Gearhead Picks secondaries are section sources (format
   `email-section` in `cdp-formats.json`, one whole-frame section each, never planned as assets):

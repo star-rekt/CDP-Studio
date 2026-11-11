@@ -18,6 +18,12 @@ import { pauseOn, subjectOf, usePaused } from './focus';
 import { WHOLE, type GifBox, type GifImage, type GifRecipe } from './recipe';
 
 /** A picture into the GIF store (server/gif/files.ts): the recipe keeps its URL, not its bytes. */
+/** Where a GIF usually sits in a header: its preset places in the slot (fractions of it). */
+const PLACES: [string, GifBox][] = [
+  ['Left half', { x: 0, y: 0, w: 0.5, h: 1 }], ['Right half', { x: 0.5, y: 0, w: 0.5, h: 1 }],
+  ['Centre', { x: 0.2, y: 0.15, w: 0.6, h: 0.7 }], ['Bottom band', { x: 0, y: 0.6, w: 1, h: 0.4 }],
+];
+
 const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
   .then(r => r.ok ? r.json() as Promise<{ src: string }> : r.json().then(e => { throw new Error(e.error ?? r.statusText); }))
   .then(r => r.src);
@@ -246,7 +252,12 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
           <input type="number" min={0} max={100} step={1} value={Math.round(box[k] * 100)}
             onChange={e => placeAt(k, Number(e.target.value) / 100)} /></label>)}
       </div>
-      <button disabled={!gif.box} onClick={() => set({ ...gif, box: undefined })}>Fill the slot</button>
+      {/* The places a header GIF usually takes, one click each; the numbers above for anything else. */}
+      <div className="st-row gif-presets">
+        <button disabled={!gif.box} onClick={() => set({ ...gif, box: undefined })}>Fill the slot</button>
+        {PLACES.map(([name, b]) => <button key={name} className={gif.box && (['x', 'y', 'w', 'h'] as const).every(k => Math.abs(gif.box![k] - b[k]) < 0.005) ? 'on' : ''}
+          onClick={() => set({ ...gif, box: b })}>{name}</button>)}
+      </div>
       <p className="muted">Or drag the {asVideo ? 'video' : 'GIF'} on the asset, and a corner to size it.</p>
 
     </>}

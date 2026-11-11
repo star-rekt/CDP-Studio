@@ -47,10 +47,14 @@ export type GraphicLayer = {
   height: number;
   /** A logo: its slot offers logos (the library's, Figma's vendor logos), not graphics. */
   logo?: true;
+  /** A product cut out of its background: its slot offers products, each cut out as it's picked. */
+  cutout?: true;
 };
-/** An added layer's slot: a logo's is a brand slot, anything else a mark. */
-export const graphicSlot = (assetId: string, layer: Pick<GraphicLayer, 'id' | 'logo'>) =>
-  `${assetId}/graphic/${layer.id}/${layer.logo ? 'brand/0' : 'mark'}`;
+/** An added layer's slot: a logo's is a brand slot, a cut-out's a product slot, anything else a mark. */
+export const graphicSlot = (assetId: string, layer: Pick<GraphicLayer, 'id' | 'logo' | 'cutout'>) =>
+  `${assetId}/graphic/${layer.id}/${layer.logo ? 'brand/0' : layer.cutout ? 'product/0' : 'mark'}`;
+/** A cut-out layer's slot. */
+export const isCutOutSlot = (slot: string) => /\/graphic\/[^/]+\/product\/0$/.test(slot);
 export type CustomTextLayer = { id: string; text: string; left: number; top: number;
   width: number; height: number };
 
@@ -109,7 +113,7 @@ export type Api = {
   retagLibrary: (id: string, tags: string[]) => Promise<void>;
   removeLibrary: (id: string) => Promise<void>;
   addGraphic: (assetId: string, item: Item, size: [number, number], custom?: boolean,
-    opts?: { logo?: boolean; at?: { left: number; top: number; width: number; height: number } }) => string;
+    opts?: { logo?: boolean; cutout?: boolean; at?: { left: number; top: number; width: number; height: number } }) => string;
   removeGraphic: (assetId: string, layerId: string) => void;
   addCustomText: (assetId: string, size: [number, number]) => string;
   removeCustomText: (assetId: string, layerId: string) => void;

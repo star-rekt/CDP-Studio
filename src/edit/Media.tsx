@@ -11,7 +11,8 @@
  *  a wrapper here would be felt four files away.
  */
 import { useEffect, useRef, useState } from 'react';
-import { useEdits, picOf, sizeOf, paintOf, moveOf } from './store';
+import { useEdits, picOf, sizeOf, paintOf, moveOf, isCutOutSlot } from './store';
+import { cutOut } from './cutout';
 import { Swatches, SizeRow, PositionRow } from './Controls';
 import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS,
          type Item, type Kind } from '../model/media';
@@ -270,7 +271,7 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
         tags: tags.trim() ? tags.split(',').map(x => x.trim()).filter(Boolean)
           : tagsFromFilename(f.name),
       });
-      if (slot) api.setPic(slot, { url: item.file, zone: undefined, hidden: false });
+      if (slot) api.setPic(slot, { url: isCutOutSlot(slot) ? await cutOut(item.file) : item.file, zone: undefined, hidden: false });
       setTags('');
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -290,13 +291,16 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
             className={chosen?.url === i.file || chosen?.zone === i.id ? 'on' : ''}>
             <button title={i.note ? `${i.name} · ${i.note}` : i.name}
                     disabled={!slot}
-                    onClick={() => slot && api.setPic(slot,
+                    onClick={() => slot && (isCutOutSlot(slot)
+                      // A cut-out layer takes the product cut out of its background.
+                      ? void cutOut(i.file).then(url => api.setPic(slot, { url, zone: undefined, hidden: false }))
+                      : api.setPic(slot,
                       // A zone photograph is a crop-aware catalogue record;
                       // a reference-board photo is an exact file. Both must
                       // be selectable from the same library.
                       i.kind === 'photo' && PHOTOS.some(p => p.id === i.id)
                         ? { zone: i.id, url: undefined, hidden: false }
-                        : { url: i.file, zone: undefined, hidden: false })}>
+                        : { url: i.file, zone: undefined, hidden: false }))}>
               <img src={i.file} alt="" loading="lazy" />
               {!('userAdded' in i && i.userAdded === true) && <span>{i.name}</span>}
             </button>

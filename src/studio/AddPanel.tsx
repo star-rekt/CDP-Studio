@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { useEdits } from '../edit/store';
 import { UserTags, asDataUrl } from '../edit/Media';
 import { byKind, find } from '../model/media';
+import { cutOut } from '../edit/cutout';
 import { tagsFromFilename, type UserMedia } from '../model/userMedia';
 import type { SheetAsset } from '../sheet/types';
 
@@ -55,11 +56,27 @@ export function AddPanel({ asset }: { asset: SheetAsset }) {
     api.addGraphic(asset.id, { ...item, name: brand || item.name }, asset.size, false,
       { logo: true, at: { left: Math.round((asset.size[0] - width) / 2), top: Math.round(Math.min(220, asset.size[1] * .06)), width, height } });
   };
+  // A product cut out of its background (catalogue shots are on white): the newest in the
+  // library (the brief's SKUs, its zip's product shots), on the right of the top, to move and size.
+  const [cutting, setCutting] = useState(false);
+  const addCutOut = async () => {
+    const item = api.library.filter(i => i.kind === 'product').at(-1) ?? byKind('product')[0];
+    if (!item) { setError('No product pictures yet: fetch the brief\u2019s SKUs, or add one to the library.'); return; }
+    setCutting(true);
+    const file = await cutOut(item.file);
+    const width = Math.round(asset.size[0] * .4), height = width;
+    api.addGraphic(asset.id, { ...item, file }, asset.size, false,
+      { cutout: true, at: { left: Math.round(asset.size[0] * .55), top: Math.round(Math.min(260, asset.size[1] * .08)), width, height } });
+    setCutting(false);
+  };
   return <section className="st-add">
     <h3>Add</h3>
     <div className="st-row">
       <button className="st-add-text" onClick={() => api.addCustomText(asset.id, asset.size)}>+ Text</button>
       <button className="st-add-text" onClick={addLogo} title="A logo over the asset, to move and size; pick another from the logo gallery">+ Logo</button>
+      <button className="st-add-text" disabled={cutting} onClick={() => void addCutOut()}
+        title="A product cut out of its background, to move and size (a hero's second or third element); pick another product from the library">
+        {cutting ? 'Cutting out…' : '+ Product cut-out'}</button>
     </div>
     <h4>Graphics</h4>
     <ul className="lib">
