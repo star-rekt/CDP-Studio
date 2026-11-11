@@ -164,8 +164,7 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
   (`src/gif/key.ts`); photographs wait for the on-device background model.
 - **Meta safe zones:** social text and logos stay inside the Template for Brands bases' guides
   (9x16: 285 top, 297 bottom, 105 each side, of 1080 × 1920; the Backcountry stacked logo at bottom
-  centre on 1x1 and 4x5). Instagram's own UI (profile bar, progress, send-message bar) is a preview
-  overlay only, never in the delivered image.
+  centre on 1x1 and 4x5). Instagram's own UI isn't drawn at all.
 
 | Catalog asset (briefs) | Variants and notes | Phase |
 |---|---|---|
@@ -179,7 +178,7 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 | | Copy: subject, preview, button, hero headline/sub/body, intro, mandated copy | ✅ read from the brief; 1: into the sections' text |
 | **CPLP** (~24) | Full brand page with modules | 2: module stack, responsive (one content, desktop and mobile) |
 | | Hero only, boosted styles; hero 3x1 (min 1440×480); looping video hero 4x3 | 2: Card Hero (Left/Right/Centred, text style, size, colour), Hero Overlay; video in the hero |
-| | Modules: Brand Billboard, Callout Full-width Left/Right, Collection 1, Social Widget | 2: Callouts = Card Hero Left/Right; Collection = Curated Collection; Billboard: to define |
+| | Modules: Brand Billboard, Callout Full-width Left/Right, Collection 1, Social Widget | 2: Callouts = Card Hero Left/Right; Collection = Curated Collection; Billboard = the full-width hero (the older, fixed one) with the brand logo centred |
 | | Category tiles 1x1 (min 1440×1440), order matters | 2: Grid of Cards |
 | | Brand intro / About, featured product, product grid, viz nav, text links, footer | 2: Expanding Text, Product List/Grid, Anchor Nav |
 | | "No tiles" rules-page version | — site configuration |
@@ -188,7 +187,7 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 | **IG Story** (~20) | 3 frames, 4 on TNF; link sticker; 9:16 | ✅ slide count and lines read; 3: 5 story layouts in the safe zone, sticker placed |
 | | Vendor 4:5 art to 9:16 | 3: reframed (auto-frame) |
 | **HP Card** (14) | 1x full width, 2x, 3x; 2x1 hero still card | 2: Grid and Card modules |
-| **Brand Billboard** (14) | WHERE option and CPLP module | 2: module, once defined |
+| **Brand Billboard** (14) | WHERE option and CPLP module | 2: full-width hero, brand logo centred (the user, 2026-11-11) |
 | **PDP A+ Content** (6) | Several per brief (TNF men's and women's) | 2: A+ modules (the A+ Layout v2 page: hero, product row, icon grid, image gallery, feature story, brand story, attribute grid) |
 | **Video** (3) | Columbia, GORE-TEX, GTX | ✅ socials take a video; CPLP video hero in 2; the rest routes to creative (—) |
 | **Brand logo** | 320×150 PNG, transparent, white and black | 4: export preset from the library's logo |
