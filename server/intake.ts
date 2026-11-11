@@ -102,6 +102,14 @@ async function sheetText(file: string): Promise<string> {
   return lines.join('\n');
 }
 
+/** A zip opened into `into`. unzip exits non-zero on warnings it carries on
+ *  past (a zip made with a "/" entry: "stripped absolute path", "mapname
+ *  conversion failed"), so it's a failure only when nothing came out. */
+async function unzip(file: string, into: string) {
+  try { await run('unzip', ['-qq', '-o', file, '-d', into], BIG); }
+  catch (e) { if (!(await walk(into).catch(() => [])).length) throw e; }
+}
+
 async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -125,10 +133,10 @@ export async function intake(file: string, name: string, brand: string, campaign
     let files: string[];
     if (zipped) {
       const into = join(work, 'unzipped');
-      await run('unzip', ['-qq', '-o', file, '-d', into], BIG);
+      await unzip(file, into);
       // A zip in the zip (vendors nest them): opened too, one level down.
       for (const inner of (await walk(into)).filter(f => /\.zip$/i.test(f) && !JUNK(relative(into, f))))
-        await run('unzip', ['-qq', '-o', inner, '-d', inner.replace(/\.zip$/i, '')], BIG).catch(() => {});
+        await unzip(inner, inner.replace(/\.zip$/i, '')).catch(() => {});
       files = (await walk(into)).filter(f => !JUNK(relative(into, f)) && !/\.zip$/i.test(f));
       await each(files, f => relative(into, f));
     } else {
