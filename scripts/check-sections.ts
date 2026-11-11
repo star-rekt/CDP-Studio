@@ -39,6 +39,12 @@ for (const d of cdpEmails) {
   expect(s[0]?.kind !== 'notes' || (!cdpOwnParts(d.id).some(p => p.section === 0) && !!cdpNotes(d.id).subject), `cdp ${d.id}: notes left out, subject read`);
 }
 
+// 1a'. CDP's section sources (intro, secondaries): one section each, the whole frame, addable from any email.
+const sources = CDP.filter(d => d.format === 'email-section');
+for (const d of sources) expect(d.sections?.length === 1 && d.sections[0].top === 0 && Math.abs(d.sections[0].height - d.size[1]) < 1
+  && ['copy', 'secondary'].includes(d.sections[0].kind), `cdp source ${d.id}: one whole-frame intro or secondary`);
+expect(sources.length >= 8, `cdp: ${sources.length} section sources`);
+
 // 1b. Bump's and Bump 2's: every block of a design in exactly one section, in order.
 for (const t of ['sc26_0060', 'sc26_bump2']) for (const d of emailDesigns(t)) {
   const blocks = sectionsOf(t, d).flatMap(s => s.blocks);
@@ -77,4 +83,4 @@ expect(!('heading' in parts.find(p => sectionOf(p)?.kind === 'categories')!), 'n
 expect(JSON.stringify(briefParts('design-5', asked)) === JSON.stringify(parts), 'the same brief builds the same sections');
 
 if (faults.length) { console.error(`check:sections -- ${faults.length} failed:\n  ${faults.join('\n  ')}`); process.exit(1); }
-console.log(`check:sections -- CDP ${cdpEmails.length} emails, ${cdpEmails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections; Named Sale ${emails.length} designs, ${emails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections, brief mapping OK`);
+console.log(`check:sections -- CDP ${cdpEmails.length} emails + ${sources.length} section sources, ${cdpEmails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections; Named Sale ${emails.length} designs, ${emails.reduce((n, d) => n + (d.sections?.length ?? 0), 0)} sections, brief mapping OK`);

@@ -9,7 +9,7 @@ export type Design = { id: string; format: string; node: string; size: [number, 
    *  height) and the board blocks in it; a section's title bar names it (label). */
   sections?: DesignSection[];
 };
-export type SectionKind = 'notes' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands' | 'categories' | 'section' | 'cta' | 'buttons' | 'footer';
+export type SectionKind = 'notes' | 'secondary' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands' | 'categories' | 'section' | 'cta' | 'buttons' | 'footer';
 /** title: the layer that says a section's title (its title bar's words), which a brief's header replaces. */
 /** look: what it draws, words and photos aside -- sections with the same look are offered once. */
 /** subject, preview: what a designer's notes section says the email's subject line and preview are. */
@@ -30,6 +30,22 @@ export const DESIGNS: Design[] = [
     sections: [{"kind":"notes","subject":"Rossignol sets a new standard 🎿","preview":"Level-up with the latest from our top pick","look":"1xg9ldu","top":0,"height":300,"blocks":["2:9775"]},{"kind":"hero","look":"pmo6wi","top":300,"height":1549,"blocks":["2:9780"]},{"kind":"copy","look":"2pkilb","top":1849,"height":280,"blocks":["2:9786"]},{"kind":"products","look":"sliq6d","top":2129,"height":859,"blocks":["17:11536"]},{"kind":"products","look":"sliq6d","top":2988,"height":858,"blocks":["24:17009"]},{"kind":"products","look":"11bstxx","top":3846,"height":1278,"blocks":["24:17082"]},{"kind":"cta","look":"1nozpzi","top":5124,"height":189,"blocks":["2:9822"]},{"kind":"footer","look":"12zez9i","top":5313,"height":305.72000000000025,"blocks":["2:9826"]}] },
   { id: 'design-7', format: 'email-body', node: '1:898', size: [1200, 11100.75], name: "Design 7 · fall new arrivals", component: 'MdfTemplate2_1_898', phase: 'main', ends: false,
     sections: [{"kind":"notes","subject":"Fall lives here: new arrivals with L.L.Bean","preview":"Classic fall-favorites for the whole family","look":"1xg9ldu","top":0,"height":300,"blocks":["1:904"]},{"kind":"hero","look":"p862eq","top":300,"height":1371,"blocks":["33:1803"]},{"kind":"products","label":"Men’s Cotton-Lined Field Coat","title":"1:4056","look":"yypj0i","top":1671,"height":1455,"blocks":["1:4055","1:4025","1:3992"]},{"kind":"products","label":"Women’s Adirondack Barn Coat","title":"1:4060","look":"1i8lt7v","top":3126,"height":1380,"blocks":["1:4059","1:4028","1:4031"]},{"kind":"products","label":"Men’s Classic Raggwool Crew Sweater","title":"1:4011","look":"1h0hchy","top":4506,"height":1407,"blocks":["1:4010","1:4044","1:4037"]},{"kind":"products","label":"Original Double L Rollneck Sweater","title":"153:4494","look":"1bpmssu","top":5913,"height":1419,"blocks":["153:4493","153:4496","153:4497"]},{"kind":"products","label":"Infants’ Hi-Pile Fleece Jacket","title":"81:12679","look":"1enpbke","top":7332,"height":1464,"blocks":["81:12678","147:12699","81:12682"]},{"kind":"products","label":"More New Arrivals","title":"1:3935","look":"egyqx6","top":8796,"height":1999,"blocks":["1:3934","1:3922","1:969"]},{"kind":"footer","look":"12zez9i","top":10795,"height":305.75,"blocks":["1:973"]}] },
+  { id: 'design-1', format: 'email-section', node: '1:155', size: [1200, 679.62], name: "Design 1 · new arrivals new objectives", component: 'HeroNewarrivalsTextOnly_1_155', phase: 'main', ends: false,
+    sections: [{"kind":"copy","label":"New Arrivals","look":"intro","top":0,"height":679.62,"blocks":["1:156"]}] },
+  { id: 'design-2', format: 'email-section', node: '1:172', size: [1200, 679.62], name: "Design 2 · shop now", component: 'HeroBestsellersTextOnly_1_172', phase: 'main', ends: false,
+    sections: [{"kind":"copy","label":"Gear Up. Get Out.","look":"intro","top":0,"height":679.62,"blocks":["1:173"]}] },
+  { id: 'design-3', format: 'email-section', node: '1:188', size: [1200, 631.62], name: "Design 3 · gearhead picks", component: 'HeroGhpicksTextOnly_1_188', phase: 'main', ends: false,
+    sections: [{"kind":"copy","label":"Gearhead Picks","look":"intro-badge","top":0,"height":631.62,"blocks":["1:189"]}] },
+  { id: 'design-4', format: 'email-section', node: '1:204', size: [1200, 604.62], name: "Design 4 · new gear. better prices.", component: 'HeroNewgearTextOnly_1_204', phase: 'main', ends: false,
+    sections: [{"kind":"copy","label":"New Gear. Better Prices.","look":"intro","top":0,"height":604.62,"blocks":["1:205"]}] },
+  { id: 'design-5', format: 'email-section', node: '1:2', size: [1200, 665], name: "Design 5 · hike", component: 'SecondaryGhHike_1_2', phase: 'main', ends: false,
+    sections: [{"kind":"secondary","label":"GEARHEAD","look":"secondary-gearhead","top":0,"height":665,"blocks":["1:2084","1:3","1:3786"]}] },
+  { id: 'design-6', format: 'email-section', node: '1:3854', size: [1200, 665], name: "Design 6 · bike", component: 'SecondaryGhBike_1_3854', phase: 'main', ends: false,
+    sections: [{"kind":"secondary","label":"GEARHEAD","look":"secondary-gearhead","top":0,"height":665,"blocks":["1:3855","1:5556","1:5558"]}] },
+  { id: 'design-7', format: 'email-section', node: '1:16169', size: [1200, 665], name: "Design 7 · our bestselling sun protection", component: 'SecondaryTahoe_1_16169', phase: 'main', ends: false,
+    sections: [{"kind":"secondary","label":"Our Bestselling Sun Protection","look":"secondary-plain","top":0,"height":665,"blocks":["1:16170","55:21"]}] },
+  { id: 'design-8', format: 'email-section', node: '1:16179', size: [1200, 665], name: "Design 8 · bike on sale", component: 'SecondaryBikeSale_1_16179', phase: 'main', ends: false,
+    sections: [{"kind":"secondary","label":"Bike On Sale","look":"secondary-plain","top":0,"height":665,"blocks":["1:16180","32:17"]}] },
   { id: 'design-1', format: 'lp-desktop', node: '1:4554', size: [1280, 5528.25], name: "Design 1 · patagonia capilene® baselayers", component: 'Desktop_1_4554', phase: 'main', ends: false },
   { id: 'design-2', format: 'lp-desktop', node: '2094:4458', size: [1280, 6624.59], name: "Design 2 · the hawk has landed", component: 'Desktop_2094_4458', phase: 'main', ends: false },
   { id: 'design-1', format: 'lp-mobile', node: '2094:4089', size: [360, 7042.11], name: "Design 1 · the hawk has landed", component: 'Mobile_2094_4089', phase: 'main', ends: false },

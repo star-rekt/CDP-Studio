@@ -205,6 +205,13 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 3, intros and secondaries**: the four
+  theme heroes (text only) and the four Gearhead Picks secondaries are section sources (format
+  `email-section` in `cdp-formats.json`, one whole-frame section each, never planned as assets):
+  "Body copy" intros in 2 looks (plain; with the Gearhead Picks badge) and "Secondary" in 2 looks
+  (Gearhead panel; plain panel) -- looks set in `roles.dictionary.json` `cdp.sourceLooks`, as the
+  same layout with other words. Any CDP email can add them (`section:<id>` parts); they go just
+  below the hero. A CDP board's "{brand}" draws the campaign's brand.
 - **2026-11-11 (branch `cdp-email-sections`), + Logo** (the user: email headers carry a logo and
   text, and Picture's are part of its photo): Build's Add panel has **+ Logo** beside + Text: a logo
   layer over any asset, top centre (an email's hero), movable and sizable, starting with the

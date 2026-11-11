@@ -7,7 +7,7 @@ import { FigmaBand } from '../../figma/FigmaLayers';
 import { sectionName } from '../../emailSections';
 import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
-import { cdpOwnParts, cdpSectionOf } from './sections';
+import { cdpDesign, cdpOwnParts, cdpSectionOf } from './sections';
 
 /** Whether the boards have a design for this format. */
 export const cdpHas = (format: string) => DESIGNS.some(d => d.format === format);
@@ -27,7 +27,7 @@ function CdpEmail({ asset, design, width }: { asset: SheetAsset; design: string;
     {(asset.parts ?? cdpOwnParts(design)).map((p, n) => {
       const s = cdpSectionOf(p);
       if (p.off || !s || s.kind === 'notes') return null;
-      const d = DESIGNS.find(x => x.format === 'email-body' && x.id === p.design);
+      const d = cdpDesign(p.design);
       const Design = d && COMPONENTS[d.component];
       // data-part: where the section starts, for the Sections list to scroll to.
       return Design ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={{ ...s, name: sectionName(s), heading: p.heading }}>

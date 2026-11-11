@@ -8,6 +8,14 @@ import { GogglesEmailSkusTbc_2015_14558 } from './frames/goggles-email-skus-tbc-
 import { ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135 } from './frames/arcus-helmet-email-hero-style-is-the-new-arcus-h--2001-4135/ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135';
 import { MdfTemplate2_2_9769 } from './frames/mdf-template-2--2-9769/MdfTemplate2_2_9769';
 import { MdfTemplate2_1_898 } from './frames/mdf-template-2--1-898/MdfTemplate2_1_898';
+import { HeroNewarrivalsTextOnly_1_155 } from './frames/hero-newarrivals-text-only--1-155/HeroNewarrivalsTextOnly_1_155';
+import { HeroBestsellersTextOnly_1_172 } from './frames/hero-bestsellers-text-only--1-172/HeroBestsellersTextOnly_1_172';
+import { HeroGhpicksTextOnly_1_188 } from './frames/hero-ghpicks-text-only--1-188/HeroGhpicksTextOnly_1_188';
+import { HeroNewgearTextOnly_1_204 } from './frames/hero-newgear-text-only--1-204/HeroNewgearTextOnly_1_204';
+import { SecondaryGhHike_1_2 } from './frames/secondary-gh-hike--1-2/SecondaryGhHike_1_2';
+import { SecondaryGhBike_1_3854 } from './frames/secondary-gh-bike--1-3854/SecondaryGhBike_1_3854';
+import { SecondaryTahoe_1_16169 } from './frames/secondary-tahoe--1-16169/SecondaryTahoe_1_16169';
+import { SecondaryBikeSale_1_16179 } from './frames/secondary-bike-sale--1-16179/SecondaryBikeSale_1_16179';
 import { Desktop_1_4554 } from './frames/desktop--1-4554/Desktop_1_4554';
 import { Desktop_2094_4458 } from './frames/desktop--2094-4458/Desktop_2094_4458';
 import { Mobile_2094_4089 } from './frames/mobile--2094-4089/Mobile_2094_4089';
@@ -37,6 +45,14 @@ export const COMPONENTS: Record<string, ComponentType<{ asset: SheetAsset }>> = 
   ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135,
   MdfTemplate2_2_9769,
   MdfTemplate2_1_898,
+  HeroNewarrivalsTextOnly_1_155,
+  HeroBestsellersTextOnly_1_172,
+  HeroGhpicksTextOnly_1_188,
+  HeroNewgearTextOnly_1_204,
+  SecondaryGhHike_1_2,
+  SecondaryGhBike_1_3854,
+  SecondaryTahoe_1_16169,
+  SecondaryBikeSale_1_16179,
   Desktop_1_4554,
   Desktop_2094_4458,
   Mobile_2094_4089,

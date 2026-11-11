@@ -11,7 +11,7 @@ import type { EmailPart } from '../sheet/types';
 import type { Section } from '../model/sections';
 import type { FigmaLayout } from './figma/layout';
 import { DESIGNS as NAMED_SALE } from './templates/named-sale/designs';
-import { cdpSections, cdpOwnParts, CDP_OFFERED } from './templates/cdp-campaigns/sections';
+import { cdpSections, cdpOwnParts, cdpSectionDesigns, CDP_OFFERED } from './templates/cdp-campaigns/sections';
 import { EMAIL_VARIANTS } from '../templates/variants';
 import bump1 from '../data/figma/bump-body-1.json';
 import bump2 from '../data/figma/bump-body-2.json';
@@ -22,7 +22,7 @@ import b2d3 from '../data/figma/bump2-body-3.json';
 import b2d4 from '../data/figma/bump2-body-4.json';
 import b2d5 from '../data/figma/bump2-body-5.json';
 
-export type SectionKind = 'notes' | 'inbox' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands'
+export type SectionKind = 'notes' | 'secondary' | 'inbox' | 'banner' | 'nav' | 'strip' | 'hero' | 'copy' | 'products' | 'brands'
   | 'categories' | 'deals' | 'section' | 'cta' | 'buttons' | 'footer';
 /** A design's block: a section, or a part of one (a title bar, a product feed). */
 export type BlockKind = Exclude<SectionKind, 'products'> | 'header' | 'feed';
@@ -34,7 +34,7 @@ export type EmailSection = { kind: SectionKind; label?: string; look: string; he
 
 /** What each kind of section is called, in the Sections list and in Figma. */
 export const SECTION_NAMES: Record<SectionKind, string> = {
-  notes: 'Notes', inbox: 'Inbox', banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
+  notes: 'Notes', secondary: 'Secondary', inbox: 'Inbox', banner: 'Banner', nav: 'Nav', strip: 'Strip', hero: 'Hero', copy: 'Body copy', products: 'Product feed',
   brands: 'Brand tiles', categories: 'Category tiles', deals: 'More deals', section: 'Section', cta: 'Button',
   buttons: 'Category buttons', footer: 'Footer',
 };
@@ -175,4 +175,5 @@ export const ownParts = (templateId: string, design: string, brief?: Section[]):
 export const sectionOf = (templateId: string, p: EmailPart, brief?: Section[]) => sectionsOf(templateId, p.design, brief)[p.section];
 /** The designs a template's sections are offered from (Flash: the kinds it draws). */
 export const emailDesigns = (templateId: string) =>
-  templateId === 'sc26_0021' ? ['added'] : (EMAIL_VARIANTS[templateId] ?? []).map(v => v.id);
+  templateId === 'sc26_0021' ? ['added'] : templateId === 'cdp_campaigns' ? cdpSectionDesigns()
+    : (EMAIL_VARIANTS[templateId] ?? []).map(v => v.id);

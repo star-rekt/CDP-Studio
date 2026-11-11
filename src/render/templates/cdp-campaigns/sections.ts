@@ -6,10 +6,22 @@ import type { EmailPart } from '../../../sheet/types';
 import { DESIGNS } from './designs';
 
 const EMAILS = DESIGNS.filter(d => d.format === 'email-body');
+/** The section sources (the intro, the secondaries): designs of format
+ *  email-section, each one section, named "section:<id>" in a part (their ids
+ *  are numbered apart from the emails'). */
+const SOURCES = DESIGNS.filter(d => d.format === 'email-section');
+export const SOURCE = 'section:';
 
-/** A CDP email design's sections, as the lab cut them (the notes included, so
+/** A design (an email, or a "section:" source) by a part's design. */
+export const cdpDesign = (design: string) => design.startsWith(SOURCE)
+  ? SOURCES.find(d => d.id === design.slice(SOURCE.length)) : EMAILS.find(d => d.id === design);
+
+/** Every design a section can come from: the emails, then the sources. */
+export const cdpSectionDesigns = () => [...EMAILS.map(d => d.id), ...SOURCES.map(d => `${SOURCE}${d.id}`)];
+
+/** A CDP design's sections, as the lab cut them (an email's notes included, so
  *  a part's number is its place in the design's own list). */
-export const cdpSections = (design: string) => EMAILS.find(d => d.id === design)?.sections ?? [];
+export const cdpSections = (design: string) => cdpDesign(design)?.sections ?? [];
 
 /** An email's own sections as parts: every one but the notes. */
 export const cdpOwnParts = (design: string): EmailPart[] =>
@@ -19,7 +31,7 @@ export const cdpOwnParts = (design: string): EmailPart[] =>
 export const cdpSectionOf = (p: EmailPart) => cdpSections(p.design)[p.section];
 
 /** The kinds a designer can hide, reorder, restyle and add: everything but the notes. */
-export const CDP_OFFERED = ['nav', 'hero', 'copy', 'products', 'section', 'cta', 'footer'] as const;
+export const CDP_OFFERED = ['nav', 'hero', 'copy', 'secondary', 'products', 'section', 'cta', 'footer'] as const;
 
 /** What the designer wrote over an email (its notes section, as the lab read
  *  it): its subject line and preview. */

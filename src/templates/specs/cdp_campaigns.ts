@@ -26,7 +26,8 @@ const spec: TemplateSpec = {
   classes: bump2.classes,
   formats: bump2.formats,
   // The boards' own deliverables, at the size of their first design.
-  own: [...new Set(DESIGNS.map(d => d.format))].filter(f => !(f in CLASS_OF))
+  // (Not the section sources: an email takes those as sections, they're no asset of their own.)
+  own: [...new Set(DESIGNS.map(d => d.format))].filter(f => !(f in CLASS_OF) && f !== 'email-section')
     .map(format => ({ format, size: DESIGNS.find(d => d.format === format)!.size.map(Math.round) as [number, number] })),
 };
 

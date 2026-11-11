@@ -61,6 +61,9 @@ export function Sections({ templateId, asset, design, brief, setParts, show }: {
     const below = sectionOf(p)?.kind === 'buttons' ? ['footer'] : ['buttons', 'footer'];
     let at = parts.length;
     while (at > 0 && below.includes(sectionOf(parts[at - 1])?.kind ?? '')) at--;
+    // A CDP intro or secondary goes just below the hero.
+    const hero = parts.findIndex(x => sectionOf(x)?.kind === 'hero');
+    if (templateId === 'cdp_campaigns' && ['copy', 'secondary'].includes(sectionOf(p)?.kind ?? '') && hero >= 0) at = hero + 1;
     const next = [...parts]; next.splice(at, 0, { ...p, key: keyFor(p, parts) }); set(next); setOpen(at);
     setTimeout(() => show(at, topOf(next, at)), 300);
   };
