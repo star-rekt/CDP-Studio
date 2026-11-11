@@ -205,6 +205,11 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), email 3 restored** (the user: "all over the place … restore
+  that to default"): Cardiff's BC Basic Email (`2094:5656`) is drawn as compiled from its board again
+  -- no background slots, logo slots or hero clicks -- keeping its sections (lab:
+  `roles.dictionary.json` `cdp.plain`; the CDP rules stay on for the other frames). Email 3 in the
+  test campaign was reset (its 23 edits and its sections).
 - **2026-11-11 (branch `cdp-email-sections`), round 4** (the user: graphics and colours were SAC's;
   email 3's background a placeholder image; emails 1 and 2's nav; a bigger cut-out box kept its crop):
   - **Colours:** the Type and Fill swatches are Backcountry's (Style Guide 2026, BC26_0001, p. 9):
