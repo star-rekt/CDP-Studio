@@ -28,12 +28,13 @@ features. It ships on its own and bundles nothing from SAC.
   size. These come from a new spec field, `own`, which no other template uses. Its board record is in
   `src/data/references.json` (no measured assets, type `cdp`).
 - **Frames:** `src/render/templates/cdp-campaigns/` (`designs.ts`, `components.ts`, `frames/`,
-  router `Cdp.tsx`), 26 designs; images in `public/figma-assets/cdp-campaigns/` (62 MB), 49 marks
+  router `Cdp.tsx`), 27 designs (26 on 2026-11-03, L.L.Bean's MDF Template 2 on 2026-11-11); images in `public/figma-assets/cdp-campaigns/` (62 MB), 50 marks
   `cdp-campaigns-*`. Routed by one line in `src/render/One.tsx`; designs offered in Build via
   `EMAIL_VARIANTS` / `SITE_VARIANTS` (`src/templates/variants.ts`). Emails are whole designs for
   now (modules: Phase 2).
-- **Integrated** by the lab: `node integrate.mjs --template cdp-campaigns --formats cdp-formats.json <26 projects>`,
-  with `SAC_STUDIO_SRC` pointing at this folder's `sac-email-studio` when re-run (`../template-lab.md`).
+- **Integrated** by the lab: `node integrate.mjs --template cdp-campaigns --formats cdp-formats.json <every project in cdp-formats.json>`,
+  with `SAC_STUDIO_SRC=~/BC-Workspaces/CDP-Studio`. It clears and rewrites every frame, so it's
+  always given the whole list (in zsh, split it into words: a single string fails after the clear) (`../template-lab.md`).
 - **Checked:** a campaign with every design (26 assets, `data/sessions/cdptest01.json`) exported as
   PNGs and compared with the lab's own render of each frame:
   - 22 of 26 match at 96–99.9%;
@@ -54,6 +55,7 @@ features. It ships on its own and bundles nothing from SAC.
 | BC26_0400 | `ZZKkrRsq0jB9BuKC2Kcxvg` | Patagonia, "We've Got This Down" |
 | BC26_0340 | `uDK5kAghrXa082GSvIV3PB` | POC: Goggles email, Arcus helmet email |
 | BC26_0345 | `JuqhP9UV4cA983FTRftsiG` | Cardiff Snowcraft, "The HAWK Has Landed" |
+| (MDF_Template_2) | `ZkUaL04Ik11hHEraogDiqH` | L.L.Bean, "Fall lives here: new arrivals" (added 2026-11-11) |
 
 ## Asset types, by bucket
 Every frame the lab has compiled (2026-11-03), by bucket, then by design. Score is the lab's
@@ -68,6 +70,7 @@ nav, the campaign body, footer. The body is what differs: these are the designs.
 | MDF Template 1 | Picture | MDF_Template_1 | `1:5327` | 3718 | 99.38% | Hero photo with the brand logo, body copy, Shop Now, 2 × 3 product grid, Shop All. |
 | MDF Template 1 | Patagonia | MDF_Template_1 | `1:10070` | 8774 | 97.67% | The same design, longer (48 images): more product rows. |
 | MDF Template 2 | Rossignol | MDF_Template_2 | `2:9769` | 5619 | 92.20% | The second MDF design. |
+| MDF Template 2 | L.L.Bean | MDF_Template_2 | `1:898` | 11101 | 99.37% | "Fall lives here": nav (Men's, Women's, Sale), hero, Fall New Arrivals, five products each with copy and Shop Now, More New Arrivals grid, Shop All (11 photos). Design 7. |
 | BC Basic Email | Cardiff | BC_Basic_Email_Template | `2094:5656` | 5799 | 94.51% | Product launch: "Sender Name / SL" above, product story. |
 | Product launch, goggles | POC | Goggles email - SKUs TBC | `2015:14558` | 7573 | 97.78% | 24 images; a goggle carousel (the gif lab's `goggles-carousel` fixture). |
 | Product launch, hero style | POC | Arcus helmet email - hero style is the new Arcus helmet, SKUs TBC | `2001:4135` | 6590 | 78.55% | "DROP ALERT"; uses Bright Topic. Low score: to look at. |
@@ -147,6 +150,9 @@ lab since 2026-11-03 (`../studio-log.md`, Org fonts). Open:
 
 ## History
 Newest first.
+- **2026-11-11**: L.L.Bean's MDF Template 2 (`1:898`, file `ZkUaL04Ik11hHEraogDiqH`, 1200 × 11101,
+  99.37% in the lab, 11 photo slots, roles as compiled) added as email **Design 7 · fall new
+  arrivals**. Re-integrated all 27 frames; the other 26 came out byte-identical.
 - **2026-11-10**: CDP Studio is a standalone repo (`~/BC-Workspaces/CDP-Studio`, `main`), split
   from SAC's `cdp-campaigns` with its history. The app is at the root; SAC's reference folders
   (`design-system`, `sac-recreate`, `SAC Style Guide 2`, `breif.txt`) are left out. Package

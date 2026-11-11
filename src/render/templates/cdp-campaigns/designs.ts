@@ -21,6 +21,7 @@ export const DESIGNS: Design[] = [
   { id: 'design-4', format: 'email-body', node: '2015:14558', size: [1200, 7573.07], name: "Design 4 · control starts with clarity", component: 'GogglesEmailSkusTbc_2015_14558', phase: 'main', ends: false },
   { id: 'design-5', format: 'email-body', node: '2001:4135', size: [1200, 6590.1], name: "Design 5 · arcus helmet", component: 'ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135', phase: 'main', ends: false },
   { id: 'design-6', format: 'email-body', node: '2:9769', size: [1200, 5618.72], name: "Design 6 · for every turn", component: 'MdfTemplate2_2_9769', phase: 'main', ends: false },
+  { id: 'design-7', format: 'email-body', node: '1:898', size: [1200, 11100.75], name: "Design 7 · fall new arrivals", component: 'MdfTemplate2_1_898', phase: 'main', ends: false },
   { id: 'design-1', format: 'lp-desktop', node: '1:4554', size: [1280, 5528.25], name: "Design 1 · patagonia capilene® baselayers", component: 'Desktop_1_4554', phase: 'main', ends: false },
   { id: 'design-2', format: 'lp-desktop', node: '2094:4458', size: [1280, 6624.59], name: "Design 2 · the hawk has landed", component: 'Desktop_2094_4458', phase: 'main', ends: false },
   { id: 'design-1', format: 'lp-mobile', node: '2094:4089', size: [360, 7042.11], name: "Design 1 · the hawk has landed", component: 'Mobile_2094_4089', phase: 'main', ends: false },
