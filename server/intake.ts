@@ -120,7 +120,8 @@ export async function intake(file: string, name: string, brand: string, campaign
     const head = Buffer.alloc(2);
     const handle = await open(file);
     await handle.read(head, 0, 2, 0).finally(() => handle.close());
-    const zipped = head[0] === 0x50 && head[1] === 0x4b;
+    // Word, Excel and PowerPoint files are zips inside too, but they're documents.
+    const zipped = head[0] === 0x50 && head[1] === 0x4b && !/\.(docx|xlsx|pptx|odt|ods|pages|key|numbers)$/i.test(name);
     let files: string[];
     if (zipped) {
       const into = join(work, 'unzipped');

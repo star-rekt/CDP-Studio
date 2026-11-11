@@ -134,8 +134,9 @@ function Campaigns() {
   useEffect(() => {
     const want = new URLSearchParams(location.search).get('s');
     if (want) loadSession(want).then(setSheet, () => setStarting(true));
-    listUserMedia().then(setLibrary, noop);
   }, []);
+  // Read again whenever a campaign opens: a brief's files are added to it just before.
+  useEffect(() => { listUserMedia().then(setLibrary, noop); }, [sheet?.id]);
   const save = useAutosave(sheet as Sheet, !!sheet);
   const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library, setLibrary,
     setEdits: f => setSheet(s => s && ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() })) });
