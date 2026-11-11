@@ -205,6 +205,22 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 5, emails from the brief**:
+  - **Copy blocks** (`cdpBrief.ts` `blocksIn`): the Featured SKUs field's blocks -- a short title,
+    its line, its paragraph -- after the brief's "Email copy" marker where it has one; product-code
+    lines, labels and subject/preview lines are skipped. A "Shop All …" block is the closer.
+    Checked on Rossignol, Hyperice, Arva, TNF and PEARL iZUMi.
+  - **The email** (`cdp-campaigns/sections.ts` `cdpBriefEmail`, `cdpEmailFor`): built from the
+    design with the fewest product sections that holds every block (Rossignol's brief: Rossignol's
+    own email); one product section per block, the design's own then repeated (another email's
+    where it has none); a theme email (its title: New Arrivals, Bestsellers, Gearhead Picks, New
+    Gear) gets that intro under the hero.
+  - **Copy in the artwork**: each section lists its text slots (lab: `texts`, field, role, size,
+    the board's words); the brief's copy is written into them as edits -- the hero's headline,
+    subheadline and body, each block's title, line and paragraph, the closer in the CTA section --
+    by size, largest first, every copy of a line (a GIF's frames) the same.
+  - **Nav kept**: an MDF email's notes block also held its nav (Shop, Men's, Women's, Sale), dropped
+    with the notes since step 2; the lab now cuts such a block in two, notes and nav.
 - **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 4, cut-outs and GIF places**:
   - **+ Product cut-out** (Build's Add panel): the newest product in the library (the brief's SKUs,
     its zip's product shots) cut out of its background on this machine (`src/edit/cutout.ts`, the

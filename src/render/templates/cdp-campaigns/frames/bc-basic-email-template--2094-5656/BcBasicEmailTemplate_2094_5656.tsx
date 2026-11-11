@@ -100,99 +100,99 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["sender-name-backcountry-sl-the-hawk-has-landed-preview-the-cardiff-snowcraft-hawk-now-available"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sender-name-backcountry-sl-the-hawk-has-landed-preview-the-cardiff-snowcraft-hawk-now-available`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["men-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["women-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/women-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["ski"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/ski`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["sale"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sale`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["earn-10-cash-back-on-all-purchases-join-summit-club"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/earn-10-cash-back-on-all-purchases-join-summit-club`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["new-arrival"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/new-arrival`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["the-cardiff-snowcraft-hawk"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["new-arrival-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/new-arrival-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["the-cardiff-snowcraft-hawk-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["new-arrival-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/new-arrival-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["the-cardiff-snowcraft-hawk-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-3`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["new-arrival-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/new-arrival-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["the-cardiff-snowcraft-hawk-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-4`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/email-buttons/cta-up`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["tapered-directional-twin"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/tapered-directional-twin`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["enduroedge-2-2mm-48-rockwell-steel-edges"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/enduroedge-2-2mm-48-rockwell-steel-edges`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["americore-50-cedar-50-eastern-aspen"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/americore-50-cedar-50-eastern-aspen`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["half-camber-61-profile"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/half-camber-61-profile`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-5`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/up`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["to"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/to`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["offer"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/offer`} contract="lab.offer" layout={layout}
       text={asset.copy.offer ? [asset.copy.lead, asset.copy.offer].filter(Boolean).join(l.text!.chars.includes('\u2028') ? '\n' : ' ') : l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["snowboard"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/snowboard`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-6`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["earn-10-cash-back-on-all-purchases"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/earn-10-cash-back-on-all-purchases`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["join-summit-club"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/join-summit-club`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["15-off-your-next-order"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/15-off-your-next-order`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta/sign-up-for-texts"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta/sign-up-for-texts`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["ask-the-experts"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/ask-the-experts`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta/talk-to-a-gearhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta/talk-to-a-gearhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["gear-up-in-person"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/gear-up-in-person`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta/find-your-store"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta/find-your-store`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["shop-men-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-men-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["shop-women-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-women-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["shop-bike"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-bike`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["shop-hike-camp"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-hike-camp`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["shop-new-arrivals"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-new-arrivals`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-7`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
       board={board()} bare={board({ bare: true })} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/hero/background/photo`}>{board()}</CdpHeroClick>,

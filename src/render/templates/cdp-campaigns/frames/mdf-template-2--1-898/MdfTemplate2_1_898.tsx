@@ -73,61 +73,61 @@ export function MdfTemplate2_1_898({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [MDF_TEMPLATE_2_1_898_FIGMA["sl-fall-lives-here-new-arrivals-with-l-l-bean-ph-classic-fall-favorites-for-the-whole-family"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sl-fall-lives-here-new-arrivals-with-l-l-bean-ph-classic-fall-favorites-for-the-whole-family`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["men-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["women-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/women-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["sale"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sale`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["fall-new-arrivals"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/fall-new-arrivals`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["men-s-cotton-lined-field-coat"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-cotton-lined-field-coat`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["canvas-outside-cotton-inside-styled-to-fit-in-everywhere-fall-takes-you"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/canvas-outside-cotton-inside-styled-to-fit-in-everywhere-fall-takes-you`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-3`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["women-s-adirondack-barn-coat"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/women-s-adirondack-barn-coat`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["the-work-coat-that-stopped-being-only-a-work-coat"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-work-coat-that-stopped-being-only-a-work-coat`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-4`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["men-s-classic-raggwool-crew-sweater"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-classic-raggwool-crew-sweater`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["soft-hardwearing-and-made-to-last-through-many-seasons-to-come"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/soft-hardwearing-and-made-to-last-through-many-seasons-to-come`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-5`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["original-double-l-rollneck-sweater"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/original-double-l-rollneck-sweater`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["100-combed-cotton-cut-in-a-relaxed-fit-that-falls-at-the-hip"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/100-combed-cotton-cut-in-a-relaxed-fit-that-falls-at-the-hip`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-6`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["infants-hi-pile-fleece-jacket"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/infants-hi-pile-fleece-jacket`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["soft-and-cozy-warmth-for-nature-s-most-adorable-explorers"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/soft-and-cozy-warmth-for-nature-s-most-adorable-explorers`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-7`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["more-new-arrivals"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/more-new-arrivals`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["cta-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-8`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["2607-south-3200-west-suite-a-salt-lake-city-ut-84119"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/2607-south-3200-west-suite-a-salt-lake-city-ut-84119`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["bcakcountrycom-all-rights-reserved"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/bcakcountrycom-all-rights-reserved`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["talk-to-a-gearhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/talk-to-a-gearhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["bc-logos/wordmark"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/bc-logos/wordmark/mark`} src="/graphics/cdp-campaigns-wordmark-1qprwpn.svg"
       fill="#FFFFFF" layout={layout} />,
     [MDF_TEMPLATE_2_1_898_FIGMA["primary-hero/primary-hero/photo"]]: (l, box, _n, board) => {

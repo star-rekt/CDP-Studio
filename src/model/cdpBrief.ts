@@ -31,7 +31,37 @@ export type CdpBrief = {
   skus: { sku: string; label?: string }[];
   /** The PLP cards' categories and flight dates, as written. */
   plpTargeting?: string;
+  /** The email's copy blocks, in order (Featured SKUs: "Soul 102" / its line / its paragraph);
+   *  a "Shop All …" block is the email's closer. */
+  blocks: CdpBlock[];
+  /** A theme email's theme, when the brief is one: its intro section (an email template theme). */
+  theme?: 'new-arrivals' | 'bestsellers' | 'gearhead' | 'new-gear';
 };
+
+export type CdpBlock = { title: string; tagline?: string; body?: string };
+
+/** A line that is only product codes (the SKU list above the copy blocks). */
+const CODES = /^(?:[A-Z]{3}[A-Z0-9]{4}(?:-[A-Z0-9]{2,12}){0,2}[\s,;/]*)+$/;
+
+/** Copy blocks: a short title (no full stop, no "label:"), then a short line, then a paragraph. */
+export function blocksIn(section: string): CdpBlock[] {
+  const out: CdpBlock[] = [];
+  let cur: CdpBlock | undefined;
+  // Where the brief marks the email's copy ("Email copy blocks:", "EMAIL COPY", "Email"), it starts there.
+  const lines = section.split('\n').map(l => clean(l).replace(/\*\*/g, ''));
+  const mark = lines.map((l, i) => /^(?:e-?mail\s+copy(?:\s+blocks?)?|copy\s+blocks?|e-?mail)\b[^:]{0,40}:?$/i.test(l) && l.length < 50 ? i : -1).filter(i => i >= 0).at(-1);
+  for (const line of mark === undefined ? lines : lines.slice(mark + 1)) {
+    // Not copy: product lines (a code first), a list's label, the subject and preview.
+    if (!line || /^\[/.test(line) || CODES.test(line) || /^[A-Z]{3}[A-Z0-9]{4}\b/.test(line) || /^[A-Z0-9]{5,9}\s+[–-]\s+/.test(line)
+      || /:$/.test(line) || /^(?:subject|preview|pre-?header|button|cta|sl|ph)\b[^:]{0,20}:/i.test(line)) continue;
+    const titleish = line.length <= 45 && !/[.!?]$/.test(line) && !/:\s/.test(line);
+    if (titleish && (!cur || cur.tagline || cur.body)) { cur = { title: line.split(/\s+[–-]\s+/)[0].trim() }; out.push(cur); continue; }
+    if (!cur) continue;
+    if (!cur.tagline && line.length <= 70) cur.tagline = line;
+    else cur.body = cur.body ? `${cur.body} ${line}` : line;
+  }
+  return out.filter(b => b.tagline || b.body);
+}
 
 /** Whether this reads as a CDP brief (any of its forms). */
 export const isCdpBrief = (text: string) =>
@@ -176,7 +206,14 @@ export function skusIn(text: string): { sku: string; label?: string }[] {
   return [...out].map(([sku, label]) => ({ sku, ...(label ? { label } : {}) }));
 }
 
-export function readCdpBrief(text: string): CdpBrief {
+/** The template theme a brief names, if it's a theme email. */
+const themeOf = (words: string): CdpBrief['theme'] =>
+  /\bnew\s+arrivals?\b/i.test(words) ? 'new-arrivals' : /\bbest\s*-?sellers?\b/i.test(words) ? 'bestsellers'
+    : /\bgear\s*head\s+picks?\b|\bgh\s+picks?\b/i.test(words) ? 'gearhead'
+    : /\bnew\s+gear\b|\bfresh\s+markdowns?\b/i.test(words) ? 'new-gear' : undefined;
+
+/** A brief, with its campaign's title (Wrike's project name): a theme email is named for its theme. */
+export function readCdpBrief(text: string, title = ''): CdpBrief {
   const s = sections(text);
   const brand = (s.brand ?? '').split('\n')[0].trim();
   const site = /\bCC\b|competitive\s*cyclist/i.test(s.site ?? '') ? 'CC' : /\bBC\b|backcountry/i.test(s.site ?? '') ? 'BC' : '';
@@ -214,5 +251,7 @@ export function readCdpBrief(text: string): CdpBrief {
     // Updates in the comments list products too (Rossignol's Oct 26 list).
     skus: skusIn([s.skus, s.comments].filter(Boolean).join('\n')),
     plpTargeting: s.plp || undefined,
+    blocks: blocksIn(s.skus ?? ''),
+    theme: themeOf(title),
   };
 }

@@ -89,71 +89,71 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["sender-name-backcountry-sl-check-out-these-next-level-goggle-lenses-preview-gain-more-control-with-complete-clarity"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sender-name-backcountry-sl-check-out-these-next-level-goggle-lenses-preview-gain-more-control-with-complete-clarity`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["men-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["women-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/women-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["ski"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/ski`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["sale"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sale`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["earn-10-cash-back-on-all-purchases-join-summit-club"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/earn-10-cash-back-on-all-purchases-join-summit-club`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["control-starts-with-clarity"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/control-starts-with-clarity`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["react-faster-and-swap-easier-with-sharper-lenses-that-keep-you-in-control"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/react-faster-and-swap-easier-with-sharper-lenses-that-keep-you-in-control`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["ciasma-goggles"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/ciasma-goggles`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["features-an-advanced-magnetic-lens-system-for-fast-secure-effortless-swaps-in-changing-weather-conditions"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/features-an-advanced-magnetic-lens-system-for-fast-secure-effortless-swaps-in-changing-weather-conditions`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/email-buttons/cta-up`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["tarsal-goggles"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/tarsal-goggles`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["extended-coverage-with-a-shallow-angle-toric-lens-and-crisp-high-contrast-definition-offers-an-enhanced-field-of-view"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/extended-coverage-with-a-shallow-angle-toric-lens-and-crisp-high-contrast-definition-offers-an-enhanced-field-of-view`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/cta-up-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/email-buttons/cta-up-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-up`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["earn-10-cash-back-on-all-purchases"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/earn-10-cash-back-on-all-purchases`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["join-summit-club"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/join-summit-club`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["15-off-your-next-order"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/15-off-your-next-order`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["cta/sign-up-for-texts"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta/sign-up-for-texts`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["ask-the-experts"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/ask-the-experts`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["cta/talk-to-a-gearhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta/talk-to-a-gearhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["gear-up-in-person"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/gear-up-in-person`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["cta/find-your-store"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta/find-your-store`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["shop-men-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-men-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["shop-women-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-women-s`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["shop-bike"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-bike`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["shop-hike-camp"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-hike-camp`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["shop-new-arrivals"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-new-arrivals`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
       board={board()} bare={board({ bare: true })} hero />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/ellipse-585"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1-email-2/ellipse-585/mark`} src="/graphics/cdp-campaigns-ellipse-585-1eqcry8.svg"

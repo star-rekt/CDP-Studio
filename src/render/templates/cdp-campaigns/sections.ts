@@ -39,3 +39,63 @@ export function cdpNotes(design: string): { subject?: string; preview?: string }
   const notes = cdpSections(design).find(s => s.kind === 'notes');
   return { ...(notes?.subject ? { subject: notes.subject } : {}), ...(notes?.preview ? { preview: notes.preview } : {}) };
 }
+
+/** The theme emails' intros (section sources), by the theme a brief names. */
+const THEME_INTRO: Record<string, string> = { 'new-arrivals': '1:155', bestsellers: '1:172', gearhead: '1:188', 'new-gear': '1:204' };
+
+type BriefEmail = { blocks: { title: string; tagline?: string; body?: string }[]; theme?: string;
+  copy: { headline?: string; subheadline?: string; body?: string } };
+
+/** The email a brief describes, from one design: its own sections, a product
+ *  section for each of the brief's copy blocks (the design's own first, then
+ *  repeated, or another CDP email's where it has none), the theme's intro
+ *  under the hero, and the brief's copy in their text. Text by size: in a
+ *  section, the board's distinct lines, largest type first, take the
+ *  headline (or a block's title), then its next line, then its paragraph --
+ *  every copy of a line (a GIF's frames) the same words. */
+export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): { parts?: EmailPart[]; texts: Record<string, string> } {
+  const own = cdpOwnParts(design), kindOf = (p: EmailPart) => cdpSectionOf(p)?.kind;
+  const texts: Record<string, string> = {};
+  const write = (p: EmailPart | undefined, values: (string | undefined)[]) => {
+    const s = p && cdpSectionOf(p);
+    if (!p || !s?.texts) return;
+    const lines = s.texts.filter(t => t.role === 'text');
+    const groups = [...new Map(lines.map(t => [t.chars, t])).values()].sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
+    const id = p.key ? `${assetId}~${p.key}` : assetId;
+    groups.forEach((g, i) => { const v = values[i]; if (v) for (const t of lines) if (t.chars === g.chars) texts[`${id}/${t.field}`] = v; });
+  };
+  const closer = b.blocks.find(x => /^shop\s+all\b/i.test(x.title));
+  const blocks = b.blocks.filter(x => x !== closer).slice(0, 8);
+  let parts = own, changed = false;
+  if (blocks.length) {
+    const mine = own.filter(p => kindOf(p) === 'products');
+    const donor = mine.length ? mine : EMAILS.flatMap(d => cdpOwnParts(d.id)).filter(p => kindOf(p) === 'products').slice(0, 1);
+    const products = blocks.map((_, i) => mine[i] ?? (donor.length ? { ...donor[i % donor.length], key: `brief-${i}` } : undefined))
+      .filter((p): p is EmailPart => !!p);
+    const first = own.findIndex(p => kindOf(p) === 'products');
+    const last = own.length - 1 - [...own].reverse().findIndex(p => kindOf(p) === 'products');
+    const end = own.findIndex(p => ['cta', 'footer'].includes(kindOf(p) ?? ''));
+    parts = first >= 0 ? [...own.slice(0, first), ...products, ...own.slice(last + 1)]
+      : [...own.slice(0, end < 0 ? own.length : end), ...products, ...own.slice(end < 0 ? own.length : end)];
+    changed = true;
+    products.forEach((p, i) => write(p, [blocks[i].title, blocks[i].tagline, blocks[i].body]));
+  }
+  const intro = b.theme && SOURCES.find(d => d.node === THEME_INTRO[b.theme!]);
+  if (intro) {
+    const hero = parts.findIndex(p => kindOf(p) === 'hero');
+    parts = [...parts.slice(0, hero + 1), { design: `${SOURCE}${intro.id}`, section: 0, key: 'brief-intro' }, ...parts.slice(hero + 1)];
+    changed = true;
+  }
+  write(parts.find(p => kindOf(p) === 'hero'), [b.copy.headline, b.copy.subheadline ?? b.copy.body, b.copy.subheadline ? b.copy.body : undefined]);
+  if (closer) write(parts.find(p => kindOf(p) === 'cta'), [closer.title, closer.tagline]);
+  return { ...(changed ? { parts } : {}), texts };
+}
+
+/** The design a brief's email is best built from: the one with the fewest product sections
+ *  that still holds all its blocks (so nothing of its own is dropped), else the one with most. */
+export function cdpEmailFor(blocks: number): string | undefined {
+  if (!blocks) return undefined;
+  const count = (d: (typeof EMAILS)[number]) => (d.sections ?? []).filter(s => s.kind === 'products').length;
+  const fits = EMAILS.filter(d => count(d) >= blocks).sort((x, y) => count(x) - count(y));
+  return (fits[0] ?? [...EMAILS].sort((x, y) => count(y) - count(x))[0])?.id;
+}

@@ -23,7 +23,7 @@ import { EMPTY } from '../edit/store';
 import type { AiParse, AiSend } from '../ai/types';
 import { readCdpBrief, type CdpBrief } from '../model/cdpBrief';
 import { DESIGNS as CDP_DESIGNS } from '../render/templates/cdp-campaigns/designs';
-import { cdpNotes } from '../render/templates/cdp-campaigns/sections';
+import { cdpNotes, cdpBriefEmail, cdpEmailFor } from '../render/templates/cdp-campaigns/sections';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -362,7 +362,9 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   // A CDP brief says what it wants in its own form (src/model/cdpBrief.ts):
   // its deliverables replace the sale vocabulary's guesses, and its emails are
   // its sends. Nothing it doesn't state is changed.
-  const cdp = t.id === 'cdp_campaigns' ? readCdpBrief(briefText) : undefined;
+  const cdp = t.id === 'cdp_campaigns' ? readCdpBrief(briefText, name) : undefined;
+  // A CDP brief's copy written into its emails' sections (cdpBriefEmail): edits.text, by slot.
+  const briefTexts: Record<string, string> = {};
   const brief: Brief = cdp?.deliverables.length ? {
     ...resolved,
     name: name || (cdp.brand ? `${cdp.brand} campaign` : resolved.name),
@@ -455,8 +457,14 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
       }
       used.add(id);
 
-      const variant = /^email-/.test(f.format) ? initialEmailVariant(t.id, brief, send)
-        : t.id === 'named_sale' && NAMED_SALE.some(d => d.format === f.format) ? namedDesign(f.format, words, brief) : 'base';
+      // A CDP email with copy blocks is built from the design with the most product sections.
+      const cdpEmail = cdp?.deliverables.length && f.format === 'email-body' ? cdpEmailFor(cdp.blocks.filter(b => !/^shop\s+all\b/i.test(b.title)).length) : undefined;
+      const variant = cdpEmail ?? (/^email-/.test(f.format) ? initialEmailVariant(t.id, brief, send)
+        : t.id === 'named_sale' && NAMED_SALE.some(d => d.format === f.format) ? namedDesign(f.format, words, brief) : 'base');
+      const cdpDesignId = variant === 'base' ? CDP_DESIGNS.find(d => d.format === 'email-body')?.id ?? '' : variant;
+      const built = cdp?.deliverables.length && f.format === 'email-body'
+        ? cdpBriefEmail(cdpDesignId, id, { blocks: cdp.blocks, theme: cdp.theme, copy: cdp.copy }) : undefined;
+      if (built) Object.assign(briefTexts, built.texts);
       assets.push({
         id,
         format: f.format, size: plan?.customSizes?.[id] ?? f.size,
@@ -465,12 +473,12 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         variant,
         // A CDP email's subject and preview: the brief's, else what its design's notes say.
         copy: { ...(t.id === 'cdp_campaigns' && f.format === 'email-body'
-            ? cdpNotes(variant === 'base' ? CDP_DESIGNS.find(d => d.format === 'email-body')?.id ?? '' : variant) : {}),
+            ? cdpNotes(cdpDesignId) : {}),
           ...copy, title: (cdp?.deliverables.length && copy.title) || brief.name, dates: brief.dates },
         media: { ...(photo ? { photo } : {}), brands: brief.brands },
         sections: f.format === 'email-body' ? send?.sections : undefined,
         // A Named Sale email whose brief lists its sections is built of them.
-        parts: t.id === 'named_sale' && f.format === 'email-body' ? briefParts(variant, send?.sections) : undefined,
+        parts: t.id === 'named_sale' && f.format === 'email-body' ? briefParts(variant, send?.sections) : built?.parts,
         because: because + note,
       });
     });
@@ -480,7 +488,8 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
   return {
     v: 10, id: `s${Date.now().toString(36)}`, createdAt: now, updatedAt: now,
     name: name || brief.name || 'Untitled campaign',
-    brief: { text: briefText, html, ai }, templateId: t.id, plan, assets, edits: EMPTY,
+    brief: { text: briefText, html, ai }, templateId: t.id, plan, assets,
+    edits: Object.keys(briefTexts).length ? { ...EMPTY, text: briefTexts } : EMPTY,
   };
 }
 
