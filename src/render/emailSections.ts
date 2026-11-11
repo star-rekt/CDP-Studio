@@ -11,7 +11,7 @@ import type { EmailPart } from '../sheet/types';
 import type { Section } from '../model/sections';
 import type { FigmaLayout } from './figma/layout';
 import { DESIGNS as NAMED_SALE } from './templates/named-sale/designs';
-import { cdpSections, cdpOwnParts, cdpSectionDesigns, CDP_OFFERED } from './templates/cdp-campaigns/sections';
+import { cdpSections, cdpOwnParts, cdpSectionDesigns, cdpHiddenLook, CDP_OFFERED } from './templates/cdp-campaigns/sections';
 import { EMAIL_VARIANTS } from '../templates/variants';
 import bump1 from '../data/figma/bump-body-1.json';
 import bump2 from '../data/figma/bump-body-2.json';
@@ -44,6 +44,8 @@ export const sectionName = (s: { kind: SectionKind; label?: string }) => s.label
  *  CDP's emails are built of sections, so every kind there but the notes. */
 export const OFFERED: SectionKind[] = ['products', 'brands', 'categories', 'buttons'];
 export const offeredOf = (templateId: string): readonly SectionKind[] => templateId === 'cdp_campaigns' ? CDP_OFFERED : OFFERED;
+/** A look a template keeps out of its Sections list (CDP: the navs but its standard one, the intros). */
+export const hiddenLook = (templateId: string, s: { kind: string; look: string }) => templateId === 'cdp_campaigns' && cdpHiddenLook(s);
 
 /** A design's blocks, grouped: a title bar opens a section that takes the
  *  products or tiles after it, until a button closes it; tiles with no title

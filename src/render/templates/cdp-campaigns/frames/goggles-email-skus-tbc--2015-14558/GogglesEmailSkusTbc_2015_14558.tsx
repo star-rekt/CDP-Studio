@@ -4,7 +4,7 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2;
  *    board copy, editable -- sender-name-backcountry-sl-check-out-these-next-level-goggle-lenses-preview-gain-more-control-with-complete-clarity, men-s, women-s, ski, sale, earn-10-cash-back-on-all-purchases-join-summit-club, control-starts-with-clarity, react-faster-and-swap-easier-with-sharper-lenses-that-keep-you-in-control, ciasma-goggles, features-an-advanced-magnetic-lens-system-for-fast-secure-effortless-swaps-in-changing-weather-conditions, email-buttons/cta-up, tarsal-goggles, extended-coverage-with-a-shallow-angle-toric-lens-and-crisp-high-contrast-definition-offers-an-enhanced-field-of-view, email-buttons/cta-up-2, cta-up, earn-10-cash-back-on-all-purchases, plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more, join-summit-club, 15-off-your-next-order, cta/sign-up-for-texts, ask-the-experts, cta/talk-to-a-gearhead, gear-up-in-person, cta/find-your-store, shop-men-s, shop-women-s, shop-bike, shop-hike-camp, shop-new-arrivals, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved, unsubscribe;
- *    photos -- 1-email-2/photo, 1-email-2/photo-2, 1-email-2/photo-3, 1-email-2/photo-4, 1-email-2/photo-5, headers/photo, headers/photo-2, headers/photo-3, headers/photo-4, headers/photo-5, headers/photo-6, image/photo; brand slots -- brand/0.
+ *    photos -- 1-email-2/photo, 1-email-2/photo-2, 1-email-2/photo-3, 1-email-2/photo-4, 1-email-2/photo-5, 1-email-2/photo-6, headers/photo, headers/photo-2, headers/photo-3, headers/photo-4, headers/photo-5, headers/photo-6, image/photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
@@ -12,7 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
-import { CdpBackground, CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -53,7 +53,6 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "cta-2": "2015:14753", // cta: Shop Sale
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2015:14775", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2015:14777", // text: Unsubscribe
-  "hero/background/photo": "2264:2602", // background: 1 - Email 2
   "email-buttons-v2/button": "2264:2675", // button: Email Buttons_v2
   "email-buttons/button": "2015:14951", // button: Email Buttons
   "email-buttons/button-2": "2037:2665", // button: Email Buttons
@@ -80,12 +79,13 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "div/vector": "2015:14664", // graphic: Vector
   "div/a-bc-pill": "2015:14682", // pill: a.bc-pill
   "a/vector": "2015:14692", // graphic: Vector
+  "1-email-2/photo": "2264:2602~image", // photo: Hero background
   "brand/0": "2264:2623", // brand: POC
-  "1-email-2/photo": "2264:2648", // photo: image 4
-  "1-email-2/photo-2": "2264:2653", // photo: image 5
-  "1-email-2/photo-3": "2264:2658", // photo: image 3
-  "1-email-2/photo-4": "2264:2663", // photo: image 7
-  "1-email-2/photo-5": "2264:2668", // photo: image 6
+  "1-email-2/photo-2": "2264:2648", // photo: image 4
+  "1-email-2/photo-3": "2264:2653", // photo: image 5
+  "1-email-2/photo-4": "2264:2658", // photo: image 3
+  "1-email-2/photo-5": "2264:2663", // photo: image 7
+  "1-email-2/photo-6": "2264:2668", // photo: image 6
   "headers/photo": "2036:2604", // photo: image 20
   "headers/photo-2": "2037:2634", // photo: image 22
   "headers/photo-3": "2037:2629", // photo: image 21
@@ -167,8 +167,6 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
-      board={board()} bare={board({ bare: true })} hero />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
@@ -210,9 +208,6 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
     </>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["a/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/a/vector/mark`} src="/graphics/cdp-campaigns-vector-yh2i92.svg"
       fill="#000000" layout={layout} />,
-    // The board's own logo, swappable; the brief's brand where the library has it.
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2264-2623.svg"
-      style={{ ...box, objectFit: 'contain' }} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
@@ -225,6 +220,9 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2264-2623.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/photo-2"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
@@ -268,6 +266,18 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
       const fade = l.images?.[0]?.opacity;
       return <>
         <Picture id={`${id}/1-email-2/photo-5`} zone={zone} initialSrc={img?.src} slot
+          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
+          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
+        <FigmaStroke l={l} box={box} />
+      </>;
+    },
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/photo-6"]]: (l, box) => {
+      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
+      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
+      // The board's fade, kept for whatever photo fills the slot.
+      const fade = l.images?.[0]?.opacity;
+      return <>
+        <Picture id={`${id}/1-email-2/photo-6`} zone={zone} initialSrc={img?.src} slot
           focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
           style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
         <FigmaStroke l={l} box={box} />

@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), email 4, nav, body copy**:
+  - **Email 4's hero background** is an image: the hero frame's own gradient and texture composed
+    into one picture (from its fills: the radial gradient, the texture multiplied at 41%), at the back
+    of the hero as a photo slot; the fill taken off the frame (lab `cdp.overrides` `heroImage`).
+  - **Nav:** every email's nav is Backcountry's standard one (email 3's, the dark nav with the Summit
+    Club strip; was style 2); the MDF navs (styles 1 and 3) are no longer offered.
+  - **Body copy:** the intros (styles 5 and 6) are no longer offered in the Sections list; a theme
+    brief still adds its intro.
 - **2026-11-11 (branch `cdp-email-sections`), email 3 instructions and buttons**:
   - **Email 3's hero** (lab `cdp.overrides`, the frame still plain otherwise): its background is a
     full-bleed image slot (starting with Figma's render of the board's texture); a click on the

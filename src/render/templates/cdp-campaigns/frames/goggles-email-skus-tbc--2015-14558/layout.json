@@ -709,36 +709,31 @@
      "blend": "MULTIPLY"
     }
    ],
+   "paints": [],
+   "clips": true
+  },
+  "2264:2602~image": {
+   "name": "Hero background",
+   "type": "RECTANGLE",
+   "parent": "2264:2602",
+   "visible": true,
+   "x": 0,
+   "y": 455,
+   "w": 1200,
+   "h": 1575,
    "paints": [
     {
-     "type": "SOLID",
-     "color": "#FFFFFF"
-    },
-    {
-     "type": "GRADIENT",
-     "css": "radial-gradient(1202.94px 842.8px at 452px 922.49px, rgba(96, 122, 140, 1) 0%, rgba(0, 0, 0, 1) 100%)"
-    },
-    {
      "type": "IMAGE",
-     "ref": "c9bc1cc18882dfd8069d79e6f1ac1285e7277032",
-     "mode": "STRETCH",
-     "crop": [
-      [
-       0.76915,
-       0,
-       0.21472
-      ],
-      [
-       0,
-       0.56785,
-       -0.04783
-      ]
-     ],
-     "opacity": 0.41,
-     "blend": "MULTIPLY"
+     "ref": "hero-2264-2602",
+     "mode": "FILL"
     }
    ],
-   "clips": true
+   "images": [
+    {
+     "ref": "hero-2264-2602",
+     "mode": "FILL"
+    }
+   ]
   },
   "2264:2603": {
    "name": "Backcountry_Stacked_White",
@@ -5955,6 +5950,11 @@
    "src": "/figma-assets/cdp-campaigns/b09405265ece898ca343842ee8c4622e196d24db.jpg",
    "w": 2400,
    "h": 800
+  },
+  "hero-2264-2602": {
+   "src": "/figma-assets/cdp-campaigns/hero-background-2264-2602.png",
+   "w": 1200,
+   "h": 1575
   }
  }
 }

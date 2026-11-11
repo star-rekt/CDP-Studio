@@ -23,19 +23,27 @@ export const cdpSectionDesigns = () => [...EMAILS.map(d => d.id), ...SOURCES.map
  *  a part's number is its place in the design's own list). */
 export const cdpSections = (design: string) => cdpDesign(design)?.sections ?? [];
 
-/** Emails whose own nav is replaced by another's (the user, 2026-11-11: Picture's and
- *  Patagonia's MDF navs set their Shop link badly; Backcountry's standard nav, as emails 3 to
- *  5 have it, instead), by board node. */
-const NAV_FROM: Record<string, string> = { '1:5327': '2094:5656', '1:10070': '2094:5656' };
+/** Every email's nav is Backcountry's standard one, as email 3 (Cardiff) has it -- the dark nav
+ *  with the Summit Club strip (the user, 2026-11-11: nav style 2 for all; the MDF navs, styles 1
+ *  and 3, set their Shop link badly and are no longer offered). */
+const NAV_NODE = '2094:5656';
+const navDonor = () => {
+  const d = EMAILS.find(x => x.node === NAV_NODE), i = d?.sections?.findIndex(s => s.kind === 'nav') ?? -1;
+  return d && i >= 0 ? { design: d.id, section: i, look: d.sections![i].look } : undefined;
+};
 
-/** An email's own sections as parts: every one but the notes (its nav another's, where NAV_FROM says). */
+/** An email's own sections as parts: every one but the notes, its nav the standard one. */
 export const cdpOwnParts = (design: string): EmailPart[] => {
-  const donor = EMAILS.find(d => d.node === NAV_FROM[cdpDesign(design)?.node ?? '']);
-  const nav = donor?.sections?.findIndex(s => s.kind === 'nav') ?? -1;
+  const nav = navDonor();
   return cdpSections(design).flatMap((s, section) => s.kind === 'notes' ? []
-    : s.kind === 'nav' && donor && nav >= 0 ? [{ design: donor.id, section: nav, key: 'nav' }]
+    : s.kind === 'nav' && nav && s.look !== nav.look ? [{ design: nav.design, section: nav.section, key: 'nav' }]
     : [{ design, section, key: '' }]);
 };
+
+/** Looks not offered in the Sections list: the other navs, and the intros (empty options there,
+ *  the user, 2026-11-11 -- a theme brief still adds its intro). */
+export const cdpHiddenLook = (s: { kind: string; look: string }) =>
+  (s.kind === 'nav' && s.look !== navDonor()?.look) || ['intro', 'intro-badge'].includes(s.look);
 
 /** A part's section, if its design still has it. */
 export const cdpSectionOf = (p: EmailPart) => cdpSections(p.design)[p.section];

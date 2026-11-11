@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import type { EmailPart, SheetAsset } from '../sheet/types';
 import type { Section } from '../model/sections';
-import { SECTION_NAMES, emailDesigns, offeredOf, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
+import { SECTION_NAMES, emailDesigns, hiddenLook, offeredOf, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
 
 const ref = (p: { design: string; section: number }) => `${p.design}:${p.section}`;
 const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -18,7 +18,7 @@ const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).sl
 function stylesOf(templateId: string) {
   const library = emailDesigns(templateId)
     .flatMap(design => sectionsOf(templateId, design).map((s, section) => ({ design, section, s })));
-  return library.filter((x, i) => offeredOf(templateId).includes(x.s.kind)
+  return library.filter((x, i) => offeredOf(templateId).includes(x.s.kind) && !hiddenLook(templateId, x.s)
     && library.findIndex(y => y.s.kind === x.s.kind && y.s.look === x.s.look) === i)
     .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1 }));
 }
