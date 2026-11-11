@@ -132,8 +132,11 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 
   // Follow: while a designer crops by hand, the copy re-places itself around
   // that crop, once per animation frame -- the photo itself is never moved.
+  // On wherever a copy block sits by the photo (its section of an email, else
+  // its sheet) unless turned off; it was off until Auto-place had run once.
   useEffect(() => {
-    if (!SMART_PLACEMENT || !p.follow || p.auto || !natural || !box.current || zoomOrigin) return;
+    const copyBy = !!box.current?.closest('.band, .sheet')?.querySelector('[data-copy-id]');
+    if (!SMART_PLACEMENT || !(p.follow ?? copyBy) || p.auto || !natural || !box.current || zoomOrigin) return;
     const frame = requestAnimationFrame(() => {
       if (box.current) void autoPlace({ id, box: box.current, natural, initialScale, src, api,
         fixed: { x: p.x, y: p.y, scale: p.scale } });
@@ -373,8 +376,9 @@ export function PicturePanel({ id }: { id: string }) {
           : p.autoClean === false && <p className="muted">The copy touches the
           subject's legs or gear -- the cleanest option here.</p>}
         {/* Only where the copy can move: an asset whose copy is a smart-placement block. */}
-        {(p.auto || p.follow !== undefined) && !!document.querySelector(`[data-id="${CSS.escape(id)}"]`)
-          ?.closest('.sheet')?.querySelector('[data-copy-id]') && <label className="group-mode">
+        {/* Its own section's copy block (an email of sections has one per section at most). */}
+        {typeof document !== 'undefined' && !!document.querySelector(`[data-id="${CSS.escape(id)}"]`)
+          ?.closest('.band, .sheet')?.querySelector('[data-copy-id]') && <label className="group-mode">
           <input type="checkbox" checked={p.follow ?? true}
                  onChange={e => api.setPic(id, { follow: e.target.checked, autoSig: undefined })} />
           Copy follows the photo when you crop by hand (moving the copy yourself
