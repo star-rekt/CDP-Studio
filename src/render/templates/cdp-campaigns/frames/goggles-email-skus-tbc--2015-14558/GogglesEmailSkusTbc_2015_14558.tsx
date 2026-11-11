@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpBackground } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -52,6 +53,7 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "cta-2": "2015:14753", // cta: Shop Sale
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2015:14775", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2015:14777", // text: Unsubscribe
+  "hero/background/photo": "2264:2602", // background: 1 - Email 2
   "1-email-2/ellipse-585": "2264:2646", // graphic: Ellipse 585
   "1-email-2/ellipse-586": "2264:2647", // graphic: Ellipse 586
   "1-email-2/ellipse-585-2": "2264:2651", // graphic: Ellipse 585
@@ -152,6 +154,8 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
       text={l.text!.chars} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars} />,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["hero/background/photo"]]: (l, box, _n, board) => <CdpBackground id={`${id}/hero/background/photo`} zone={zone} box={{ ...box, borderRadius: l.radius }}
+      board={board()} bare={board({ bare: true })} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/ellipse-585"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1-email-2/ellipse-585/mark`} src="/graphics/cdp-campaigns-ellipse-585-1eqcry8.svg"
       fill="#000000" layout={layout} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["1-email-2/ellipse-586"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1-email-2/ellipse-586/mark`} src="/graphics/cdp-campaigns-ellipse-586-obkwu3.svg"

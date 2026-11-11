@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), hero fixes** (the user: email 3's hero background a
+  graphic, its logo not a logo; the same on 4): in the lab, for CDP only (Named Sale still
+  byte-identical):
+  - **Hero background slot:** a hero no photo fills (Cardiff's textures, POC's gradient) gets its
+    background as a slot (`role: background`, `cdp-campaigns/Background.tsx`): the board's own until
+    a picture or GIF is picked, the hero's content over it. Edit mode shows a "Background" handle at
+    the hero's corner to select it (not in the artwork or export).
+  - **Unnamed hero logos:** on a hero, a logo-sized mark of vector shapes alone (Cardiff's tree, in
+    all 4 of its GIF frames) is a brand slot, not library graphics. Ellipses (POC's product shadows)
+    stay graphics. Picture's, L.L.Bean's and Arcus's logos are inside their hero photos.
 - **2026-11-11 (branch `cdp-email-sections`), Phase 1 step 2, the app**: a CDP email is drawn as
   its sections (`cdp-campaigns/Cdp.tsx`, `CdpEmail`), the designer's notes left off the artwork;
   its subject line and preview come from those notes (the lab reads them: `subject`, `preview` on
