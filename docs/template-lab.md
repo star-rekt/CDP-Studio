@@ -310,3 +310,10 @@ sections (`cdp.sections`, `heroes.json`) with a `notes` kind for the designer's 
 block, narrower centred bands, and small blocks riding on the one they lie over. `cdp-logos.mjs`
 packages each logo's SVG (run between two codegen runs). Every other frame's output is unchanged.
 Backups: `backups/before-cdp-sections/`. Details: `templates/cdp-campaigns.md`.
+Since then (same day, all CDP-only, Named Sale still byte-identical): a hero no photo fills gets its
+background as a `background` slot (`CdpBackground`; a click on the hero's bare art selects it,
+`heroclick`); an unnamed logo of vector shapes on a hero is a brand slot; loose letter shapes beside
+other things are gathered into a "Wordmark" group (its SVG from their outlines; the frame's layout is
+written as read); a notes block that also holds the nav is cut into notes and nav; `email-section`
+frames (intros, secondaries) are one whole-frame section each, their looks from `cdp.sourceLooks`;
+every CDP section lists its text slots (`texts`); a board's "{brand}" draws the campaign's brand.
