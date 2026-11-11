@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), + Logo** (the user: email headers carry a logo and
+  text, and Picture's are part of its photo): Build's Add panel has **+ Logo** beside + Text: a logo
+  layer over any asset, top centre (an email's hero), movable and sizable, starting with the
+  brand's own file from the brief's zip (else the library's), named for the brand. Selected, it's a
+  brand slot (`graphicSlot`: `…/graphic/<id>/brand/0`), so the Logo gallery offers the library's
+  logos, Figma's vendor-logo search (by its brand) and upload. + Text adds a text layer the same way.
 - **2026-11-11 (branch `cdp-email-sections`), hero fixes, round 2** (the user: email 3's and 4's
   backgrounds still graphics; a "Background" pill on the hero; emails 1 and 7's logos part of the image):
   - **No pill:** a click on any bare part of a hero (not a photo, logo, line or button) selects its

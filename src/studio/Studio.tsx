@@ -365,7 +365,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     : siteDesigns.find(d => d.id === a.variant)?.id ?? siteDesigns[0]?.id;
   // Something the designer added (a graphic, a text layer) can be removed again.
   const added = (m => m ? [m[2] ? 'graphic' : 'text', m[1], m[2] ?? m[3]] as const : null)(
-    selected?.match(/^(.*)\/(?:graphic\/([^/]+)\/mark|custom-text\/([^/]+))$/));
+    selected?.match(/^(.*)\/(?:graphic\/([^/]+)\/(?:mark|brand\/0)|custom-text\/([^/]+))$/));
   // Build is the quick pass: copy, photos, logos, graphics. A background
   // (an asset's or a panel's ground) is Fine-tune's, not Build's.
   const picked = selected && (fine || !/\/fill$/.test(selected)) ? selected : null;

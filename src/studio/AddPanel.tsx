@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react';
 import { useEdits } from '../edit/store';
 import { UserTags, asDataUrl } from '../edit/Media';
-import { byKind } from '../model/media';
+import { byKind, find } from '../model/media';
 import { tagsFromFilename, type UserMedia } from '../model/userMedia';
 import type { SheetAsset } from '../sheet/types';
 
@@ -43,9 +43,24 @@ export function AddPanel({ asset }: { asset: SheetAsset }) {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   };
+  // A logo for the campaign's brand: its own file from the brief's zip, else the library's; then
+  // any from the logo gallery. Over the top of the asset (an email's hero), centred, to move and size.
+  const addLogo = () => {
+    const brand = asset.media.brands?.[0] ?? '';
+    const mine = api.library.filter(i => i.kind === 'brand');
+    const item = mine.find(i => brand && i.tags.includes(brand.toLowerCase())) ?? (brand ? find(brand) : undefined)
+      ?? mine.at(-1) ?? byKind('brand')[0];
+    if (!item) return;
+    const width = Math.min(360, Math.round(asset.size[0] * .3)), height = Math.round(width / 3);
+    api.addGraphic(asset.id, { ...item, name: brand || item.name }, asset.size, false,
+      { logo: true, at: { left: Math.round((asset.size[0] - width) / 2), top: Math.round(Math.min(220, asset.size[1] * .06)), width, height } });
+  };
   return <section className="st-add">
     <h3>Add</h3>
-    <button className="st-add-text" onClick={() => api.addCustomText(asset.id, asset.size)}>+ Text</button>
+    <div className="st-row">
+      <button className="st-add-text" onClick={() => api.addCustomText(asset.id, asset.size)}>+ Text</button>
+      <button className="st-add-text" onClick={addLogo} title="A logo over the asset, to move and size; pick another from the logo gallery">+ Logo</button>
+    </div>
     <h4>Graphics</h4>
     <ul className="lib">
       {marks.map(i => <li key={i.id}>

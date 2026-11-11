@@ -45,7 +45,12 @@ export type GraphicLayer = {
   top: number;
   width: number;
   height: number;
+  /** A logo: its slot offers logos (the library's, Figma's vendor logos), not graphics. */
+  logo?: true;
 };
+/** An added layer's slot: a logo's is a brand slot, anything else a mark. */
+export const graphicSlot = (assetId: string, layer: Pick<GraphicLayer, 'id' | 'logo'>) =>
+  `${assetId}/graphic/${layer.id}/${layer.logo ? 'brand/0' : 'mark'}`;
 export type CustomTextLayer = { id: string; text: string; left: number; top: number;
   width: number; height: number };
 
@@ -103,7 +108,8 @@ export type Api = {
   addLibrary: (item: { name: string; kind: Kind; file: string; tags: string[] }) => Promise<UserMedia>;
   retagLibrary: (id: string, tags: string[]) => Promise<void>;
   removeLibrary: (id: string) => Promise<void>;
-  addGraphic: (assetId: string, item: Item, size: [number, number], custom?: boolean) => string;
+  addGraphic: (assetId: string, item: Item, size: [number, number], custom?: boolean,
+    opts?: { logo?: boolean; at?: { left: number; top: number; width: number; height: number } }) => string;
   removeGraphic: (assetId: string, layerId: string) => void;
   addCustomText: (assetId: string, size: [number, number]) => string;
   removeCustomText: (assetId: string, layerId: string) => void;

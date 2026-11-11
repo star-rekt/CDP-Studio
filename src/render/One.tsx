@@ -32,7 +32,7 @@ import { BoardHero } from './templates/BoardHero';
 import { FlashSocial } from './templates/flash/FlashSocial';
 import { BumpTile } from './templates/bump/BumpTile';
 import { DerivedSite, DerivedTile, siteAccent } from './templates/BoardExtras';
-import { useEdits } from '../edit/store';
+import { useEdits, graphicSlot } from '../edit/store';
 import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
 import { SuggestedImage } from '../edit/Picture';
@@ -58,7 +58,7 @@ export function One(props: Props) {
       overflow: props.asset.custom ? 'hidden' : undefined }}>
     {base}
     {graphics.map(layer => {
-      const slot = `${props.asset.id}/graphic/${layer.id}/mark`;
+      const slot = graphicSlot(props.asset.id, layer);
       return <Movable key={layer.id} id={`${slot}/group`}
         style={{ position:'absolute', left:layer.left, top:layer.top,
           width:layer.width, height:layer.height, zIndex:50 }}>

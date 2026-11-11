@@ -3,7 +3,7 @@
  *  graphics and text layers, resets. Edits are kept by the caller (the
  *  campaign's own), the selection and the alignment group here. */
 import { useCallback, useState } from 'react';
-import { EMPTY, FRESH_PIC, type Api, type Edits, type Pic, type Paint } from './store';
+import { EMPTY, FRESH_PIC, graphicSlot, type Api, type Edits, type Pic, type Paint } from './store';
 import type { Item } from '../model/media';
 import { addUserMedia, retagUserMedia, deleteUserMedia, type UserMedia } from '../model/userMedia';
 import { analysisFor } from '../model/analysePhoto';
@@ -55,22 +55,22 @@ export function useEditApi({ edits, setEdits, library, setLibrary, mode = 'edit'
     removeLibrary: async id => {
       if (await deleteUserMedia(id)) setLibrary(items => items.filter(item => item.id !== id));
     },
-    addGraphic: (assetId: string, item: Item, size: [number, number], custom = false) => {
+    addGraphic: (assetId: string, item: Item, size: [number, number], custom = false, opts = {}) => {
       const id = crypto.randomUUID();
       // On a custom board a picture fills it; anywhere else it's a mark, placed small.
       const fill = custom && !['mark', 'brand', 'wordmark'].includes(item.kind);
       const width = fill ? size[0] : Math.min(180, Math.round(size[0] * .2));
       const layer = { id, src: item.file, name: item.name,
         left: fill ? 0 : Math.round(size[0] * .08), top: fill ? 0 : Math.round(size[1] * .08),
-        width, height: fill ? size[1] : width };
+        width, height: fill ? size[1] : width, ...opts.at, ...(opts.logo ? { logo: true as const } : {}) };
       setEdits(e => ({ ...e, graphics: { ...e.graphics, [assetId]: [...(e.graphics?.[assetId] ?? []), layer] } }));
-      const slot = `${assetId}/graphic/${id}/mark`;
+      const slot = graphicSlot(assetId, layer);
       select(slot);
       return slot;
     },
     removeGraphic: (assetId, layerId) => {
-      const slot = `${assetId}/graphic/${layerId}/mark`;
       setEdits(e => {
+        const slot = graphicSlot(assetId, (e.graphics?.[assetId] ?? []).find(l => l.id === layerId) ?? { id: layerId });
         const graphics = { ...e.graphics, [assetId]: (e.graphics?.[assetId] ?? []).filter(l => l.id !== layerId) };
         const move = { ...e.move }, size = { ...e.size }, pic = { ...e.pic }, paint = { ...e.paint };
         delete move[`${slot}/group`]; delete size[slot]; delete pic[slot]; delete paint[slot];
