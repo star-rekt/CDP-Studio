@@ -17,7 +17,7 @@
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
-import { useEdits, textOf } from '../../edit/store';
+import { useEdits, textOf, moveOf, sizeOf as scaleOf, rotOf } from '../../edit/store';
 import { CopyBlock } from '../../edit/autoPlace';
 import { boardFit } from '../../model/textContracts';
 import { placeIn, typeOf, shadowFilter, type FigmaLayer, type FigmaLayout, type FigmaPaint } from './layout';
@@ -169,13 +169,20 @@ export function FigmaMark({ l, box, id, src, fill, pad = [0, 0], layout }: { l: 
   const at: CSSProperties = { position: 'absolute', left: (box.left as number) - px, top: (box.top as number) - py,
     width: box.width + 2 * px, height: box.height + 2 * py, transform: box.transform, opacity: box.opacity, filter: box.filter };
   const grain = (l.paints ?? []).filter((p): p is Extract<FigmaPaint, { type: 'IMAGE' }> => p.type === 'IMAGE');
+  // Its texture follows the mark wherever it's moved, sized or turned (it stayed put, so the mark
+  // seemed to come apart in layers).
+  const { edits } = useEdits();
+  const mv = moveOf(edits, id), sc = scaleOf(edits, id), rot = rotOf(edits, id);
+  const follow: CSSProperties = mv.dx || mv.dy || sc !== 1 || rot ? {
+    width: (at.width as number) * sc, height: (at.height as number) * sc,
+    transform: [(mv.dx || mv.dy) && `translate(${mv.dx}px, ${mv.dy}px)`, at.transform, rot && `rotate(${rot}deg)`].filter(Boolean).join(' ') } : {};
   return <>
     <Media id={id} src={src} fill={fill} alt={l.name} style={at} />
     {/* Its blend and opacity on the masked box itself: a mask isolates what's
         inside it, so a blend in there had nothing under it to darken. */}
-    {grain.map((p, i) => <div key={i} data-export="skip" style={{ ...at, pointerEvents: 'none', WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`,
+    {grain.map((p, i) => <div key={i} data-export="skip" style={{ ...at, ...follow, pointerEvents: 'none', WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`,
       WebkitMaskSize: '100% 100%', maskSize: '100% 100%', mixBlendMode: blendOf(p.blend), opacity: p.opacity }}>
-      <Paint p={{ ...p, blend: undefined, opacity: undefined }} layout={layout} w={at.width as number} h={at.height as number} />
+      <Paint p={{ ...p, blend: undefined, opacity: undefined }} layout={layout} w={(at.width as number) * sc} h={(at.height as number) * sc} />
     </div>)}
   </>;
 }

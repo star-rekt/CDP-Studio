@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -43,6 +44,13 @@ export const MDF_TEMPLATE_1_1_10070_FIGMA = {
   "bcakcountrycom-all-rights-reserved": "I1:10254;5256:7972", // text: ©Bcakcountrycom. All rights reserved.
   "talk-to-a-gearhead": "I1:10254;5256:7973", // text: Talk to a Gearhead
   "unsubscribe": "I1:10254;5256:7974", // text: Unsubscribe
+  "email-buttons/button": "29:3290", // button: Email Buttons
+  "email-buttons/button-2": "1:10094", // button: Email Buttons
+  "email-buttons-v2/button": "1:10143", // button: Email Buttons_v2
+  "email-buttons-v2/button-2": "1:10144", // button: Email Buttons_v2
+  "email-buttons-v2/button-3": "1:10196", // button: Email Buttons_v2
+  "email-buttons-v2/button-4": "1:10414", // button: Email Buttons_v2
+  "email-buttons-v2/button-5": "1:10253", // button: Email Buttons_v2
   "bc-logos/wordmark": "I1:10075;1:9786;1082:731", // graphic: Wordmark
   "hero/hero/photo": "29:3284", // backdrop: Hero
   "brand/0": "29:3288", // brand: Patagonia
@@ -115,6 +123,13 @@ export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button-2`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button-3`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button-4`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button-5`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_1_1_10070_FIGMA["bc-logos/wordmark"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/bc-logos/wordmark/mark`} src="/graphics/cdp-campaigns-wordmark-1fxzlsz.svg"
       fill="#FFFFFF" layout={layout} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["hero/hero/photo"]]: (l, box, _n, board) => {

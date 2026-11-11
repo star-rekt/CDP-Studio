@@ -29,9 +29,9 @@ export function BcPlpCardDesktop_2_277({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["subhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["image/photo"]]: (l, box) => {

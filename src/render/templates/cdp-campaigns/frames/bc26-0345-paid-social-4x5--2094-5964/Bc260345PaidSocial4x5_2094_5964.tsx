@@ -29,9 +29,9 @@ export function Bc260345PaidSocial4x5_2094_5964({ asset }: { asset: SheetAsset }
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC26_0345_PAID_SOCIAL_4X5_2094_5964_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_PAID_SOCIAL_4X5_2094_5964_FIGMA["the-cardiff-snowcraft-hawk"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_PAID_SOCIAL_4X5_2094_5964_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

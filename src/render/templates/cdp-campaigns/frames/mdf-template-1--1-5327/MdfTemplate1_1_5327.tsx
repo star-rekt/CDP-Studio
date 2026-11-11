@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -32,6 +33,8 @@ export const MDF_TEMPLATE_1_1_5327_FIGMA = {
   "talk-to-a-gearhead": "I1:5507;5256:7973", // text: Talk to a Gearhead
   "unsubscribe": "I1:5507;5256:7974", // text: Unsubscribe
   "all-new-from": "24:4143~text", // text: All-new from
+  "email-buttons/button": "1:5350", // button: Email Buttons
+  "email-buttons-v2/button": "27:4324", // button: Email Buttons_v2
   "bc-logos/wordmark": "I1:5332;1:4421;1082:731", // graphic: Wordmark
   "bc-hero-full-price/bc-hero-full-price/photo": "24:4143", // backdrop: BC_Hero_Full_Price
   "skus/photo": "27:4313", // photo: Variant Image
@@ -73,6 +76,8 @@ export function MdfTemplate1_1_5327({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["all-new-from"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/all-new-from`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [MDF_TEMPLATE_1_1_5327_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_1_1_5327_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_1_1_5327_FIGMA["bc-logos/wordmark"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/bc-logos/wordmark/mark`} src="/graphics/cdp-campaigns-wordmark-1fxzlsz.svg"
       fill="#FFFFFF" layout={layout} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["bc-hero-full-price/bc-hero-full-price/photo"]]: (l, box, _n, board) => {

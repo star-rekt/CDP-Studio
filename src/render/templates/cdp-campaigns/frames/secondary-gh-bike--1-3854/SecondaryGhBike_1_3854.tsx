@@ -11,6 +11,7 @@ import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -21,6 +22,7 @@ export const SECONDARY_GH_BIKE_1_3854_FIGMA = {
   "bike": "1:5559", // text: Bike
   "gearhead-top-picks": "1:5610", // text: GEARHEAD tOP PICKS
   "cta": "I1:5611;12939:25706", // cta: CTA UP 
+  "email-buttons/button": "1:5611", // button: Email Buttons
   "pattern05-8/vector": "1:3863", // graphic: Vector
   "pattern05-8/vector-2": "1:3867", // graphic: Vector
   "pattern05-8/vector-3": "1:3881", // graphic: Vector
@@ -109,6 +111,7 @@ export function SecondaryGhBike_1_3854({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [SECONDARY_GH_BIKE_1_3854_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
+    [SECONDARY_GH_BIKE_1_3854_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [SECONDARY_GH_BIKE_1_3854_FIGMA["pattern05-8/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/pattern05-8/vector/mark`} src="/graphics/cdp-campaigns-vector-3c22r6.svg"
       fill="#FFFFFF33" layout={layout} />,
     [SECONDARY_GH_BIKE_1_3854_FIGMA["pattern05-8/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/pattern05-8/vector-2/mark`} src="/graphics/cdp-campaigns-vector-1r8y16k.svg"

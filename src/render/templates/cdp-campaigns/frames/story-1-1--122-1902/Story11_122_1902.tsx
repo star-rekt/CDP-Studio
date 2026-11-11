@@ -32,11 +32,11 @@ export function Story11_122_1902({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [STORY_1_1_122_1902_FIGMA["copy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/copy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_1_122_1902_FIGMA["for-every-turn"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/for-every-turn`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_1_122_1902_FIGMA["grip-float-go"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/grip-float-go`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_1_122_1902_FIGMA["backcountry/backcountry-standard-white"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/backcountry/backcountry-standard-white/mark`} src="/graphics/cdp-campaigns-backcountry-standard-white-1bf3ii.svg"
       fill="#FFFFFF" layout={layout} />,
     // The board's logo until the brief names a brand.

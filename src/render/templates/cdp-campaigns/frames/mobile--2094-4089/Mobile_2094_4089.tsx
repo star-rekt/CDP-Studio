@@ -11,6 +11,7 @@ import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -156,6 +157,15 @@ export const MOBILE_2094_4089_FIGMA = {
   "text-13": "I2094:4457;2679:137343;2679:135735;2796:125862;2605:127649", // text: Text
   "text-14": "I2094:4457;2679:137343;2679:135735;2796:126036;2605:127649", // text: Text
   "body-1-regular-center-8": "I2094:4457;2679:137343;2679:135736;2642:126895;1082:5317", // text: Body 1 Regular Center
+  "button-default-primary/button": "2094:4168", // button: Button / Default / Primary
+  "text-cta/button": "2094:4194", // button: Text CTA
+  "text-cta/button-2": "2094:4215", // button: Text CTA
+  "email-buttons/button": "2094:4253", // button: Email Buttons
+  "button/button": "I2094:4457;2679:137450;2651:158820", // button: Button
+  "button/button-2": "I2094:4457;2679:137450;2651:158821", // button: Button
+  "button/button-3": "I2094:4457;2679:137450;2651:158822", // button: Button
+  "button/button-4": "I2094:4457;2679:137450;2651:158823", // button: Button
+  "button/button-5": "I2094:4457;2679:137450;2651:158824", // button: Button
   "header-row-s-base-master/search": "I2094:4090;4152:151054;1084:18819;1084:18841", // pill: Search
   "text-container/vector": "2094:4097", // graphic: Vector
   "text-container/vector-2": "2094:4098", // graphic: Vector
@@ -179,281 +189,290 @@ export function Mobile_2094_4089({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [MOBILE_2094_4089_FIGMA["text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["search"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/search`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["message"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/message`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MOBILE_2094_4089_FIGMA["men-s-rain-wind-ja"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-rain-wind-ja`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["the-hawk-has-landed"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-hawk-has-landed`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["cardiff-snowcraft-hawk"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cardiff-snowcraft-hawk`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["home-clothing"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/home-clothing`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["home-clothing-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/home-clothing-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["headline"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/headline`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["subheadline"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subheadline`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [MOBILE_2094_4089_FIGMA["brand-name-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-name-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["brand-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["product-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["color-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/color-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["price-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["00-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["free-shipping-on-orders-over-69"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/free-shipping-on-orders-over-69`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["shipping-options"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shipping-options`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["need-to-start-a-return"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/need-to-start-a-return`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["our-return-policy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/our-return-policy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-up`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["subheadline-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subheadline-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["urgency"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/urgency`} contract="lab.urgency" layout={layout}
       text={asset.copy.urgency || asset.copy.marquee || asset.copy.eyebrow || l.text!.chars} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-lines/text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-lines/text-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-lines/text-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-lines/text-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-lines/text-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["discount-applies-to-full-price-items-only-exclusions-apply-by-submitting-this-form-you-agree-to-receive-recurring-automated-promotional-and-personalized-marketing-text-messages-e-g-cart-reminders-from-backcountry-at-the-cell-number-provided-when-signing-up-consent-is-not-a-condition-of-any-purchase-msg-frequency-varies-msg-and-data-rates-may-apply-view-terms-privacy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/discount-applies-to-full-price-items-only-exclusions-apply-by-submitting-this-form-you-agree-to-receive-recurring-automated-promotional-and-personalized-marketing-text-messages-e-g-cart-reminders-from-backcountry-at-the-cell-number-provided-when-signing-up-consent-is-not-a-condition-of-any-purchase-msg-frequency-varies-msg-and-data-rates-may-apply-view-terms-privacy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["text-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [MOBILE_2094_4089_FIGMA["button-default-primary/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button-default-primary/button`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["text-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/text-cta/button`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["text-cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/text-cta/button-2`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["button/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["button/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-2`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["button/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-3`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["button/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-4`}>{board()}</CdpMove>,
+    [MOBILE_2094_4089_FIGMA["button/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-5`}>{board()}</CdpMove>,
     [MOBILE_2094_4089_FIGMA["header-row-s-base-master/search"]]: (l, box, _n, board) => <>
       <FigmaMark l={l} box={box} id={`${id}/header-row-s-base-master/search/mark`} src="/graphics/cdp-campaigns-pill-328x35-1eylcxh.svg" fill="#000000" layout={layout} />
       {board({ bare: true })}

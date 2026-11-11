@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -22,6 +23,8 @@ export const BC_PLP_CARD_DESKTOP_1_4466_FIGMA = {
   "header": "1:4471", // text: Header
   "subhead": "1:4472", // text: Subhead
   "button/button-text": "I1:4473;1:906", // cta: Button Text
+  "logo-text-cta/button": "1:4468", // button: Logo + Text + CTA
+  "button/button": "1:4473", // button: Button
   "brand/0": "I1:4470;1:4480", // brand: Picture Organic
   "image/photo": "1:4474", // photo: BC_PLP Card Image
 } as const;
@@ -31,11 +34,13 @@ export function BcPlpCardDesktop_1_4466({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["subhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
+    [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["logo-text-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/logo-text-cta/button`}>{board()}</CdpMove>,
+    [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["button/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button`}>{board()}</CdpMove>,
     // The board's own logo, swappable; the brief's brand where the library has it.
     [BC_PLP_CARD_DESKTOP_1_4466_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-I1-4470-1-4480.svg"
       style={{ ...box, objectFit: 'contain' }} />,

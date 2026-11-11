@@ -7,6 +7,8 @@
 import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Picture } from '../../../edit/Picture';
 import { useEdits } from '../../../edit/store';
+import { Movable } from '../../../edit/Editable';
+import { CopyBlock } from '../../../edit/autoPlace';
 import type { Zone } from '../../../model/compose';
 
 /** The hero, drawn as it is: a click that lands on none of its slots selects its background. */
@@ -36,4 +38,17 @@ export function CdpBackground({ id, zone, box, board, bare, hero }: {
   const chosen = !!gif || (!!(pic?.url || pic?.zone) && !pic?.hidden);
   const drawn = chosen ? <><Picture id={id} zone={zone} slot style={{ ...box, overflow: 'hidden' }} />{bare}</> : board;
   return hero ? <CdpHeroClick background={id}>{drawn}</CdpHeroClick> : drawn;
+}
+
+/** A button -- its pill or picture, its label, an arrow -- moved as one: a drag on it (not on
+ *  its words, which stay editable; Alt-drag moves from them too). */
+export function CdpMove({ id, children }: { id: string; children: ReactNode }) {
+  return <Movable id={id} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>{children}</Movable>;
+}
+
+/** A section's copy group (its lines, its brush stroke, its button) as one block, which smart
+ *  placement moves clear of the subject of the photo under it (autoPlace.tsx). */
+export function CdpCopyBlock({ id, children }: { id: string; children: ReactNode }) {
+  const { edits } = useEdits();
+  return <CopyBlock id={id} edits={edits}>{children}</CopyBlock>;
 }

@@ -205,6 +205,21 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), email 3 instructions and buttons**:
+  - **Email 3's hero** (lab `cdp.overrides`, the frame still plain otherwise): its background is a
+    full-bleed image slot (starting with Figma's render of the board's texture); a click on the
+    hero's bare art selects it.
+  - **"Product with arrows":** the callout section's name. Its arrows (graphics) now move, rotate
+    and size (see undo and transforms).
+  - **"Up" (style 5):** its copy group (the brush stroke, the lines, the button) is a copy block that
+    smart placement moves clear of its photo's subject -- on a new photo, or Auto-place -- this
+    section only. Placement now looks for the copy in the photo's own section of an email
+    (`autoPlace.tsx`). Its card is centred in its band (15 px above and below; it sat flush at the
+    top with 30 px over the footer).
+  - **The brush stroke** is one mark: its two texture overlays follow its move, size and turn (they
+    stayed put, so it seemed to come apart in three layers).
+  - **Buttons move as one** (every CDP frame, 95 of them): a button's pill or picture, its label
+    and an arrow beside it (the SHOP NOW arrow didn't move) -- a drag on it, not on its words.
 - **2026-11-11 (branch `cdp-email-sections`), undo and transforms**:
   - **Undo:** Cmd+Z / Cmd+Shift+Z (Ctrl on Windows) take the campaign a step back or forward -- any
     change; a run of changes (a drag, a slider) is one step; up to 100. A text field or a line of

@@ -31,11 +31,11 @@ export function Story11_2_635({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [STORY_1_1_2_635_FIGMA["copy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/copy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_1_2_635_FIGMA["for-every-turn"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/for-every-turn`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_1_2_635_FIGMA["grip-float-go"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/grip-float-go`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     // The board's own logo, swappable; the brief's brand where the library has it.
     [STORY_1_1_2_635_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-25-19346.svg"
       style={{ ...box, objectFit: 'contain' }} />,

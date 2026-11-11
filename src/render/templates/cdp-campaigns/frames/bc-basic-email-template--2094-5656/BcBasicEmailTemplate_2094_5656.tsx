@@ -11,6 +11,7 @@ import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { CdpBackground, CdpHeroClick, CdpCopyBlock, CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -65,6 +66,25 @@ export const BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA = {
   "cta-7": "2094:5895", // cta: Shop Sale
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2094:5917", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2094:5919", // text: Unsubscribe
+  "hero/background/photo": "2094:5682", // background: BG
+  "hero/click": "2094:5680", // heroclick: Hero
+  "group-3418/copy": "2094:5793", // copyblock: Group 3418
+  "email-buttons/button": "2094:5702", // button: Email Buttons
+  "email-buttons/button-2": "2094:5725", // button: Email Buttons
+  "email-buttons/button-3": "2094:5748", // button: Email Buttons
+  "email-buttons/button-4": "2094:5771", // button: Email Buttons
+  "email-buttons/button-5": "2094:5775", // button: Email Buttons
+  "email-buttons-v2/button": "2094:5790", // button: Email Buttons_v2
+  "email-buttons/button-6": "2094:5800", // button: Email Buttons
+  "cta/button": "2094:5841", // button: CTA
+  "cta/button-2": "2094:5864", // button: CTA
+  "cta/button-3": "2094:5879", // button: CTA
+  "a-bc-cta/button": "2094:5884", // button: a.bc-cta
+  "a-bc-cta/button-2": "2094:5886", // button: a.bc-cta
+  "a-bc-cta/button-3": "2094:5888", // button: a.bc-cta
+  "a-bc-cta/button-4": "2094:5890", // button: a.bc-cta
+  "a-bc-cta/button-5": "2094:5892", // button: a.bc-cta
+  "a-bc-cta-sale/button": "2094:5894", // button: a.bc-cta-sale
   "hero-full-price-5/vector": "2094:5693", // graphic: Vector
   "hero-full-price-5/vector-2": "2094:5694", // graphic: Vector
   "hero-full-price-3/vector": "2094:5716", // graphic: Vector
@@ -193,6 +213,26 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box) => <Picture id={`${id}/hero/background/photo`} zone={zone} initialSrc="/figma-assets/cdp-campaigns/background-2094-5682.png" slot
+      style={{ ...box, overflow: 'hidden', borderRadius: l.radius }} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/hero/background/photo`}>{board()}</CdpHeroClick>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["group-3418/copy"]]: (_l, _box, _n, board) => <CdpCopyBlock id={`${id}/group-3418/copy`}>{board()}</CdpCopyBlock>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-3`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-4`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-5`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["email-buttons/button-6"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-6`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/cta/button`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/cta/button-2`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/cta/button-3`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-2`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-3`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-4`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-5`}>{board()}</CdpMove>,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta-sale/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta-sale/button`}>{board()}</CdpMove>,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-5/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-5/vector/mark`} src="/graphics/cdp-campaigns-vector-x9k5qy.svg"
       fill="#9E9470" layout={layout} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-5/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-5/vector-2/mark`} src="/graphics/cdp-campaigns-vector-kd4wpq.svg"

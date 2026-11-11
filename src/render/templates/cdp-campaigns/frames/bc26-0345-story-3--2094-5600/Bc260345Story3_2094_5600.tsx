@@ -26,7 +26,7 @@ export function Bc260345Story3_2094_5600({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC26_0345_STORY_3_2094_5600_FIGMA["copy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/copy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
   };
   const [w, h] = layout.size;
   // The frame's own photo, swappable, under every layer (and not drawn again by FigmaLayers).

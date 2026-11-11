@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -42,6 +43,8 @@ export const MDF_TEMPLATE_2_2_9769_FIGMA = {
   "bcakcountrycom-all-rights-reserved": "I2:9826;2:9755", // text: ©Bcakcountrycom. All rights reserved.
   "talk-to-a-gearhead": "I2:9826;2:9756", // text: Talk to a Gearhead
   "unsubscribe": "I2:9826;2:9757", // text: Unsubscribe
+  "email-buttons/button": "2:9785", // button: Email Buttons
+  "email-buttons/button-2": "2:9823", // button: Email Buttons
   "sku-6/vector": "17:16942", // graphic: Vector
   "sku-8/vector": "24:17024", // graphic: Vector
   "sku-10/vector": "24:17097", // graphic: Vector
@@ -103,6 +106,8 @@ export function MdfTemplate2_2_9769({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [MDF_TEMPLATE_2_2_9769_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_2_2_9769_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_2_2_9769_FIGMA["sku-6/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/sku-6/vector/mark`} src="/graphics/cdp-campaigns-vector-1yvxb12.svg"
       fill="#FFFFFF" layout={layout} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["sku-8/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/sku-8/vector/mark`} src="/graphics/cdp-campaigns-vector-1yvxb12.svg"

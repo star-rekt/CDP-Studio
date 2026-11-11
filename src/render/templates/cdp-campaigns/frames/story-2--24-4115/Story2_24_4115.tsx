@@ -27,7 +27,7 @@ export function Story2_24_4115({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [STORY_2_24_4115_FIGMA["organic-gear-for-shared-adventures"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/organic-gear-for-shared-adventures`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_2_24_4115_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

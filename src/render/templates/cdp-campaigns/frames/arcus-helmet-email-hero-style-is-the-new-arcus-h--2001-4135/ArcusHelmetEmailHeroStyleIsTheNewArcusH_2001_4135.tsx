@@ -12,7 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
-import { CdpBackground, CdpHeroClick } from '../../../../../render/templates/cdp-campaigns/Background';
+import { CdpBackground, CdpHeroClick, CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -60,6 +60,18 @@ export const ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA = 
   "secondary-tech-callout-component/background/photo": "2016:2957", // background: Secondary tech callout component
   "frame-4588/background/photo": "2186:2333", // background: Saunders_Backcountry_Fall23_5155
   "frame-4588/click": "2186:2340", // heroclick: Frame 4588
+  "email-buttons-v2/button": "2218:2068", // button: Email Buttons_v2
+  "email-buttons-v2/button-2": "2016:2963", // button: Email Buttons_v2
+  "email-buttons-v2/button-3": "2186:2360", // button: Email Buttons_v2
+  "cta/button": "2001:12986", // button: CTA
+  "cta/button-2": "2001:13009", // button: CTA
+  "cta/button-3": "2001:13024", // button: CTA
+  "a-bc-cta/button": "2001:13029", // button: a.bc-cta
+  "a-bc-cta/button-2": "2001:13031", // button: a.bc-cta
+  "a-bc-cta/button-3": "2001:13033", // button: a.bc-cta
+  "a-bc-cta/button-4": "2001:13035", // button: a.bc-cta
+  "a-bc-cta/button-5": "2001:13037", // button: a.bc-cta
+  "a-bc-cta-sale/button": "2001:13039", // button: a.bc-cta-sale
   "art/ellipse-583": "2186:2343", // graphic: Ellipse 583
   "art/vector": "2186:2347", // graphic: Vector
   "art/vector-2": "2186:2350", // graphic: Vector
@@ -165,6 +177,18 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/background/photo"]]: (l, box) => <Picture id={`${id}/frame-4588/background/photo`} zone={zone} initialSrc="/figma-assets/cdp-campaigns/background-2186-2333.png" slot
       style={{ ...box, overflow: 'hidden', borderRadius: l.radius }} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["frame-4588/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/frame-4588/background/photo`}>{board()}</CdpHeroClick>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["email-buttons-v2/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button-2`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["email-buttons-v2/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button-3`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/cta/button`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/cta/button-2`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["cta/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/cta/button-3`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["a-bc-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["a-bc-cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-2`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["a-bc-cta/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-3`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["a-bc-cta/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-4`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["a-bc-cta/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-5`}>{board()}</CdpMove>,
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["a-bc-cta-sale/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta-sale/button`}>{board()}</CdpMove>,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["art/ellipse-583"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/ellipse-583/mark`} src="/graphics/cdp-campaigns-ellipse-583-1ub4qne.svg"
       fill="#393939" layout={layout} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-zfn7v2.svg"

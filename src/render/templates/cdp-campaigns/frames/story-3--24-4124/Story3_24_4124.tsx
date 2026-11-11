@@ -28,7 +28,7 @@ export function Story3_24_4124({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [STORY_3_24_4124_FIGMA["explore-the-latest-from-picture-organic"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/explore-the-latest-from-picture-organic`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_3_24_4124_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [STORY_3_24_4124_FIGMA["ig-link/ig-link"]]: (l, box, _n, board) => <>

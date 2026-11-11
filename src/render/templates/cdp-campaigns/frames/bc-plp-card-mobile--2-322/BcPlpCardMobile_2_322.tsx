@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -22,6 +23,7 @@ export const BC_PLP_CARD_MOBILE_2_322_FIGMA = {
   "header": "2:11312", // text: Header
   "subhead": "2:11313", // text: Subhead
   "button/button-text": "I2:11314;1:906", // cta: Button Text
+  "button/button": "2:11314", // button: Button
   "image/photo": "24:17107", // photo: BC_PLP Card Image
   "brand/0": "2:11323", // brand: Rossignol
 } as const;
@@ -31,11 +33,12 @@ export function BcPlpCardMobile_2_322({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC_PLP_CARD_MOBILE_2_322_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_PLP_CARD_MOBILE_2_322_FIGMA["subhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_PLP_CARD_MOBILE_2_322_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
+    [BC_PLP_CARD_MOBILE_2_322_FIGMA["button/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button`}>{board()}</CdpMove>,
     [BC_PLP_CARD_MOBILE_2_322_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

@@ -37,15 +37,15 @@ export function Bc260345Story2_2094_5615({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [BC26_0345_STORY_2_2094_5615_FIGMA["copy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/copy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["tapered-directional-twin"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/tapered-directional-twin`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["enduroedge-2-2mm-48-rockwell-steel-edges"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/enduroedge-2-2mm-48-rockwell-steel-edges`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["americore-50-cedar-50-eastern-aspen"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/americore-50-cedar-50-eastern-aspen`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["half-camber-61-profile"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/half-camber-61-profile`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-13oyp3a.svg"
       fill="#121212" layout={layout} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["art/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-2/mark`} src="/graphics/cdp-campaigns-vector-2wyzij.svg"

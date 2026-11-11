@@ -9,6 +9,7 @@
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -19,6 +20,7 @@ export const HERO_NEWGEAR_TEXT_ONLY_1_204_FIGMA = {
   "headline": "I1:208;159:1969", // text: Headline
   "body-copy-should-be-left-aligned-in-cases-where-it-spans-more-than-four-or-more-lines": "I1:209;159:1971", // text: Body copy should be left aligned in case
   "cta": "I1:210;13698:4827", // cta: CTA UP 
+  "email-buttons/button": "1:210", // button: Email Buttons
 } as const;
 
 export function HeroNewgearTextOnly_1_204({ asset }: { asset: SheetAsset }) {
@@ -30,6 +32,7 @@ export function HeroNewgearTextOnly_1_204({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [HERO_NEWGEAR_TEXT_ONLY_1_204_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
+    [HERO_NEWGEAR_TEXT_ONLY_1_204_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
   };
   const [w, h] = layout.size;
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).

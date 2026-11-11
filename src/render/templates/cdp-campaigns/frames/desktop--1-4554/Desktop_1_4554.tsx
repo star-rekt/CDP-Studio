@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -209,6 +210,17 @@ export const DESKTOP_1_4554_FIGMA = {
   "text-42": "I1:5326;2679:135875;2676:135623;2796:127664;2605:127649", // text: Text
   "text-43": "I1:5326;2679:135875;2676:135623;2796:127202;2605:127649", // text: Text
   "text-44": "I1:5326;2679:135875;2676:135623;2796:126764;2605:127649", // text: Text
+  "logo-text-cta/button": "I1:5311;1:12313", // button: Logo + Text + CTA
+  "button/button": "I1:5311;1:12318", // button: Button
+  "buttons/button": "I1:5325;42:19377;37:1864", // button: Buttons
+  "buttons/button-2": "I1:5325;42:19378;37:1864", // button: Buttons
+  "buttons/button-3": "I1:5325;42:19379;37:1864", // button: Buttons
+  "buttons/button-4": "I1:5325;42:19380;37:1864", // button: Buttons
+  "button/button-2": "I1:5326;2667:133878;2651:158561", // button: Button
+  "button/button-3": "I1:5326;2667:133878;2651:158562", // button: Button
+  "button/button-4": "I1:5326;2667:133878;2651:158563", // button: Button
+  "button/button-5": "I1:5326;2667:133878;2651:158564", // button: Button
+  "button/button-6": "I1:5326;2667:133878;2651:158565", // button: Button
   "logo-search/search": "I1:4555;4152:150798;1084:18827;1084:18858", // pill: Search
   "cplp-hero-bc26-0271/cplp-hero-bc26-0271/photo": "1:4570", // backdrop: CPLP_Hero_BC26_0271
   "brand/0": "1:4572", // brand: Picture Organic
@@ -228,385 +240,396 @@ export function Desktop_1_4554({ asset }: { asset: SheetAsset }) {
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const slots: Record<string, Slot> = {
     [DESKTOP_1_4554_FIGMA["text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["search"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/search`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["earn-rewards"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/earn-rewards`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["shop-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["message"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/message`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [DESKTOP_1_4554_FIGMA["men-s-rain-wind-ja"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-rain-wind-ja`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["about-picture-organic"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/about-picture-organic`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["born-in-2008-from-three-childhood-friends-and-a-shared-passion-for-riding-picture-organic-has-serious-purpose-crafting-technical-gear-designed-to-have-the-lowest-possible-footprint-picture-seeks-a-positive-impact-on-the-environment-and-the-communities-formed-to-enjoy-them"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/born-in-2008-from-three-childhood-friends-and-a-shared-passion-for-riding-picture-organic-has-serious-purpose-crafting-technical-gear-designed-to-have-the-lowest-possible-footprint-picture-seeks-a-positive-impact-on-the-environment-and-the-communities-formed-to-enjoy-them`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["home-clothing"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/home-clothing`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["men-s-rain-wind-ja-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-rain-wind-ja-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["sort-by"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sort-by`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["featured"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/featured`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["home-clothing-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/home-clothing-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["title"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/title`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["title-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/title-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-16"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-16`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-17"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-17`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-18"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-18`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-19"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-19`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["show-12-more"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/show-12-more`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["title-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/title-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-20"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-20`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-21"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-21`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-22"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-22`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-23"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-23`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-24"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-24`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-25"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-25`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["title-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/title-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-26"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-26`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-27"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-27`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["show-12-more-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/show-12-more-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["title-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/title-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-28"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-28`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-29"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-29`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-30"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-30`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-31"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-31`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["show-12-more-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/show-12-more-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["subhead"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subhead`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["button/button-text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/button/button-text`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
     [DESKTOP_1_4554_FIGMA["brand-name-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-name-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-name-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["brand-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/brand-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["product-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/product-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["price-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/price-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["00-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/00-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-lines/text"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-lines/text-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-lines/text-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-lines/text-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-lines/text-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-lines/text-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-2`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-8`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-9"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-9`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-3`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-10"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-10`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-11"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-11`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-12"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-12`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-13"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-13`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-14"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-14`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-4`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-15"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-15`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-16"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-16`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-17"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-17`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-18"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-18`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-5`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-19"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-19`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-32"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-32`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-33"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-33`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-6`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-20"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-20`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["discount-applies-to-full-price-items-only-exclusions-apply-by-submitting-this-form-you-agree-to-receive-recurring-automated-promotional-and-personalized-marketing-text-messages-e-g-cart-reminders-from-backcountry-at-the-cell-number-provided-when-signing-up-consent-is-not-a-condition-of-any-purchase-msg-frequency-varies-msg-and-data-rates-may-apply-view-terms-privacy"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/discount-applies-to-full-price-items-only-exclusions-apply-by-submitting-this-form-you-agree-to-receive-recurring-automated-promotional-and-personalized-marketing-text-messages-e-g-cart-reminders-from-backcountry-at-the-cell-number-provided-when-signing-up-consent-is-not-a-condition-of-any-purchase-msg-frequency-varies-msg-and-data-rates-may-apply-view-terms-privacy`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-34"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-34`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-35"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-35`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-36"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-36`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-2-bold-center-7"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center-7`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-37"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-37`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-21"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-21`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-38"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-38`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-22"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-22`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-39"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-39`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["body-1-regular-center-23"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-23`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-40"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-40`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-41"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-41`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-42"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-42`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-43"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-43`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_1_4554_FIGMA["text-44"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-44`} contract="lab.text" layout={layout}
-      text={l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [DESKTOP_1_4554_FIGMA["logo-text-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/logo-text-cta/button`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["button/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/buttons/button`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/buttons/button-2`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["buttons/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/buttons/button-3`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["buttons/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/buttons/button-4`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["button/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-2`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["button/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-3`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["button/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-4`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["button/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-5`}>{board()}</CdpMove>,
+    [DESKTOP_1_4554_FIGMA["button/button-6"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-6`}>{board()}</CdpMove>,
     [DESKTOP_1_4554_FIGMA["logo-search/search"]]: (l, box, _n, board) => <>
       <FigmaMark l={l} box={box} id={`${id}/logo-search/search/mark`} src="/graphics/cdp-campaigns-pill-522-22x35-dod08z.svg" fill="#000000" layout={layout} />
       {board({ bare: true })}

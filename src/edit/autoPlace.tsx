@@ -38,8 +38,9 @@ export function CopyBlock({ id, fixed, edits, children }: {
  *  multi-megabyte data URL, which has no business being stored twice. */
 export const srcKey = (src: string) => src.length > 200 ? `${src.length}:${src.slice(-48)}` : src;
 
+// The copy block on the photo's own sheet -- or its own section of an email built of sections.
 const copyOf = (box: Element) =>
-  box.closest('.sheet')?.querySelector<HTMLElement>('[data-copy-id]') ?? null;
+  box.closest('.band, .sheet')?.querySelector<HTMLElement>('[data-copy-id]') ?? null;
 
 /** Every id smart placement may have moved for the sheet a photo sits on
  *  (the block wrapper and each run inside it), so resetting an auto-placed
@@ -101,7 +102,7 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
   const pad = box.clientWidth * CLEARANCE;
   const toBox = (left: number, top: number, w: number, h: number, by = pad): Rect =>
     ({ x: (left - b.left) * k - by, y: (top - b.top) * k - by, w: w * k + 2 * by, h: h * k + 2 * by });
-  const sheetEl = box.closest('.sheet');
+  const sheetEl = box.closest('.band, .sheet');
   const sheet = sheetEl?.getBoundingClientRect();
   if (!sheetEl || !sheet) return null;
   const copy = copyOf(box);
