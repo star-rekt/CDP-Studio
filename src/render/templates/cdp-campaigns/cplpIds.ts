@@ -9,7 +9,7 @@ export const cplpModule = (assetId: string) => {
   return format === 'brand-billboard' ? 'billboard' : /^cplp-callout/.test(format) ? `callout-${cplpIndex(assetId)}`
     : format === 'cplp-card' ? `card-${cplpIndex(assetId)}` : undefined;
 };
-export const CPLP_FORMATS = new Set(['brand-billboard', 'cplp-callout', 'cplp-callout-mobile', 'cplp-card', 'brand-logo']);
+export const CPLP_FORMATS = new Set(['brand-billboard', 'cplp-callout', 'cplp-callout-mobile', 'cplp-card']);
 
 /** Paid social is one ad in three sizes (the user, 2026-11-12): the 1x1, 4x5 and 9x16 share one design
  *  and one content (`paid/<scope>/<slot>`); the IG Story is a bucket of its own, frame by frame. */

@@ -15,5 +15,4 @@ export const CPLP_MODULE_DESIGNS: Record<string, { id: string; name: string }[]>
   'cplp-callout': [{ id: 'image-right', name: 'Card Hero · image right' }, { id: 'image-left', name: 'Card Hero · image left' }],
   'cplp-callout-mobile': [{ id: 'image-top', name: 'Card Hero · mobile' }],
   'cplp-card': [{ id: 'text', name: 'Category card · on Sandstone' }, { id: 'photo', name: 'Category card · on a photo' }],
-  'brand-logo': [{ id: 'white', name: 'Brand logo · white' }, { id: 'black', name: 'Brand logo · black' }],
 };

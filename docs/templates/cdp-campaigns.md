@@ -205,6 +205,10 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), Brand logo removed as an asset** (the user: "we do not
+  need Brand logo; these are just PNGs"). The brand's logo files are its own PNGs, not a design: no
+  `brand-logo` format, design, picker or planner entry; a brief's "logo 320x150 PNG" adds nothing. Taken
+  out of the sessions that had one (the golden runs).
 - **2026-11-12 (branch `cdp-email-sections`), paid social is one ad in three sizes** (the user: "paid
   social is 1 umbrella, 3 sizes, 5-6 design choices; the story is a bucket of its own, sometimes a
   video"). The 1x1, 4x5 and 9x16 share one design and one content (`paid/<scope>/…`, `cplpIds.ts`

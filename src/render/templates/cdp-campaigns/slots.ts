@@ -47,7 +47,6 @@ const CODED: Record<string, PlanOption[]> = {
   'cplp-card': [
     { id: 'text', name: 'Category card on Sandstone', about: "A 3x1 category card: the category's name (e.g. a viz nav category: \"Women's Skis\") in big type on Sandstone.", slots: [txt('label', 'label', 24)] },
     { id: 'photo', name: 'Category card on a photo', about: 'A 3x1 category card: the category name over a lifestyle photo.', slots: [pic('background/photo', 'lifestyle'), txt('label', 'label', 24)] }],
-  'brand-logo': ['white', 'black'].map(id => ({ id, name: `Brand logo, ${id}`, about: `The brand's wordmark, ${id}, 320 x 150 (the brief's logo PNGs).`, slots: [logo] })),
   'text-banner': [{ id: 'base', name: 'Text banner', about: 'A light strip: one line and an underlined link.', slots: [txt('headline', 'headline', 60), txt('cta', 'cta', 20)] }],
   'text-banner-mobile': [{ id: 'base', name: 'Text banner (mobile)', about: 'A light strip: one short line and a link.', slots: [txt('headline', 'headline', 28), txt('cta', 'cta', 14)] }],
   'gt': [{ id: 'base', name: 'GT banner', about: 'The logo, a headline and a link on one row.', slots: [logo, txt('headline', 'headline', 40), txt('cta', 'cta', 20)] }],

@@ -9,7 +9,6 @@
  *     image right or left.
  *   - Category card (`cplp-card`, 1440 x 480): a label on Sandstone (the board's "Men's Skis"), or on a
  *     photo.
- *   - Brand logo (`brand-logo`, 320 x 150): the wordmark, white or black.
  *  The LP itself (`lp-desktop`, `lp-mobile`) is the boards' own page (design 2 by default).
  *
  *  Content ids: `cplp/<scope>/<module>/<slot>` (module: billboard, callout-N, card-N); the
@@ -92,11 +91,7 @@ export function CdpCplpModule({ asset, design }: { asset: SheetAsset; design?: s
   const body = asset.format === 'brand-billboard' ? <Billboard c={c} W={W} H={H} />
     : asset.format === 'cplp-callout' ? <Callout c={c} n={cplpIndex(asset.id)} W={W} mobile={false} left={design === 'image-left'} />
     : asset.format === 'cplp-callout-mobile' ? <Callout c={c} n={cplpIndex(asset.id)} W={W} mobile left={false} />
-    : asset.format === 'cplp-card' ? <Card c={c} n={cplpIndex(asset.id)} W={W} onPhoto={design === 'photo'} />
-    // The brand logo: the wordmark fitted, white (shown on dark grey) or black.
-    : <div style={{ position: 'relative', width: W, height: H, background: design === 'black' ? WHITE : '#333' }}>
-        <Logo id={`${asset.id}/brand/0`} src={c.logoSrc} fill={design === 'black' ? INK : WHITE} alt={c.brand || 'Backcountry'}
-          b={{ left: W * 0.06, top: H * 0.1, width: W * 0.88, height: H * 0.8 }} /></div>;
+    : <Card c={c} n={cplpIndex(asset.id)} W={W} onPhoto={design === 'photo'} />;
   return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: WHITE }}>
     {body}</Ground>;
 }

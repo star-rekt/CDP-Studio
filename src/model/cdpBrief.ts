@@ -231,7 +231,7 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
   // A CPLP is its modules, each an asset (Cplp.tsx), the page their preview: the billboard always;
   // a callout for each side the brief names ("Callout 1 Full-width Left / Right"); a category card per
   // viz nav category ("Skis / Women's Skis / Ski Boots / Shop All", else three) when it asks for a
-  // collection or cards; the two logo PNGs when it asks for the logo.
+  // collection or cards. (The brand's logo PNGs are the brand's own files, not a design.)
   if (deliverables.some(d => d.format === 'lp-desktop')) {
     const add = (format: string, count: number, evidence: string) => {
       if (count > 0 && !deliverables.some(d => d.format === format)) deliverables.push({ format, count, evidence });
@@ -241,7 +241,6 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
     add('brand-billboard', 1, 'CPLP: the brand billboard (hero)');
     if (/callout/i.test(text)) { add('cplp-callout', Math.max(1, sides), 'CPLP: callouts'); add('cplp-callout-mobile', Math.max(1, sides), 'CPLP: callouts, mobile'); }
     if (/collection|categor|viz(?:ual)?\s+nav|cplp\s+cards?|tiles?/i.test(text)) add('cplp-card', Math.min(8, nav.length || 3), 'CPLP: category cards');
-    if (/logo[^.\n]{0,80}(?:320|png|transparen)/i.test(text)) add('brand-logo', 2, 'CPLP: brand logo PNGs, white and black');
   }
 
   // Later lines win: the dated updates sit below the fields they correct.
