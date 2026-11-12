@@ -2,19 +2,25 @@
  *  running studio's /ai/understand), its render plan asked (/ai/plan), checked (src/sheet/plan.ts),
  *  and written beside the session as <id>.plan.json -- the golden check reads that.
  *
- *    node --import tsx scripts/golden-plan.mts <session id> [studio origin]
- */
+ *    node scripts/vite-run.mjs scripts/golden-plan.mts <session id> [studio origin] [--new <id>]
+ *
+ *  With --new: a fresh campaign is built from that session's brief and files (as the Start screen
+ *  would), planned, and saved as <id> with its plan applied -- what a designer would open. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { planOptions } from '../src/render/templates/cdp-campaigns/slots.ts';
-import { checkPlan, planAssets, planFiles } from '../src/sheet/plan.ts';
+import { applyPlan, checkPlan, planAssets, planFiles } from '../src/sheet/plan.ts';
+import { buildSheet } from '../src/sheet/build.ts';
 import { readCdpBrief } from '../src/model/cdpBrief.ts';
 import type { FileRead, Sheet } from '../src/sheet/types.ts';
 
-const [id, origin = 'http://localhost:5188'] = process.argv.slice(2);
+const args = process.argv.slice(2), at = args.indexOf('--new'), fresh = at >= 0 ? args.splice(at, 2)[1] : undefined;
+const [id, origin = 'http://localhost:5188'] = args;
 if (!id) { console.error('usage: golden-plan.mts <session id> [origin]'); process.exit(2); }
-const DATA = join(import.meta.dirname, '..', 'data');
-const sheet = JSON.parse(readFileSync(join(DATA, 'sessions', `${id}.json`), 'utf8')) as Sheet;
+const DATA = join(process.cwd(), 'data');   // run from the repo root
+const saved = JSON.parse(readFileSync(join(DATA, 'sessions', `${id}.json`), 'utf8')) as Sheet;
+const sheet: Sheet = fresh ? { ...buildSheet(saved.brief.text, saved.templateId, saved.name.replace(/ \(.*\)$/, '') + ' (golden)', saved.brief.html),
+  id: fresh, media: saved.media } : saved;
 const lib = JSON.parse(readFileSync(join(DATA, 'media-library.json'), 'utf8'));
 const library = (Array.isArray(lib) ? lib : lib.items) as { id: string; file: string; name: string; kind: string }[];
 const post = async <T,>(path: string, body: unknown): Promise<T> => {
@@ -39,7 +45,8 @@ const r = await post<{ plan: Parameters<typeof checkPlan>[0] }>('/ai/plan', { br
   assets: planAssets(sheet), options: Object.fromEntries(formats.map(f => [f, planOptions(f)])), files: planFiles(sheet, library as never, reads) });
 console.log(`planned in ${Math.round((Date.now() - t) / 1000)}s`);
 const plan = checkPlan(r.plan, sheet, reads, facts.brand);
-writeFileSync(join(DATA, 'sessions', `${id}.plan.json`), JSON.stringify({ raw: r.plan, plan }, null, 1));
+writeFileSync(join(DATA, 'sessions', `${fresh ?? id}.plan.json`), JSON.stringify({ raw: r.plan, plan }, null, 1));
+if (fresh) writeFileSync(join(DATA, 'sessions', `${fresh}.json`), JSON.stringify(applyPlan(sheet, plan), null, 1));
 const name = (fid: string) => library.find(m => m.id === fid)?.name.slice(0, 40) ?? fid;
 for (const a of sheet.assets) {
   const p = plan.assets[a.id];

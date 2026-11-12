@@ -116,10 +116,34 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const bw = box.current?.clientWidth, bh = box.current?.clientHeight;
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
   const showWhole = whole && !p.url && !p.zone;
+  // Its clear band, measured on the page once the words are laid out: below the copy over the slot's
+  // top half, above a button over its lower half (copy that overlaps the slot by a quarter of its width
+  // or more). The plan's estimate (from the board's own words) until then.
+  const [measured, setMeasured] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    if (!showWhole) return;
+    let live = true;
+    const measure = () => {
+      const el = box.current; if (!el || !live) return;
+      const r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const scope = el.closest('.band, .sheet') ?? document.body;
+      const over = [...scope.querySelectorAll<HTMLElement>('.ed')].map(e => e.getBoundingClientRect())
+        .filter(t => t.width > 0 && t.height > 0 && t.top < r.bottom && t.bottom > r.top
+          && Math.min(t.right, r.right) - Math.max(t.left, r.left) > t.width * 0.25);
+      const top = Math.max(r.top, ...over.filter(t => (t.top + t.bottom) / 2 < mid).map(t => t.bottom + r.height * 0.03));
+      const bottom = Math.min(r.bottom, ...over.filter(t => (t.top + t.bottom) / 2 >= mid).map(t => t.top - r.height * 0.03));
+      const next: [number, number] = bottom - top > r.height * 0.2 ? [(top - r.top) / r.height, (bottom - r.top) / r.height] : [0, 1];
+      setMeasured(m => m && Math.abs(m[0] - next[0]) < 0.005 && Math.abs(m[1] - next[1]) < 0.005 ? m : next);
+    };
+    const frame = requestAnimationFrame(measure);
+    void document.fonts?.ready.then(() => requestAnimationFrame(measure));
+    return () => { live = false; cancelAnimationFrame(frame); };
+  }, [showWhole, bw, bh, src]); // eslint-disable-line react-hooks/exhaustive-deps
   const geometry = cover && bw && bh && natural ? (() => {
     if (showWhole && band) {
       // Fitted inside its clear band (94%), centred in it.
-      const top = band[0] * bh, bottom = band[1] * bh;
+      const [b0, b1] = measured ?? band;
+      const top = b0 * bh, bottom = b1 * bh;
       const scale = Math.min(bw / natural.w, (bottom - top) / natural.h) * 0.94 * p.scale;
       const renderW = natural.w * scale, renderH = natural.h * scale;
       return { renderW, renderH, overflowX: 0, overflowY: 0, tx: 0, ty: (top + bottom) / 2 - bh / 2 };

@@ -205,6 +205,17 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the planned render, step 7: the golden run**. The
+  Rossignol brief and its 35 files, built fresh, planned by Claude and drawn
+  (`node scripts/vite-run.mjs scripts/golden-plan.mts <session> <origin> --new <id>`; `vite-run.mjs`
+  runs a script through Vite's loader, so the app's own imports load). Against the Figma board: the email
+  is the board's (lifestyle hero + wordmark, intro, Soul 102 / Soul W 92 / Vizion with their products,
+  Shop All); stories 1-3 as the board (lifestyle, then the skis, then the boot); the PLP card leads with
+  Soul 102; the brand page is the billboard with the wordmark, the verbatim About Rossignol, a card per viz
+  nav category, the callouts, logos white and black. Fixes found on the way: a product shot stands in a
+  clear band **measured on the page** (under the copy as laid out, above its button; copy counts when it
+  overlaps by a quarter of its width), and the export waits for cut-outs still being made
+  (`window.__cutting`, `server/shot.ts`). Plan warnings flag words longer than their slot's room.
 - **2026-11-12 (branch `cdp-email-sections`), the planned render, step 6: the CPLP as its modules**
   (`Cplp.tsx`), each an asset: Brand Billboard (`brand-billboard`, 1440 x 480: lifestyle photo, wordmark
   centred, optional line), Callouts (`cplp-callout` 1400 x 700 and `cplp-callout-mobile` 360 x 568: the

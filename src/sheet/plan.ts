@@ -60,7 +60,7 @@ export function checkPlan(raw: RawPlan, sheet: Sheet, files: Record<string, File
       const s = slots.get(slot);
       if (!s || s.kind !== 'text') { warnings.push(`${a.label}: no text slot "${slot}"`); continue; }
       if (!fromBrief(words, sheet.brief.text, s, brand)) { warnings.push(`${a.label}: "${words}" isn't in the brief; ${slot} keeps the design's words`); continue; }
-      if (s.max && words.length > s.max * 1.3) warnings.push(`${a.label}: ${slot} has ${words.length} characters, room for about ${s.max}`);
+      if (s.max && words.length > s.max) warnings.push(`${a.label}: ${slot} has ${words.length} characters, room for about ${s.max}`);
       texts[slot] = words;
     }
     // A product shot stands in the slot's clear band: below the words laid over the slot's top half,
@@ -70,7 +70,8 @@ export function checkPlan(raw: RawPlan, sheet: Sheet, files: Record<string, File
       const b = slots.get(slot)?.box;
       if (files[file]?.kind !== 'product' || !b) continue;
       const [x, y, w, h] = b, mid = y + h / 2;
-      const over = [...slots.values()].filter(s => s.kind === 'text' && s.box && s.box[0] < x + w && s.box[0] + s.box[2] > x && s.box[1] >= y && s.box[1] < y + h);
+      const over = [...slots.values()].filter(s => s.kind === 'text' && s.box && s.box[1] >= y && s.box[1] < y + h
+        && Math.min(s.box[0] + s.box[2], x + w) - Math.max(s.box[0], x) > s.box[2] * 0.25);
       const top = Math.max(y, ...over.filter(s => s.box![1] + s.box![3] / 2 < mid).map(s => s.box![1] + s.box![3] + 16));
       const bottom = Math.min(y + h, ...over.filter(s => s.box![1] + s.box![3] / 2 >= mid).map(s => s.box![1] - 16));
       if (bottom - top > h * 0.25 && (top > y || bottom < y + h)) clear[slot] = [(top - y) / h, (bottom - y) / h];

@@ -147,6 +147,14 @@ export const SETTLED = `(async () => {
   await Promise.all([...document.images].map(i =>
     i.complete ? null : i.decode().catch(() => null)));
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // Product cut-outs made on the page (src/edit/cutout.ts): none still being made, then their
+  // pictures loaded and laid out.
+  if (window.__cutting > 0) {
+    while (window.__cutting > 0 && Date.now() < until) await new Promise(r => setTimeout(r, 60));
+    await new Promise(r => setTimeout(r, 120));
+    await Promise.all([...document.images].map(i => i.complete ? null : i.decode().catch(() => null)));
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
   const el = document.getElementById('root')?.firstElementChild;
   const r = el ? el.getBoundingClientRect() : null;
   if (!r) return null;
