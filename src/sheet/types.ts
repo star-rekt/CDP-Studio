@@ -144,6 +144,8 @@ export type FileRead = { id: string; kind: FileKind; product?: string; variant?:
 export type RenderPlan = {
   by: 'claude' | 'rules'; at: string;
   files: Record<string, FileRead>;
-  assets: Record<string, { design?: string; pictures: Record<string, string>; texts: Record<string, string>; why?: string }>;
+  assets: Record<string, { design?: string; pictures: Record<string, string>; texts: Record<string, string>; why?: string;
+    /** A product shot's clear band in its slot (top, bottom, as fractions): below the copy over it, above its button. */
+    clear?: Record<string, [number, number]> }>;
   warnings: string[]; questions: string[];
 };

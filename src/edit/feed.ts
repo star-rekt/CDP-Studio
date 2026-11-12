@@ -9,8 +9,9 @@
  *  library). The photos are dealt across the assets in order, so neighbouring
  *  assets don't all open on the same picture, and two photo slots in one asset
  *  take different ones. On this machine; no AI. */
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 import type { UserMedia } from '../model/userMedia';
+import type { RenderPlan } from '../sheet/types';
 
 export type Feed = {
   /** A photo for a photo slot, or nothing (a decorative panel, a product slot). */
@@ -18,11 +19,16 @@ export type Feed = {
   /** A product picture for a cut-out slot. */
   product(slot: string): string | undefined;
   /** The brief's logo: one made for a dark ground (reversed) when the slot is on one. */
-  logo(dark: boolean): string | undefined;
+  logo(dark: boolean, slot?: string): string | undefined;
+  /** A text slot's planned words (a campaign with a render plan). */
+  text?(slot: string): string | undefined;
+  /** The slot's planned picture is a product shot: shown whole and cut out, not cropped to fill, in
+   *  this band of the slot (top, bottom, as fractions); null when it isn't one. */
+  whole?(slot: string): [number, number] | null;
 };
 
 /** The campaign's own files and its assets' order, given by whoever draws the campaign. */
-export const BriefFiles = createContext<{ files: string[]; order: string[] } | null>(null);
+export const BriefFiles = createContext<{ files: string[]; order: string[]; plan?: RenderPlan } | null>(null);
 /** The feed for the asset being drawn (One.tsx). */
 export const FeedCtx = createContext<Feed | null>(null);
 
@@ -58,3 +64,25 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
       (+(b.tags.includes('reversed') === dark) - +(a.tags.includes('reversed') === dark)) || (+b.vector - +a.vector))[0]?.file,
   };
 }
+
+/** A campaign's render plan as a feed (Sheet.renderPlan, src/sheet/plan.ts): each slot exactly what
+ *  the plan says -- its picture (a library file), its logo, its words -- and nothing dealt. A slot the
+ *  plan leaves out keeps the design's own. The brand page's shared slots (`cplp/...`) read the plan
+ *  of whichever page asset is drawn. */
+export function planFeed(plan: RenderPlan, library: UserMedia[], assetId: string): Feed {
+  const own = plan.assets[assetId];
+  const shared = assetId.replace(/^lp-(?:desktop|mobile)/, 'cplp');
+  const rel = (slot: string) => slot.startsWith(`${assetId}/`) ? slot.slice(assetId.length + 1)
+    : slot.startsWith(`${shared}/`) ? slot.slice(shared.length + 1) : slot;
+  const file = (id?: string) => id ? library.find(m => m.id === id)?.file : undefined;
+  return {
+    photo: slot => file(own?.pictures[rel(slot)]),
+    product: slot => file(own?.pictures[rel(slot)]),
+    logo: (_dark, slot) => file(own?.pictures[slot ? rel(slot) : 'brand/0'] ?? own?.pictures['brand/0']),
+    text: slot => own?.texts[rel(slot)],
+    whole: slot => { const r = rel(slot), f = own?.pictures[r]; return f && plan.files[f]?.kind === 'product' ? own?.clear?.[r] ?? [0, 1] : null; },
+  };
+}
+
+/** A text slot's words: the plan's, else the design's own (`fallback`). */
+export const usePlanText = (id: string, fallback: string) => useContext(FeedCtx)?.text?.(id) ?? fallback;

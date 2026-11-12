@@ -78,7 +78,7 @@ const fit = (b: Box, r?: number): Box => {
 };
 export function Logo({ id, src, fill, alt, b }: { id: string; src: string; fill: string; alt: string; b: Box }) {
   const { edits } = useEdits();
-  const fed = useContext(FeedCtx)?.logo(fill === WHITE);
+  const fed = useContext(FeedCtx)?.logo(fill === WHITE, id);
   const r = useAspect(mediaSrc(edits, id, fed ?? src) || src);
   return <Media id={id} src={src} fill={fill} alt={alt} style={{ ...at(fit(b, r)), objectFit: 'contain' }} />;
 }

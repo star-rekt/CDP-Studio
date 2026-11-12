@@ -75,14 +75,18 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const sw = typeof style?.width === 'number' ? style.width : 0, sh = typeof style?.height === 'number' ? style.height : 0;
   const strip = sw > 0 && sh > 0 && Math.max(sw / sh, sh / sw) > 6;
   const fedProduct = !strip && (cutoutSlot || /\/product\//.test(id)) ? feed?.product(id) : undefined;
+  const fedRaw = fedProduct ?? (primary && !strip ? feed?.photo(id) : undefined);
+  // A planned product shot (edit/feed.ts) is shown whole, cut out, standing at the foot of its box --
+  // not cropped to fill it the way a photograph is (a ski pair zoomed to its middle said nothing).
+  const band = fedRaw ? feed?.whole?.(id) ?? null : null, whole = !!band;
   const [fedCut, setFedCut] = useState<{ from: string; url: string } | null>(null);
   useEffect(() => {
-    if (!fedProduct || !cutoutSlot) return;
+    if (!fedRaw || !(cutoutSlot && fedProduct || whole)) return;
     let live = true;
-    void cutOut(fedProduct).then(url => { if (live) setFedCut({ from: fedProduct, url }); });
+    void cutOut(fedRaw).then(url => { if (live) setFedCut({ from: fedRaw, url }); });
     return () => { live = false; };
-  }, [fedProduct, cutoutSlot]);
-  const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary && !strip ? feed?.photo(id) : undefined;
+  }, [fedRaw, cutoutSlot, whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fed = fedRaw && fedCut?.from === fedRaw ? fedCut.url : fedRaw;
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
@@ -111,7 +115,15 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // both axes, every time.
   const bw = box.current?.clientWidth, bh = box.current?.clientHeight;
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
+  const showWhole = whole && !p.url && !p.zone;
   const geometry = cover && bw && bh && natural ? (() => {
+    if (showWhole && band) {
+      // Fitted inside its clear band (94%), centred in it.
+      const top = band[0] * bh, bottom = band[1] * bh;
+      const scale = Math.min(bw / natural.w, (bottom - top) / natural.h) * 0.94 * p.scale;
+      const renderW = natural.w * scale, renderH = natural.h * scale;
+      return { renderW, renderH, overflowX: 0, overflowY: 0, tx: 0, ty: (top + bottom) / 2 - bh / 2 };
+    }
     const scale = cover * initialScale * p.scale;
     const renderW = natural.w * scale, renderH = natural.h * scale;
     const overflowX = Math.max(0, renderW - bw), overflowY = Math.max(0, renderH - bh);
@@ -137,7 +149,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     const m02 = -(m00 * tx + m01 * ty), m12 = -(m10 * tx + m11 * ty);
     return `matrix(${m00}, ${m10 * bh / bw}, ${m01 * bw / bh}, ${m11}, ${bw * m02}, ${bh * m12})`;
   })();
-  const briefPhoto = untouched && primary && src !== initialSrc;
+  const briefPhoto = untouched && primary && src !== initialSrc && !showWhole;
   useEffect(() => {
     if (!SMART_PLACEMENT || !natural || !box.current || zoomOrigin) return;
     const stale = p.auto && (p.autoFor !== srcKey(src) || p.autoV !== PLACEMENT_VERSION);

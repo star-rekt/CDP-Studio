@@ -10,7 +10,9 @@ import { CDP_SECONDARY } from './sections';
 export type Wants = NonNullable<DesignSlot['wants']>;
 export type PlanSlot = { id: string; kind: 'picture' | 'logo' | 'text'; wants?: Wants; role?: string; words?: string; max?: number;
   /** An email's section the slot is in ("hero", "products: Soul 102"). */
-  section?: string };
+  section?: string;
+  /** Its box in the design (x, y, w, h), where the lab knows it. */
+  box?: number[] };
 export type PlanOption = { id: string; name: string; about: string; slots: PlanSlot[] };
 
 const pic = (id: string, wants: Wants): PlanSlot => ({ id, kind: 'picture', wants });
@@ -42,7 +44,7 @@ const CODED: Record<string, PlanOption[]> = {
 };
 
 /** A lab slot as the planner sees it: a thin strip or the box behind a block of copy is decoration. */
-function asPlanned(s: DesignSlot, sections?: { kind: string; label?: string; top: number; height: number; texts?: { chars: string; role: string; size?: number }[] }[]): PlanSlot | null {
+function asPlanned(s: DesignSlot, frameW: number, sections?: { kind: string; label?: string; top: number; height: number; texts?: { chars: string; role: string; size?: number }[] }[]): PlanSlot | null {
   const [, y, w, h] = s.box;
   if (s.kind === 'picture' && (Math.max(w / h, h / w) > 6 || /text-container/.test(s.id))) return null;
   const at = sections?.find(x => y + h / 2 >= x.top && y + h / 2 < x.top + x.height);
@@ -50,8 +52,12 @@ function asPlanned(s: DesignSlot, sections?: { kind: string; label?: string; top
   const big = at?.texts?.filter(t => t.role === 'text').sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0]?.chars.replace(/\s+/g, ' ').slice(0, 40);
   const section = at ? `${at.kind}${at.label || big ? `: ${at.label ?? big}` : ''}` : undefined;
   if (at?.kind === 'notes' || at?.kind === 'nav' || at?.kind === 'footer') return null;
-  return s.kind === 'text' ? { id: s.id, kind: 'text', role: s.role, words: s.words, max: s.max, section }
-    : { id: s.id, kind: s.kind, wants: s.wants, section };
+  // Room: the board's text box is tight round its own words, so a line is measured across the
+  // width it can take (most of the frame), and body copy (under 60 px) gets a line more.
+  const lines = Math.max(1, Math.round(h / ((s.size ?? 16) * 1.2))) + (s.role !== 'cta' && (s.size ?? 0) < 60 ? 1 : 0);
+  const room = s.role === 'cta' ? (s.max ?? 12) : Math.max(s.max ?? 0, Math.round((frameW * 0.84) / ((s.size ?? 16) * 0.5)) * lines);
+  return s.kind === 'text' ? { id: s.id, kind: 'text', role: s.role, words: s.words, max: room, section, box: s.box }
+    : { id: s.id, kind: s.kind, wants: s.wants, section, box: s.box };
 }
 
 /** Every option for a format, as the planner is shown it. */
@@ -62,7 +68,7 @@ export function planOptions(format: string): PlanOption[] {
   return lab.map(d => ({ id: d.id, name: d.name,
     about: d.sections ? `An email: ${d.sections.filter(s => !['notes', 'nav', 'footer'].includes(s.kind)).map(s => s.kind + (s.label ? ` (${s.label})` : '')).join(', ')}.` : `${d.name}, ${d.size.join(' x ')}.`,
     // A board page's whole text (an LP's 190 lines of site chrome) is no use to a planner: its pictures only.
-    slots: (d.slots ?? []).map(s => asPlanned(s, d.sections)).filter((s): s is PlanSlot => !!s && !(format.startsWith('lp-') && s.kind === 'text')) }));
+    slots: (d.slots ?? []).map(s => asPlanned(s, d.size[0], d.sections)).filter((s): s is PlanSlot => !!s && !(format.startsWith('lp-') && s.kind === 'text')) }));
 }
 
 /** An asset's option by id (its variant), else the format's first. */

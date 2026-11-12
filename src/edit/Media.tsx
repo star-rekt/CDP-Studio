@@ -86,7 +86,7 @@ export function Media({ id, src, alt, style, title, fill }: {
   // A logo slot opens on the brief's own logo (edit/feed.ts), one made for the slot's ground:
   // a slot drawn white is on a dark ground. Kept to its own shape in the slot's box.
   const feed = useContext(FeedCtx);
-  const fedLogo = !pic.url && /\/brand\/\d+$/.test(id) ? feed?.logo(!!fill && /^#?f{3}(f{3})?$/i.test(fill)) : undefined;
+  const fedLogo = !pic.url && /\/brand\/\d+$/.test(id) ? feed?.logo(!!fill && /^#?f{3}(f{3})?$/i.test(fill), id) : undefined;
   const url = pic.url || fedLogo || src;
   // A mark drawn as <img> can never be recoloured -- an external bitmap or
   // svg reference is opaque to CSS no matter what the file holds inside it.

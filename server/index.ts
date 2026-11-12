@@ -53,6 +53,8 @@ import { join, normalize, relative, isAbsolute } from 'node:path';
 import { execFile } from 'node:child_process';
 import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
+import { understand, correct, type FileIn } from './understand.ts';
+import { plan, type PlanIn } from './planner.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX, LOCATE } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
@@ -507,6 +509,25 @@ const server = createServer(async (req, res) => {
       }
       if (req.method === 'DELETE')
         return send(200, { ok: await sessions.remove(id) });
+    }
+
+    // The campaign planner (understand.ts, planner.ts): what each of a brief's files is, then the
+    // render plan. The app checks the plan (src/sheet/planCheck.ts).
+    if (url.pathname === '/ai/understand' && req.method === 'POST') {
+      const { files, products } = JSON.parse(await body(req)) as { files?: FileIn[]; products?: string[] };
+      return send(200, await understand(Array.isArray(files) ? files : [], Array.isArray(products) ? products : []));
+    }
+    if (url.pathname === '/ai/understand/kind' && req.method === 'POST') {
+      const { file, kind } = JSON.parse(await body(req)) as { file?: string; kind?: string };
+      if (!file || !['lifestyle', 'product', 'logo', 'finished', 'reference', 'texture'].includes(kind ?? '')) return send(400, { error: 'file and kind' });
+      await correct(file, kind as 'logo');
+      return send(200, { ok: true });
+    }
+    if (url.pathname === '/ai/plan' && req.method === 'POST') {
+      const input = JSON.parse(await body(req, 8_000_000)) as PlanIn;
+      if (!input?.brief || !Array.isArray(input.assets)) return send(400, { error: 'brief and assets' });
+      const r = await plan(input);
+      return r.plan ? send(200, r) : send(502, r);
     }
 
     if (url.pathname === '/ai/brief' && req.method === 'POST') {

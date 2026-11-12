@@ -264,8 +264,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const a = list[Math.min(i, list.length - 1)];
   const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
   // The brief's own files, fed into the slots (edit/feed.ts).
-  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null,
-    [sheet.media, sheet.assets]);
+  const briefFiles = useMemo(() => sheet.media?.length || sheet.renderPlan ? { files: sheet.media ?? [], order: sheet.assets.map(x => x.id), plan: sheet.renderPlan } : null,
+    [sheet.media, sheet.assets, sheet.renderPlan]);
   const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet), resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
     [sheet]);
   const sendIndex = a.scope.send ? doc.sends.findIndex(s => s.id === a.scope.send) : -1;

@@ -62,3 +62,10 @@ export async function pool<T>(items: T[], n: number, each: (x: T) => Promise<voi
     for (let x = queue.shift(); x !== undefined; x = queue.shift()) await each(x);
   }));
 }
+
+/** The campaign planner (server/understand.ts, server/planner.ts). */
+export const understandFiles = (files: { id: string; file: string; name: string }[], products: string[]) =>
+  post<{ reads: import('../sheet/types').FileRead[]; failed?: string }>('/ai/understand', { files, products });
+export const setFileKind = (file: string, kind: string) => post<{ ok: true }>('/ai/understand/kind', { file, kind });
+export const askPlan = (input: { brief: string; brand?: string; assets: unknown[]; options: Record<string, unknown>; files: unknown[] }) =>
+  post<{ plan: import('../sheet/plan').RawPlan; ms: number }>('/ai/plan', input);

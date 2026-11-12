@@ -128,7 +128,7 @@ export default function Shot({ id, session }: { id: string; session: string }) {
         <div style={{ width: asset.size[0], background: '#fff' }}
              data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
              data-band-why={zone ? placeOn(zone).why : ''}>
-          <BriefFiles.Provider value={sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null}>
+          <BriefFiles.Provider value={sheet.media?.length || sheet.renderPlan ? { files: sheet.media ?? [], order: sheet.assets.map(x => x.id), plan: sheet.renderPlan } : null}>
             <One asset={asset} doc={doc} template={template} outlook={outlook} />
           </BriefFiles.Provider>
         </div>

@@ -205,6 +205,23 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the planned render, steps 2-4: understand, plan, draw**:
+  - **Understanding the brief's files** (`server/understand.ts`, `/ai/understand`): one `claude -p` call
+    (Read, on 512 px thumbnails) says what each file is -- lifestyle, product (and which product, men's or
+    women's), logo (its tone), finished creative from an earlier round, reference, texture -- kept per file
+    in `data/media-understanding.json`. On Rossignol: 13 finished, 2 references, 10 products, 6 lifestyle,
+    4 wordmarks, all right; the finished ones are never placed.
+  - **The plan** (`server/planner.ts`, `/ai/plan`): one call, no tools: the brief, the assets, every
+    format's designs with their slots (`slots.ts`), the files. It says each asset's design and every slot's
+    picture and words. **Checked** (`src/sheet/plan.ts`): words not in the brief (nor the design's own, nor
+    a stock "Shop Now") are dropped and said; a picture of the wrong kind, finished creative, a missing slot
+    -- dropped and said. A product shot gets its clear band in the slot (under the copy, above the button).
+  - **Drawn from the plan** (`edit/feed.ts` `planFeed`): picture, logo and text slots read the plan at
+    render time (a hand edit wins, a reset returns to it); the lab's text runs too (`FigmaText`). A planned
+    product shot is shown whole, cut out, in its band -- not cropped to fill.
+  - On Rossignol the email is the board's own (Design 6: lifestyle hero + wordmark, intro, Soul 102, Soul
+    92 W, Vizion, Shop All), stories 2 and 3 are the products as on the board, the PLP leads with Soul 102.
+  - `scripts/golden-plan.mts <session>` runs it for a saved campaign; `npm run check:plan` tests the check.
 - **2026-11-12 (branch `cdp-email-sections`), the planned render, step 1: slot contracts**. The plan
   (Claude plans a campaign; the studio draws the plan) needs every design to say what each slot
   wants. The lab's integrate now writes `slots` into each CDP design (`designs.ts`, CDP only): each

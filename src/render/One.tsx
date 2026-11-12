@@ -37,7 +37,7 @@ import { useEdits, graphicSlot } from '../edit/store';
 import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
 import { SuggestedImage } from '../edit/Picture';
-import { BriefFiles, FeedCtx, briefFeed } from '../edit/feed';
+import { BriefFiles, FeedCtx, briefFeed, planFeed } from '../edit/feed';
 import { matchImage } from '../model/matchImage';
 import { CustomBoard, CustomTexts, addDroppedCustomMedia } from './CustomBoard';
 
@@ -49,7 +49,9 @@ export function One(props: Props) {
   // A custom board draws its own text layers; any other asset has them over it.
   const texts = props.asset.custom ? [] : api.edits.customText?.[props.asset.id] ?? [];
   const files = useContext(BriefFiles);
-  const feed = useMemo(() => files ? briefFeed(api.library, files.files, files.order, props.asset.id) : null,
+  // A planned campaign draws its plan; one without, the brief's files dealt (briefFeed).
+  const feed = useMemo(() => files?.plan?.by === 'claude' ? planFeed(files.plan, api.library, props.asset.id)
+    : files?.files.length ? briefFeed(api.library, files.files, files.order, props.asset.id) : null,
     [files, api.library, props.asset.id]);
   const base = <FeedCtx.Provider value={feed}><SuggestedImage.Provider value={matchImage(props.asset, api.library)}>
     <OneBase {...props} />
