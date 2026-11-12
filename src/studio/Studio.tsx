@@ -34,7 +34,7 @@ import { checkContent, contentFromReader, type Content } from '../model/briefCon
 import { cdpFill } from '../sheet/cdpFill';
 import { logosForBrand, wordmarkLogos } from '../model/brandLogos';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
-import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
+import { cdpBriefEmail, cdpSecondaryTexts, isButtonField } from '../render/templates/cdp-campaigns/sections';
 import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
 import { cdpHas } from '../render/templates/cdp-campaigns/Cdp';
 import { PlaceLens, lens } from '../edit/placeLens';
@@ -372,12 +372,44 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   useLayoutEffect(() => {
     const t = setTimeout(() => {
       const seen = new Set<string>();
-      setFields([...stage.current?.querySelectorAll<HTMLElement>('.ed[data-id]') ?? []]
-        .map(e => ({ id: e.dataset.id!, text: e.dataset.default ?? e.innerText, role: e.closest<HTMLElement>('[data-role]')?.dataset.role }))
+      const els = [...stage.current?.querySelectorAll<HTMLElement>('.ed[data-id]') ?? []];
+      // Each section's largest line is its title (by type size, in its band or its sheet).
+      // Its designed size (its fit contract's), not the size copy-fit shrank it to.
+      const sizeOf = (e: HTMLElement) => { const c = e.closest<HTMLElement>('[data-fit]')?.dataset.fit;
+        try { const d = c ? (JSON.parse(c) as { designSize?: number }).designSize : undefined; if (d) return d; } catch { /* drawn size */ }
+        return parseFloat(getComputedStyle(e).fontSize) || 0; };
+      const biggest = new Map<Element | null, number>();
+      for (const e of els) { const b = e.closest('.band, .sheet'); biggest.set(b, Math.max(biggest.get(b) ?? 0, sizeOf(e))); }
+      setFields(els
+        .map(e => ({ id: e.dataset.id!, text: e.dataset.default ?? e.innerText, role: e.closest<HTMLElement>('[data-role]')?.dataset.role,
+          size: sizeOf(e), title: sizeOf(e) >= (biggest.get(e.closest('.band, .sheet')) ?? 0) - 0.5,
+          band: [...biggest.keys()].indexOf(e.closest('.band, .sheet')) }))
         .filter(f => !seen.has(f.id) && seen.add(f.id) && !/^\W*(%|off)?\W*$/i.test(f.text.trim())));
     }, 50);
     return () => clearTimeout(t);
   }, [a.id, a.variant, JSON.stringify(a.parts), fine]);
+  // The copy that matters: in a CDP campaign, what the brief put in or was typed -- where it now says other than the
+  // template (every product button's "Shop Now" isn't news), and what the fill emptied (it wants copy). The template's
+  // own words, the store's chrome among them, wait under More copy. Other templates go by their lines' roles.
+  const mainLine = (f: Fld) => {
+    if (sheet.templateId !== 'cdp_campaigns') return isMain(a.id, f);
+    const typed = sheet.edits.text[f.id];
+    return typed !== undefined && typed.trim().toLowerCase() !== f.text.trim().toLowerCase();
+  };
+  // A line's name: in CDP, what it is by its size (a board's layer names are its own campaign's words -- "Ciasma
+  // goggles"); elsewhere its role, else its id.
+  const nameFor = (f: Fld) => {
+    if (f.role && FIELDS[f.role]) return FIELDS[f.role];
+    if (sheet.templateId !== 'cdp_campaigns') return fieldName(a.id, f.id);
+    if (/\/(subject|preview)$/.test(f.id)) return fieldName(a.id, f.id);
+    if (isButtonField(f.id.split('/').slice(-2).join('/')) || /\b(cta|button)/i.test(f.id.split('/').pop() ?? '')) return 'Button';
+    // Its section's title: the largest of the section's copy that matters (a store page's own big lines aside).
+    const peers = fields.filter(x => x.band === f.band && mainLine(x) && !/\b(cta|button)/i.test(x.id.split('/').pop() ?? ''));
+    const top = Math.max(0, ...peers.map(x => x.size ?? 0));
+    return mainLine(f) ? ((f.size ?? 0) >= top - 0.5 ? 'Title' : 'Line') : f.title ? 'Title' : 'Line';
+  };
+  // The line selected on the asset, if it's one of these.
+  const pickedLine = fields.find(f => f.id === api.selected);
   // How each line fits now, measured as the studio's copy check measures it.
   const [fits, setFits] = useState<Record<string, FieldFit>>({});
   useLayoutEffect(() => {
@@ -517,10 +549,13 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     <div className="st-body" style={{ gridTemplateColumns: `${cols[0]}px 6px 1fr 6px ${cols[1]}px` }}>
       <aside className="st-copy">
         <h3>Copy</h3>
-        {fields.filter(f => isMain(a.id, f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={f.role && FIELDS[f.role] ? FIELDS[f.role] : fieldName(a.id, f.id)} sheet={sheet} setSheet={setSheet} />)}
-        {!fields.some(f => isMain(a.id, f)) && <p className="st-quiet">Nothing from the brief on this one.</p>}
-        {fields.some(f => !isMain(a.id, f)) && <details className="st-more"><summary>More copy</summary>
-          {fields.filter(f => !isMain(a.id, f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={f.role && FIELDS[f.role] ? FIELDS[f.role] : fieldName(a.id, f.id)} sheet={sheet} setSheet={setSheet} />)}
+        {/* The line clicked on the asset, found in the long list and shown here (More copy stays closed). */}
+        {pickedLine && !mainLine(pickedLine) && <div className="st-picked"><span className="st-quiet">Selected on the asset</span>
+          <Field key={`picked-${pickedLine.id}`} f={pickedLine} fit={fits[pickedLine.id]} on name={nameFor(pickedLine)} sheet={sheet} setSheet={setSheet} /></div>}
+        {fields.filter(mainLine).map(f => <Field key={f.id} f={f} fit={fits[f.id]} on={f.id === api.selected} name={nameFor(f)} sheet={sheet} setSheet={setSheet} />)}
+        {!fields.some(mainLine) && <p className="st-quiet">Nothing from the brief on this one.</p>}
+        {fields.some(f => !mainLine(f)) && <details className="st-more"><summary>More copy (template)</summary>
+          {fields.filter(f => !mainLine(f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={nameFor(f)} sheet={sheet} setSheet={setSheet} />)}
         </details>}
       </aside>
       <div className="st-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
@@ -627,13 +662,16 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   </div>;
 }
 
-type Fld = { id: string; text: string; role?: string };
+type Fld = { id: string; text: string; role?: string; size?: number; title?: boolean; band?: number };
 const FIT_WORDS = { ok: 'Fits', contract: 'Shrinks to fit', wrap: 'Too long' } as const;
 
 /** One line of copy: edits the same run as typing on the asset does, says
  *  whether it fits, and can go back to the template's own words. */
-function Field({ f, fit, name, sheet, setSheet }: { f: Fld; fit?: FieldFit; name: string; sheet: Sheet;
-  setSheet: (f: (s: Sheet | null) => Sheet | null) => void }) {
+function Field({ f, fit, name, sheet, setSheet, on }: { f: Fld; fit?: FieldFit; name: string; sheet: Sheet;
+  setSheet: (f: (s: Sheet | null) => Sheet | null) => void; on?: boolean }) {
+  // Selected on the asset: highlighted, and brought into view in the panel.
+  const at = useRef<HTMLLabelElement>(null);
+  useEffect(() => { if (on) at.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [on]);
   const edited = f.id in sheet.edits.text, value = sheet.edits.text[f.id] ?? f.text;
   const set = (text?: string) => setSheet(s => {
     if (!s) return s;
@@ -641,7 +679,7 @@ function Field({ f, fit, name, sheet, setSheet }: { f: Fld; fit?: FieldFit; name
     if (text === undefined) delete next[f.id]; else next[f.id] = text;
     return { ...s, updatedAt: new Date().toISOString(), edits: { ...s.edits, text: next } };
   });
-  return <label className={`st-field is-${value.trim() ? fit?.status ?? 'ok' : 'empty'}`}>
+  return <label ref={at} className={`st-field is-${value.trim() ? fit?.status ?? 'ok' : 'empty'}${on ? ' is-picked' : ''}`}>
     <span className="st-field-head">{name}
       {edited && <button type="button" className="st-link" onClick={() => set()}>Restore</button>}</span>
     <textarea rows={Math.min(5, Math.max(1, value.split('\n').length, Math.ceil(value.length / 32)))} value={value}

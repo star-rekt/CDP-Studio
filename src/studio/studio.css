@@ -258,3 +258,8 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-skus li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
 .st-skus img, .st-skus .st-sku-none { width: 44px; height: 44px; object-fit: contain; background: #f2f2ef; border-radius: 4px; display: block; }
 .st-skus li.is-off { opacity: .45; }
+
+/* The copy line selected on the asset: shown at the top of the Copy panel, highlighted. */
+.st-picked { display: block; margin: 0 0 12px; padding: 8px; border-radius: 6px; background: #fff4ef; }
+.st-picked > .st-quiet { display: block; margin: 0 0 4px; }
+.st-field.is-picked textarea { outline: 2px solid #f04e23; outline-offset: 0; }
