@@ -2793,12 +2793,12 @@
    "type": "RECTANGLE",
    "parent": "2036:2602",
    "visible": true,
-   "x": 117.92,
-   "y": 2432.37,
-   "w": 981.84,
-   "h": 706.95,
-   "rotation": -7.42,
-   "turn": -7.42,
+   "x": 90,
+   "y": 2483,
+   "w": 1020,
+   "h": 664,
+   "rotation": 0,
+   "turn": 0,
    "image": true,
    "images": [
     {
@@ -2812,7 +2812,8 @@
      "ref": "5cfa3c3425651bf9f52ca141b031586a2df5823e",
      "mode": "FILL"
     }
-   ]
+   ],
+   "why": "Product row style 4 (design 4, Ciasma): the photo straight, filling its gradient panel with a 24px border showing (the user, 2026-11-12)"
   },
   "2036:2605": {
    "name": "Saunders_Backcountry_Fall23_7438 3",

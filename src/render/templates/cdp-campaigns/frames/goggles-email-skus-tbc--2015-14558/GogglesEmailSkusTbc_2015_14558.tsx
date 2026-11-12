@@ -95,6 +95,7 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "headers/photo-5": "2036:2624", // photo: Saunders_Backcountry_Fall23_7438 4
   "headers/photo-6": "2041:5049", // photo: image 24
   "image/photo": "2082:1891", // photo: POC-2 1
+  "headers/card": "2036:2603", // button: Saunders_Backcountry_Fall23_5155
   "headers/photo-2/card": "2036:2605", // button: Saunders_Backcountry_Fall23_7438 3
   "headers/photo-3/card": "2036:2606", // button: Saunders_Backcountry_Fall23_7438 4
   "headers/photo-4/card": "2036:2621", // button: Saunders_Backcountry_Fall23_5155
@@ -375,6 +376,7 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/card`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-2/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-2/card`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-3/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-3/card`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-4/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-4/card`}>{board()}</CdpMove>,

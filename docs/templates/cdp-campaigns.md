@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), product row styles 4 and 5.** Style 4 (design 4's Ciasma row): its top
+  photo was drawn turned -7.42 degrees over its gradient panel; now straight, filling the panel with a 24px border of
+  the panel showing (lab: `roles.dictionary.json` cdp.overrides `set` on 2036:2604 -- rotation and turn 0, 90/2483,
+  1020x664 -- a new per-layer `set` in codegen; the panel is then a movable card, `headers/card`). Style 5 (design 4's
+  Tarsal row) is taken out: not offered in the Sections panel, and design 4's own email draws its second product as a
+  second Style 4 row (`RETIRED` in `sections.ts`).
 - **2026-11-12 (branch `cdp-email-sections`), featured SKUs taken in and shown.** Columbia's Featured SKUs
   (COLZDPT-BLA-M, COLZDPS-POPRED-M, COLZDS9-DARSTO-XS) came in as one: the SKU reader wanted a digit in the style code
   (RAPMR03) and a size of two or more characters, so the all-letter codes with a one-letter size were dropped and only

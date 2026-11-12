@@ -33,17 +33,23 @@ const navDonor = () => {
 };
 
 /** An email's own sections as parts: every one but the notes, its nav the standard one. */
+/** Section styles taken out (the user, 2026-11-12: product row style 5, design 4's Tarsal row): not offered, and a
+ *  design that has one draws the section before it in its place (design 4's second product as a Ciasma row). */
+const RETIRED: Record<string, number> = { 'design-4:4': 3 };
+const RETIRED_LOOKS = new Set(Object.keys(RETIRED).map(k => { const [d, n] = k.split(':'); return cdpSections(d)[Number(n)]?.look; }).filter(Boolean));
+
 export const cdpOwnParts = (design: string): EmailPart[] => {
   const nav = navDonor();
   return cdpSections(design).flatMap((s, section) => s.kind === 'notes' ? []
     : s.kind === 'nav' && nav && s.look !== nav.look ? [{ design: nav.design, section: nav.section, key: 'nav' }]
+    : `${design}:${section}` in RETIRED ? [{ design, section: RETIRED[`${design}:${section}`], key: `retired-${section}` }]
     : [{ design, section, key: '' }]);
 };
 
 /** Looks not offered in the Sections list: the other navs, and the intros (empty options there,
  *  the user, 2026-11-11 -- a theme brief still adds its intro). */
 export const cdpHiddenLook = (s: { kind: string; look: string }) =>
-  (s.kind === 'nav' && s.look !== navDonor()?.look) || ['intro', 'intro-badge'].includes(s.look);
+  (s.kind === 'nav' && s.look !== navDonor()?.look) || ['intro', 'intro-badge'].includes(s.look) || RETIRED_LOOKS.has(s.look);
 
 /** A part's section, if its design still has it. */
 export const cdpSectionOf = (p: EmailPart) => cdpSections(p.design)[p.section];
