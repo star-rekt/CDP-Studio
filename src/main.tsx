@@ -4,13 +4,14 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { Studio } from './studio/Studio';
 import Shot from './Shot';
+import ModelPage from './render/figma-model/ModelPage';
 
 // `?shot=<assetId>&s=<sessionId>` is the connector's camera angle: one asset
 // out of one campaign, no chrome, so a headless screenshot is of the
 // deliverable and nothing else.
 const q = new URLSearchParams(location.search);
-const shot = q.get('shot'), session = q.get('s');
-if (shot) document.body.classList.add('shot');
+const shot = q.get('shot'), session = q.get('s'), model = q.get('model');
+if (shot || model) document.body.classList.add('shot');
 
 // The board fonts the Adobe kit lacks (public/fonts/): Quiet Sans 600 and 800,
 // Tiempos Headline, PestoFresco -- shipped with the app, which is internal.
@@ -18,5 +19,5 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {shot && session ? <Shot id={shot} session={session} /> : <Studio />}
+    {model ? <ModelPage slug={model} /> : shot && session ? <Shot id={shot} session={session} /> : <Studio />}
   </StrictMode>);

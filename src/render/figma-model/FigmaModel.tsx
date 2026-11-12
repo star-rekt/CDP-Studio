@@ -1,0 +1,237 @@
+/** A Figma frame drawn by Figma's own rules, from its node tree as Figma's REST API gives it
+ *  (scripts/figma-capture.mjs) -- not a flattened copy. Auto layout is flow (copy that grows pushes
+ *  what's after it), fills are a stack (a photo with a gradient over it stays two fills), text grows as
+ *  its auto-resize says, constraints hold children to their frame's edges, vectors are Figma's SVGs.
+ *  Every template drawn this way follows the designers' rules without being taught them one by one.
+ *
+ *  Scored against Figma's own render of the same frame (public/figma-model/<slug>/figma.png). */
+import type { CSSProperties, ReactNode } from 'react';
+
+/* ---- The parts of Figma's node format this draws (REST API, files/:key/nodes?geometry=paths). ---- */
+type Color = { r: number; g: number; b: number; a: number };
+type Paint = { type: string; visible?: boolean; opacity?: number; blendMode?: string; color?: Color;
+  scaleMode?: string; imageRef?: string; imageTransform?: number[][]; scalingFactor?: number;
+  gradientHandlePositions?: { x: number; y: number }[]; gradientStops?: { color: Color; position: number }[] };
+type Effect = { type: string; visible?: boolean; radius: number; color?: Color; offset?: { x: number; y: number }; spread?: number };
+type TypeStyle = { fontFamily?: string; fontPostScriptName?: string; fontWeight?: number; fontSize?: number; italic?: boolean;
+  textAlignHorizontal?: string; textAlignVertical?: string; letterSpacing?: number; lineHeightPx?: number; lineHeightPercentFontSize?: number;
+  lineHeightUnit?: string; textCase?: string; textDecoration?: string; textAutoResize?: string; leadingTrim?: string; paragraphSpacing?: number;
+  fills?: Paint[] };
+export type FNode = {
+  id: string; name: string; type: string; visible?: boolean; children?: FNode[];
+  size?: { x: number; y: number }; relativeTransform?: number[][];
+  absoluteBoundingBox?: { x: number; y: number; width: number; height: number };
+  absoluteRenderBounds?: { x: number; y: number; width: number; height: number } | null;
+  fills?: Paint[]; strokes?: Paint[]; strokeWeight?: number; strokeAlign?: string; individualStrokeWeights?: { top: number; right: number; bottom: number; left: number };
+  cornerRadius?: number; rectangleCornerRadii?: number[]; clipsContent?: boolean; opacity?: number; blendMode?: string; effects?: Effect[]; isMask?: boolean;
+  layoutMode?: string; layoutWrap?: string; itemSpacing?: number; counterAxisSpacing?: number;
+  paddingLeft?: number; paddingRight?: number; paddingTop?: number; paddingBottom?: number;
+  primaryAxisAlignItems?: string; counterAxisAlignItems?: string; primaryAxisSizingMode?: string; counterAxisSizingMode?: string;
+  layoutSizingHorizontal?: string; layoutSizingVertical?: string; layoutGrow?: number; layoutAlign?: string; layoutPositioning?: string;
+  constraints?: { horizontal: string; vertical: string };
+  characters?: string; style?: TypeStyle; characterStyleOverrides?: number[]; styleOverrideTable?: Record<string, TypeStyle>;
+};
+export type Captured = { slug: string; images: Record<string, string>; svgs: Record<string, string>; document: FNode };
+
+const VECTOR = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'LINE', 'REGULAR_POLYGON']);
+const rgba = (c?: Color, o = 1) => c ? `rgba(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}, ${+(c.a * o).toFixed(4)})` : 'transparent';
+const blend = (m?: string) => !m || m === 'PASS_THROUGH' || m === 'NORMAL' ? undefined : m.toLowerCase().replace(/_/g, '-') as CSSProperties['mixBlendMode'];
+const shown = (p: { visible?: boolean }) => p.visible !== false;
+const sizeOf = (n: FNode) => ({ w: n.size?.x ?? n.absoluteBoundingBox?.width ?? 0, h: n.size?.y ?? n.absoluteBoundingBox?.height ?? 0 });
+
+/** One fill as a layer of its own (its opacity and blend apply to it alone), the frame's shape. */
+function FillLayer({ p, w, h, ctx, radius }: { p: Paint; w: number; h: number; ctx: Captured; radius?: CSSProperties['borderRadius'] }) {
+  const base: CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, opacity: p.opacity ?? 1, mixBlendMode: blend(p.blendMode), pointerEvents: 'none' };
+  if (p.type === 'SOLID') return <div style={{ ...base, opacity: 1, background: rgba(p.color, p.opacity ?? 1) }} />;
+  if (p.type === 'GRADIENT_LINEAR' && p.gradientHandlePositions && p.gradientStops) {
+    // The gradient line from handle 0 to handle 1, in the box's own px: CSS's angle and its stops along it.
+    const [a, b] = p.gradientHandlePositions, dx = (b.x - a.x) * w, dy = (b.y - a.y) * h;
+    const angle = Math.atan2(dx, -dy) * 180 / Math.PI;
+    // CSS's gradient line runs corner to corner of the box at that angle; Figma's from handle to handle.
+    const rad = angle * Math.PI / 180, L = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
+    const ux = Math.sin(rad), uy = -Math.cos(rad), cx = w / 2, cy = h / 2;
+    const at = (x: number, y: number) => ((x - cx) * ux + (y - cy) * uy) / L + 0.5;
+    const s0 = at(a.x * w, a.y * h), s1 = at(b.x * w, b.y * h);
+    const stops = p.gradientStops.map(s => `${rgba(s.color)} ${((s0 + (s1 - s0) * s.position) * 100).toFixed(2)}%`).join(', ');
+    return <div style={{ ...base, background: `linear-gradient(${angle.toFixed(2)}deg, ${stops})` }} />;
+  }
+  if (p.type === 'GRADIENT_RADIAL' && p.gradientHandlePositions && p.gradientStops) {
+    const [c, e1, e2] = p.gradientHandlePositions;
+    const rx = Math.hypot((e1.x - c.x) * w, (e1.y - c.y) * h), ry = Math.hypot((e2.x - c.x) * w, (e2.y - c.y) * h);
+    const stops = p.gradientStops.map(s => `${rgba(s.color)} ${(s.position * 100).toFixed(2)}%`).join(', ');
+    return <div style={{ ...base, background: `radial-gradient(${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${(c.x * 100).toFixed(2)}% ${(c.y * 100).toFixed(2)}%, ${stops})` }} />;
+  }
+  if (p.type === 'IMAGE' && p.imageRef) {
+    const src = ctx.images[p.imageRef];
+    if (!src) return null;
+    // FILL: cover; FIT: contain; TILE: repeat at its scale; CROP / STRETCH: the image transform's window onto the image.
+    if (p.scaleMode === 'FIT') return <div style={{ ...base, background: `url("${src}") center / contain no-repeat` }} />;
+    if (p.scaleMode === 'TILE') return <div style={{ ...base, background: `url("${src}") 0 0 / ${(p.scalingFactor ?? 1) * 100}% auto repeat` }} />;
+    if ((p.scaleMode === 'CROP' || p.scaleMode === 'STRETCH') && p.imageTransform) {
+      // The transform maps the box (0..1) into the image (0..1); its inverse places the whole image over the box.
+      const [[a, b, tx], [c, d, ty]] = p.imageTransform, det = a * d - b * c;
+      if (Math.abs(det) > 1e-9) {
+        const ia = d / det, ib = -b / det, ic = -c / det, id = a / det, itx = -(ia * tx + ib * ty), ity = -(ic * tx + id * ty);
+        return <div style={{ ...base, overflow: 'hidden' }}>
+          <img src={src} alt="" draggable={false} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, transformOrigin: '0 0',
+            transform: `matrix(${ia}, ${ic * h / w}, ${ib * w / h}, ${id}, ${itx * w}, ${ity * h})` }} />
+        </div>;
+      }
+    }
+    return <div style={{ ...base, background: `url("${src}") center / cover no-repeat` }} />;
+  }
+  return null;
+}
+
+/** A node's own look: radius, clip, opacity, blend, shadow and blur. */
+function look(n: FNode, isText: boolean): CSSProperties {
+  const r = n.rectangleCornerRadii ? n.rectangleCornerRadii.map(v => `${v}px`).join(' ') : n.cornerRadius ? `${n.cornerRadius}px` : undefined;
+  const fx = (n.effects ?? []).filter(shown);
+  const shadows = fx.filter(e => e.type === 'DROP_SHADOW' || e.type === 'INNER_SHADOW')
+    .map(e => `${e.type === 'INNER_SHADOW' ? 'inset ' : ''}${e.offset?.x ?? 0}px ${e.offset?.y ?? 0}px ${e.radius}px ${e.spread ?? 0}px ${rgba(e.color)}`);
+  const blur = fx.find(e => e.type === 'LAYER_BLUR'), bg = fx.find(e => e.type === 'BACKGROUND_BLUR');
+  return { borderRadius: r, overflow: n.clipsContent ? 'hidden' : undefined, opacity: n.opacity ?? 1, mixBlendMode: blend(n.blendMode),
+    ...(shadows.length && !isText ? { boxShadow: shadows.join(', ') } : {}),
+    ...(shadows.length && isText ? { textShadow: fx.filter(e => e.type === 'DROP_SHADOW').map(e => `${e.offset?.x ?? 0}px ${e.offset?.y ?? 0}px ${e.radius}px ${rgba(e.color)}`).join(', ') } : {}),
+    ...(blur ? { filter: `blur(${blur.radius / 2}px)` } : {}), ...(bg ? { backdropFilter: `blur(${bg.radius / 2}px)` } : {}) };
+}
+
+/** A node's strokes: drawn as a border inside, outside or on its edge. */
+function Strokes({ n }: { n: FNode }) {
+  const s = (n.strokes ?? []).filter(shown)[0];
+  if (!s || !n.strokeWeight) return null;
+  const w = n.strokeWeight, inset = n.strokeAlign === 'OUTSIDE' ? -w : n.strokeAlign === 'CENTER' ? -w / 2 : 0;
+  const iw = n.individualStrokeWeights;
+  return <div style={{ position: 'absolute', inset, pointerEvents: 'none', borderStyle: 'solid', borderColor: rgba(s.color, s.opacity ?? 1),
+    borderWidth: iw ? `${iw.top}px ${iw.right}px ${iw.bottom}px ${iw.left}px` : w,
+    borderRadius: n.cornerRadius ? n.cornerRadius - inset : undefined }} />;
+}
+
+/** A text run's style. */
+function textStyle(t: TypeStyle): CSSProperties {
+  const fill = (t.fills ?? []).filter(shown)[0];
+  return { fontFamily: t.fontFamily ? `"${t.fontFamily}"` : undefined, fontWeight: t.fontWeight, fontStyle: t.italic ? 'italic' : undefined,
+    fontSize: t.fontSize, letterSpacing: t.letterSpacing !== undefined ? `${t.letterSpacing}px` : undefined,
+    lineHeight: t.lineHeightUnit === 'PIXELS' && t.lineHeightPx ? `${t.lineHeightPx}px`
+      : t.lineHeightUnit === 'FONT_SIZE_%' && t.lineHeightPercentFontSize ? `${t.lineHeightPercentFontSize / 100}` : undefined,
+    textTransform: t.textCase === 'UPPER' ? 'uppercase' : t.textCase === 'LOWER' ? 'lowercase' : t.textCase === 'TITLE' ? 'capitalize' : undefined,
+    textDecoration: t.textDecoration === 'UNDERLINE' ? 'underline' : t.textDecoration === 'STRIKETHROUGH' ? 'line-through' : undefined,
+    color: fill?.type === 'SOLID' ? rgba(fill.color, fill.opacity ?? 1) : undefined };
+}
+
+/** A text node's characters, split into runs by their style overrides. */
+function TextRuns({ n, text }: { n: FNode; text: string }) {
+  const o = n.characterStyleOverrides ?? [], table = n.styleOverrideTable ?? {};
+  if (!o.length || text !== n.characters) return <>{text}</>;
+  const runs: ReactNode[] = [];
+  let from = 0;
+  for (let i = 1; i <= text.length; i++) {
+    if (i === text.length || (o[i] ?? 0) !== (o[from] ?? 0)) {
+      const t = table[String(o[from] ?? 0)];
+      runs.push(<span key={from} style={t ? textStyle({ ...t, fills: t.fills ?? n.style?.fills ?? n.fills }) : undefined}>{text.slice(from, i)}</span>);
+      from = i;
+    }
+  }
+  return <>{runs}</>;
+}
+
+export type Overrides = { text?: Record<string, string>; image?: Record<string, string>; hidden?: Record<string, boolean> };
+
+/** A node, placed by its parent: in an auto-layout parent, as a flex item; otherwise by its transform. */
+function Node({ n, ctx, parent, over }: { n: FNode; ctx: Captured; parent: FNode | null; over: Overrides }): ReactNode {
+  if (n.visible === false || over.hidden?.[n.id]) return null;
+  if (n.isMask) return null;
+  const { w, h } = sizeOf(n);
+  const inFlow = !!parent?.layoutMode && parent.layoutMode !== 'NONE' && n.layoutPositioning !== 'ABSOLUTE';
+  const isText = n.type === 'TEXT';
+  const style: CSSProperties = { position: inFlow || !parent ? 'relative' : 'absolute', boxSizing: 'border-box', flexShrink: 0, ...look(n, isText) };
+
+  // Where it sits.
+  if (!inFlow && parent) {
+    const [[a, b, tx], [c, d, ty]] = n.relativeTransform ?? [[1, 0, 0], [0, 1, 0]];
+    const pw = sizeOf(parent).w, ph = sizeOf(parent).h, plain = Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6 && a > 0 && d > 0;
+    if (plain && parent.type !== 'GROUP' && parent.type !== 'BOOLEAN_OPERATION' && n.constraints) {
+      // Held to its frame by its constraints (a frame grown by auto layout takes it along).
+      const H = n.constraints.horizontal, V = n.constraints.vertical;
+      if (H === 'RIGHT') style.right = pw - tx - w; else if (H === 'CENTER') style.left = `calc(50% + ${tx + w / 2 - pw / 2}px)`, style.marginLeft = -w / 2;
+      else if (H === 'LEFT_RIGHT') { style.left = tx; style.right = pw - tx - w; } else if (H === 'SCALE') { style.left = `${tx / pw * 100}%`; style.width = `${w / pw * 100}%`; }
+      else style.left = tx;
+      if (V === 'BOTTOM') style.bottom = ph - ty - h; else if (V === 'CENTER') style.top = `calc(50% + ${ty + h / 2 - ph / 2}px)`, style.marginTop = -h / 2;
+      else if (V === 'TOP_BOTTOM') { style.top = ty; style.bottom = ph - ty - h; } else if (V === 'SCALE') { style.top = `${ty / ph * 100}%`; style.height = `${h / ph * 100}%`; }
+      else style.top = ty;
+      if (H !== 'LEFT_RIGHT' && H !== 'SCALE') style.width = w;
+      if (V !== 'TOP_BOTTOM' && V !== 'SCALE') style.height = h;
+    } else {
+      Object.assign(style, { left: 0, top: 0, width: w, height: h, transformOrigin: '0 0', transform: `matrix(${a}, ${c}, ${b}, ${d}, ${tx}, ${ty})` });
+    }
+  } else if (inFlow && parent) {
+    // As a flex item: fixed, hug (its own content) or fill (the parent's room).
+    const row = parent.layoutMode === 'HORIZONTAL';
+    const sh = n.layoutSizingHorizontal ?? 'FIXED', sv = n.layoutSizingVertical ?? 'FIXED';
+    const along = row ? sh : sv, across = row ? sv : sh;
+    if (along === 'FILL' || n.layoutGrow === 1) style.flex = '1 1 0', style[row ? 'minWidth' : 'minHeight'] = 0;
+    else if (along === 'FIXED') style[row ? 'width' : 'height'] = row ? w : h;
+    if (across === 'FILL' || n.layoutAlign === 'STRETCH') style.alignSelf = 'stretch';
+    else if (across === 'FIXED') style[row ? 'height' : 'width'] = row ? h : w;
+    // A text that hugs in an axis sizes to its words there.
+    if (isText && sh === 'FIXED') style.width = w;
+  } else {
+    style.width = w; // the frame itself
+  }
+
+  // Its own layout: an auto-layout frame lays its children out in flow.
+  const al = n.layoutMode && n.layoutMode !== 'NONE';
+  const box: CSSProperties = al ? {
+    display: 'flex', flexDirection: n.layoutMode === 'HORIZONTAL' ? 'row' : 'column', flexWrap: n.layoutWrap === 'WRAP' ? 'wrap' : 'nowrap',
+    gap: n.layoutWrap === 'WRAP' ? `${n.counterAxisSpacing ?? 0}px ${n.itemSpacing ?? 0}px` : n.itemSpacing,
+    padding: `${n.paddingTop ?? 0}px ${n.paddingRight ?? 0}px ${n.paddingBottom ?? 0}px ${n.paddingLeft ?? 0}px`,
+    justifyContent: ({ MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between' } as Record<string, string>)[n.primaryAxisAlignItems ?? 'MIN'],
+    alignItems: ({ MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline' } as Record<string, string>)[n.counterAxisAlignItems ?? 'MIN'],
+  } : {};
+  // A hugging auto-layout frame sizes to its content in that axis; a fixed one keeps its size.
+  if (al) {
+    const row = n.layoutMode === 'HORIZONTAL';
+    const hugW = (n.layoutSizingHorizontal ?? (row ? (n.primaryAxisSizingMode === 'AUTO' ? 'HUG' : 'FIXED') : (n.counterAxisSizingMode === 'AUTO' ? 'HUG' : 'FIXED'))) === 'HUG';
+    const hugH = (n.layoutSizingVertical ?? (row ? (n.counterAxisSizingMode === 'AUTO' ? 'HUG' : 'FIXED') : (n.primaryAxisSizingMode === 'AUTO' ? 'HUG' : 'FIXED'))) === 'HUG';
+    if (hugW && !inFlow) style.width = 'max-content';
+    if (hugW && inFlow) delete style.width;
+    if (hugH) { delete style.height; if (!inFlow && style.transform) style.height = undefined; }
+  }
+
+  const fills = (n.fills ?? []).filter(shown);
+  if (isText) {
+    const t = n.style ?? {}, words = over.text?.[n.id] ?? n.characters ?? '';
+    const auto = t.textAutoResize ?? 'NONE';
+    const trim = t.leadingTrim === 'CAP_HEIGHT' ? { textBox: 'trim-both cap alphabetic' } as CSSProperties : {};
+    const valign = ({ TOP: 'flex-start', CENTER: 'center', BOTTOM: 'flex-end' } as Record<string, string>)[t.textAlignVertical ?? 'TOP'];
+    if (auto === 'WIDTH_AND_HEIGHT') { delete style.width; delete style.height; if (!inFlow && style.transform) { style.width = 'max-content'; } }
+    if (auto === 'HEIGHT') delete style.height;
+    return <div data-figma={n.id} style={{ ...style, ...textStyle({ ...t, fills: t.fills ?? n.fills }), display: 'flex', flexDirection: 'column', justifyContent: valign,
+      whiteSpace: auto === 'WIDTH_AND_HEIGHT' ? 'pre' : 'pre-wrap', textAlign: ({ LEFT: 'left', CENTER: 'center', RIGHT: 'right', JUSTIFIED: 'justify' } as Record<string, CSSProperties['textAlign']>)[t.textAlignHorizontal ?? 'LEFT'] }}>
+      <span style={trim}><TextRuns n={n} text={words} /></span>
+    </div>;
+  }
+  if (VECTOR.has(n.type)) {
+    // Figma's own drawing of the shape, at its render bounds (strokes included).
+    const src = ctx.svgs[n.id], bb = n.absoluteBoundingBox, rb = n.absoluteRenderBounds;
+    const dx = bb && rb ? rb.x - bb.x : 0, dy = bb && rb ? rb.y - bb.y : 0;
+    return <div data-figma={n.id} style={{ ...style, overflow: 'visible' }}>
+      {src && rb && <img src={src} alt="" draggable={false} style={{ position: 'absolute', left: dx, top: dy, width: rb.width, height: rb.height, maxWidth: 'none' }} />}
+    </div>;
+  }
+  const image = over.image?.[n.id];
+  return <div data-figma={n.id} style={{ ...style, ...box }}>
+    {fills.map((p, i) => <FillLayer key={i} p={image && p.type === 'IMAGE' ? { ...p, imageRef: `override:${n.id}` } : p} w={w} h={h}
+      ctx={image ? { ...ctx, images: { ...ctx.images, [`override:${n.id}`]: image } } : ctx} radius={style.borderRadius} />)}
+    {(n.children ?? []).map(c => <Node key={c.id} n={c} ctx={ctx} parent={n} over={over} />)}
+    <Strokes n={n} />
+  </div>;
+}
+
+/** A captured frame, drawn. `over`: what assembly changes -- a text's words, an image fill's picture, a layer hidden. */
+export function FigmaModel({ data, over = {} }: { data: Captured; over?: Overrides }) {
+  const { w } = sizeOf(data.document);
+  return <div data-figma-model={data.slug} style={{ position: 'relative', width: w, background: '#fff' }}>
+    <Node n={data.document} ctx={data} parent={null} over={over} />
+  </div>;
+}

@@ -205,6 +205,19 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer: gate 1** (plan: the app's
+  templates follow Figma's own rules, drawn from the boards' real node trees, no Figma-open dependency).
+  `scripts/figma-capture.mjs` keeps a frame whole from Figma's REST API (auto layout, constraints, fill
+  stacks, text styles and auto-resize, instances; images; each vector as Figma's SVG; Figma's own render
+  as the answer key). `src/render/figma-model/FigmaModel.tsx` draws it by Figma's rules: auto layout as
+  flex (hug / fill / fixed, gap, padding, wrap, alignment), constraints, fills as a stack (each with its
+  opacity and blend; an image fill by its scale mode and transform), strokes, radii, effects, text that
+  grows as its auto-resize says, runs by their overrides. `?model=<slug>` shows a captured frame;
+  `scripts/figma-model-score.mjs` scores it against Figma's render with the lab's scorer.
+  - **Rossignol email (MDF_Template_2, 2:9769), untouched: 96.94%** to Figma's render (drawn 1200 x 6184,
+    Figma 1200 x 6183); the lab's flattened copy of it scores 92.2%. Left: the torn paper edges sit
+    slightly off, the heritage paragraph wraps one word differently, photo resampling.
+  - Gate 2 (the brief's content swapped in) is next.
 - **2026-11-12 (branch `cdp-email-sections`), HP card auto-placed; image left or right; PLP lifestyle**:
   - **HP card:** its copy (logo, headline, line, button) is one copy block; smart placement crops the
     brief's photo round its subject and moves the copy clear of it. The left shade gave way to a light one
