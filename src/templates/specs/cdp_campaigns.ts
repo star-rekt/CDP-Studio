@@ -8,13 +8,12 @@
  *  in src/render/templates/cdp-campaigns/ (designs.ts lists them); notes in
  *  docs/templates/cdp-campaigns.md. Dev only for now.
  *
- *  Formats the boards have no frame for borrow Bump 2's vocabulary, as Named
- *  Sale's do.
+ *  Formats the boards have no frame for use the class vocabulary below
+ *  (carried over from SAC's Bump 2 template).
  */
 import type { TemplateSpec } from '../schema';
 import { CLASS_OF } from '../schema';
 import { DESIGNS } from '../../render/templates/cdp-campaigns/designs';
-import bump2 from './sc26_bump2';
 
 const spec: TemplateSpec = {
   id: 'cdp_campaigns', name: 'CDP Campaigns', type: 'cdp',
@@ -22,9 +21,51 @@ const spec: TemplateSpec = {
   figma: { fileKey: 'DsjO8k1F6V8TlVRlTOPYpp', nodeId: '1:5327' },
   why: 'A brand campaign: five CDP boards compiled whole, several designs per '
      + 'asset type, so a CDP brief picks designs, not a redraw.',
-  accent: bump2.accent,
-  classes: bump2.classes,
-  formats: bump2.formats,
+  accent: '#F14222',
+
+  classes: {
+    hero: { ground: 'cream-grain', photo: 'collage', copyAt: 'left', urgency: 'caps',
+            offer: 'single', offerScale: 0.105, register: 'display', code: true,
+            button: 'pill-charcoal', closing: 'none', tone: 'ink' },
+
+    social: { ground: 'cream-grain', photo: 'window', copyAt: 'left', urgency: 'caps',
+              offer: 'lead-over', offerScale: 0.115, register: 'display', code: true,
+              button: 'pill-charcoal', closing: 'wordmark', tone: 'ink',
+              accent: '#79AC41' },
+
+    tile: { ground: 'accent-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
+            offer: 'single', offerScale: 0.26, register: 'display', code: false,
+            button: 'none', closing: 'none', tone: 'cream' },
+
+    bar: { ground: 'cream-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
+           offer: 'single', offerScale: 0.14, register: 'sentence', code: false,
+           button: 'none', closing: 'none', tone: 'ink' },
+
+    badge: { ground: 'white', photo: 'none', copyAt: 'left', urgency: 'none',
+             offer: 'single', offerScale: 0.10, register: 'sentence', code: false,
+             button: 'none', closing: 'none', tone: 'ink' },
+
+    strip: { ground: 'cream-grain', photo: 'none', copyAt: 'centre', urgency: 'none',
+             offer: 'single', offerScale: 0.08, register: 'sentence', code: false,
+             button: 'none', closing: 'brand-strip', tone: 'ink' },
+
+    email: { ground: 'cream-grain', photo: 'window', copyAt: 'left', urgency: 'caps',
+             offer: 'single', offerScale: 0.174, register: 'display', code: true,
+             button: 'pill-charcoal', closing: 'none', tone: 'ink',
+             accent: '#79AC41' },
+  },
+
+  formats: {
+    cb: { ground: 'accent-grain', tone: 'cream', offerScale: 0.22 },
+    'text-banner': { ground: 'white', copyAt: 'left', register: 'display',
+                     offerScale: 0.22 },
+    'text-banner-mobile': { ground: 'white', copyAt: 'left', register: 'display',
+                            offerScale: 0.30 },
+    'compact-mobile': { ground: 'charcoal', tone: 'cream', register: 'display',
+                        offerScale: 0.44 },
+    'pdp-badging-mock': { ground: 'ink', tone: 'cream' },
+    'plp-badging-mock': { ground: 'photo-bleed', tone: 'cream' },
+  },
   // The boards' own deliverables, at the size of their first design.
   // (Not the section sources: an email takes those as sections, they're no asset of their own.)
   own: [...new Set(DESIGNS.map(d => d.format))].filter(f => !(f in CLASS_OF) && f !== 'email-section')
