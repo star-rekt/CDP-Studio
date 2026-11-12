@@ -30,7 +30,10 @@ export const BOARD_PHOTOS: BoardPhoto[] = (() => {
   return out;
 })();
 
-/** What a picture slot offers: the library's photos and product shots (a
- *  brief's files, the catalogue's, uploads), newest first, then the boards'. */
-export const galleryPhotos = <T extends { kind: string },>(library: T[]): (T | BoardPhoto)[] =>
-  [...library.filter(i => i.kind === 'photo' || i.kind === 'product').reverse(), ...BOARD_PHOTOS];
+/** What a picture slot offers: the campaign's photos and product shots (its brief's files, the catalogue's, uploads),
+ *  newest first. The boards' own pictures (every vendor's) only for a campaign with none of its own -- Reset brings a
+ *  slot's board picture back. */
+export const galleryPhotos = <T extends { kind: string },>(library: T[]): (T | BoardPhoto)[] => {
+  const own = library.filter(i => i.kind === 'photo' || i.kind === 'product').reverse();
+  return own.length ? own : BOARD_PHOTOS;
+};

@@ -150,7 +150,19 @@ function Campaigns() {
   const save = useAutosave(sheet as Sheet, !!sheet && !sheet.base);
   // Cmd+Z / Cmd+Shift+Z: the campaign a step back or forward.
   useUndo(sheet, setSheet);
-  const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library, setLibrary,
+  // The campaign's own media: its brief's files and what's added in it -- not every campaign's (the org's graphics stay
+  // everywhere). A campaign saved before it kept a list sees the whole library.
+  const own = sheet?.media ? new Set(sheet.media) : undefined;
+  const scoped = useMemo(() => own ? library.filter(m => m.kind === 'mark' || own.has(m.id)) : library,
+    [library, sheet?.media]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Something added in the campaign (an upload, a cut-out, a logo) joins its media.
+  const addToCampaign: typeof setLibrary = f => setLibrary(all => {
+    const next = typeof f === 'function' ? f(all) : f;
+    const fresh = next.filter(m => !all.some(a => a.id === m.id)).map(m => m.id);
+    if (fresh.length) setSheet(s => s && s.media ? { ...s, media: [...new Set([...s.media, ...fresh])] } : s);
+    return next;
+  });
+  const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library: scoped, setLibrary: addToCampaign,
     setEdits: f => setSheet(s => s && ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() })) });
   const { selected, select } = api;
   const openSheet = (s: Sheet) => { history.replaceState(null, '', `?s=${encodeURIComponent(s.id)}`); setSheet(s); setStarting(false); };
