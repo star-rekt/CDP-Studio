@@ -6,6 +6,8 @@
  *
  *  Scored against Figma's own render of the same frame (public/figma-model/<slug>/figma.png). */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { analysisFor, type Box } from '../../model/analysePhoto';
+import { pending } from '../../edit/cutout';
 
 /* ---- The parts of Figma's node format this draws (REST API, files/:key/nodes?geometry=paths). ---- */
 type Color = { r: number; g: number; b: number; a: number };
@@ -304,6 +306,28 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
 /** A layer's picture, replaced. It covers the whole layer as the board's picture did (so the fills under it
  *  stay hidden): a photo fills it; a product is shown whole over a ground of its own edge colour, in the room
  *  its row leaves under the copy laid over it and above its button -- measured on the page, as laid out. */
+/** A cover photo's framing that keeps its subject (each person or piece of gear) whole and clear of the
+ *  words and buttons laid over its layer: every offset and a few zooms tried, the least covered kept.
+ *  W x H the layer, iw x ih the photo, keep the subject's boxes (0-1 of the photo), avoid rects in the layer. */
+function frameAround(W: number, H: number, iw: number, ih: number, keep: Box[], avoid: [number, number, number, number][]) {
+  let best = { cost: Infinity, dw: 0, dh: 0, ox: 0, oy: 0 };
+  for (const z of [1, 1.1, 1.2, 1.35, 1.5]) {
+    const s = Math.max(W / iw, H / ih) * z, dw = iw * s, dh = ih * s;
+    for (let fx = 0; fx <= 10; fx++) for (let fy = 0; fy <= 10; fy++) {
+      const ox = (W - dw) * fx / 10, oy = (H - dh) * fy / 10;
+      let cost = (z - 1) + 0.2 * (Math.abs(fx - 5) + Math.abs(fy - 5)) / 10;
+      for (const [x, y, w, h] of keep) {
+        const r = [ox + x * dw, oy + y * dh, w * dw, h * dh], area = r[2] * r[3] || 1;
+        const inside = Math.max(0, Math.min(r[0] + r[2], W) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], H) - Math.max(r[1], 0));
+        cost += 5 * (1 - inside / area);
+        for (const a of avoid) cost += 10 * Math.max(0, Math.min(r[0] + r[2], a[0] + a[2]) - Math.max(r[0], a[0])) * Math.max(0, Math.min(r[1] + r[3], a[1] + a[3]) - Math.max(r[1], a[1])) / area;
+      }
+      if (cost < best.cost) best = { cost, dw, dh, ox, oy };
+    }
+  }
+  return best;
+}
+
 function Replaced({ id, image, radius }: { id: string; image: ImageOverride; radius?: CSSProperties['borderRadius'] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [ground, setGround] = useState<string>('transparent');
@@ -328,13 +352,35 @@ function Replaced({ id, image, radius }: { id: string; image: ImageOverride; rad
     const f = requestAnimationFrame(measure); void document.fonts?.ready.then(() => requestAnimationFrame(measure));
     return () => cancelAnimationFrame(f);
   }, [image.src, image.fit]);
+  // A cover photo framed around its subject, clear of the row's words and buttons -- unless the user has
+  // framed it (zoom or pan set), then theirs stands.
+  const [crop, setCrop] = useState<string | null>(null);
+  useEffect(() => {
+    setCrop(null);
+    if (image.fit !== 'cover' || image.zoom != null || image.pan != null) return;
+    let live = true; pending(1);
+    void (async () => {
+      const [a, img] = await Promise.all([analysisFor(image.src), (async () => { const i = new Image(); i.src = image.src; await i.decode(); return i; })().catch(() => null)]);
+      await document.fonts?.ready;
+      const el = ref.current, row = el?.closest('[data-figma-row]');
+      if (!live || !a || !img?.naturalWidth || !el || !row || !el.offsetWidth) return;
+      const r = el.getBoundingClientRect(), k = el.offsetWidth / r.width, PAD = 16;
+      const avoid = [...row.querySelectorAll<HTMLElement>('[data-figma-text]')].map(t => (t.firstElementChild ?? t).getBoundingClientRect())
+        .filter(b => b.width > 0 && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom)
+        .map(b => [(b.left - r.left) * k - PAD, (b.top - r.top) * k - PAD, b.width * k + 2 * PAD, b.height * k + 2 * PAD] as [number, number, number, number]);
+      const keep = a.parts.length ? a.parts : [a.subject];
+      const f = frameAround(el.offsetWidth, el.offsetHeight, img.naturalWidth, img.naturalHeight, keep, avoid);
+      setCrop(`${f.ox}px ${f.oy}px / ${f.dw}px ${f.dh}px`);
+    })().finally(() => pending(-1));
+    return () => { live = false; };
+  }, [image.src, image.fit, image.zoom, image.pan]);
   // The picture's own pan, turn and zoom, about the layer's centre; the layer clips it.
   const [zm, rot, pan] = [image.zoom ?? 1, image.rotate ?? 0, image.pan ?? [0, 0]];
   const edited = zm !== 1 || rot !== 0 || pan[0] !== 0 || pan[1] !== 0;
   return <div ref={ref} data-override-image={id} data-fit={image.fit} style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', background: image.fit === 'contain' ? ground : undefined, overflow: edited ? 'hidden' : undefined }}>
     <div style={{ position: 'absolute', inset: 0, ...(edited ? { transform: `translate(${pan[0] * 100}%, ${pan[1] * 100}%) rotate(${rot}deg) scale(${zm})` } : {}) }}>
     <div style={{ position: 'absolute', left: '4%', right: '4%', top: `${band[0] * 100}%`, bottom: `${(1 - band[1]) * 100}%`,
-      background: `url("${image.src}") center / ${image.fit} no-repeat`, ...(image.fit === 'cover' ? { left: 0, right: 0, top: 0, bottom: 0 } : {}) }} />
+      background: `url("${image.src}") ${crop ?? `center / ${image.fit}`} no-repeat`, ...(image.fit === 'cover' ? { left: 0, right: 0, top: 0, bottom: 0 } : {}) }} />
     </div>
   </div>;
 }

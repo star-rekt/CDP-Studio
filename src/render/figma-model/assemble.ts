@@ -111,7 +111,7 @@ export function assembleModel(data: Captured, c: Content, files: File[]) {
     const rank = (f: File) => Math.min(score(f), 1) + (f.catalogue ? 0 : 0.3) + (f.read.kind === 'lifestyle' ? 0.2 : 0);
     return files.filter(f => (f.read.kind === 'product' || f.read.kind === 'lifestyle') && score(f) > 0.3).sort((a, b) => rank(b) - rank(a));
   };
-  const put = (p: Pic, f: File) => { over.image![p.n.id] = { src: f.src, fit: f.read.kind === 'lifestyle' ? 'cover' : 'contain' }; used.add(f.id); };
+  const put = (p: Pic, f: File) => { over.image![p.n.id] = { src: f.src, fit: f.read.kind === 'lifestyle' ? 'cover' : 'contain', upright: true }; used.add(f.id); };
   const hide = (n: FNode) => { over.hidden![n.id] = true; };
   // Words into a text: the brief's, verbatim -- cut back to its opening whole sentences when it runs far longer
   // than the words the designer sized the box for (about 1.4 times).

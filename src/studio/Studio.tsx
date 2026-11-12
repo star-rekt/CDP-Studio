@@ -32,9 +32,7 @@ import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
-import { planCampaign } from '../sheet/planCampaign';
 import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
-import { PlanReview } from './PlanReview';
 import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
 import type { AiParse } from '../ai/types';
@@ -214,7 +212,6 @@ function Campaigns() {
         </ol>
         <span className="st-quiet">{save.state === 'saving' ? 'Saving…' : save.state === 'failed' ? 'Not saved' : 'Saved'}</span>
       </header>
-      <PlanReview sheet={sheet} setSheet={setSheet} library={library} />
       {!sheet.brief.ai && sheet.templateId !== 'cdp_campaigns' && <p className="st-note">The brief was read without AI. Check each asset's copy as you build it.</p>}
       <ul className="st-plan">
         {formats.map(f => {
@@ -268,8 +265,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const a = list[Math.min(i, list.length - 1)];
   const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
   // The brief's own files, fed into the slots (edit/feed.ts).
-  const briefFiles = useMemo(() => sheet.media?.length || sheet.renderPlan ? { files: sheet.media ?? [], order: sheet.assets.map(x => x.id), plan: sheet.renderPlan } : null,
-    [sheet.media, sheet.assets, sheet.renderPlan]);
+  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null,
+    [sheet.media, sheet.assets]);
   const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet), resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
     [sheet]);
   const sendIndex = a.scope.send ? doc.sends.findIndex(s => s.id === a.scope.send) : -1;
@@ -669,14 +666,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     }
     try {
       const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
-      let sheet: Sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
-      // A CDP campaign is planned (Claude): what each of the brief's files is, then every asset's
-      // design, pictures and words. Without it the brief's files are dealt as before.
-      if (cdp) {
-        try { sheet = await planCampaign(sheet, await listUserMedia(), setStep);
-          lines.push(`Planned by Claude: ${Object.keys(sheet.renderPlan?.assets ?? {}).length} assets. Review the plan before building.`); }
-        catch (e) { lines.push(`Not planned (${e instanceof Error ? e.message : String(e)}): the brief's files are dealt into the slots instead.`); }
-      }
+      const sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
       await saveSession(sheet);
       if (cdp) {
         const asked = readCdpBrief(text).deliverables;

@@ -6,7 +6,6 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useEdits, textOf, moveOf, sizeOf, paintOf, picOf } from './store';
 import type { Contract } from '../model/textContracts';
-import { usePlanText } from './feed';
 
 /** Shift/cmd-click toggles group membership instead of the usual single
  *  select -- the same modifiers a plain drag already answers to, but a click
@@ -49,8 +48,7 @@ export function Editable({ id, children, style, as = 'div', fit }: {
   const ref = useRef<HTMLElement>(null);
   const mv = moveOf(api.edits, id);
   const sc = sizeOf(api.edits, id);
-  const planned = usePlanText(id, children);
-  const value = textOf(api.edits, id, planned);
+  const value = textOf(api.edits, id, children);
   const on = api.mode === 'edit';
   const picked = api.selected === id;
   const grouped = api.selectedGroup.includes(id);
@@ -109,7 +107,7 @@ export function Editable({ id, children, style, as = 'div', fit }: {
         // 'UP TO' fixed in the template stayed broken on every campaign that
         // had ever been clicked, because a no-op edit was quietly winning.
         const now = (e.target as HTMLElement).innerText;
-        if (now.trim() === planned.trim()) api.setText(id, '\u0000CLEAR');
+        if (now.trim() === children.trim()) api.setText(id, '\u0000CLEAR');
         else api.setText(id, now);
       }}
       onClick={e => on && pick(api, id, e)}

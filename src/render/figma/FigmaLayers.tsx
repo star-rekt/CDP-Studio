@@ -15,7 +15,6 @@
  *  Figma's render (dx/dy px; for text ls: letter spacing px, fs: size
  *  factor, lh: line height px). NudgeOverride lets the lab try one live. */
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
-import { FeedCtx } from '../../edit/feed';
 import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
 import { useEdits, textOf, moveOf, sizeOf as scaleOf, rotOf } from '../../edit/store';
@@ -131,9 +130,6 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout }: { l: Fi
   nudge: Nudge; id: string; text: string; contract: string; layout: FigmaLayout }) {
   const { edits } = useEdits();
   const band = useBand();
-  // The campaign's render plan says this run's words (edit/feed.ts), else the board's.
-  const planned = useContext(FeedCtx)?.text?.(id);
-  if (planned) text = planned;
   if (band?.heading && band.title && layout.layers[band.title] === l) text = band.heading;
   const t = l.text!, board = t.chars.replace(/\u2028/g, '\n');
   text = text.replace(/\u2028/g, '\n');

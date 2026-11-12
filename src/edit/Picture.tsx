@@ -63,10 +63,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     void cutOut(chosenUrl).then(url => { KEYED.add(url); if (url !== chosenUrl) api.setPic(id, { url }); });
   }, [cutoutSlot, chosenUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestion = useContext(SuggestedImage);
-  // A product slot the campaign's plan leaves empty shows nothing (not the board's own, another brand's, product).
-  const planned = useContext(FeedCtx);
-  const planEmpty = !api.edits.pic[id] && !!planned?.empty?.(id);
-  const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}), ...(planEmpty ? { hidden: true } : {}) };
+  const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
   const box = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
@@ -78,18 +75,14 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const sw = typeof style?.width === 'number' ? style.width : 0, sh = typeof style?.height === 'number' ? style.height : 0;
   const strip = sw > 0 && sh > 0 && Math.max(sw / sh, sh / sw) > 6;
   const fedProduct = !strip && (cutoutSlot || /\/product\//.test(id)) ? feed?.product(id) : undefined;
-  const fedRaw = fedProduct ?? (primary && !strip ? feed?.photo(id) : undefined);
-  // A planned product shot (edit/feed.ts) is shown whole, cut out, standing at the foot of its box --
-  // not cropped to fill it the way a photograph is (a ski pair zoomed to its middle said nothing).
-  const band = fedRaw ? feed?.whole?.(id) ?? null : null, whole = !!band;
   const [fedCut, setFedCut] = useState<{ from: string; url: string } | null>(null);
   useEffect(() => {
-    if (!fedRaw || !(cutoutSlot && fedProduct || whole)) return;
+    if (!fedProduct || !cutoutSlot) return;
     let live = true;
-    void cutOut(fedRaw).then(url => { if (live) setFedCut({ from: fedRaw, url }); });
+    void cutOut(fedProduct).then(url => { if (live) setFedCut({ from: fedProduct, url }); });
     return () => { live = false; };
-  }, [fedRaw, cutoutSlot, whole]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fed = fedRaw && fedCut?.from === fedRaw ? fedCut.url : fedRaw;
+  }, [fedProduct, cutoutSlot]);
+  const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary && !strip ? feed?.photo(id) : undefined;
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
@@ -118,39 +111,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // both axes, every time.
   const bw = box.current?.clientWidth, bh = box.current?.clientHeight;
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
-  const showWhole = whole && !p.url && !p.zone;
-  // Its clear band, measured on the page once the words are laid out: below the copy over the slot's
-  // top half, above a button over its lower half (copy that overlaps the slot by a quarter of its width
-  // or more). The plan's estimate (from the board's own words) until then.
-  const [measured, setMeasured] = useState<[number, number] | null>(null);
-  useEffect(() => {
-    if (!showWhole) return;
-    let live = true;
-    const measure = () => {
-      const el = box.current; if (!el || !live) return;
-      const r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
-      const scope = el.closest('.band, .sheet') ?? document.body;
-      const over = [...scope.querySelectorAll<HTMLElement>('.ed')].map(e => e.getBoundingClientRect())
-        .filter(t => t.width > 0 && t.height > 0 && t.top < r.bottom && t.bottom > r.top
-          && Math.min(t.right, r.right) - Math.max(t.left, r.left) > t.width * 0.25);
-      const top = Math.max(r.top, ...over.filter(t => (t.top + t.bottom) / 2 < mid).map(t => t.bottom + r.height * 0.03));
-      const bottom = Math.min(r.bottom, ...over.filter(t => (t.top + t.bottom) / 2 >= mid).map(t => t.top - r.height * 0.03));
-      const next: [number, number] = bottom - top > r.height * 0.2 ? [(top - r.top) / r.height, (bottom - r.top) / r.height] : [0, 1];
-      setMeasured(m => m && Math.abs(m[0] - next[0]) < 0.005 && Math.abs(m[1] - next[1]) < 0.005 ? m : next);
-    };
-    const frame = requestAnimationFrame(measure);
-    void document.fonts?.ready.then(() => requestAnimationFrame(measure));
-    return () => { live = false; cancelAnimationFrame(frame); };
-  }, [showWhole, bw, bh, src]); // eslint-disable-line react-hooks/exhaustive-deps
   const geometry = cover && bw && bh && natural ? (() => {
-    if (showWhole && band) {
-      // Fitted inside its clear band (94%), centred in it.
-      const [b0, b1] = measured ?? band;
-      const top = b0 * bh, bottom = b1 * bh;
-      const scale = Math.min(bw / natural.w, (bottom - top) / natural.h) * 0.94 * p.scale;
-      const renderW = natural.w * scale, renderH = natural.h * scale;
-      return { renderW, renderH, overflowX: 0, overflowY: 0, tx: 0, ty: (top + bottom) / 2 - bh / 2 };
-    }
     const scale = cover * initialScale * p.scale;
     const renderW = natural.w * scale, renderH = natural.h * scale;
     const overflowX = Math.max(0, renderW - bw), overflowY = Math.max(0, renderH - bh);
@@ -176,7 +137,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     const m02 = -(m00 * tx + m01 * ty), m12 = -(m10 * tx + m11 * ty);
     return `matrix(${m00}, ${m10 * bh / bw}, ${m01 * bw / bh}, ${m11}, ${bw * m02}, ${bh * m12})`;
   })();
-  const briefPhoto = untouched && primary && src !== initialSrc && !showWhole;
+  const briefPhoto = untouched && primary && src !== initialSrc;
   useEffect(() => {
     if (!SMART_PLACEMENT || !natural || !box.current || zoomOrigin) return;
     const stale = p.auto && (p.autoFor !== srcKey(src) || p.autoV !== PLACEMENT_VERSION);

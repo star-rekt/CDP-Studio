@@ -111,8 +111,6 @@ export type Sheet = {
   /** The brief's own files in the media library, by id: what its Wrike attachments, zips,
    *  dropped files and catalogue SKUs added. The studio feeds them into the slots (edit/feed.ts). */
   media?: string[];
-  /** The campaign's render plan (src/sheet/plan.ts): what each asset is drawn with, slot by slot. */
-  renderPlan?: RenderPlan;
   assets: SheetAsset[];
   edits: Edits;
 };
@@ -137,21 +135,3 @@ export const assetId = (format: string, scope: Scope, variant: string) =>
 export type FileKind = 'lifestyle' | 'product' | 'logo' | 'finished' | 'reference' | 'texture';
 export type FileRead = { id: string; kind: FileKind; product?: string; variant?: string; tone?: 'white' | 'black' | 'colour';
   bakedText?: boolean; orientation?: 'portrait' | 'landscape' | 'square'; about?: string };
-
-/** A campaign's render plan: for each asset, its design (or layout) and every slot's content --
- *  a picture (a library file's id) or words (the brief's own) -- by slot id under the asset.
- *  Drawn at render time (edit/feed.ts): a hand edit wins, a reset returns to the plan. */
-export type RenderPlan = {
-  by: 'claude' | 'rules'; at: string;
-  /** The brand: its name set as a wordmark where the brief sent no logo file. */
-  brand?: string;
-  files: Record<string, FileRead>;
-  assets: Record<string, { design?: string; pictures: Record<string, string>; texts: Record<string, string>; why?: string;
-    /** A product shot's clear band in its slot (top, bottom, as fractions): below the copy over it, above its button. */
-    clear?: Record<string, [number, number]>;
-    /** Product slots the plan gave nothing: left empty, never the board's own products (another brand's). */
-    empty?: string[] }>;
-  warnings: string[]; questions: string[];
-  /** The designer has looked it over (the Plan screen folds away). */
-  reviewed?: boolean;
-};

@@ -54,7 +54,6 @@ import { execFile } from 'node:child_process';
 import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
 import { understand, correct, type FileIn } from './understand.ts';
-import { plan, type PlanIn } from './planner.ts';
 import { briefContent } from './content.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX, LOCATE } from './prompts.ts';
@@ -521,8 +520,7 @@ const server = createServer(async (req, res) => {
         return send(200, { ok: await sessions.remove(id) });
     }
 
-    // The campaign planner (understand.ts, planner.ts): what each of a brief's files is, then the
-    // render plan. The app checks the plan (src/sheet/planCheck.ts).
+    // What each of a brief's files is (understand.ts).
     if (url.pathname === '/ai/understand' && req.method === 'POST') {
       const { files, products } = JSON.parse(await body(req)) as { files?: FileIn[]; products?: string[] };
       return send(200, await understand(Array.isArray(files) ? files : [], Array.isArray(products) ? products : []));
@@ -539,12 +537,6 @@ const server = createServer(async (req, res) => {
       if (!brief?.trim()) return send(400, { error: 'no brief' });
       const r = await briefContent(brief);
       return r.content ? send(200, r) : send(502, r);
-    }
-    if (url.pathname === '/ai/plan' && req.method === 'POST') {
-      const input = JSON.parse(await body(req, 8_000_000)) as PlanIn;
-      if (!input?.brief || !Array.isArray(input.assets)) return send(400, { error: 'brief and assets' });
-      const r = await plan(input);
-      return r.plan ? send(200, r) : send(502, r);
     }
 
     if (url.pathname === '/ai/brief' && req.method === 'POST') {

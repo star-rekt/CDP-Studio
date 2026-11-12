@@ -2,7 +2,6 @@
  *  per brief -- by Claude, verbatim, into this form (server/content.ts), the brief reader's
  *  (cdpBrief.ts) as the fallback -- and checked: words not in the brief are dropped. */
 import { readCdpBrief } from './cdpBrief';
-import { fromBrief } from '../sheet/plan';
 
 export type ContentProduct = { name: string; line?: string; body?: string; cta?: string; variant?: string;
   /** Its Backcountry style code, when the brief gives one: how its catalogue shots are known. */
@@ -26,6 +25,18 @@ export function contentFromReader(text: string, title = ''): Content {
   return { brand: b.brand, headline: b.copy.headline, subheadline: b.copy.subheadline, intro: b.copy.body, about: b.copy.intro,
     cta: b.copy.cta, products, ...(closer ? { closer: { title: closer.tagline ?? closer.title, line: closer.body } } : {}),
     motion: /\b(?:gif|animated|animation|cinemagraph|motion)\b/i.test(text) };
+}
+
+/** Words compared as a reader would: entities, quotes, dashes and spacing evened out. */
+const plain = (s: string) => s
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, '&').replace(/&quot;/g, '"')
+  .replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ')
+  .toLowerCase().trim().replace(/[.!]+$/, '');
+
+/** Whether words came from the brief, or are the house's stock buttons. */
+function fromBrief(words: string, brief: string) {
+  const w = plain(words);
+  return !w || plain(brief).includes(w) || ['shop now', 'shop all'].includes(w);
 }
 
 /** Content checked against the brief: any words not in it are dropped (never invented copy). */

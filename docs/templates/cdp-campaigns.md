@@ -205,6 +205,18 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the render plan removed; brief pictures upright and framed
+  around their subject.** The render plan (`/ai/plan`, `server/planner.ts`, `planCampaign`, `sheet/plan.ts`,
+  the Plan screen `PlanReview`, `RenderPlan` on sheets, `planFeed`/plan text, `check:plan`) is gone: a CDP
+  brief is built, saved and opened as before the plan (`buildSheet`, `saveSession`), its files dealt by
+  `briefFeed`; saved sessions with a `renderPlan` field load and ignore it. The Lego pilot
+  (`sheet/assemble.ts`, `sheet/roles.ts`, `scripts/pilot-email.mts`) and `cdp-campaigns/slots.ts` went with it
+  (superseded by `src/render/figma-model/assemble.ts`). Figma-model assembly: every picture it places is
+  upright (a template's turned cut-out no longer turns a brief's photo); a cover photo is framed by its
+  subject analysis (`analysisFor`), every offset and zooms 1-1.5 tried, so the subject stays whole and off the
+  row's words and buttons; a user's own zoom or pan overrides it. VALLON in the POC email: 9 pictures, all
+  upright; the closer's face clears "SHOP ALL VALLON", but the button, two-thirds of the banner's width,
+  still covers the subject's chest -- no framing of that photo clears it.
 - **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer on every CDP board.** All 35 lab
   frames captured whole (`scripts/figma-capture.mjs`, node ids from each lab `source.json`) and scored
   against Figma's own render (`scripts/figma-model-score.mjs`). 34 of 35 now score 96.75%-99.84% (lowest:
