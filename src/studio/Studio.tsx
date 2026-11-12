@@ -45,9 +45,6 @@ import type { EmailPart, Sheet, SheetAsset } from '../sheet/types';
 import { Sections } from './Sections';
 import { hasSections } from '../render/emailSections';
 import { ORDER, nameOf, statusOf, confirming, editIds } from './assets';
-import { ModelCopy, ModelPanel, ModelReview, SelectionBox, modelPointerDown, type Sel } from './ModelEdit';
-import { MODEL_FORMATS, modelize, modelSlugOf } from '../render/figma-model/session';
-import { useCapture } from '../render/figma-model/captures';
 
 
 /** A copy field's label, from its id: what it is, not where it sits. */
@@ -146,16 +143,6 @@ function Campaigns() {
   // Read again whenever a campaign opens: a brief's files are added to it just before.
   useEffect(() => { listUserMedia().then(setLibrary, noop); }, [sheet?.id]);
   const save = useAutosave(sheet as Sheet, !!sheet);
-  // A campaign built into Figma designs that gains assets (more of a type, a type added) assembles them too, in the design they have.
-  const assembling = useRef(new Set<string>());
-  useEffect(() => {
-    if (!sheet?.edits.modelContent || !library.length) return;
-    const missing = sheet.assets.filter(a => MODEL_FORMATS.has(a.format) && !sheet.edits.model?.[a.id] && !assembling.current.has(a.id));
-    if (!missing.length) return;
-    missing.forEach(a => assembling.current.add(a.id));
-    void modelize(sheet, library, { only: missing.map(a => a.id) }).then(next => setSheet(s => s && ({ ...s, assets: s.assets.map(a => next.assets.find(y => y.id === a.id && missing.some(m => m.id === a.id)) ?? a),
-      edits: { ...s.edits, model: { ...next.edits.model, ...s.edits.model }, modelPick: next.edits.modelPick } })), () => {});
-  }, [sheet?.assets, sheet?.edits.modelContent, library]); // eslint-disable-line react-hooks/exhaustive-deps
   // Cmd+Z / Cmd+Shift+Z: the campaign a step back or forward.
   useUndo(sheet, setSheet);
   const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library, setLibrary,
@@ -276,9 +263,6 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const firstOpen = (f: string) => Math.max(0, sheet.assets.filter(a => a.format === f).findIndex(a => statusOf(sheet, a) !== 'done'));
   const [i, setI] = useState(() => firstOpen(start));
   const a = list[Math.min(i, list.length - 1)];
-  // On an asset drawn from Figma's own frame (render/figma-model): what is clicked on it.
-  const [msel, setMsel] = useState<Sel>(null);
-  useEffect(() => setMsel(null), [a.id]);
   const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
   // The brief's own files, fed into the slots (edit/feed.ts).
   const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null,
@@ -322,8 +306,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const [resetting, setResetting] = useState<string | null>(null);
   const resetAsset = (x: SheetAsset) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
     edits: Object.fromEntries(Object.entries(s.edits).map(([key, m]) => [key,
-      // What assembly made of a model asset (and the campaign's pick) is not the designer's to reset.
-      m && typeof m === 'object' && !Array.isArray(m) && !['model', 'modelContent', 'modelPick'].includes(key)
+      m && typeof m === 'object' && !Array.isArray(m)
         // An email and its header are one set of edits: resetting either resets both.
         ? Object.fromEntries(Object.entries(m).filter(([id]) => !editIds(x).some(own => id === own || id.startsWith(`${own}/`) || id.startsWith(`${own}~`))))
         : m])) as Sheet['edits'] }));
@@ -386,21 +369,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const carry = useRef<{ asset: string; variant: string; pics: (string | GifRecipe)[] } | null>(null);
   const photoSlots = (assetId: string) => [...document.querySelectorAll<HTMLElement>(`[data-slot][data-id^="${assetId}/"], [data-slot][data-id^="${assetId}~"]`)]
     .map(el => el.dataset.id!).filter((id, n, all) => all.indexOf(id) === n && !/\/(brand|panel|ground)\//.test(id));
-  // A design chosen for an asset drawn from Figma's own frames: the brief assembled again into it (the content is kept
-  // from the build, so no new call), the designer's changes on the old design dropped (their layers are another frame's).
-  const [assembling, setAssembling] = useState('');
-  const setModelDesign = (variant: string) => {
-    setAssembling('Assembling the brief into this design\u2026');
-    void modelize({ ...sheet, assets: sheet.assets.map(x => x.id === a.id ? { ...x, variant } : x) }, api.library, { only: [a.id] })
-      .then(next => setSheet(s => s && ({ ...s, updatedAt: next.updatedAt, assets: s.assets.map(x => next.assets.find(y => y.id === x.id && x.id === a.id) ?? x),
-        edits: { ...s.edits, model: { ...s.edits.model, [a.id]: next.edits.model![a.id] }, modelContent: next.edits.modelContent,
-          modelEdits: Object.fromEntries(Object.entries(s.edits.modelEdits ?? {}).filter(([id]) => id !== a.id)) } })),
-        e => setAssembling(`Could not assemble: ${e instanceof Error ? e.message : e}`))
-      .then(() => setAssembling(x => x.startsWith('Could not') ? x : ''));
-    setMsel(null);
-  };
   const setDesign = (variant: string) => {
-    if (MODEL_FORMATS.has(a.format) && sheet.templateId === 'cdp_campaigns' && modelSlugOf(a.format, variant)) return setModelDesign(variant);
     const cdpEmail = sheet.templateId === 'cdp_campaigns' && a.format === 'email-body';
     if (cdpEmail) carry.current = { asset: a.id, variant, pics: photoSlots(a.id)
       .map(id => sheet.edits.gif?.[id] ?? sheet.edits.pic[id]?.url).filter((x): x is string | GifRecipe => !!x) };
@@ -433,18 +402,9 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     assets: s.assets.map(x => x.id === a.id ? { ...x, parts } : x) }));
   const emailDesigns = /^email-/.test(format) && sendIndex >= 0 ? EMAIL_VARIANTS[sheet.templateId] ?? [] : [];
   const siteDesigns = SITE_VARIANTS[sheet.templateId]?.[format] ?? [];
-  // A mirrored design (image on the other side) is the coded component's; a model asset moves its pictures itself.
-  const designs = (emailDesigns.length ? emailDesigns : siteDesigns).filter(d => !(MODEL_FORMATS.has(format) && sheet.edits.model?.[a.id] && /~flip$/.test(d.id)));
+  const designs = emailDesigns.length ? emailDesigns : siteDesigns;
   const design = emailDesigns.length ? emailVariant(sheet.templateId, a.variant, sendIndex)?.id
     : siteDesigns.find(d => d.id === a.variant)?.id ?? siteDesigns[0]?.id;
-  // Drawn from Figma's own frame: it has an assembled entry for the design it is drawn with (what Cdp.tsx tests).
-  const modelOn = (x: SheetAsset) => {
-    const e = sheet.edits.model?.[x.id];
-    return !!e && MODEL_FORMATS.has(x.format) && e.slug === modelSlugOf(x.format, x.format === 'email-body'
-      ? emailVariant('cdp_campaigns', x.variant, x.scope.send ? doc.sends.findIndex(d => d.id === x.scope.send) : -1)?.id : x.variant);
-  };
-  const isModel = modelOn(a), modelData = useCapture(isModel ? sheet.edits.model![a.id].slug : undefined);
-  const down = (x: SheetAsset, kx: number) => (e: React.PointerEvent) => modelPointerDown(e, x, sheet, modelData, kx, setSheet, setMsel);
   // Something the designer added (a graphic, a text layer) can be removed again.
   const added = (m => m ? [m[2] ? 'graphic' : 'text', m[1], m[2] ?? m[3]] as const : null)(
     selected?.match(/^(.*)\/(?:graphic\/([^/]+)\/(?:mark|brand\/0|product\/0)|custom-text\/([^/]+))$/));
@@ -473,17 +433,15 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
         <button onClick={() => setI(Math.min(list.length - 1, i + 1))} disabled={i === list.length - 1} aria-label="Next">›</button>
       </nav>}
       {!fine && <span className="st-quiet st-label">{a.label}</span>}
-      {!fine && isModel && <ModelReview sheet={sheet} asset={a} />}
     </header>
     <div className="st-body" style={{ gridTemplateColumns: `${cols[0]}px 6px 1fr 6px ${cols[1]}px` }}>
       <aside className="st-copy">
         <h3>Copy</h3>
-        {isModel ? <ModelCopy sheet={sheet} asset={a} setSheet={setSheet} sel={msel} select={setMsel} /> : <>
         {fields.filter(f => isMain(a.id, f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={f.role && FIELDS[f.role] ? FIELDS[f.role] : fieldName(a.id, f.id)} sheet={sheet} setSheet={setSheet} />)}
         {!fields.some(f => isMain(a.id, f)) && <p className="st-quiet">Nothing from the brief on this one.</p>}
         {fields.some(f => !isMain(a.id, f)) && <details className="st-more"><summary>More copy</summary>
           {fields.filter(f => !isMain(a.id, f)).map(f => <Field key={f.id} f={f} fit={fits[f.id]} name={f.role && FIELDS[f.role] ? FIELDS[f.role] : fieldName(a.id, f.id)} sheet={sheet} setSheet={setSheet} />)}
-        </details>}</>}
+        </details>}
       </aside>
       <div className="st-split" onMouseDown={drag(0)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       <section className="st-stage" ref={pane}>
@@ -508,12 +466,11 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
           </>}
         </div>
         {/* The asset at the zoom (CSS zoom, as the editing tools measure it), and the grid over it. */}
-        {!fine && <div className="col st-canvas" style={{ width: a.size[0] * k }} onPointerDown={isModel ? down(a, k) : undefined}>
+        {!fine && <div className="col st-canvas" style={{ width: a.size[0] * k }}>
           <div ref={stage} className="scaler" style={{ '--z': k, width: a.size[0] } as React.CSSProperties}>
             <BriefFiles.Provider value={briefFiles}><One asset={a} doc={doc} template={template} outlook={outlook} /></BriefFiles.Provider>
           </div>
           {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${cell}px ${cell}px` }} />}
-          {isModel && <SelectionBox asset={a} sel={msel} tick={[sheet.edits.modelEdits?.[a.id], k]} />}
         </div>}
         {/* Fine-tune: side by side; the one clicked into is the current asset. */}
         {fine && <div className="st-row-assets">{list.map((x, j) => {
@@ -521,18 +478,16 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
           return <article key={x.id} className={`st-fine-asset${j === i ? ' is-current' : ''}`} onMouseDownCapture={() => setI(j)}>
             <header>
               <b>{x.label}</b>
-              {modelOn(x) && <ModelReview sheet={sheet} asset={x} />}
               <span className={`st-state is-${sx}`}>{sx === 'done' ? 'Confirmed' : sx === 'changed' ? 'Changed' : ''}</span>
               <button className="st-link" onClick={() => { if (resetting === x.id) { resetAsset(x); setResetting(null); } else setResetting(x.id); }}
                 onBlur={() => setResetting(null)}>{resetting === x.id ? 'Click again' : 'Reset'}</button>
             </header>
-            <div className="col st-canvas" style={{ width: x.size[0] * kx }} onPointerDown={j === i && modelOn(x) ? down(x, kx) : undefined}>
+            <div className="col st-canvas" style={{ width: x.size[0] * kx }}>
               <div ref={j === i ? stage : undefined} className="scaler" style={{ '--z': kx, width: x.size[0] } as React.CSSProperties}>
                 <BriefFiles.Provider value={briefFiles}><One asset={x} doc={doc} template={template} outlook={outlook} /></BriefFiles.Provider>
               </div>
               {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${x.size[0] / grid * kx}px ${x.size[0] / grid * kx}px` }} />}
               <Marquee active={boxSelect} />
-              {j === i && modelOn(x) && <SelectionBox asset={x} sel={msel} tick={[sheet.edits.modelEdits?.[x.id], kx]} />}
             </div>
           </article>;
         })}</div>}
@@ -543,20 +498,15 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
         {designs.length > 1 && <><h3>Design</h3>
           <select value={design} onChange={e => setDesign(e.target.value)}>
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-          {assembling && <p className="st-quiet">{assembling}</p>}
-          {isModel && sheet.edits.modelPick?.[format]?.runnerUp && sheet.edits.modelPick[format].best === a.variant
-            && <p className="st-quiet">Runner-up: <button type="button" className="st-link" onClick={() => setDesign(sheet.edits.modelPick![format].runnerUp!)}>
-              {designs.find(d => d.id === sheet.edits.modelPick![format].runnerUp)?.name ?? sheet.edits.modelPick[format].runnerUp}</button></p>}</>}
-        {format === 'email-body' && !isModel && hasSections(sheet.templateId) && design && <><h3>Sections</h3>
+          </select></>}
+        {format === 'email-body' && hasSections(sheet.templateId) && design && <><h3>Sections</h3>
           <Sections templateId={sheet.templateId} asset={a} brief={doc.sends[sendIndex]?.sections} design={design} setParts={setParts}
             show={(part, top) => {
               const el = stage.current?.querySelector(`[data-part="${part}"]`), at = pane.current;
               if (!at) return;
               at.scrollTo({ top: el ? at.scrollTop + el.getBoundingClientRect().top - at.getBoundingClientRect().top - 24 : top * k, behavior: 'smooth' });
             }} /></>}
-        {isModel ? <ModelPanel sheet={sheet} asset={a} setSheet={setSheet} sel={msel} select={setMsel} library={api.library} />
-        : fine && api.selectedGroup.length > 0 ? <GroupRow /> : <>
+        {fine && api.selectedGroup.length > 0 ? <GroupRow /> : <>
         {!picked && <><p className="st-quiet">Click a photo, logo or line of copy on the asset to change it.</p>
           {a.custom && <FrameSize asset={a} onSize={size => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
             plan: { ...s.plan, customSizes: { ...s.plan?.customSizes, [a.id]: size } },
@@ -716,13 +666,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     }
     try {
       const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
-      let sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
-      // CDP: the brief assembled into each asset's lab design, drawn from Figma's own frames (render/figma-model): the design
-      // the pick chooses for each format, the content read once, the files read (cached).
-      if (cdp) {
-        try { sheet = await modelize(sheet, await listUserMedia(), { pick: true, say: setStep }); }
-        catch (e) { lines.push(`The brief could not be assembled into the Figma designs (the flattened ones are used): ${e instanceof Error ? e.message : String(e)}`); }
-      }
+      const sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
       await saveSession(sheet);
       if (cdp) {
         const asked = readCdpBrief(text).deliverables;
