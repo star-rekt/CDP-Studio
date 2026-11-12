@@ -68,6 +68,34 @@ const covers = (a: Box, b: Box) => { const w = Math.min(a.x + a.w, b.x + b.w) - 
   return w > 0 && h > 0 && (w * h) / Math.min(a.w * a.h, b.w * b.h) >= 0.8; };
 const GENERIC_BUTTON = /^(shop( now| all)?|learn more|discover|explore|see more)\.?$/i;
 
+/** A row's picture slots, as the designer built them: a slot is a panel -- the largest filled layer a picture
+ *  lies on, under 60% of the row and with no words on it -- with everything drawn on it (a cut-out, a fold, an inset frame). A picture on
+ *  no panel is its own slot; pictures inside a slot already taken (its cut-out, a GIF's frames) are part of it. */
+type Slot = { surface: FNode; box: Box; on: FNode[]; cut: FNode; card: boolean };
+function slotsOf(row: FNode, rowBox: Box, pics: Pic[]): Slot[] {
+  const all: FNode[] = [], up = new Map<FNode, FNode>();
+  (function walk(n: FNode) { for (const c of n.children ?? []) { if (!shown(c) || !c.absoluteBoundingBox) continue; up.set(c, n); all.push(c); walk(c); } })(row);
+  const area = (b: Box) => b.w * b.h;
+  const within = (outer: Box, b: Box, by: number) => Math.max(0, Math.min(outer.x + outer.w, b.x + b.w) - Math.max(outer.x, b.x))
+    * Math.max(0, Math.min(outer.y + outer.h, b.y + b.h) - Math.max(outer.y, b.y)) >= by * area(b);
+  const hasText = (n: FNode): boolean => n.type === 'TEXT' || (n.children ?? []).some(hasText);
+  const filled = (n: FNode) => (n.fills ?? []).some(f => f.visible !== false);
+  // A layer with words on it is a card (a section's ground), not a picture's panel.
+  const words = all.filter(n => n.type === 'TEXT').map(boxOf);
+  const card = (b: Box) => words.some(w => within(b, w, 0.5));
+  const slots: Slot[] = [];
+  for (const p of [...pics].sort((a, b) => b.area - a.area)) {
+    if (slots.some(sl => within(sl.box, p.box, 0.9))) continue;
+    const panel = all.filter(n => filled(n) && !hasText(n) && area(boxOf(n)) > p.area * 1.05 && area(boxOf(n)) < 0.6 * area(rowBox) && within(boxOf(n), p.box, 0.95) && !card(boxOf(n)))
+      .sort((a, b) => area(boxOf(b)) - area(boxOf(a)))[0];
+    const surface = panel ?? p.n, box = boxOf(surface), above = new Set<FNode>();
+    for (let a = up.get(surface); a; a = up.get(a)) above.add(a);
+    const on = all.filter(n => n !== surface && !above.has(n) && !hasText(n) && within(box, boxOf(n), 0.9));
+    slots.push({ surface, box, on, cut: panel ? p.n : surface, card: card(box) });
+  }
+  return slots;
+}
+
 /** The frame's logo layers: a component or vector named as a logo, or as the brand whose board it is. */
 function logosOf(doc: FNode, brands: RegExp) {
   const out: FNode[] = [];
@@ -158,9 +186,30 @@ export function assembleModel(data: Captured, c: Content, files: File[]) {
       say(words[0], p.name);
       say(words[1], [p.line, p.body].filter(Boolean).join(' ') || undefined);
       s.texts.filter(t => t.button && !GENERIC_BUTTON.test((t.n.characters ?? '').trim())).forEach(t => { over.text![t.n.id] = p.cta ?? 'Shop Now'; });
-      // Its pictures: product i's own, biggest slot first; a slot left over is hidden (never another brand's product).
+      // Its pictures, one treatment for the whole row (never mixed). On a card, as drawn (above). Otherwise with photos, every picture fills its whole
+      // slot and what was drawn on the slot (a cut-out, a fold, an inset) goes -- no borders anywhere; with only
+      // product shots, each is cut out and laid on its slot as the designer drew it. A slot left over is hidden
+      // (never another brand's product).
       const mine = picturesFor(product).filter(f => !used.has(f.id));
-      gs.forEach(g => { const f = mine.shift(); if (f) put(g[0], f); else hide(g[0].n); g.slice(1).forEach(q => hide(q.n)); });
+      const slots = slotsOf(s.n, s.box, s.pics.filter(p => !swatch(p)));
+      // A slot with the row's words on it is a card: the product goes in the room the words leave, as drawn.
+      const cards = slots.every(sl => sl.card);
+      const photos = !cards && mine.some(f => f.read.kind === 'lifestyle');
+      const shotsFirst = (a: File, b: File) => +(a.read.kind === 'lifestyle') - +(b.read.kind === 'lifestyle');
+      const order = cards ? [...mine].sort(shotsFirst) : [...mine].sort((a, b) => -shotsFirst(a, b));
+      slots.forEach(sl => {
+        const f = order.shift();
+        if (!f) { hide(sl.surface); sl.on.forEach(hide); return; }
+        used.add(f.id);
+        if (cards) put({ n: sl.surface, box: sl.box, area: sl.box.w * sl.box.h }, f);
+        else if (photos) {
+          over.image![sl.surface.id] = { src: f.src, fit: f.read.kind === 'lifestyle' ? 'cover' : 'contain', upright: true };
+          sl.on.forEach(hide);
+        } else {
+          over.image![sl.cut.id] = { src: f.src, fit: 'contain', cut: true, upright: true };
+          sl.on.filter(n => n !== sl.cut && s.pics.some(p => p.n === n)).forEach(hide);
+        }
+      });
       if (!picturesFor(product).length) needs.push(`${p.name}: no picture among the brief's files`);
       product++;
     } else if (s.kind === 'closer') {

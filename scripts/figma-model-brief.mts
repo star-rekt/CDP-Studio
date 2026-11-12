@@ -53,7 +53,7 @@ try {
     const r = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2;
     const changed = new Set(${JSON.stringify(Object.keys(a.over.text ?? {}))});
     const texts = [...document.querySelectorAll('[data-figma-text]')].filter(e => e.offsetParent && e.textContent.trim() && changed.has(e.dataset.figma));
-    const pics = [...document.querySelectorAll('[data-override-image][data-fit="contain"] > div')];
+    const pics = [...document.querySelectorAll('[data-override-image][data-fit="contain"] [data-picture]')];
     const overlaps = [];
     for (const p of pics) for (const t of texts) if (hit(r(t.firstElementChild ?? t), r(p)) && !/^shop/i.test(t.textContent.trim())) overlaps.push(t.textContent.trim().slice(0, 40));
     // Spilling out: a fixed box overflowed, or the words run past a frame that clips them.

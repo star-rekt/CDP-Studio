@@ -205,6 +205,15 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), picture slots, one treatment a row.** Figma-model assembly
+  fills slots, not layers: a slot is a panel (the largest filled layer a picture lies on, under 60% of its row,
+  no words on it) with everything drawn on it (cut-out, fold, inset). A row with photos fills every slot
+  whole and removes what was on the panels (no borders, no notch); a row with only product shots cuts each
+  out (`cutOut`, on this machine) and lays it on its panel as drawn; a slot carrying the row's words (a card,
+  as Rossignol's) takes a product shot in the room the words leave, nothing on it hidden. A picture can now
+  go on a layer with no image fill of its own. The brief check measures the picture itself (`data-picture`),
+  not the edit wrapper (it reported overlaps that were not there). VALLON/POC and Rossignol: 0 copy over a
+  picture, 0 text spilling.
 - **2026-11-12 (branch `cdp-email-sections`), the render plan removed; brief pictures upright and framed
   around their subject.** The render plan (`/ai/plan`, `server/planner.ts`, `planCampaign`, `sheet/plan.ts`,
   the Plan screen `PlanReview`, `RenderPlan` on sheets, `planFeed`/plan text, `check:plan`) is gone: a CDP

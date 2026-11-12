@@ -7,7 +7,7 @@
  *  Scored against Figma's own render of the same frame (public/figma-model/<slug>/figma.png). */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { analysisFor, type Box } from '../../model/analysePhoto';
-import { pending } from '../../edit/cutout';
+import { pending, cutOut } from '../../edit/cutout';
 
 /* ---- The parts of Figma's node format this draws (REST API, files/:key/nodes?geometry=paths). ---- */
 type Color = { r: number; g: number; b: number; a: number };
@@ -176,7 +176,9 @@ function TextRuns({ n, text }: { n: FNode; text: string }) {
 export type ImageOverride = { src: string; fit: 'cover' | 'contain'; band?: [number, number];
   /** The picture's own edit, inside its layer (which stays, and clips): its angle in degrees, its zoom (1 = fitted),
    *  its offset as a fraction of the layer. `upright`: the layer's own Figma turn is cancelled, its centre kept. */
-  rotate?: number; zoom?: number; pan?: [number, number]; upright?: boolean };
+  rotate?: number; zoom?: number; pan?: [number, number]; upright?: boolean;
+  /** A product shot cut out of its background (on this machine) and laid on the layer with no ground of its own. */
+  cut?: boolean };
 /** A logo layer swapped: for the brief's logo file, or the brand's name set as a wordmark (dark or white). */
 export type LogoOverride = { src?: string; wordmark?: string; dark?: boolean };
 export type Overrides = { text?: Record<string, string>; image?: Record<string, ImageOverride>; hidden?: Record<string, boolean>; logo?: Record<string, LogoOverride> };
@@ -298,6 +300,7 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
   return <div data-figma={n.id} {...(depth === 1 ? { 'data-figma-row': '' } : {})} style={{ ...style, ...box }}>
     {fills.map((p, i) => i === top && image ? <Replaced key={i} id={n.id} image={image} radius={style.borderRadius} />
       : <FillLayer key={i} p={p} w={w} h={h} ctx={ctx} radius={style.borderRadius} />)}
+    {image && top < 0 && <Replaced id={n.id} image={image} radius={style.borderRadius} />}
     {(n.children ?? []).map(c => <Node key={c.id} n={c} ctx={ctx} parent={n} over={over} depth={depth + 1} />)}
     <Strokes n={n} />
   </div>;
@@ -332,8 +335,11 @@ function Replaced({ id, image, radius }: { id: string; image: ImageOverride; rad
   const ref = useRef<HTMLDivElement>(null);
   const [ground, setGround] = useState<string>('transparent');
   const [band, setBand] = useState<[number, number]>(image.band ?? [0, 1]);
+  // A cut product: its cut-out (made once, on this machine), laid on the layer's own fills.
+  const [src, setSrc] = useState(image.cut ? '' : image.src);
+  useEffect(() => { if (!image.cut) { setSrc(image.src); return; } let live = true; void cutOut(image.src).then(c => { if (live) setSrc(c); }); return () => { live = false; }; }, [image.src, image.cut]);
   useEffect(() => {
-    if (image.fit !== 'contain') return;
+    if (image.fit !== 'contain' || image.cut) return;
     // The ground: the picture's own corner colour (a packshot's studio white or grey).
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => { try { const c = document.createElement('canvas'); c.width = 8; c.height = 8; const g = c.getContext('2d')!; g.drawImage(img, 0, 0, 8, 8);
@@ -377,10 +383,10 @@ function Replaced({ id, image, radius }: { id: string; image: ImageOverride; rad
   // The picture's own pan, turn and zoom, about the layer's centre; the layer clips it.
   const [zm, rot, pan] = [image.zoom ?? 1, image.rotate ?? 0, image.pan ?? [0, 0]];
   const edited = zm !== 1 || rot !== 0 || pan[0] !== 0 || pan[1] !== 0;
-  return <div ref={ref} data-override-image={id} data-fit={image.fit} style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', background: image.fit === 'contain' ? ground : undefined, overflow: edited ? 'hidden' : undefined }}>
+  return <div ref={ref} data-override-image={id} data-fit={image.fit} style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', background: image.fit === 'contain' && !image.cut ? ground : undefined, overflow: edited ? 'hidden' : undefined }}>
     <div style={{ position: 'absolute', inset: 0, ...(edited ? { transform: `translate(${pan[0] * 100}%, ${pan[1] * 100}%) rotate(${rot}deg) scale(${zm})` } : {}) }}>
-    <div style={{ position: 'absolute', left: '4%', right: '4%', top: `${band[0] * 100}%`, bottom: `${(1 - band[1]) * 100}%`,
-      background: `url("${image.src}") ${crop ?? `center / ${image.fit}`} no-repeat`, ...(image.fit === 'cover' ? { left: 0, right: 0, top: 0, bottom: 0 } : {}) }} />
+    <div data-picture style={{ position: 'absolute', left: '4%', right: '4%', top: `${band[0] * 100}%`, bottom: `${(1 - band[1]) * 100}%`,
+      background: src ? `url("${src}") ${crop ?? `center / ${image.fit}`} no-repeat` : undefined, ...(image.fit === 'cover' ? { left: 0, right: 0, top: 0, bottom: 0 } : {}) }} />
     </div>
   </div>;
 }
