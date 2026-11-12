@@ -10,9 +10,9 @@ const store = (body: Blob) => fetch('/api/gif/file', { method: 'POST', body })
   .then(r => r.ok ? r.json() as Promise<{ src: string }> : r.json().then(e => { throw new Error(e.error ?? r.statusText); }))
   .then(r => r.src);
 
-/** Cut-outs still being made on this page: the export waits for none (server/shot.ts SETTLED), or it
- *  photographs a product slot between its picture and its cut-out. */
-const pending = (by: number) => { const w = globalThis as { __cutting?: number }; w.__cutting = (w.__cutting ?? 0) + by; };
+/** Work still under way on this page -- a cut-out being made, a photo being placed round its subject:
+ *  the export waits for none (server/shot.ts SETTLED), or it photographs a slot half done. */
+export const pending = (by: number) => { const w = globalThis as { __cutting?: number }; w.__cutting = (w.__cutting ?? 0) + by; };
 
 /** The cut-out's address, or the picture's own when it can't be cut out. */
 export function cutOut(src: string): Promise<string> {

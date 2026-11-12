@@ -16,7 +16,8 @@ import { resolveBrief, sendsOf } from './sheet/build';
 import { templateById } from './templates/registry';
 import { specById, outlookFor } from './templates/spec';
 import { One } from './render/One';
-import { Ctx, EMPTY } from './edit/store';
+import { Ctx, EMPTY, type Edits } from './edit/store';
+import { useEditApi } from './edit/useEditApi';
 import { ZONE_LIST } from './model/compose';
 import { placeOn, safeBox } from './model/safe';
 import { toSvg } from './render/toSvg';
@@ -25,17 +26,6 @@ import { GifTime } from './gif/GifSlot';
 import { BriefFiles } from './edit/feed';
 import type { Sheet } from './sheet/types';
 import { listUserMedia, type UserMedia } from './model/userMedia';
-
-const NOOP = {
-  mode: 'preview' as const, selected: null, selectedGroup: [], library: [],
-  select: () => {}, toggleGroup: () => {}, addToGroup: () => {}, setGroup: () => {}, clearGroup: () => {},
-  setText: () => {}, nudge: () => {}, resize: () => {},
-  setPic: () => {}, setGif: () => {}, setPaint: () => {}, reset: () => {}, resetAll: () => {},
-  addLibrary: async () => { throw new Error('preview is read only'); },
-  retagLibrary: async () => {}, removeLibrary: async () => {},
-  addGraphic: () => '', removeGraphic: () => {},
-  addCustomText: () => '', removeCustomText: () => {}, setCustomBackground: () => {},
-};
 
 const Say = ({ children }: { children: string }) =>
   <pre style={{ font: '14px monospace', padding: 24 }}>{children}</pre>;
@@ -65,6 +55,12 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [library, setLibrary] = useState<UserMedia[] | null>(null);
   const [err, setErr] = useState('');
+  // The real edit api, over edits kept here and never saved: what the page does on its own as it
+  // draws -- smart placement cropping a brief's photo round its subject, moving the copy clear --
+  // takes effect in the shot, as it does in the studio, for an asset nobody has opened.
+  const [live, setLive] = useState<Edits | null>(null);
+  const api = useEditApi({ edits: live ?? sheet?.edits ?? EMPTY, setEdits: f => setLive(e => f(e ?? sheet?.edits ?? EMPTY)),
+    library: library ?? [], setLibrary: () => {}, mode: 'preview' });
 
   useEffect(() => {
     loadSession(session).then(setSheet,
@@ -121,7 +117,7 @@ export default function Shot({ id, session }: { id: string; session: string }) {
   const band = safeBox(zone, asset.size[0], asset.size[1]);
 
   return (
-    <Ctx.Provider value={{ ...NOOP, edits: sheet.edits ?? EMPTY, library: library ?? [] }}>
+    <Ctx.Provider value={api}>
       {/* A GIF holds still for a photograph: its first image (what Outlook shows), the moment
           &t= names, or one window.__gifTime sets (the composite .gif, server/gif/slot.ts). */}
       <GifTime.Provider value={gifTime}>

@@ -13,7 +13,7 @@ import { GalleryTabs } from './GalleryTabs';
 import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { PHOTOS } from '../model/media';
 import { galleryPhotos } from '../model/boardPhotos';
-import { cutOut } from './cutout';
+import { cutOut, pending } from './cutout';
 import { FeedCtx } from './feed';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
@@ -181,7 +181,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     if (!SMART_PLACEMENT || !natural || !box.current || zoomOrigin) return;
     const stale = p.auto && (p.autoFor !== srcKey(src) || p.autoV !== PLACEMENT_VERSION);
     if (!stale && !briefPhoto) return;
-    void autoPlace({ id, box: box.current, natural, initialScale, src, api });
+    pending(1);
+    void autoPlace({ id, box: box.current, natural, initialScale, src, api }).finally(() => pending(-1));
   }, [p.auto, p.autoFor, p.autoV, briefPhoto, src, natural]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow: while a designer crops by hand, the copy re-places itself around

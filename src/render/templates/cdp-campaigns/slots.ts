@@ -71,6 +71,18 @@ function asPlanned(s: DesignSlot, frameW: number, sections?: { kind: string; lab
 
 /** Every option for a format, as the planner is shown it. */
 export function planOptions(format: string): PlanOption[] {
+  const all = labOptions(format);
+  // The PLP card's picture is a lifestyle photo (people using the product), not a product packshot (the user, 2026-11-12).
+  if (/^plp-card-/.test(format)) for (const o of all) {
+    o.about += ' Its picture is a lifestyle photo -- people using the product -- not a product packshot.';
+    o.slots = o.slots.map(s => s.kind === 'picture' ? { ...s, wants: 'lifestyle' } : s);
+  }
+  // A design mirrored: the image on the other side (Cdp.tsx FLIPS).
+  const side = format === 'plp-card-desktop' ? ['image left', 'image right'] : format === 'lp-desktop' ? ['header image right', 'header image left'] : null;
+  return side ? all.flatMap(o => [{ ...o, name: `${o.name} · ${side[0]}` }, { ...o, id: `${o.id}~flip`, name: `${o.name} · ${side[1]}` }]) : all;
+}
+
+function labOptions(format: string): PlanOption[] {
   if (SOCIAL_FORMATS.has(format)) return Object.values(SOCIAL);
   if (CODED[format]) return CODED[format];
   // The LP desktop is design 2 (design 1 is a placeholder, not offered to the planner).

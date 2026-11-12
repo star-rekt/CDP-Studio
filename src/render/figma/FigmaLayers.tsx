@@ -38,6 +38,12 @@ export type Band = { top: number; height: number; blocks: string[]; name?: strin
   /** The layer saying the section's title, and words to say there instead (a brief's header). */
   title?: string; heading?: string };
 export const FigmaBand = createContext<Band | null>(null);
+
+/** A frame drawn mirrored left to right at one level (the user, 2026-11-12: "image left or right"): the
+ *  direct children of this layer -- or of the frame itself, 'frame' -- swap sides across its width,
+ *  each still laid out inside as the board has it (the picture and the copy trade places, the copy's
+ *  own lines don't). */
+export const FlipCtx = createContext<string | undefined>(undefined);
 export const useBand = () => useContext(FigmaBand);
 
 const blendOf = (b?: string) => b ? b.toLowerCase().replace(/_/g, '-') as CSSProperties['mixBlendMode'] : undefined;
@@ -210,10 +216,14 @@ function Layer({ id, layout, kids, slots, nudges, plain, bare }: { id: string; l
   plain?: boolean;
   /** Without its own fill and stroke: what's in it, over a slot that draws its shape (a pill). */
   bare?: boolean }) {
+  const flip = useContext(FlipCtx);
   const l = layout.layers[id];
   if (!l.visible) return null;
   const parent = l.parent ? layout.layers[l.parent] : null;
   const placed = placeIn(l, parent) as CSSProperties & { width: number; height: number };
+  // Mirrored at this level: its place across its parent's width (the frame's at the top).
+  if (flip && (flip === 'frame' ? !l.parent : l.parent === flip) && typeof placed.left === 'number')
+    placed.left = (parent ? parent.w : layout.size[0]) - placed.left - placed.width;
   const nudge = nudges[id] ?? {};
   const move = nudge.dx || nudge.dy ? ` translate(${nudge.dx ?? 0}px, ${nudge.dy ?? 0}px)` : '';
   const box = { ...placed, transform: `${placed.transform ?? ''}${move}` || undefined };

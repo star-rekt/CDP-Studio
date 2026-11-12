@@ -3,7 +3,7 @@
  *  the format's first. An email is drawn as its sections (sections.ts), the
  *  designer's notes over it left out. */
 import type { SheetAsset } from '../../../sheet/types';
-import { FigmaBand } from '../../figma/FigmaLayers';
+import { FigmaBand, FlipCtx } from '../../figma/FigmaLayers';
 import { sectionName } from '../../emailSections';
 import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
@@ -12,6 +12,10 @@ import { CdpSocial, SOCIAL_FORMATS } from './Social';
 import { CdpHpCard } from './HpCard';
 import { CdpCplpModule, CPLP_FORMATS } from './Cplp';
 import { CdpBanner, BANNER_FORMATS } from './Banners';
+
+/** What a mirrored design swaps (FlipCtx): the PLP desktop card's picture and copy (the frame's own
+ *  layers), the LP's header card's (Card Hero, 2094:4495). */
+export const FLIPS: Record<string, string> = { 'plp-card-desktop': 'frame', 'lp-desktop:design-2': '2094:4495' };
 
 /** Whether the boards have a design for this format. */
 export const cdpHas = (format: string) => format === 'hp-card' || CPLP_FORMATS.has(format) || format === 'secondary-email' || BANNER_FORMATS.has(format)
@@ -31,11 +35,14 @@ export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
     return Block ? <Block asset={asset} /> : <div className="gap">no secondary block</div>;
   }
   const list = DESIGNS.filter(d => d.format === asset.format);
+  // A design mirrored (image on the other side): `<design>~flip`.
+  const base = design?.replace(/~flip$/, ''), flipped = !!design?.endsWith('~flip');
   // The LP desktop is design 2 unless design 1 (a placeholder) is chosen.
-  const d = list.find(x => x.id === design) ?? (asset.format === 'lp-desktop' ? list.find(x => x.id === 'design-2') : undefined) ?? list[0];
+  const d = list.find(x => x.id === base) ?? (asset.format === 'lp-desktop' ? list.find(x => x.id === 'design-2') : undefined) ?? list[0];
   const Design = d && COMPONENTS[d.component];
   if (Design && asset.format === 'email-body' && d.sections) return <CdpEmail asset={asset} design={d.id} width={d.size[0]} />;
-  return Design ? <Design asset={asset} /> : <div className="gap">no CDP design for {asset.format}</div>;
+  const flip = flipped ? FLIPS[`${asset.format}:${d?.id}`] ?? FLIPS[asset.format] : undefined;
+  return Design ? <FlipCtx.Provider value={flip}><Design asset={asset} /></FlipCtx.Provider> : <div className="gap">no CDP design for {asset.format}</div>;
 }
 
 /** An email as its sections: each its design drawn as one band (FigmaBand),

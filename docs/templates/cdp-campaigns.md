@@ -205,6 +205,18 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), HP card auto-placed; image left or right; PLP lifestyle**:
+  - **HP card:** its copy (logo, headline, line, button) is one copy block; smart placement crops the
+    brief's photo round its subject and moves the copy clear of it. The left shade gave way to a light one
+    over the whole photo. The export page now runs the real edit api over unsaved edits (`Shot.tsx`), so
+    what the page does on its own (placing a photo, moving its copy) is in the shot for an asset nobody
+    opened; the export waits for placements as for cut-outs (`pending`, cutout.ts). Known: on the VALLON
+    card the button was moved past the right edge -- to fix.
+  - **Image left or right:** the PLP desktop card (both designs) and the LP's header (design 2's Card
+    Hero) can be mirrored: `<design>~flip` in the picker ("image right" / "header image left"), drawn by
+    `FlipCtx` (FigmaLayers): the picture and the copy trade places, each laid out inside as the board has it.
+  - **PLP card:** its picture is a lifestyle photo, not a product packshot (the planner is told; the slot
+    wants lifestyle).
 - **2026-11-12 (branch `cdp-email-sections`), Brand logo removed as an asset** (the user: "we do not
   need Brand logo; these are just PNGs"). The brand's logo files are its own PNGs, not a design: no
   `brand-logo` format, design, picker or planner entry; a brief's "logo 320x150 PNG" adds nothing. Taken

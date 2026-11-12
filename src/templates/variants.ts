@@ -83,9 +83,13 @@ export const SITE_VARIANTS: Record<string, Record<string, { id: string; name: st
     ...CPLP_MODULE_DESIGNS,
     // A secondary email: the secondary blocks.
     'secondary-email': CDP.filter(d => d.format === 'email-section' && d.sections?.[0]?.kind === 'secondary').map(d => ({ id: d.id, name: d.name })),
-    // The LP desktop: design 2 (the default), design 1 (a placeholder for now).
-    'lp-desktop': ['design-2', 'design-1'].map(id => CDP.find(d => d.format === 'lp-desktop' && d.id === id)!)
-      .map(d => ({ id: d.id, name: d.id === 'design-1' ? `${d.name} (placeholder)` : d.name })) },
+    // The LP desktop: design 2 (the default), its header's image right or left; design 1 (a placeholder for now).
+    'lp-desktop': [{ id: 'design-2', name: `${CDP.find(d => d.format === 'lp-desktop' && d.id === 'design-2')!.name} · header image right` },
+      { id: 'design-2~flip', name: `${CDP.find(d => d.format === 'lp-desktop' && d.id === 'design-2')!.name} · header image left` },
+      { id: 'design-1', name: `${CDP.find(d => d.format === 'lp-desktop' && d.id === 'design-1')!.name} (placeholder)` }],
+    // The PLP desktop card: each design with its image left (the board's) or right.
+    'plp-card-desktop': CDP.filter(d => d.format === 'plp-card-desktop').flatMap(d =>
+      [{ id: d.id, name: `${d.name} · image left` }, { id: `${d.id}~flip`, name: `${d.name} · image right` }]) },
 };
 
 /** Designs saved under an earlier id, and the board design each now is: Bump
