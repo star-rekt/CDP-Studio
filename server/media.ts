@@ -2,8 +2,9 @@
  * The original data URL also stays in any campaign that uses it, so deleting
  * a library entry never breaks an already saved design or its Figma export. */
 import { randomUUID } from 'node:crypto';
-import { readFile, rename, writeFile, mkdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { serial, writeJson } from './jsonStore.ts';
+import { join } from 'node:path';
 import { DATA } from './paths.ts';
 
 const FILE = join(DATA, 'media-library.json');
@@ -33,13 +34,13 @@ export async function list(): Promise<UserMedia[]> {
 }
 
 async function save(items: UserMedia[]) {
-  await mkdir(dirname(FILE), { recursive: true });
-  const pending = `${FILE}.${process.pid}.tmp`;
-  await writeFile(pending, JSON.stringify(items));
-  await rename(pending, FILE);
+  await writeJson(FILE, items);
 }
+/** Every change to the library, one at a time: each reads the library, changes it and writes it back. */
+const change = <T,>(job: () => Promise<T>) => serial(FILE, job);
 
 export async function add(input: unknown): Promise<UserMedia> {
+  return change(async () => {
   const value = input as Partial<UserMedia> | null;
   if (!value || typeof value.file !== 'string' ||
       !/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,/i.test(value.file))
@@ -54,11 +55,13 @@ export async function add(input: unknown): Promise<UserMedia> {
   const items = await list();
   await save([...items, item]);
   return item;
+  });
 }
 
 /** Several stored pictures at once, each kept once: a file already in the
  *  library (the same zip pulled twice) gets the new tags, not a second entry. */
 export async function addStored(entries: Stored[]): Promise<UserMedia[]> {
+  return change(async () => {
   const items = await list();
   const byFile = new Map(items.map((item, i) => [item.file, i]));
   const added: UserMedia[] = [];
@@ -78,21 +81,26 @@ export async function addStored(entries: Stored[]): Promise<UserMedia[]> {
   }
   await save(items);
   return added;
+  });
 }
 
 export async function retag(id: string, tags: unknown): Promise<UserMedia | null> {
+  return change(async () => {
   const items = await list();
   const at = items.findIndex(item => item.id === id);
   if (at < 0) return null;
   items[at] = { ...items[at], tags: cleanTags(tags) };
   await save(items);
   return items[at];
+  });
 }
 
 export async function remove(id: string): Promise<boolean> {
+  return change(async () => {
   const items = await list();
   const next = items.filter(item => item.id !== id);
   if (next.length === items.length) return false;
   await save(next);
   return true;
+  });
 }

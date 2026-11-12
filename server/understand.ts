@@ -6,6 +6,7 @@
  *  data/media-understanding.json. */
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rename, rm, writeFile, mkdir } from 'node:fs/promises';
+import { serial, writeJson } from './jsonStore.ts';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -24,11 +25,8 @@ export type FileRead = { id: string; kind: (typeof KINDS)[number]; product?: str
 const load = async (): Promise<Record<string, Omit<FileRead, 'id'>>> => {
   try { return JSON.parse(await readFile(FILE, 'utf8')); } catch { return {}; }
 };
-const save = async (table: Record<string, unknown>) => {
-  await mkdir(dirname(FILE), { recursive: true });
-  await writeFile(`${FILE}.tmp`, JSON.stringify(table));
-  await rename(`${FILE}.tmp`, FILE);
-};
+// Merged into the file as it is now, one save at a time: runs side by side never drop each other's readings.
+const save = (table: Record<string, unknown>) => serial(FILE, async () => writeJson(FILE, { ...(await load()), ...table }));
 
 /** A user's correction of a file's kind (the Plan screen), kept with the reading. */
 export async function correct(file: string, kind: FileRead['kind']) {

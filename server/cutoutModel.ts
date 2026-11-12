@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { serial, writeJson } from './jsonStore.ts';
 import { join } from 'node:path';
 import { DATA } from './paths.ts';
 
@@ -52,7 +53,5 @@ const CACHE = join(DATA, 'cutouts.json');
 const load = async (): Promise<Record<string, string>> => { try { return JSON.parse(await readFile(CACHE, 'utf8')); } catch { return {}; } };
 export async function cached(key: string): Promise<string | undefined> { return (await load())[key]; }
 export async function remember(key: string, stored: string) {
-  const all = await load(); all[key] = stored;
-  await mkdir(DATA, { recursive: true });
-  await writeFile(CACHE, JSON.stringify(all));
+  await serial(CACHE, async () => { const all = await load(); all[key] = stored; await writeJson(CACHE, all); });
 }

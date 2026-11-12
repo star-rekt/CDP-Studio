@@ -4,6 +4,7 @@
  *  Offers, prices, codes, dates and legal lines are never sent (the page keeps them out). */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { serial, writeJson } from './jsonStore.ts';
 import { join } from 'node:path';
 import { ask, firstJson } from './claude.ts';
 import { DATA } from './paths.ts';
@@ -46,7 +47,6 @@ export async function fitLines(lines: FitLine[]): Promise<{ lines: Fitted[]; cal
     const fitted = { id: l.id, text: f.text.trim(), reworded: !!f.reworded };
     cache[keyOf(l)] = fitted; out.push(fitted);
   }
-  await mkdir(DATA, { recursive: true });
-  await writeFile(CACHE, JSON.stringify(cache));
+  await serial(CACHE, async () => writeJson(CACHE, { ...(await load()), ...cache }));
   return { lines: out, calls: 1 };
 }

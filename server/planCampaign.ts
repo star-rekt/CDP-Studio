@@ -4,6 +4,7 @@
  *  missing or wrong falls back to the rules. */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { serial, writeJson } from './jsonStore.ts';
 import { join } from 'node:path';
 import { ask, firstJson } from './claude.ts';
 import { DATA } from './paths.ts';
@@ -54,7 +55,6 @@ export async function planCampaign(x: PlanIn): Promise<{ plan?: Plan; calls: num
     social: id(raw.social), story: ids(raw.story), lp: id(raw.lp), plp: id(raw.plp), billboard: id(raw.billboard),
   };
   cache[key] = plan;
-  await mkdir(DATA, { recursive: true });
-  await writeFile(CACHE, JSON.stringify(cache));
+  await serial(CACHE, async () => writeJson(CACHE, { ...(await load()), ...cache }));
   return { plan, calls: 1 };
 }

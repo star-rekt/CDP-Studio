@@ -4,6 +4,7 @@
  *  Keyed by a sha256 of the image's src, so a built-in path and an upload's
  *  data URL share one table. */
 import { readFile, rename, writeFile, mkdir } from 'node:fs/promises';
+import { serial, writeJson } from './jsonStore.ts';
 import { dirname, join } from 'node:path';
 import { DATA } from './paths.ts';
 
@@ -20,10 +21,6 @@ export async function all(): Promise<Record<string, unknown>> {
 }
 
 export async function put(hash: string, analysis: unknown) {
-  const table = await all();
-  table[hash] = analysis;
-  await mkdir(dirname(FILE), { recursive: true });
-  const pending = `${FILE}.${process.pid}.tmp`;
-  await writeFile(pending, JSON.stringify(table));
-  await rename(pending, FILE);
+  // One save at a time, on the file as it is now.
+  await serial(FILE, async () => { const table = await all(); table[hash] = analysis; await writeJson(FILE, table); });
 }

@@ -48,6 +48,30 @@ function useWhiteSvg(src?: string) {
 
 const maskableUrl = (url: string) => MASKABLE.has(url.replace(/^.*\/|\.svg$/g, ''));
 
+/** An SVG logo's own markup (a data URL read here, a file fetched once). */
+const SVGS = new Map<string, string>();
+function useSvgText(url?: string) {
+  const svg = !!url && (/^data:image\/svg\+xml/.test(url) || /\.svg(\?|$)/i.test(url));
+  const [text, setText] = useState<string | undefined>(svg ? SVGS.get(url!) : undefined);
+  useEffect(() => {
+    if (!svg) { setText(undefined); return; }
+    if (SVGS.has(url!)) { setText(SVGS.get(url!)); return; }
+    let live = true;
+    const read = /^data:image\/svg\+xml;base64,/.test(url!) ? Promise.resolve(decodeURIComponent(escape(atob(url!.split(',')[1]))))
+      : /^data:/.test(url!) ? Promise.resolve(decodeURIComponent(url!.split(',').slice(1).join(','))) : fetch(url!).then(r => r.ok ? r.text() : '');
+    void read.then(t => { if (t) SVGS.set(url!, t); if (live) setText(t || undefined); }).catch(() => {});
+    return () => { live = false; };
+  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
+  return text;
+}
+/** A one-colour logo in the colour chosen: every fill (and stroke) its colour, still an SVG -- crisp, and a vector in
+ *  Figma. (A wordmark, a vendor's white or black logo: otherwise stuck in black or white.) */
+const recolour = (svg: string, hex: string) => {
+  let out = svg.replace(/\b(fill|stroke)="(?!none)[^"]*"/gi, `$1="${hex}"`).replace(/\b(fill|stroke)\s*:\s*(?!none)[^;"']+/gi, `$1:${hex}`);
+  if (!/<svg\b[^>]*\bfill=/i.test(out)) out = out.replace(/<svg\b/i, `<svg fill="${hex}"`);
+  return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(out)))}`;
+};
+
 export function Media({ id, src, alt, style, title, fill }: {
   id: string;
   /** What the template puts here before anyone changes it. */
@@ -102,6 +126,8 @@ export function Media({ id, src, alt, style, title, fill }: {
   // On a dark ground when the slot is drawn white -- or, with no colour given (a board's own logo), when
   // the board's logo is white.
   const boardWhite = useWhiteSvg(fill ? undefined : src);
+  // A logo given a colour in its panel (Colour): its SVG drawn in that colour.
+  const logoSvg = useSvgText(paint.bg && !maskableUrl(pic.url || src) ? (pic.url || src) : undefined);
   const fedLogo = !pic.url && /\/brand\/\d+$/.test(id) ? feed?.logo(fill ? /^#?f{3}(f{3})?$/i.test(fill) : !!boardWhite, id) : undefined;
   if (pic.hidden) return on ? <span data-id={id}
     className={'pic media removed' + (api.selected === id ? ' picked' : '')
@@ -109,6 +135,7 @@ export function Media({ id, src, alt, style, title, fill }: {
     style={{ pointerEvents: 'auto', ...sized }} title="Image removed · click to restore from the editor"
     onClick={e => { e.stopPropagation(); pick(api, id, e); }}>Image removed</span> : null;
   const url = pic.url || fedLogo || src;
+  const drawn = paint.bg && logoSvg ? recolour(logoSvg, paint.bg) : url;
   // A mark drawn as <img> can never be recoloured -- an external bitmap or
   // svg reference is opaque to CSS no matter what the file holds inside it.
   // Masking against its own alpha, the way the brush-strip always has been,
@@ -137,7 +164,7 @@ export function Media({ id, src, alt, style, title, fill }: {
   return (
     <img
       data-id={id}
-      src={url}
+      src={drawn}
       alt={alt ?? ''}
       draggable={false}
       className={'pic media' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
@@ -237,8 +264,15 @@ export function MediaControls({ id }: { id: string }) {
       {kind === 'mark' && (
         <>
           <h4>Colour</h4>
-          {/* A mark is a shape filled with a colour, so only the fill applies;
-              a logo is artwork and recolouring it is not ours to do. */}
+          {/* A mark is a shape filled with a colour, so only the fill applies. */}
+          <Swatches id={id} type={false} />
+        </>
+      )}
+      {(kind === 'brand' || /\/brand\/\d+$/.test(id)) && (
+        <>
+          <h4>Colour</h4>
+          {/* A one-colour logo (a wordmark, a vendor's white or black logo) in any colour; × back to its own colours. */}
+          <p className="muted">For a one-colour logo: it's drawn in the colour picked; × gives it its own colours back.</p>
           <Swatches id={id} type={false} />
         </>
       )}
