@@ -10,7 +10,7 @@ import { COMPONENTS } from './components';
 import { cdpDesign, cdpOwnParts, cdpSectionOf, CDP_SECONDARY } from './sections';
 import { CdpSocial, SOCIAL_FORMATS } from './Social';
 import { CdpHpCard } from './HpCard';
-import { CdpCplp, CdpCplpModule, CPLP_FORMATS } from './Cplp';
+import { CdpCplpModule, CPLP_FORMATS } from './Cplp';
 import { CdpBanner, BANNER_FORMATS } from './Banners';
 
 /** Whether the boards have a design for this format. */
@@ -22,10 +22,8 @@ export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
   if (SOCIAL_FORMATS.has(asset.format)) return <CdpSocial asset={asset} design={design} />;
   // The homepage card is coded (HpCard.tsx): the board's card frame is a blank placeholder.
   if (asset.format === 'hp-card') return <CdpHpCard asset={asset} />;
-  // The brand page: its modules, each an asset (Cplp.tsx), and the page as their preview; a board's
-  // whole page (design-N) as it was.
+  // The brand page's modules, each an asset (Cplp.tsx).
   if (CPLP_FORMATS.has(asset.format)) return <CdpCplpModule asset={asset} design={design} />;
-  if (/^lp-(?:desktop|mobile)$/.test(asset.format) && !/^design-\d+$/.test(design ?? '')) return <CdpCplp asset={asset} design={design} />;
   if (BANNER_FORMATS.has(asset.format)) return <CdpBanner asset={asset} />;
   // A secondary email: one of the secondary blocks, drawn whole.
   if (asset.format === 'secondary-email') {
@@ -33,7 +31,8 @@ export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
     return Block ? <Block asset={asset} /> : <div className="gap">no secondary block</div>;
   }
   const list = DESIGNS.filter(d => d.format === asset.format);
-  const d = list.find(x => x.id === design) ?? list[0];
+  // The LP desktop is design 2 unless design 1 (a placeholder) is chosen.
+  const d = list.find(x => x.id === design) ?? (asset.format === 'lp-desktop' ? list.find(x => x.id === 'design-2') : undefined) ?? list[0];
   const Design = d && COMPONENTS[d.component];
   if (Design && asset.format === 'email-body' && d.sections) return <CdpEmail asset={asset} design={d.id} width={d.size[0]} />;
   return Design ? <Design asset={asset} /> : <div className="gap">no CDP design for {asset.format}</div>;

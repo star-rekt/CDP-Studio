@@ -24,7 +24,6 @@ import type { AiParse, AiSend } from '../ai/types';
 import { readCdpBrief, type CdpBrief } from '../model/cdpBrief';
 import { DESIGNS as CDP_DESIGNS } from '../render/templates/cdp-campaigns/designs';
 import { cdpNotes, cdpBriefEmail, cdpEmailFor, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
-import { cplpRoot } from '../render/templates/cdp-campaigns/cplpIds';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -490,12 +489,6 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
       }
       // A secondary email: the brief's copy in its block's lines and button.
       if (cdp?.deliverables.length && f.format === 'secondary-email') Object.assign(briefTexts, cdpSecondaryTexts(undefined, id, card.copy));
-      // The brand page's About (Cplp.tsx, the page's own words; one content for desktop and mobile).
-      if (cdp?.deliverables.length && /^lp-(?:desktop|mobile)$/.test(f.format)) {
-        const root = cplpRoot(id);
-        if (cdp.copy.intro) briefTexts[`${root}/page/about/body`] = cdp.copy.intro;
-        if (cdp.copy.introTitle) briefTexts[`${root}/page/about/title`] = cdp.copy.introTitle;
-      }
     });
   }
 

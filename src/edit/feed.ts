@@ -28,10 +28,6 @@ export type Feed = {
   whole?(slot: string): [number, number] | null;
   /** A slot the plan leaves empty (a product slot it gave nothing). */
   empty?(slot: string): boolean;
-  /** The brand page's modules the campaign has (billboard, callout-1, card-2…), for its page preview. */
-  modules?(root: string): string[];
-  /** A brand page module's design (a callout's image side, a card on a photo). */
-  moduleDesign?(root: string, module: string): string | undefined;
 };
 
 /** The campaign's own files and its assets' order, given by whoever draws the campaign. */
@@ -98,8 +94,6 @@ export function planFeed(plan: RenderPlan, library: UserMedia[], assetId: string
     empty: slot => { const [p, r] = where(slot); return !!p?.empty?.includes(r); },
     text: slot => { const [p, r] = where(slot); return p?.texts[r]; },
     whole: slot => { const [p, r] = where(slot), f = p?.pictures[r]; return f && plan.files[f]?.kind === 'product' ? p?.clear?.[r] ?? [0, 1] : null; },
-    modules: r => [...new Set(ids.filter(id => cplpRoot(id) === r).map(cplpModule).filter((m): m is string => !!m && m !== 'page'))],
-    moduleDesign: (r, module) => plan.assets[ids.find(id => cplpRoot(id) === r && cplpModule(id) === module) ?? '']?.design,
   };
 }
 

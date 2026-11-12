@@ -48,9 +48,6 @@ const CODED: Record<string, PlanOption[]> = {
     { id: 'text', name: 'Category card on Sandstone', about: "A 3x1 category card: the category's name (e.g. a viz nav category: \"Women's Skis\") in big type on Sandstone.", slots: [txt('label', 'label', 24)] },
     { id: 'photo', name: 'Category card on a photo', about: 'A 3x1 category card: the category name over a lifestyle photo.', slots: [pic('background/photo', 'lifestyle'), txt('label', 'label', 24)] }],
   'brand-logo': ['white', 'black'].map(id => ({ id, name: `Brand logo, ${id}`, about: `The brand's wordmark, ${id}, 320 x 150 (the brief's logo PNGs).`, slots: [logo] })),
-  'lp-desktop': [{ id: 'page', name: 'Brand page (preview of its modules)', about: "The brand page with its modules in place. Its own words: About <brand> (the brief's boilerplate or intro, verbatim).",
-    slots: [txt('about/title', 'title', 40), txt('about/body', 'body', 700)] }],
-  'lp-mobile': [{ id: 'page', name: 'Brand page, mobile (preview)', about: 'The brand page on mobile: the same content as desktop.', slots: [txt('about/title', 'title', 40), txt('about/body', 'body', 700)] }],
   'text-banner': [{ id: 'base', name: 'Text banner', about: 'A light strip: one line and an underlined link.', slots: [txt('headline', 'headline', 60), txt('cta', 'cta', 20)] }],
   'text-banner-mobile': [{ id: 'base', name: 'Text banner (mobile)', about: 'A light strip: one short line and a link.', slots: [txt('headline', 'headline', 28), txt('cta', 'cta', 14)] }],
   'gt': [{ id: 'base', name: 'GT banner', about: 'The logo, a headline and a link on one row.', slots: [logo, txt('headline', 'headline', 40), txt('cta', 'cta', 20)] }],
@@ -77,7 +74,9 @@ function asPlanned(s: DesignSlot, frameW: number, sections?: { kind: string; lab
 export function planOptions(format: string): PlanOption[] {
   if (SOCIAL_FORMATS.has(format)) return Object.values(SOCIAL);
   if (CODED[format]) return CODED[format];
-  const lab = format === 'secondary-email' ? CDP_SECONDARY : DESIGNS.filter(d => d.format === format);
+  // The LP desktop is design 2 (design 1 is a placeholder, not offered to the planner).
+  const lab = format === 'secondary-email' ? CDP_SECONDARY
+    : DESIGNS.filter(d => d.format === format && !(format === 'lp-desktop' && d.id === 'design-1'));
   return lab.map(d => ({ id: d.id, name: d.name,
     about: d.sections ? `An email: ${d.sections.filter(s => !['notes', 'nav', 'footer'].includes(s.kind)).map(s => s.kind + (s.label ? ` (${s.label})` : '')).join(', ')}.` : `${d.name}, ${d.size.join(' x ')}.`,
     // A board page's whole text (an LP's 190 lines of site chrome) is no use to a planner: its pictures only.

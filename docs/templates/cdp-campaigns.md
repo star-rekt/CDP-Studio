@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the coded LP page removed** (the user: "delete this").
+  The page preview drawn in code (Cplp.tsx: a black bar, the billboard, About, the cards, grey product
+  boxes) was not a design from any board: gone. The LP is the boards' own page again: **LP desktop
+  defaults to design 2** (the Cardiff page); design 1 stays as a placeholder (last in the picker, named
+  so, not offered to the planner) and may be removed later. LP mobile is its one design. The CPLP
+  modules (billboard, callouts, cards, logos) stay as their own assets.
 - **2026-11-12 (branch `cdp-email-sections`), the planned render: the VALLON golden run**. A second
   brief (no logo file sent; 11 files, all read right) showed two leaks of the boards' own content:
   - **No logo file: a wordmark.** A planned campaign's logo slot with no logo planned shows the brand's
@@ -233,7 +239,7 @@ Newest first.
   Card Hero, image right or left), category cards (`cplp-card`, 1440 x 480: a label on Sandstone, as the
   Rossignol board, or on a photo), the brand logo (`brand-logo`, 320 x 150, white and black). The page
   (`lp-desktop`/`lp-mobile`) is their **preview** in Backcountry's page: chrome, billboard, About, cards,
-  callouts, the site's product grid. Modules and page draw one content (`cplp/<scope>/<module>/…`,
+  callouts, the site's product grid [removed the same day: the LP is the boards' page]. Modules and page draw one content (`cplp/<scope>/<module>/…`,
   `cplpIds.ts`); the plan of whichever asset is that module fills it (`planFeed`). A brief's CPLP brings
   the modules it names: the billboard; a callout per side ("Callout Full-width Left / Right"), desktop
   and mobile; a card per viz nav category; the logo PNGs when asked. The PNG of a brand logo is on a

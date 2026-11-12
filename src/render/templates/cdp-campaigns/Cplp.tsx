@@ -1,5 +1,5 @@
-/** The brand page (CPLP) as its ContentStack modules, each an asset of its own, and the page as a
- *  preview of them in place (the user, 2026-11-12: "each module as an asset").
+/** The brand page (CPLP) as its ContentStack modules, each an asset of its own (the user,
+ *  2026-11-12: "each module as an asset").
  *
  *  Modules (one content each; a module's desktop and mobile share it):
  *   - Brand Billboard (`brand-billboard`, 3x1, 1440 x 480): a lifestyle photo, the brand's wordmark
@@ -10,17 +10,14 @@
  *   - Category card (`cplp-card`, 1440 x 480): a label on Sandstone (the board's "Men's Skis"), or on a
  *     photo.
  *   - Brand logo (`brand-logo`, 320 x 150): the wordmark, white or black.
- *  The page (`lp-desktop` 1280, `lp-mobile` 360) is the preview: Backcountry's page chrome, the
- *  billboard, About (the brief's intro), the category cards, the callouts, the site's own product
- *  grid -- drawn from the same content as the module assets, so it is what they'll look like together.
+ *  The LP itself (`lp-desktop`, `lp-mobile`) is the boards' own page (design 2 by default).
  *
- *  Content ids: `cplp/<scope>/<module>/<slot>` (module: billboard, callout-N, card-N, page); the
+ *  Content ids: `cplp/<scope>/<module>/<slot>` (module: billboard, callout-N, card-N); the
  *  render plan of whichever asset is that module says what's in them (edit/feed.ts). */
-import { useContext, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { SheetAsset } from '../../../sheet/types';
 import { Picture } from '../../../edit/Picture';
 import { Editable, Ground } from '../../../edit/Editable';
-import { FeedCtx } from '../../../edit/feed';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { Logo, BC_LOGO } from './Social';
@@ -102,35 +99,4 @@ export function CdpCplpModule({ asset, design }: { asset: SheetAsset; design?: s
           b={{ left: W * 0.06, top: H * 0.1, width: W * 0.88, height: H * 0.8 }} /></div>;
   return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: WHITE }}>
     {body}</Ground>;
-}
-
-/** The page: a preview of the modules in Backcountry's brand page. */
-export function CdpCplp({ asset }: { asset: SheetAsset; design?: string }) {
-  const c = ctxOf(asset), W = asset.size[0], mobile = W < 700, pad = mobile ? 16 : 40;
-  const feed = useContext(FeedCtx);
-  // Which modules the campaign has, and their designs (the plan's); without a plan, a billboard, a callout and three cards.
-  const has = feed?.modules?.(c.root) ?? ['billboard', 'callout-1', 'card-1', 'card-2', 'card-3'];
-  const callouts = has.filter(m => m.startsWith('callout-')).map(m => Number(m.split('-')[1])).sort();
-  const cards = has.filter(m => m.startsWith('card-')).map(m => Number(m.split('-')[1])).sort();
-  const chrome = (children: ReactNode, style: CSSProperties) => <div style={{ width: W, boxSizing: 'border-box', ...style }}>{children}</div>;
-  return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, position: 'relative', background: WHITE }}>
-    {/* Backcountry's page chrome (not part of the deliverable). */}
-    {chrome(<div style={{ position: 'relative', height: 36, width: 180 }}>
-      <Logo id={`${asset.id}/chrome/brand/0`} src={BC_LOGO} fill={WHITE} alt="Backcountry" b={{ left: 0, top: 0, width: 180, height: 36 }} /></div>,
-      { background: INK, padding: `14px ${pad}px`, display: 'flex', alignItems: 'center' })}
-    {has.includes('billboard') && <Billboard c={c} W={W} H={Math.round(mobile ? W * 0.75 : W / 3)} />}
-    {chrome(<>
-      {line(`${c.root}/page/about/title`, `About ${c.brand || 'the brand'}`, t(mobile ? 18 : 20, sans, 700))}
-      {line(`${c.root}/page/about/body`, 'The brand’s introduction.', t(mobile ? 14 : 15, sans, 400, { lineHeight: 1.6 }))}
-    </>, { padding: `${mobile ? 20 : 28}px ${pad}px`, display: 'flex', flexDirection: 'column', gap: 8 })}
-    {cards.length > 0 && chrome(<div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : '1fr 1fr', gap: 16 }}>
-      {cards.map(n => <Card key={n} c={c} n={n} W={mobile ? W - 2 * pad : Math.floor((W - 2 * pad - 16) / 2)} onPhoto={feed?.moduleDesign?.(c.root, `card-${n}`) === 'photo'} />)}
-    </div>, { padding: `0 ${pad}px 28px` })}
-    {callouts.map(n => <div key={n} style={{ marginBottom: 28 }}>
-      <Callout c={c} n={n} W={W} mobile={mobile} left={feed?.moduleDesign?.(c.root, `callout-${n}`) === 'image-left'} /></div>)}
-    {/* The site's own product grid (not designed here). */}
-    {chrome(<div style={{ display: 'grid', gridTemplateColumns: `repeat(${mobile ? 2 : 4}, 1fr)`, gap: 16 }}>
-      {Array.from({ length: mobile ? 4 : 8 }, (_, i) => <div key={i} style={{ aspectRatio: '1', background: '#E8E5E5' }} />)}
-    </div>, { padding: `0 ${pad}px 40px` })}
-  </Ground>;
 }
