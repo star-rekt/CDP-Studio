@@ -38,7 +38,7 @@ const PHOTO = {
   couple: `${A}82e0db47355d6dcb7949d9ce84a276e4775333ba.jpg`,
   slope: `${A}33928d3549c0e9a91d591b55c6700de532f165f6.jpg`,
   framed: `${A}170f805e308c00e8816b6888512e052d06f2dea9.jpg`,
-  skier: `${A}7127cb7f6e921961868c0cf00887f3379c98f2c3.png`,
+  skier: `${A}7127cb7f6e921961868c0cf00887f3379c98f2c3.jpg`,
   rider: `${A}f875b2944ef55451292f9e313280942bbbfb81a9.jpg`,
   paper: `${A}94df9c5c768a147a8b1076e272887128e6c94f33.jpg`,
   boards: `${A}26bc97bdccf1f66a2eba29f307cb91745a031b33.png`,
