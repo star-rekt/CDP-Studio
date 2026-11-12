@@ -582,7 +582,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select></>}
         {format === 'email-body' && hasSections(sheet.templateId) && design && <><h3>Sections</h3>
-          <Sections templateId={sheet.templateId} asset={a} brief={doc.sends[sendIndex]?.sections} design={design} setParts={setParts}
+          <Sections templateId={sheet.templateId} asset={a} brief={doc.sends[sendIndex]?.sections} content={sheet.content} design={design} setParts={setParts}
             show={(part, top) => {
               const el = stage.current?.querySelector(`[data-part="${part}"]`), at = pane.current;
               if (!at) return;

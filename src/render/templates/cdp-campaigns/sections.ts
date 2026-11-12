@@ -118,7 +118,8 @@ export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): {
     parts = first >= 0 ? [...own.slice(0, first), ...products, ...own.slice(last + 1)]
       : [...own.slice(0, end < 0 ? own.length : end), ...products, ...own.slice(end < 0 ? own.length : end)];
     changed = true;
-    products.forEach((p, i) => write(p, [blocks[i].title, blocks[i].tagline, blocks[i].body]));
+    // A product with no tagline: its body is its line (never the board's line left under the brief's product).
+    products.forEach((p, i) => write(p, [blocks[i].title, blocks[i].tagline, blocks[i].body].filter(Boolean)));
   }
   const intro = b.theme && SOURCES.find(d => d.node === THEME_INTRO[b.theme!]);
   if (intro) {

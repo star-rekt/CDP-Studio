@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), a restyled section keeps its copy.** Each section style names its words
+  for its own layers, so restyling a section in the Sections panel showed the new style's template words and dropped
+  the brief's. Now what was written into the old style (filled or typed) goes to the new one by what it is -- lines
+  largest first (title to title, line to line), buttons to buttons; the old style's own words never travel. A product
+  row whose product the brief describes takes the brief's line, else its body cut to a sentence that fits, for any line
+  still the new style's own (`Sections.tsx`, the session's `content`). Also: a brief product with no tagline gets its
+  body as its line in the fill (`cdpBriefEmail`), never the board's line left under it (Columbia's jackets showed
+  Rossignol's "Spirited and sporty…").
 - **2026-11-12 (branch `cdp-email-sections`), buttons hold a few words.** Rossignol's brief gives "Button copy:
   Discover Rossignol's new range." (the email's). The fill's 18-character button guard only kept it from writing the
   line; the brief reader had already put it on every asset, so story pills read "🔗 DISCOVER ROSSIGNOL'S NEW RANGE.".

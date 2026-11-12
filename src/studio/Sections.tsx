@@ -6,6 +6,9 @@
  *  sections: every kind but the designer's notes. */
 import { useMemo, useState } from 'react';
 import { useEdits } from '../edit/store';
+import { cdpSectionOf, isButtonField, isProductRow } from '../render/templates/cdp-campaigns/sections';
+import { fit } from '../sheet/cdpFill';
+import type { Content } from '../model/briefContent';
 import type { EmailPart, SheetAsset } from '../sheet/types';
 import type { Section } from '../model/sections';
 import { SECTION_NAMES, emailDesigns, hiddenLook, offeredOf, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
@@ -24,7 +27,9 @@ function stylesOf(templateId: string) {
     .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1 }));
 }
 
-export function Sections({ templateId, asset, design, brief, setParts, show }: { templateId: string; asset: SheetAsset; design: string;
+export function Sections({ templateId, asset, design, brief, content, setParts, show }: { templateId: string; asset: SheetAsset; design: string;
+  /** The brief's copy as read at Create: a restyled product row's line when the old row had none of the brief's. */
+  content?: Content;
   /** The send's sections in the brief (a Flash email's own). */
   brief?: Section[];
   setParts: (parts: EmailPart[] | undefined) => void;
@@ -62,10 +67,45 @@ export function Sections({ templateId, asset, design, brief, setParts, show }: {
   const move = (from: number, to: number) => {
     const next = [...parts], [p] = next.splice(from, 1); next.splice(to, 0, p); set(next);
   };
+  // A CDP section restyled keeps its copy: each style names its words for its own layers, so what was written into the
+  // old one (the brief's, or typed) goes to the new one by what it is -- its lines largest first, title to title, line
+  // to line, button to button. The old style's own template words never travel.
+  const carry = (from: EmailPart, to: EmailPart) => {
+    if (templateId !== 'cdp_campaigns') return;
+    const a = cdpSectionOf(from)?.texts, b = cdpSectionOf(to)?.texts;
+    if (!a?.length || !b?.length) return;
+    const at = (p: EmailPart) => p.key ? `${asset.id}~${p.key}` : asset.id;
+    const button = (t: { role: string; field: string }) => t.role === 'cta' || isButtonField(t.field);
+    // A section's words in order: one per distinct line (a line set twice is one), largest first.
+    const groups = (list: typeof a, buttons: boolean) => [...new Map(list.filter(t => button(t) === buttons).map(t => [t.chars, t])).values()]
+      .sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
+    const wrote = new Set<string>();
+    const put = (target: { chars: string }, buttons: boolean, v: string) => {
+      wrote.add(target.chars);
+      for (const t of b) if (t.chars === target.chars && button(t) === buttons) api.setText(`${at(to)}/${t.field}`, v);
+    };
+    let title: string | undefined;
+    for (const buttons of [false, true]) {
+      const olds = groups(a, buttons), news = groups(b, buttons);
+      olds.forEach((g, n) => {
+        const v = a.filter(t => t.chars === g.chars).map(t => api.edits.text[`${at(from)}/${t.field}`]).find(x => x !== undefined);
+        if (!buttons && n === 0) title = v;
+        if (v !== undefined && news[n]) put(news[n], buttons, v);
+      });
+    }
+    // A product row whose product the brief describes: its lines still the new style's own take the brief's line, then
+    // its body (cut to a sentence that fits, as the fill does).
+    const prod = title && isProductRow(to) ? content?.products.find(p => p.name.trim().toLowerCase() === title!.trim().toLowerCase()) : undefined;
+    if (!prod) return;
+    const lines = [prod.line, prod.body].filter((x): x is string => !!x);
+    groups(b, false).slice(1).filter(g => !wrote.has(g.chars)).forEach((g, n) => { if (lines[n]) put(g, false, fit(lines[n], g.chars, [])); });
+  };
   const restyle = (i: number, value: string) => {
     const [d, n] = value.split(':'), rest = parts.filter((_, j) => j !== i);
     const p = own({ design: d, section: Number(n) });
-    set(parts.map((x, j) => j === i ? { ...p, key: keyFor(p, rest) } : x));
+    const next = { ...p, key: keyFor(p, rest) };
+    carry(parts[i], next);
+    set(parts.map((x, j) => j === i ? next : x));
   };
   const add = (value: string) => {
     const [d, n] = value.split(':'), p = own({ design: d, section: Number(n) });

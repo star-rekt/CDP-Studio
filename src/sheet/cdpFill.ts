@@ -19,7 +19,7 @@ import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isBut
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
 
 /** Words cut to their opening whole sentences when far longer (1.4x) than the words the designer set the line for. */
-function fit(v: string, board: string, said: string[]): string {
+export function fit(v: string, board: string, said: string[]): string {
   const room = Math.max(24, board.length * 1.4);
   if (v.length <= room) return v;
   const sentences = v.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [v];
