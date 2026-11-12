@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer: gate 3, VALLON into the POC email**
+  (captured whole: untouched 97.18% to Figma's render; the lab's copy 97.78%). The labeller, still with
+  nothing per template: a product row is a later row with a product-name heading, copy and a sizeable
+  picture; its biggest picture is the product's, the others its further views; pictures under 2% of the
+  row are swatches (hidden); same-size pictures stacked in one place are one (a GIF's frames). Another
+  brand's logo (a layer named as a logo or a brand) becomes the brief's logo file, else the brand's name as
+  a wordmark; the brief brand's own logo stays. A button naming the template's product becomes the brief's
+  button or "Shop Now"; the closer's "Shop All POC" becomes "Shop All VALLON". The hero's line is the
+  subheadline. Fixed: a layer named "Rectangle" read as a button ("re-cta-ngle"), so image rectangles were
+  never pictures. Checks judge only the words the brief placed. Both runs: 0 overlaps, 0 spills.
 - **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer: gate 2, a brief rendered**.
   `src/render/figma-model/assemble.ts` fills a captured frame from a brief by the frame's own structure
   (rows = sections; hero / products / closer by their image and words; text roles by type size; buttons

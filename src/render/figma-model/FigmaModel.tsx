@@ -139,7 +139,9 @@ function TextRuns({ n, text }: { n: FNode; text: string }) {
  *  a gradient over it, stay), drawn to fill the layer (cover) or whole (contain) within a band of it;
  *  a layer hidden (out of its auto layout, which closes up). */
 export type ImageOverride = { src: string; fit: 'cover' | 'contain'; band?: [number, number] };
-export type Overrides = { text?: Record<string, string>; image?: Record<string, ImageOverride>; hidden?: Record<string, boolean> };
+/** A logo layer swapped: for the brief's logo file, or the brand's name set as a wordmark (dark or white). */
+export type LogoOverride = { src?: string; wordmark?: string; dark?: boolean };
+export type Overrides = { text?: Record<string, string>; image?: Record<string, ImageOverride>; hidden?: Record<string, boolean>; logo?: Record<string, LogoOverride> };
 
 /** A node, placed by its parent: in an auto-layout parent, as a flex item; otherwise by its transform. */
 function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; parent: FNode | null; over: Overrides; depth?: number }): ReactNode {
@@ -148,6 +150,7 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
   const { w, h } = sizeOf(n);
   const inFlow = !!parent?.layoutMode && parent.layoutMode !== 'NONE' && n.layoutPositioning !== 'ABSOLUTE';
   const isText = n.type === 'TEXT';
+  const logo = over.logo?.[n.id];
   const style: CSSProperties = { position: inFlow || !parent ? 'relative' : 'absolute', boxSizing: 'border-box', flexShrink: 0, ...look(n, isText) };
 
   // Where it sits.
@@ -203,6 +206,14 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
   }
 
   const fills = (n.fills ?? []).filter(shown);
+  if (logo) {
+    // A logo swapped in its layer's box: the file fitted, or the name set to fill the box.
+    return <div data-figma={n.id} data-logo="" style={{ ...style, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {logo.src ? <img src={logo.src} alt="" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+        : <span style={{ fontFamily: '"Flama", "Helvetica Neue", sans-serif', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase',
+            color: logo.dark ? '#121212' : '#ffffff', fontSize: Math.min(h * 0.8, (w / Math.max(3, (logo.wordmark ?? '').length)) * 1.5), lineHeight: 1, whiteSpace: 'nowrap' }}>{logo.wordmark}</span>}
+    </div>;
+  }
   if (isText) {
     const t = n.style ?? {}, words = over.text?.[n.id] ?? n.characters ?? '';
     const auto = t.textAutoResize ?? 'NONE';

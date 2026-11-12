@@ -1,14 +1,16 @@
 /** A brief assembled into a captured Figma frame (FigmaModel.tsx), read from the frame's own
  *  structure -- no labels written by hand, nothing specific to one template:
- *   - its sections are the frame's top-level rows;
- *   - a section with a big image and a headline is the hero (the first) or a product (with a name and
- *     copy over its image); a section of words after the products is the closer; the notes, the nav
- *     and the footer are kept as they are;
- *   - a text's role is its place in its section by type size; a button is a layer named as one, or
- *     words starting "shop";
- *   - a picture is the topmost image fill of a layer (one under an opaque fill is never seen).
- *  Words go in by role, the hero takes a lifestyle photo, each product its own shot (whole, in the
- *  room under its copy), a product section the brief has no product for is hidden (and closes up). */
+ *   - its sections are the frame's top-level rows: the notes, nav and footer kept; the first row with a
+ *     big picture is the hero; a later row with a product name (a large heading), copy and a picture is a
+ *     product; a row of words (or words on a banner photo) after the products is the closer;
+ *   - a text's role is its place in its row by type size; a button is a layer named as one, or words
+ *     starting "shop";
+ *   - a picture is a layer's topmost image fill; same-size pictures stacked in one place (a GIF's frames)
+ *     are one; pictures under 2% of the row are swatches.
+ *  Words go in by role (verbatim, cut to whole sentences when far longer than the box was sized for);
+ *  the hero and a banner take lifestyle photos; a product row its product's pictures (its lifestyle photo
+ *  first, then its shots; whole when a packshot); what the brief has nothing for -- another brand's
+ *  products, swatches, spare product rows -- is hidden, and its auto layout closes up. */
 import type { Captured, FNode, Overrides } from './FigmaModel';
 import type { Content } from '../../model/briefContent';
 import type { FileRead } from '../../sheet/types';
@@ -16,7 +18,8 @@ import type { FileRead } from '../../sheet/types';
 type Box = { x: number; y: number; w: number; h: number };
 type Text = { n: FNode; size: number; box: Box; button: boolean };
 type Pic = { n: FNode; box: Box; area: number };
-type Section = { n: FNode; box: Box; texts: Text[]; pics: Pic[]; kind: 'keep' | 'hero' | 'product' | 'closer' };
+type Kind = 'keep' | 'hero' | 'product' | 'closer';
+type Section = { n: FNode; box: Box; texts: Text[]; pics: Pic[]; kind: Kind };
 export type File = { id: string; src: string; name: string; read: FileRead; catalogue?: boolean };
 
 const boxOf = (n: FNode): Box => { const b = n.absoluteBoundingBox!; return { x: b.x, y: b.y, w: b.width, h: b.height }; };
@@ -25,54 +28,91 @@ const hasImage = (n: FNode) => (n.fills ?? []).some(f => f.type === 'IMAGE' && f
 
 function collect(n: FNode, texts: Text[], pics: Pic[], inButton = false) {
   if (!shown(n)) return;
-  const button = inButton || /button|cta/i.test(n.name);
-  if (n.type === 'TEXT') texts.push({ n, size: n.style?.fontSize ?? 0, box: boxOf(n), button: button || /^shop\b/i.test(n.characters ?? '') });
+  // A button by its layer's name, as a word ("Email Buttons", "CTA UP") -- not "Rectangle", which spells cta.
+  const button = inButton || /(^|[\s_\-/])(buttons?|cta)([\s_\-/]|$)/i.test(n.name);
+  if (n.type === 'TEXT') texts.push({ n, size: n.style?.fontSize ?? 0, box: boxOf(n), button: button || /^shop\b/i.test((n.characters ?? '').trim()) });
   else if (hasImage(n) && !button) { const b = boxOf(n); pics.push({ n, box: b, area: b.w * b.h }); }
   (n.children ?? []).forEach(c => collect(c, texts, pics, button));
 }
 
-/** The frame's sections, and what each is. */
+/** The frame's rows, and what each is. */
 export function sectionsOf(doc: FNode): Section[] {
   const rows = (doc.children ?? []).filter(c => shown(c) && c.absoluteBoundingBox);
-  let heroFound = false;
-  return rows.map(n => {
+  let hero = false;
+  const out = rows.map(n => {
     const texts: Text[] = [], pics: Pic[] = [];
     collect(n, texts, pics);
-    const box = boxOf(n), big = pics.find(p => p.area >= 0.4 * box.w * box.h);
-    const words = texts.filter(t => !t.button);
-    const notes = words.some(t => /^(SL|PH|Sender Name)\s*:/i.test(t.n.characters ?? ''));
+    const box = boxOf(n), area = box.w * box.h;
+    const words = texts.filter(t => !t.button).sort((a, b) => b.size - a.size);
+    const notes = words.some(t => /^(SL|PH|Sender Name)\s*:/i.test((t.n.characters ?? '').trim()));
     const footer = /footer/i.test(n.name) || words.some(t => /unsubscribe/i.test(t.n.characters ?? ''));
-    let kind: Section['kind'] = 'keep';
-    if (notes || footer || !words.length) kind = 'keep';
-    else if (big && !heroFound) { kind = 'hero'; heroFound = true; }
-    else if (big && words.length >= 2) kind = 'product';
-    else if (heroFound && !big) kind = 'closer';
+    const nav = /header|nav/i.test(n.name) && words.every(t => t.size <= 32);
+    const biggest = Math.max(0, ...pics.map(p => p.area));
+    let kind: Kind = 'keep';
+    if (notes || footer || nav) kind = 'keep';
+    else if (!hero && biggest >= 0.4 * area && words.length) { kind = 'hero'; hero = true; }
+    else if (hero && biggest >= 0.08 * area && words.length >= 2 && words[0].size >= 1.2 * (words[1]?.size ?? 0)) kind = 'product';
+    else if (hero && (words.length || texts.length)) kind = 'closer';
     return { n, box, texts, pics, kind };
   });
+  // Only a row after the last product closes; one before it is a promo or a product's, kept as it is.
+  const lastProduct = out.map(s => s.kind).lastIndexOf('product');
+  return out.map((s, i) => s.kind === 'closer' && i < lastProduct ? { ...s, kind: 'keep' as Kind } : s);
 }
 
 const flat = (s = '') => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const wordsOf = (s = '') => new Set(flat(s).split(' ').filter(w => w.length > 1).map(w => w.length > 3 ? w.replace(/s$/, '') : w));
 const overlap = (a: string, b: string) => { const x = wordsOf(a), y = wordsOf(b); let k = 0; for (const w of x) if (y.has(w)) k++; return k / Math.max(1, x.size); };
 const shapeOf = (b: Box) => b.w / b.h > 1.2 ? 'landscape' : b.w / b.h < 0.85 ? 'portrait' : 'square';
+const covers = (a: Box, b: Box) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 && (w * h) / Math.min(a.w * a.h, b.w * b.h) >= 0.8; };
+const GENERIC_BUTTON = /^(shop( now| all)?|learn more|discover|explore|see more)\.?$/i;
+
+/** The frame's logo layers: a component or vector named as a logo, or as the brand whose board it is. */
+function logosOf(doc: FNode, brands: RegExp) {
+  const out: FNode[] = [];
+  (function walk(n: FNode, top: boolean) {
+    if (!shown(n)) return;
+    if (!top && /^(INSTANCE|COMPONENT|VECTOR|GROUP|FRAME|BOOLEAN_OPERATION)$/.test(n.type) && (/\blogo\b/i.test(n.name) || brands.test(n.name))
+      && !/backcountry|bc[_ ]|summit/i.test(n.name)) { out.push(n); return; }
+    (n.children ?? []).forEach(c => walk(c, false));
+  })(doc, true);
+  return out;
+}
 
 export function assembleModel(data: Captured, c: Content, files: File[]) {
-  const over: Overrides = { text: {}, image: {}, hidden: {} }, needs: string[] = [];
+  const over: Overrides = { text: {}, image: {}, hidden: {}, logo: {} }, needs: string[] = [];
+  // Logos: the brief's logo file (white or black for its ground), else the brand's name as a wordmark.
+  const logoFiles = files.filter(f => f.read.kind === 'logo');
+  const BRANDS = /^(poc|rossignol|patagonia|picture( organic)?|cardiff|vallon|the north face|tnf|columbia|arva|hyperice|smith|oakley)\b/i;
+  // The brief brand's own logo on its own board stays as drawn.
+  for (const n of logosOf(data.document, BRANDS).filter(n => !c.brand || !flat(n.name).includes(flat(c.brand)))) {
+    const dark = (n.fills ?? []).concat(...(n.children ?? []).map(k => k.fills ?? [])).some(f => f.type === 'SOLID' && f.color && f.color.r + f.color.g + f.color.b < 0.6);
+    const f = [...logoFiles].sort((a, b) => +((b.read.tone === 'black') === dark) - +((a.read.tone === 'black') === dark))[0];
+    over.logo![n.id] = f ? { src: f.src } : { wordmark: c.brand, dark };
+    if (!f) needs.push(`${n.name}: no logo file in the brief -- the brand's name set as a wordmark`);
+  }
   const sections = sectionsOf(data.document);
   const lifestyle = files.filter(f => f.read.kind === 'lifestyle'), used = new Set<string>();
   const pickLife = (b: Box) => {
-    const f = [...lifestyle].sort((x, y) => +(y.read.orientation === shapeOf(b)) - +(x.read.orientation === shapeOf(b))).find(f => !used.has(f.id)) ?? lifestyle[0];
+    const rank = (f: File) => (f.read.orientation === shapeOf(b) ? 0.2 : 0) - (used.has(f.id) ? 1 : 0);
+    const f = [...lifestyle].sort((x, y) => rank(y) - rank(x))[0];
     if (f) used.add(f.id); return f;
   };
-  const shotFor = (i: number, b: Box) => {
-    const p = c.products[i]; if (!p) return undefined;
+  const scoreFor = (i: number) => (f: File) => {
+    const p = c.products[i]; if (!p) return 0;
     const style = (p.sku ?? '').toUpperCase().split('-')[0];
-    const score = (f: File) => style.length >= 6 && `${f.name} ${f.read.product ?? ''}`.toUpperCase().includes(style) ? 3
-      : overlap(p.name, f.read.product ?? '') + overlap(p.name, f.name) * 0.5 + overlap(p.name, f.read.about ?? '') * 0.5;
-    // The brand's own shots (its zip) before the store's catalogue packshots; then a shape that fits.
-    const rank = (f: File) => Math.min(score(f), 1) + (f.catalogue ? 0 : 0.5) + (f.read.orientation === shapeOf(b) ? 0.2 : 0);
-    return files.filter(f => f.read.kind === 'product' && score(f) > 0.3).sort((x, y) => rank(y) - rank(x))[0];
+    if (style.length >= 6 && `${f.name} ${f.read.product ?? ''}`.toUpperCase().includes(style)) return 3;
+    return overlap(p.name, f.read.product ?? '') + overlap(p.name, f.name) * 0.5 + overlap(p.name, f.read.about ?? '') * 0.5;
   };
+  /** Product i's pictures, best first: the brand's own before the store's, its lifestyle photos before its shots. */
+  const picturesFor = (i: number) => {
+    const score = scoreFor(i);
+    const rank = (f: File) => Math.min(score(f), 1) + (f.catalogue ? 0 : 0.3) + (f.read.kind === 'lifestyle' ? 0.2 : 0);
+    return files.filter(f => (f.read.kind === 'product' || f.read.kind === 'lifestyle') && score(f) > 0.3).sort((a, b) => rank(b) - rank(a));
+  };
+  const put = (p: Pic, f: File) => { over.image![p.n.id] = { src: f.src, fit: f.read.kind === 'lifestyle' ? 'cover' : 'contain' }; used.add(f.id); };
+  const hide = (n: FNode) => { over.hidden![n.id] = true; };
   // Words into a text: the brief's, verbatim -- cut back to its opening whole sentences when it runs far longer
   // than the words the designer sized the box for (about 1.4 times).
   const say = (t: Text | undefined, v: string | undefined) => {
@@ -86,38 +126,54 @@ export function assembleModel(data: Captured, c: Content, files: File[]) {
     }
     over.text![t.n.id] = v;
   };
+  /** A row's pictures as groups: same-size pictures stacked in one place are one (a GIF's frames). */
+  const groups = (pics: Pic[]) => {
+    const out: Pic[][] = [];
+    for (const p of [...pics].sort((a, b) => b.area - a.area)) {
+      const g = out.find(g => covers(g[0].box, p.box) && Math.abs(g[0].area - p.area) / g[0].area < 0.2);
+      if (g) g.push(p); else out.push([p]);
+    }
+    return out;
+  };
   let product = 0;
   for (const s of sections) {
+    if (s.kind === 'keep') continue;
     const words = s.texts.filter(t => !t.button).sort((a, b) => b.size - a.size);
-    const big = [...s.pics].sort((a, b) => b.area - a.area)[0];
+    const area = s.box.w * s.box.h;
+    const swatch = (p: Pic) => p.area < 0.02 * area;
+    const gs = groups(s.pics.filter(p => !swatch(p)));
+    s.pics.filter(swatch).forEach(p => hide(p.n));
     if (s.kind === 'hero') {
       say(words[0], c.headline);
-      // Its other words, in reading order: the brief's intro, else its subheadline.
-      const rest = words.slice(1).sort((a, b) => a.box.y - b.box.y);
-      say(rest[0], c.intro ?? c.subheadline);
-      if (big) { const f = pickLife(big.box); if (f) over.image![big.n.id] = { src: f.src, fit: 'cover' }; }
+      // The hero's line is the brief's subheadline (its intro, an email's own paragraph, belongs under the hero).
+      say([...words.slice(1)].sort((a, b) => a.box.y - b.box.y)[0], c.subheadline ?? c.intro);
+      const [bg, ...rest] = gs;
+      if (bg) { const f = pickLife(bg[0].box); if (f) put(bg[0], f); bg.slice(1).forEach(p => hide(p.n)); }
+      // Pictures on the hero (a product, a GIF's frames): the lead product's shot in the first, the rest hidden.
+      rest.forEach((g, k) => { const f = k === 0 ? picturesFor(0).find(f => f.read.kind === 'product') : undefined;
+        if (f) put(g[0], f); else hide(g[0].n); g.slice(1).forEach(p => hide(p.n)); });
     } else if (s.kind === 'product') {
       const p = c.products[product];
-      if (!p) { over.hidden![s.n.id] = true; product++; continue; }   // the brief has fewer products: the section goes
+      if (!p) { hide(s.n); product++; continue; }   // the brief has fewer products: the row goes
       say(words[0], p.name);
       say(words[1], [p.line, p.body].filter(Boolean).join(' ') || undefined);
-      if (big) {
-        // Whole, in the room under its copy and above its button (as the board lays its product out).
-        const copyBottom = Math.max(...words.map(t => t.box.y + t.box.h), big.box.y);
-        const btn = s.texts.filter(t => t.button).map(t => t.box.y).filter(y => y > copyBottom);
-        const top = (copyBottom - big.box.y + 16) / big.box.h, bottom = ((btn.length ? Math.min(...btn) : big.box.y + big.box.h) - big.box.y - 16) / big.box.h;
-        const f = shotFor(product, big.box);
-        if (f) over.image![big.n.id] = { src: f.src, fit: 'contain', band: [Math.max(0, top), Math.min(1, Math.max(top + 0.2, bottom))] };
-        else needs.push(`${p.name}: no product shot among the brief's files`);
-      }
+      s.texts.filter(t => t.button && !GENERIC_BUTTON.test((t.n.characters ?? '').trim())).forEach(t => { over.text![t.n.id] = p.cta ?? 'Shop Now'; });
+      // Its pictures: product i's own, biggest slot first; a slot left over is hidden (never another brand's product).
+      const mine = picturesFor(product).filter(f => !used.has(f.id));
+      gs.forEach(g => { const f = mine.shift(); if (f) put(g[0], f); else hide(g[0].n); g.slice(1).forEach(q => hide(q.n)); });
+      if (!picturesFor(product).length) needs.push(`${p.name}: no picture among the brief's files`);
       product++;
-    } else if (s.kind === 'closer' && c.closer) {
-      // A closer whose title is a "Shop all…" is its button's words; its line is then the banner.
-      const titleIsButton = /^shop\b/i.test(c.closer.title ?? '');
-      say(words[0], titleIsButton ? c.closer.line : c.closer.title);
-      say(words[1], titleIsButton ? c.closer.body : c.closer.line ?? c.closer.body);
+    } else if (s.kind === 'closer') {
+      const titleIsButton = /^shop\b/i.test(c.closer?.title ?? '');
+      say(words[0], titleIsButton ? c.closer?.line : c.closer?.title);
+      say(words[1], titleIsButton ? c.closer?.body : c.closer?.line ?? c.closer?.body);
+      // Its button: the brief's, else "Shop All <brand>" where it named the template's brand.
+      s.texts.filter(t => t.button && !GENERIC_BUTTON.test((t.n.characters ?? '').trim()))
+        .forEach(t => { over.text![t.n.id] = c.closer?.cta ?? (titleIsButton ? c.closer?.title : undefined) ?? `Shop All ${c.brand}`; });
+      // A banner photo behind it: a lifestyle photo of the brand's.
+      gs.forEach(g => { const f = pickLife(g[0].box); if (f) put(g[0], f); else hide(g[0].n); g.slice(1).forEach(q => hide(q.n)); });
     }
   }
-  if (product < c.products.length) needs.push(`${c.products.length - product} product(s) beyond this template's ${product} sections`);
+  if (product < c.products.length) needs.push(`${c.products.length - product} product(s) beyond this template's ${product} product rows`);
   return { over, needs, sections: sections.map(s => ({ name: s.n.name, kind: s.kind })) };
 }
