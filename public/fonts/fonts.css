@@ -1,14 +1,12 @@
 /* The board fonts the Adobe kit lacks, shipped with the app (internal): Quiet
  * Sans's other weights (the kit serves 400 and 700 only -- 600 and 800 are
  * set under the kit's own name too, so they join it), Tiempos Headline,
- * PestoFresco, and the org's Flama, Flama Condensed, Bright Topic and Aktiv Grotesk.
+ * and the org's Flama, Flama Condensed, Bright Topic and Aktiv Grotesk.
  * Tiempos Headline is the org's web cut where it has the weight (the trial
  * cut has 67 glyphs; same widths), the trial cut for the rest. Flama's
  * weights are the ones Figma gives its styles (Book 550, Basic 600, Medium
  * 650, Bold 750, read from the boards; the others in between by guess), so a
  * compiled board asks for the cut it was drawn in. Loaded by src/main.tsx. */
-@font-face { font-family: "PestoFresco"; font-weight: 100; font-style: normal; font-display: block; src: url("/fonts/fonnts.com-PestoFresco_Regular.otf"); }
-@font-face { font-family: "PestoFresco"; font-weight: 140; font-style: normal; font-display: block; src: url("/fonts/fonnts.com-PestoFresco_Thin_Rough.otf"); }
 @font-face { font-family: "Quiet Sans"; font-weight: 250; font-style: normal; font-display: block; src: url("/fonts/Flatit%20%20QuietSansExtraLight.otf"); }
 @font-face { font-family: "quiet-sans"; font-weight: 250; font-style: normal; font-display: block; src: url("/fonts/Flatit%20%20QuietSansExtraLight.otf"); }
 @font-face { font-family: "Quiet Sans"; font-weight: 250; font-style: italic; font-display: block; src: url("/fonts/Flatit%20%20Quiet%20Sans%20ExtraLight%20Italic.otf"); }

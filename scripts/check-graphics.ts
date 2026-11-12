@@ -33,9 +33,7 @@ const faults: string[] = [];
  *  than silently exempted, so this stays an honest backlog, not a bypass.
  *  Remove an id here the moment its real outline is extracted (the way
  *  `brush-stroke` replaced `flash-social-brush`), not before. */
-const PENDING_VECTOR = new Set([
-  'bump-tomorrow-panel', // Bump's "tomorrow" panel shape -- its real outline not yet pulled.
-]);
+const PENDING_VECTOR = new Set<string>([]);
 
 // 1. Library "marks" and wordmarks must be real vectors.
 const mediaSrc = readFileSync('src/model/media.ts', 'utf8');

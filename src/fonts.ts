@@ -7,7 +7,7 @@
  *  The kit carries sofia-pro-variable across 100-900, and quiet-sans at 400
  *  and 700 only. The app ships Quiet Sans's other weights itself
  *  (public/fonts/, declared under the kit's own name, so 600 and 800 join
- *  it), with Tiempos Headline and PestoFresco; the check below counts every
+ *  it), with Tiempos Headline and the org's fonts; the check below counts every
  *  declared face, so it reads them too. */
 
 const KIT: Record<string, string> = {
