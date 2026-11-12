@@ -83,6 +83,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     return () => { live = false; };
   }, [fedProduct, cutoutSlot]);
   const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary && !strip ? feed?.photo(id) : undefined;
+  // A product fed into a cut-out slot is shown whole, centred -- never cropped to fill its box like a photo
+  // (glasses sliced at the slot's edge). A hand crop or swap takes over.
+  const whole = !!fedProduct && cutoutSlot && !p.url && !p.zone && !api.edits.pic[id];
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
@@ -112,7 +115,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const bw = box.current?.clientWidth, bh = box.current?.clientHeight;
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
   const geometry = cover && bw && bh && natural ? (() => {
-    const scale = cover * initialScale * p.scale;
+    const scale = whole ? Math.min(bw / natural.w, bh / natural.h) * 0.94 : cover * initialScale * p.scale;
     const renderW = natural.w * scale, renderH = natural.h * scale;
     const overflowX = Math.max(0, renderW - bw), overflowY = Math.max(0, renderH - bh);
     return { renderW, renderH, overflowX, overflowY,
@@ -137,7 +140,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     const m02 = -(m00 * tx + m01 * ty), m12 = -(m10 * tx + m11 * ty);
     return `matrix(${m00}, ${m10 * bh / bw}, ${m01 * bw / bh}, ${m11}, ${bw * m02}, ${bh * m12})`;
   })();
-  const briefPhoto = untouched && primary && src !== initialSrc;
+  const briefPhoto = untouched && primary && src !== initialSrc && !whole;
   useEffect(() => {
     if (!SMART_PLACEMENT || !natural || !box.current || zoomOrigin) return;
     const stale = p.auto && (p.autoFor !== srcKey(src) || p.autoV !== PLACEMENT_VERSION);

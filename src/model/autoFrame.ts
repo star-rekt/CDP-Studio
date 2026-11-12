@@ -14,7 +14,7 @@ import type { Box, Region, RegionKind } from './analysePhoto';
 export const SMART_PLACEMENT = true;
 /** Bumped whenever placement itself improves: a photo auto-placed by an
  *  older version is placed again with the current rules (hand crops never). */
-export const PLACEMENT_VERSION = 6; // 6: Bump 2's shaped slots framed inside their own shape
+export const PLACEMENT_VERSION = 7; // 6: Bump 2's shaped slots framed inside their own shape; 7: a head never framed out
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type FrameInput = { natural: { w: number; h: number }; box: { w: number; h: number };
@@ -204,7 +204,10 @@ export function composeCard(input: ComposeInput): Composition | null {
     const strict = shots.filter(s => s.heads.every(clear)
       && s.regions.every(g => !['torso', 'arms', 'subject'].includes(g.kind) || visible(g.r) >= 0.85));
     const heads = shots.filter(s => s.heads.every(clear));
-    shots = strict.length ? strict : heads.length ? heads : shots;
+    // Relaxed, a head may be under copy (scored as overlap), never out of the frame -- out of frame it
+    // covers nothing, so it would otherwise win.
+    const framed = shots.filter(s => s.heads.every(inFrame));
+    shots = strict.length ? strict : heads.length ? heads : framed.length ? framed : shots;
   }
 
   const composeError = (s: Shot, o: CopyOption) => {

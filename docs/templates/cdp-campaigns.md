@@ -205,6 +205,15 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), socials checked: all 5 layouts x story/1x1/4x5/9x16.** Socials stay
+  on the coded layouts (decided: 5 for paid social, one design across its 3 sizes; 5 for story). All 20 drawn
+  from the VALLON brief through the export page; the paid sizes share one photo and copy per layout. Two fixes:
+  a product fed into a cut-out slot is shown whole and centred (`Picture`; the whole-product fit had left
+  with the render plan, so layout 4 sliced the glasses at the slot's edge); smart placement never frames a
+  head out (`composeCard`: when no crop keeps heads clear of the copy, the fallback was every crop, and a
+  head out of frame covers nothing, so it won -- 1x1/4x5 showed the jacket, no face). `PLACEMENT_VERSION` 7.
+  Left: on a close-up portrait, layouts 3 (1x1, 4x5) and 5 (story, 9x16) put the headline across the
+  face or hood; no crop of that photo clears it.
 - **2026-11-12 (branch `cdp-email-sections`), picture slots, one treatment a row.** Figma-model assembly
   fills slots, not layers: a slot is a panel (the largest filled layer a picture lies on, under 60% of its row,
   no words on it) with everything drawn on it (cut-out, fold, inset). A row with photos fills every slot
