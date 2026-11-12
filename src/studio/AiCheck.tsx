@@ -27,7 +27,7 @@ export function AiCheck({ sheet, asset }: { sheet: Sheet; asset: SheetAsset }) {
   const suggest = async (verdict: Verdict) => {
     setFixing(m => ({ ...m, [asset.id]: { state: 'running' } }));
     try {
-      await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
+      if (!sheet.base) await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
       const fixes = await propose(asset, sheet.id, verdict.issues.map(i => `${i.where}: ${i.what} — ${i.fix}`));
       setFixing(m => ({ ...m, [asset.id]: { state: 'done', fixes } }));
     } catch (e) {
@@ -44,7 +44,7 @@ export function AiCheck({ sheet, asset }: { sheet: Sheet; asset: SheetAsset }) {
     setFixing(m => { const next = { ...m }; delete next[asset.id]; return next; });
     try {
       // The judge renders the saved campaign, so it sees what's on screen.
-      await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
+      if (!sheet.base) await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
       const out = await review(asset, sheet.id, true);
       setResults(m => ({ ...m, [asset.id]: out.verdict ? { state: 'done', verdict: out.verdict }
         : { state: 'failed', error: 'No verdict came back.' } }));

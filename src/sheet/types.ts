@@ -82,6 +82,10 @@ export type EmailPart = { design: string; section: number; key: string; off?: tr
 export type Sheet = {
   v: 10;
   id: string;
+  /** A base file (the CDP templates, every design): read-only. The server won't save over it; a change in the studio
+   *  makes a new campaign from it (forkOf: the base it came from). */
+  base?: true;
+  forkOf?: string;
   createdAt: string;
   updatedAt: string;
   name: string;

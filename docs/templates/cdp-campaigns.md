@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the CDP base file: read-only, a change makes a campaign.** Every CDP
+  design in one campaign (`scripts/review-session.mts` -> `data/sessions/cdp-base.json`, `base: true`). The server
+  refuses to save over or delete a base file (409). In the studio the first change made by hand -- a click or key just
+  before it, never smart placement settling by itself -- copies the base into a new campaign with that change
+  (`forkOf: 'cdp-base'`, named with the date and time) and opens it; the base is never autosaved, and export and
+  Review with AI read it as it is on disk. Its header says "Base file, read-only". Checked: a save to it is refused;
+  viewing the HP card and socials made no copy; a drag on a social button made one, with the move, and left the
+  base byte-identical.
 - **2026-11-12 (branch `cdp-email-sections`), paid social: one content, placed per size.** The set's three sizes share
   their first render and design choice (layout, words, picture and logo chosen, look) under `paid/...`, but a move, a
   size, a turn, a photo's crop and smart placement's own are each size's (`src/edit/placeLens.tsx`, over each paid

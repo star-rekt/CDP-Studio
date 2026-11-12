@@ -143,13 +143,33 @@ function Campaigns() {
   }, []);
   // Read again whenever a campaign opens: a brief's files are added to it just before.
   useEffect(() => { listUserMedia().then(setLibrary, noop); }, [sheet?.id]);
-  const save = useAutosave(sheet as Sheet, !!sheet);
+  // The base file is never saved over (the server refuses it too): changes to it make a new campaign (below).
+  const save = useAutosave(sheet as Sheet, !!sheet && !sheet.base);
   // Cmd+Z / Cmd+Shift+Z: the campaign a step back or forward.
   useUndo(sheet, setSheet);
   const api = useEditApi({ edits: sheet?.edits ?? EMPTY, library, setLibrary,
     setEdits: f => setSheet(s => s && ({ ...s, edits: f(s.edits), updatedAt: new Date().toISOString() })) });
   const { selected, select } = api;
   const openSheet = (s: Sheet) => { history.replaceState(null, '', `?s=${encodeURIComponent(s.id)}`); setSheet(s); setStarting(false); };
+  // The base file (every CDP design) is read-only: the first change made by hand -- a click or a key just before it,
+  // never smart placement settling on its own -- makes a new campaign from it, with that change, and opens it.
+  const gesture = useRef(0);
+  useEffect(() => {
+    const mark = () => { gesture.current = Date.now(); }, kinds = ['pointerdown', 'keydown', 'input', 'change'] as const;
+    for (const t of kinds) window.addEventListener(t, mark, true);
+    return () => { for (const t of kinds) window.removeEventListener(t, mark, true); };
+  }, []);
+  const loadedBase = useRef<Sheet | null>(null);
+  useEffect(() => {
+    if (!sheet?.base) { loadedBase.current = null; return; }
+    if (loadedBase.current?.id !== sheet.id) { loadedBase.current = sheet; return; }
+    if (sheet === loadedBase.current || Date.now() - gesture.current > 2500) return;
+    const now = new Date(), id = `${sheet.id}-${now.getTime().toString(36)}`;
+    const copy: Sheet = { ...sheet, id, base: undefined, forkOf: sheet.id, createdAt: now.toISOString(), updatedAt: now.toISOString(),
+      name: `${sheet.name.replace(/ · every design$/, '')} · ${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` };
+    loadedBase.current = null;
+    void saveSession(copy).then(() => openSheet(copy));
+  }, [sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   const toStart = () => { history.replaceState(null, '', location.pathname); setSheet(null); setOpen(null); setStarting(true); };
 
   if (starting) return <Start onOpen={openSheet} />;
@@ -163,7 +183,7 @@ function Campaigns() {
   const out = async (how: 'figma' | 'png') => {
     setExporting(how); setExportSaid('');
     try {
-      await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
+      if (!sheet.base) await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
       await (how === 'figma' ? downloadFigmaFile : downloadPngs)(sheet.id, sheet.name);
       setExportSaid(how === 'figma' ? 'Downloaded. In Figma: Plugins → SAC Email Studio, then choose the file.'
         : `Downloaded ${sheet.assets.length} PNGs in one zip.`);
@@ -205,6 +225,7 @@ function Campaigns() {
                 {family.map(t => <option key={t} value={t}>{templateLabel(t, specById(t)?.name)}</option>)}
               </select>
             : <p className="st-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p>}
+          {sheet.base && <p className="st-quiet"><b>Base file, read-only.</b> Any change you make opens a new campaign from it.</p>}
           {fonts && !fonts.ok && <p className="st-quiet st-fonts" title={fonts.missing.map(m => `${m.family} ${m.weight}`).join(', ')}>
             {fonts.kitLoaded ? `${fonts.missing.length} font weight${fonts.missing.length === 1 ? '' : 's'} missing` : 'Brand fonts did not load'}</p>}
         </div>

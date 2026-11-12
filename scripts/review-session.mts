@@ -2,7 +2,9 @@
 // design choice the Studio offers for it (flips included), built by the app's own buildSheet so sizes, ids
 // and copy are what a real campaign gets. Paid social: each layout's 1x1, 4x5 and 9x16 share one content.
 //
-//   node scripts/vite-run.mjs scripts/review-session.mts      -> data/sessions/review.json
+//   node scripts/vite-run.mjs scripts/review-session.mts      -> data/sessions/cdp-base.json
+//
+// It's the CDP base file: read-only (`base`); a change made to it in the studio makes a new campaign.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildSheet } from '../src/sheet/build';
@@ -37,8 +39,8 @@ for (const format of formats) {
     assets.push({ ...a, id: assetId(format, scope, a.variant), scope, variant, label: name });
   }
 }
-const sheet = { ...base, id: 'review', name: 'CDP review · every design', assets };
-writeFileSync(join(process.cwd(), 'data', 'sessions', 'review.json'), JSON.stringify(sheet));
+const sheet = { ...base, id: 'cdp-base', name: 'CDP base · every design', base: true, assets };
+writeFileSync(join(process.cwd(), 'data', 'sessions', 'cdp-base.json'), JSON.stringify(sheet));
 const by: Record<string, number> = {};
 for (const a of assets) by[a.format] = (by[a.format] ?? 0) + 1;
 console.log(`${assets.length} assets:`, Object.entries(by).map(([f, n]) => `${f} ${n}`).join(', '));

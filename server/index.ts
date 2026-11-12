@@ -522,12 +522,15 @@ const server = createServer(async (req, res) => {
       if (req.method === 'PUT') {
         // Uploaded images travel as data URLs inside the campaign file. The
         // old 4MB request cap rejected an otherwise valid image on autosave.
+        // A base file (the CDP templates) is read-only: the studio makes a new campaign from it instead.
+        if ((await sessions.get(id))?.base) return send(409, { error: 'This is the read-only base file: a change makes a new campaign.' });
         const sheet = JSON.parse(await body(req, 64_000_000));
         // The id in the path is the one that counts, so a sheet cannot be
         // saved over a different session by carrying the wrong id inside.
         await sessions.put(id, { ...sheet, id });
         return send(200, { ok: true, id });
       }
+      if (req.method === 'DELETE' && (await sessions.get(id))?.base) return send(409, { error: 'The base file can\'t be deleted.' });
       if (req.method === 'DELETE')
         return send(200, { ok: await sessions.remove(id) });
     }
