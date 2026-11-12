@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), a photo's card is a part of its own.** Design 2's hero product sits on a
+  white card with a soft gradient (its drop shadow, `29:3286`), drawn as fixed board art: moving or resizing the photo
+  left a white block nothing could select. Codegen (`template-lab/codegen.mjs`, CDP rule): a plain rectangle drawn just
+  under a photo slot and framing it (each margin within a quarter of the card) is a movable part (`<photo>/card`,
+  `CdpMove`): selected, dragged and sized like a button; the panel calls it Card. Also picks up design 4's four
+  gradient panels under its goggle photos.
 - **2026-11-12 (branch `cdp-email-sections`), Remove background is only a switch; zoom goes below 0.** Nothing is cut
   out by itself any more: a picture chosen for a cut-out slot (library grid, upload, or the slot's own swap) goes in as
   it is, and the panel's Remove background (now also in the library panel for cut-out layers) cuts it when pressed. The

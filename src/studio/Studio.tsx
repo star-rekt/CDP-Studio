@@ -541,8 +541,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             plan: { ...s.plan, customSizes: { ...s.plan?.customSizes, [a.id]: size } },
             assets: s.assets.map(x => x.id === a.id ? { ...x, size } : x) }))} />}
           <AddPanel asset={a} /></>}
-        {picked && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'shape' ? 'Background' : kind === 'group' ? 'Button' : 'Text'}</h3>}
-        {kind === 'group' && <><p className="st-quiet">Drag it on the asset to move it; click its words to retype them.</p>
+        {picked && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'shape' ? 'Background' : kind === 'group' ? (/\/card$/.test(picked) ? 'Card' : 'Button') : 'Text'}</h3>}
+        {kind === 'group' && <><p className="st-quiet">{/\/card$/.test(picked ?? '') ? 'Drag it on the asset to move it.' : 'Drag it on the asset to move it; click its words to retype them.'}</p>
           <h4>Size</h4><SizeRow id={picked!} /><h4>Position</h4><PositionRow id={picked!} /></>}
         {kind === 'photo' && <PicturePanel id={picked!} />}
         {kind === 'media' && <><MediaControls id={picked!} />

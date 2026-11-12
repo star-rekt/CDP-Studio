@@ -95,6 +95,10 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "headers/photo-5": "2036:2624", // photo: Saunders_Backcountry_Fall23_7438 4
   "headers/photo-6": "2041:5049", // photo: image 24
   "image/photo": "2082:1891", // photo: POC-2 1
+  "headers/photo-2/card": "2036:2605", // button: Saunders_Backcountry_Fall23_7438 3
+  "headers/photo-3/card": "2036:2606", // button: Saunders_Backcountry_Fall23_7438 4
+  "headers/photo-4/card": "2036:2621", // button: Saunders_Backcountry_Fall23_5155
+  "headers/photo-6/card": "2036:2623", // button: Saunders_Backcountry_Fall23_7438 3
   "vector/2015-14581": "2015:14581", // vector: Line 1
   "vector/2015-14727": "2015:14727", // vector: c98e0361-a984-44d4-8bba-7b5c357e2eb6
 } as const;
@@ -371,6 +375,10 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-2/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-2/card`}>{board()}</CdpMove>,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-3/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-3/card`}>{board()}</CdpMove>,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-4/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-4/card`}>{board()}</CdpMove>,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["headers/photo-6/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/headers/photo-6/card`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["vector/2015-14581"]]: (_l, box) => <img src="/figma-assets/cdp-campaigns/vector-2015-14581.svg" alt="" data-figma-vector style={{ position: 'absolute',
       left: box.left, top: box.top, width: box.width, height: box.height, transform: box.transform, pointerEvents: 'none' }} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["vector/2015-14727"]]: (_l, box) => <img src="/figma-assets/cdp-campaigns/vector-2015-14727.svg" alt="" data-figma-vector style={{ position: 'absolute',

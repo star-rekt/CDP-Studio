@@ -72,6 +72,7 @@ export const MDF_TEMPLATE_1_1_10070_FIGMA = {
   "left-aligned/photo-8": "31:4771", // photo: image - 1
   "left-aligned/photo-9": "1:10402", // photo: image
   "left-aligned/photo-10": "1:10403", // photo: image
+  "hero/photo-3/card": "29:3286", // button: Rectangle 3556
 } as const;
 
 export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
@@ -294,6 +295,7 @@ export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
         <FigmaStroke l={l} box={box} />
       </>;
     },
+    [MDF_TEMPLATE_1_1_10070_FIGMA["hero/photo-3/card"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/hero/photo-3/card`}>{board()}</CdpMove>,
   };
   const [w, h] = layout.size;
   // The frame's own photo, swappable, under every layer (and not drawn again by FigmaLayers).
