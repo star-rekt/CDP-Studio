@@ -23,8 +23,7 @@ function Bolt({ id, width, height }: { id: string; width: number; height: number
 }
 
 /** Which Figma layer (src/data/figma/flash-hero.json) each editable layer
- *  is, by the part of its id after the asset's. The position check
- *  (dev/bump-preview/positions.html) holds the render to these. */
+ *  is, by the part of its id after the asset's. */
 export const FLASH_HERO_FIGMA = {
   'urgency/mark': '248:711488', urgency: '248:711491',
   'lead/bolt-left': '248:711480', lead: '248:711479', 'lead/bolt-right': '248:711484',

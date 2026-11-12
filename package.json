@@ -26,12 +26,8 @@
     "package:mac": "npm run build:desktop && node scripts/seed-content.mjs && electron-builder --mac pkg",
     "package:win": "npm run build:desktop && node scripts/seed-content.mjs && electron-builder --win nsis",
     "preview": "vite preview",
-    "preview:bump": "vite --config vite.bump-preview.config.ts",
     "figma:pull": "node --import tsx scripts/figma-pull.ts",
     "test:gif": "node --test \"server/gif/tests/*.test.mjs\"",
-    "check:positions": "node scripts/check-positions.mjs",
-    "positions:bump": "vite --config vite.bump-positions.config.ts",
-    "check:positions:bump": "POSITIONS_URL=http://localhost:5182/ node scripts/check-positions.mjs",
     "model:cutout": "node scripts/get-cutout-model.mjs"
   },
   "dependencies": {

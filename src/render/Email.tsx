@@ -271,7 +271,7 @@ const BandHead = ({ id, children, accent = ORANGE }: { id: string; children: str
   </div>
 );
 
-/** sc26_0021's own section header: white, dark ink, centered -- read off the
+/** The Flash Sale board's section header: white, dark ink, centered -- read off the
  *  board's "Top Categories" / "Flash Sale Top Picks" / "More Current Deals"
  *  frames, all three identical down to the pixel. */
 const flashTrim = { textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic' } as React.CSSProperties;
