@@ -53,6 +53,8 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "cta-2": "2015:14753", // cta: Shop Sale
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2015:14775", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2015:14777", // text: Unsubscribe
+  "removed": "2037:2636", // remove: Frame 2645
+  "removed-2": "2037:2659", // remove: Frame 2645
   "email-buttons-v2/button": "2264:2675", // button: Email Buttons_v2
   "email-buttons/button": "2015:14951", // button: Email Buttons
   "email-buttons/button-2": "2037:2665", // button: Email Buttons
@@ -167,6 +169,8 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["removed"]]: () => null,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["removed-2"]]: () => null,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,

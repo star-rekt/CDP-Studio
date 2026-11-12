@@ -160,7 +160,10 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
         return { [copyId]: { dx: target[0] - o.size * hc[0], dy: target[1] - o.size * hc[1], s: o.size } };
       } }));
     } else {
-      const lines = ids.slice(1);
+      // The block's own layers, not what's inside them: a button group moves as one, its label with it (aligning
+      // the label too moved it twice, off the card).
+      const lines = [...copy.querySelectorAll<HTMLElement>('[data-id]')]
+        .filter(e => e.parentElement?.closest('[data-id], [data-copy-id]') === copy).map(e => e.dataset.id!);
       const zoom = canvasZoom(box);
       const centred = copy.dataset.copy === 'fixed' || isCentred(now.left, now.right, sheet.left, sheet.width);
       const option = (side: Align | null, rank: number): Placed => {

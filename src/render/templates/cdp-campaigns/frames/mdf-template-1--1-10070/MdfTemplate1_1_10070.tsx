@@ -44,6 +44,9 @@ export const MDF_TEMPLATE_1_1_10070_FIGMA = {
   "bcakcountrycom-all-rights-reserved": "I1:10254;5256:7972", // text: ©Bcakcountrycom. All rights reserved.
   "talk-to-a-gearhead": "I1:10254;5256:7973", // text: Talk to a Gearhead
   "unsubscribe": "I1:10254;5256:7974", // text: Unsubscribe
+  "removed": "1:10126", // remove: Color Swatches Vertical
+  "removed-2": "1:10176", // remove: Color Swatches Vertical
+  "removed-3": "1:10404", // remove: Color Swatches Vertical
   "email-buttons/button": "29:3290", // button: Email Buttons
   "email-buttons/button-2": "1:10094", // button: Email Buttons
   "email-buttons-v2/button": "1:10143", // button: Email Buttons_v2
@@ -123,6 +126,9 @@ export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["removed"]]: () => null,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["removed-2"]]: () => null,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["removed-3"]]: () => null,
     [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,

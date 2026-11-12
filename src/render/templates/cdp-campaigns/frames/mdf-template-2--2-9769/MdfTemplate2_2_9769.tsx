@@ -13,7 +13,7 @@ import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
-import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, Paint, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
@@ -119,10 +119,17 @@ export function MdfTemplate2_2_9769({ asset }: { asset: SheetAsset }) {
     [MDF_TEMPLATE_2_2_9769_FIGMA["primary-hero/primary-hero/photo"]]: (l, box, _n, board) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
+      const k = (l.paints ?? []).findIndex(p => p.type === 'IMAGE'), photo = l.paints![k];
+      const w = box.width as number, h = box.height as number;
       return <>
-        <Picture id={`${id}/primary-hero/primary-hero/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, opacity: l.images?.[0]?.opacity ?? box.opacity }} />
+        <div style={{ ...box, overflow: 'hidden', borderRadius: l.radius, isolation: 'isolate' }}>
+          {l.paints!.slice(0, k).map((p, i) => <Paint key={i} p={p} layout={layout} w={w} h={h} />)}
+          <Picture id={`${id}/primary-hero/primary-hero/photo`} zone={zone} initialSrc={img?.src} slot
+            focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
+            style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, overflow: 'hidden',
+              mixBlendMode: photo.blend?.toLowerCase().replace(/_/g, '-') as React.CSSProperties['mixBlendMode'], opacity: (photo as { opacity?: number }).opacity }} />
+          {l.paints!.slice(k + 1).map((p, i) => <Paint key={k + 1 + i} p={p} layout={layout} w={w} h={h} />)}
+        </div>
         {board({ bare: true })}
       </>;
     },

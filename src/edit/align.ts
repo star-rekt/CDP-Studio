@@ -66,7 +66,18 @@ function inkBox(el: Element): DOMRect {
       return new DOMRect(left, top, right - left, bottom - top);
     }
   }
-  return el.getBoundingClientRect();
+  const own = el.getBoundingClientRect();
+  // A group's wrapper (CdpMove: zero-size at its frame's origin, its layers placed inside it) is as wide as
+  // what it holds -- measured as itself it's a point, and aligning a point to an edge throws the group off it.
+  if (!own.width && !own.height && el.children.length) {
+    const rs = [...el.children].map(inkBox).filter(r => r.width || r.height);
+    if (rs.length) {
+      const left = Math.min(...rs.map(r => r.left)), right = Math.max(...rs.map(r => r.right));
+      const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+      return new DOMRect(left, top, right - left, bottom - top);
+    }
+  }
+  return own;
 }
 
 /** Every selected id's current horizontal edges, in the same authored

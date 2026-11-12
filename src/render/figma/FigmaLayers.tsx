@@ -54,7 +54,7 @@ const sizeOf = (p: Extract<FigmaPaint, { type: 'IMAGE' }>, layout: FigmaLayout) 
 };
 
 /** One fill as a full-size layer of its box. */
-function Paint({ p, layout, w, h }: { p: FigmaPaint; layout: FigmaLayout; w: number; h: number }) {
+export function Paint({ p, layout, w, h }: { p: FigmaPaint; layout: FigmaLayout; w: number; h: number }) {
   const base: CSSProperties = { position: 'absolute', inset: 0, mixBlendMode: blendOf(p.blend), pointerEvents: 'none' };
   if (p.type === 'SOLID') return <div style={{ ...base, background: p.color }} />;
   if (p.type === 'GRADIENT') return <div style={{ ...base, background: p.css }} />;

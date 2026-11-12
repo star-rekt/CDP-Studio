@@ -14,7 +14,7 @@ import type { Box, Region, RegionKind } from './analysePhoto';
 export const SMART_PLACEMENT = true;
 /** Bumped whenever placement itself improves: a photo auto-placed by an
  *  older version is placed again with the current rules (hand crops never). */
-export const PLACEMENT_VERSION = 7; // 6: Bump 2's shaped slots framed inside their own shape; 7: a head never framed out
+export const PLACEMENT_VERSION = 8; // 6: Bump 2's shaped slots framed inside their own shape; 7: a head never framed out; 8: a copy group moves as one
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type FrameInput = { natural: { w: number; h: number }; box: { w: number; h: number };

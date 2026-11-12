@@ -205,6 +205,23 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), review fixes: HP card copy, swatches, Arcus hero, editability.**
+  One review campaign replaces every old session (`scripts/review-session.mts` -> `data/sessions/review.json`: each CDP
+  format once per design choice, 51 assets; all render).
+  - HP card: smart placement moved each line of its copy block on its own, the button's label again inside its moved
+    group (off the card, x 4606 of 2628) and the group itself as a point (its white ground thrown to the edge). Copy
+    movement now moves the block's own layers only (`autoPlace.tsx`), and a zero-size group wrapper measures as what
+    it holds (`align.ts` `inkBox`). Logo, headline, line and button align on one margin. `PLACEMENT_VERSION` 8.
+  - Colour swatches out of the emails: the lab's codegen takes out a row of same-size square tiles (40-140 px, a
+    picture or colour each, no words) with the group that holds only them and their hairline dividers ("Color
+    Swatches Vertical"). POC email: 2 groups; Patagonia: 3. Their room stays (the templates keep the board's positions).
+  - Arcus's hero photo is a slot: a photo in a stack of fills (black, the photo screened, hard-light and burn layers)
+    is now swappable with the stack drawn round it in order (codegen `stack`, `Paint` exported from FigmaLayers);
+    the hero renders pixel-identical. Rossignol's hero photo, drawn the same way, now has its white fade at the foot
+    as Figma does (it was dropped).
+  - Editability checked on all 51 assets (every visible text, picture and logo inside an editable slot): 48 clean;
+    the rest are textures blended into a design (buttons' grain, the basic email's ground, Arcus's overlays) and
+    the store's 47x70 icon -- not content.
 - **2026-11-12 (branch `cdp-email-sections`), design pick, review score, template pictures on demand.**
   - Design pick (`figma-model/facts.ts`, `pick.ts`, `server/concepts.ts`, `scripts/figma-model-pick.mts <session>`):
     deterministic facts per captured template (family, product rows, picture slots and what each wants,

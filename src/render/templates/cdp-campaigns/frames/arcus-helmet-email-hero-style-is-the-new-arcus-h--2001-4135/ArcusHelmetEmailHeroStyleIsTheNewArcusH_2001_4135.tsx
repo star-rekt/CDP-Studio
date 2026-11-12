@@ -13,7 +13,7 @@ import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { CdpBackground, CdpHeroClick, CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
-import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, Paint, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
@@ -82,6 +82,7 @@ export const ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA = 
   "div/a-bc-pill": "2001:12969", // pill: a.bc-pill
   "a/vector": "2001:12979", // graphic: Vector
   "image/photo": "2218:2073", // photo: Hero-3 1
+  "hero/hero/photo": "2218:2042", // backdrop: Hero
   "hero/photo": "2218:2045", // photo: Hero
   "hero/photo-2": "2218:2046", // photo: image 19
   "brand/0": "2218:2049", // brand: POC
@@ -219,6 +220,23 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
           focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
           style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
         <FigmaStroke l={l} box={box} />
+      </>;
+    },
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["hero/hero/photo"]]: (l, box, _n, board) => {
+      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
+      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
+      const k = (l.paints ?? []).findIndex(p => p.type === 'IMAGE'), photo = l.paints![k];
+      const w = box.width as number, h = box.height as number;
+      return <>
+        <div style={{ ...box, overflow: 'hidden', borderRadius: l.radius, isolation: 'isolate' }}>
+          {l.paints!.slice(0, k).map((p, i) => <Paint key={i} p={p} layout={layout} w={w} h={h} />)}
+          <Picture id={`${id}/hero/hero/photo`} zone={zone} initialSrc={img?.src} slot
+            focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
+            style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, overflow: 'hidden',
+              mixBlendMode: photo.blend?.toLowerCase().replace(/_/g, '-') as React.CSSProperties['mixBlendMode'], opacity: (photo as { opacity?: number }).opacity }} />
+          {l.paints!.slice(k + 1).map((p, i) => <Paint key={k + 1 + i} p={p} layout={layout} w={w} h={h} />)}
+        </div>
+        {board({ bare: true })}
       </>;
     },
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["hero/photo"]]: (l, box) => {
