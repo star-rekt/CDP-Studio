@@ -15,6 +15,7 @@ import type { Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
 import { readCdpBrief } from '../model/cdpBrief';
+import { PAID_SIZES, sharedRootOf } from '../render/templates/cdp-campaigns/cplpIds';
 import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
 
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
@@ -100,6 +101,15 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     const fresh = lifestyle.filter(m => !usedLife.has(m.id)), pool = fresh.length ? fresh : lifestyle;
     const m = [...pool].sort((x, y) => +(reads[y.id]?.orientation === want) - +(reads[x.id]?.orientation === want))[0];
     if (m) usedLife.add(m.id);
+    return m;
+  };
+  // Claude's plan of which picture goes where (Create, server/planCampaign.ts): an id is used only when it's one of the
+  // campaign's own files and of the kind the slot takes; anything else, and no plan, leaves it to the rules below.
+  const plan = sheet.aiPlan;
+  const planned = (fileId: string | undefined, want: 'lifestyle' | 'product' | 'any') => {
+    const m = fileId ? files.find(x => x.id === fileId) : undefined;
+    if (!m || (want !== 'any' && kind(m) !== want)) return undefined;
+    if (kind(m) === 'lifestyle') usedLife.add(m.id);
     return m;
   };
   // A product's own files: its SKU's style code in the file's name or tags, else its name in what the reader saw.
@@ -198,7 +208,7 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     // The brief's Featured SKUs for the email: a product grid of them, after the product rows and before the closer --
     // the design's own grid where it has one, else the lab's grid with a header (design 7's), added.
     const featured = readCdpBrief(sheet.brief.text).featured;
-    if (featured.length >= 2 && !parts.some(isProductGrid)) {
+    if ((featured.length >= 2 || plan?.email.grid) && !parts.some(isProductGrid)) {
       const grids = DESIGNS.filter(d => d.format === 'email-body').flatMap(d => (d.sections ?? []).map((s, section) => ({ design: d.id, section, key: 'brief-grid', s })))
         .filter(x => isProductGrid(x));
       const grid = grids.find(x => (x.s.texts ?? []).some(t => (t.size ?? 0) >= 40)) ?? grids[0];
@@ -254,14 +264,17 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         slots.forEach((sl, i) => { const list = each[i % Math.max(1, each.length)] ?? []; const m = list[Math.floor(i / Math.max(1, each.length)) % Math.max(1, list.length)];
           if (m) assign[`${id}/${sl.id}`] = m.id; });
       } else if (isProduct) {
-        const mine = prod ? filesFor(prod) : [];
+        // The plan's pictures for this product first (only files of it: its shots, or photos of it), then the rules'.
+        const own = prod ? filesFor(prod) : [];
+        const fromPlan = (plan?.email.rows[product] ?? []).map(x => own.find(m => m.id === x)).filter((m): m is UserMedia => !!m);
+        const mine = [...fromPlan, ...own.filter(m => !fromPlan.includes(m))];
         if (prod && !mine.length) notes.push(`${prod.name}: no picture of it among the brief's files -- its section keeps the board's`);
         slots.forEach((sl, i) => { const m = mine[i % Math.max(1, mine.length)]; if (m) assign[`${id}/${sl.id}`] = m.id; });
       } else if (['hero', 'section', 'cta', 'copy'].includes(s.kind)) {
         const shape = (w: number, h: number) => w / h > 1.2 ? 'landscape' : w / h < 0.85 ? 'portrait' : 'square';
         slots.slice(0, 1).forEach(sl => {
           const want = shape(sl.box[2], sl.box[3]);
-          const m = pickLife(want);
+          const m = (s.kind === 'hero' ? planned(plan?.email.header, 'lifestyle') : undefined) ?? pickLife(want);
           if (m) assign[`${id}/${sl.id}`] = m.id;
         });
       }
@@ -275,8 +288,19 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   for (const [desk, mob] of only ? [] : [['plp-card-desktop', 'plp-card-mobile'], ['lp-desktop', 'lp-mobile']]) {
     const ds = assets.filter(a => a.format === desk), ms = assets.filter(a => a.format === mob);
     for (let i = 0; i < Math.max(ds.length, ms.length); i++) {
-      const m = pickLife('landscape'); if (!m) break;
+      const m = (i === 0 ? planned(desk === 'lp-desktop' ? plan?.lp : plan?.plp, 'lifestyle') : undefined) ?? pickLife('landscape'); if (!m) break;
       for (const a of [ds[i], ms[i]]) { const slot = a && mainSlot(a); if (slot) assign[slot] = m.id; }
+    }
+  }
+  // The socials, the story frames and the billboard: their background picture from the plan (the paid sizes share one).
+  if (!only && plan) {
+    let story = 0;
+    for (const a of assets) {
+      const slot = `${sharedRootOf(a.id) ?? a.id}/background/photo`;
+      const m = PAID_SIZES.has(a.format) ? planned(plan.social, 'lifestyle')
+        : a.format === 'paid-social-story' ? planned(plan.story[story++], 'lifestyle')
+        : a.format === 'brand-billboard' ? planned(plan.billboard, 'lifestyle') : undefined;
+      if (m) assign[slot] = m.id;
     }
   }
   // Unplaced first; then, when they run out, the placed ones latest-first -- the email's hero last of all.

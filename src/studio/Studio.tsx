@@ -225,7 +225,7 @@ function Campaigns() {
         ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts, copy: old.get(a.id)!.copy } : a), edits: s.edits,
       confirmed: s.confirmed, id: s.id, createdAt: s.createdAt, ...(s.media ? { media: s.media } : {}),
       // What the fill read and placed stays: the brief's copy, its files, each slot's picture, the photo order.
-      ...(same ? { content: s.content, reads: s.reads, assign: s.assign, photoOrder: s.photoOrder, aiFit: s.aiFit } : {}) };
+      ...(same ? { content: s.content, reads: s.reads, assign: s.assign, photoOrder: s.photoOrder, aiFit: s.aiFit, aiPlan: s.aiPlan } : {}) };
     // An asset added to a CDP campaign is filled from the brief as Create filled the rest (the others as they are).
     const added = rebuilt.assets.filter(a => !old.has(a.id));
     if (!same || !s.content || !added.length || rebuilt.templateId !== 'cdp_campaigns') return rebuilt;
@@ -910,7 +910,21 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
             if (got.said) lines.push(got.said);
           } catch (e) { lines.push(`The Figma logo library couldn\u2019t be searched: ${e instanceof Error ? e.message : String(e)}`); }
         }
-        const filled = cdpFill({ ...sheet, content }, content, reads, library);
+        // Which picture goes where: Claude as a classifier over the brief's products and its files (ids only, cached).
+        setStep('Planning which picture goes where…');
+        const planFiles = library.filter(m => media.includes(m.id)).map(m => ({ m, k: reads[m.id]?.kind ?? (m.kind === 'photo' ? 'lifestyle' : m.kind) }))
+          .filter(x => x.k === 'lifestyle' || x.k === 'product')
+          .map(({ m, k }) => ({ id: m.id, kind: k, product: reads[m.id]?.product, orientation: reads[m.id]?.orientation, about: reads[m.id]?.about }));
+        let aiPlan: Sheet['aiPlan'];
+        if (planFiles.length) try {
+          const r = await fetch('/ai/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+            products: content.products.map(p => p.name), featured: readCdpBrief(text).featured.length,
+            stories: sheet.assets.filter(a => a.format === 'paid-social-story').length,
+            formats: [...new Set(sheet.assets.map(a => a.format))], files: planFiles }) });
+          if (r.ok) aiPlan = (await r.json()).plan;
+        } catch { /* the rules place them */ }
+        if (!aiPlan) lines.push('Pictures placed by the rules (Claude couldn\u2019t plan them).');
+        const filled = cdpFill({ ...sheet, content, aiPlan }, content, reads, library);
         sheet = filled.sheet;
         lines.push(...filled.notes);
       }

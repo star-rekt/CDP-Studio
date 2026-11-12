@@ -93,6 +93,8 @@ export type Sheet = {
   photoOrder?: string[];
   /** The brief's copy by role, as read at Create (briefContent.ts): what a design change refills the new design from. */
   content?: import('../model/briefContent').Content;
+  /** Which picture goes where, as Claude classified it at Create (server/planCampaign.ts): file ids, checked by the fill. */
+  aiPlan?: { email: { header: string; rows: string[][]; grid: boolean }; social: string; story: string[]; lp: string; plp: string; billboard: string };
   /** Lines Claude fitted to their contract (Copy panel): the words before, Claude's, whether it reworded, and whether
    *  the brief's original was put back (then it's never fitted again). */
   aiFit?: Record<string, { from: string; text: string; reworded?: boolean; declined?: boolean; tries?: number }>;
