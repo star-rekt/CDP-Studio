@@ -8,11 +8,14 @@ import { sectionName } from '../../emailSections';
 import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
 import { cdpDesign, cdpOwnParts, cdpSectionOf } from './sections';
+import { CdpSocial, SOCIAL_FORMATS } from './Social';
 
 /** Whether the boards have a design for this format. */
 export const cdpHas = (format: string) => DESIGNS.some(d => d.format === format);
 
 export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
+  // Socials are the five coded layouts (Social.tsx), not the boards' frames.
+  if (SOCIAL_FORMATS.has(asset.format)) return <CdpSocial asset={asset} design={design} />;
   const list = DESIGNS.filter(d => d.format === asset.format);
   const d = list.find(x => x.id === design) ?? list[0];
   const Design = d && COMPONENTS[d.component];

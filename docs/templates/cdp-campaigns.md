@@ -97,7 +97,7 @@ The listing page's brand card: photo; logo, headline, subhead, Shop Now.
 | Rossignol | BC_PLP Card Mobile | `2:322` | 879 × 1314 | 99.36% |
 
 ### Paid social: stories (1080 × 1920, with Instagram's story chrome)
-Three-frame sequences.
+Three-frame sequences. Reference only since 2026-11-11: socials are drawn by the five layouts (see History).
 
 | Board | Frame | Node | Score | Copy |
 |---|---|---|---|---|
@@ -205,6 +205,19 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), socials as five layouts**:
+  - **Socials are coded layouts** (`Social.tsx`), not the boards' frames: five layouts, each drawn at
+    every size (IG Story, paid 1x1, 4x5, 9x16) from one set of content. Layout 1 is a full-bleed photo
+    with a caption and link (Picture stories 1 and 3), 2 a framed photo on a photo (Picture story 2),
+    3 a headline over a photo (Rossignol 1_1, Cardiff story 1), 4 a product on Sandstone (Rossignol
+    1_2 and 1_3), 5 a product on torn paper (Cardiff HAWK).
+  - **Layers, each a slot:** the background (a full-bleed photo slot), the logo (the brief's brand,
+    else Backcountry's), headline, line, the CTA (a button moved as one; a link sticker on a story)
+    and, where the layout has one, a product cut-out, a framed photo or the paper panel.
+  - **Meta safe zones:** on 9:16, 285 px top, 297 bottom and 105 each side kept clear (Template for
+    Brands); on 1x1 and 4x5, 7% all round, the logo at the bottom centre. Instagram's chrome isn't drawn.
+  - **Pickers:** the four social formats list Layouts 1 to 5; the boards' 13 social frames are no
+    longer offered (still compiled, in `designs.ts`). An asset on an old `design-N` shows Layout 1.
 - **2026-11-11 (branch `cdp-email-sections`), email 4, nav, body copy**:
   - **Email 4's hero background** is an image: the hero frame's own gradient and texture composed
     into one picture (from its fills: the radial gradient, the texture multiplied at 41%), at the back
