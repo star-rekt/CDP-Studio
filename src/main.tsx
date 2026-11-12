@@ -19,5 +19,5 @@ document.head.appendChild(Object.assign(document.createElement('link'), { rel: '
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {model ? <ModelPage slug={model} /> : shot && session ? <Shot id={shot} session={session} /> : <Studio />}
+    {model ? <ModelPage slug={model} run={q.get('run')} /> : shot && session ? <Shot id={shot} session={session} /> : <Studio />}
   </StrictMode>);

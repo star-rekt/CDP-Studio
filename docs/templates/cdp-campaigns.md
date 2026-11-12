@@ -205,6 +205,17 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer: gate 2, a brief rendered**.
+  `src/render/figma-model/assemble.ts` fills a captured frame from a brief by the frame's own structure
+  (rows = sections; hero / products / closer by their image and words; text roles by type size; buttons
+  by name; a picture is a layer's topmost image fill), with no hand labels. A replaced product picture
+  covers its layer as the board's did, the product whole on a ground of its own edge colour, in the room
+  measured on the page under its copy; over-long words are cut to their opening whole sentences (said in
+  "needs a look"). `scripts/figma-model-brief.mts` renders a session's brief into it and checks in the
+  page (copy over a product picture, text spilling or clipped).
+  - Rossignol brief into the Rossignol email: 0 overlaps, 0 spills; sections, copy and closer right.
+    Not yet the board: the product shots are smaller (whole packshots, not the board's cropped close-ups)
+    and Soul 102 took the purple/teal ski.
 - **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer: gate 1** (plan: the app's
   templates follow Figma's own rules, drawn from the boards' real node trees, no Figma-open dependency).
   `scripts/figma-capture.mjs` keeps a frame whole from Figma's REST API (auto layout, constraints, fill

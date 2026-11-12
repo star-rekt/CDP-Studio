@@ -5,7 +5,7 @@
  *  Every template drawn this way follows the designers' rules without being taught them one by one.
  *
  *  Scored against Figma's own render of the same frame (public/figma-model/<slug>/figma.png). */
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /* ---- The parts of Figma's node format this draws (REST API, files/:key/nodes?geometry=paths). ---- */
 type Color = { r: number; g: number; b: number; a: number };
@@ -135,10 +135,14 @@ function TextRuns({ n, text }: { n: FNode; text: string }) {
   return <>{runs}</>;
 }
 
-export type Overrides = { text?: Record<string, string>; image?: Record<string, string>; hidden?: Record<string, boolean> };
+/** What assembly changes: a text's words; a layer's picture -- its topmost image fill (its other fills,
+ *  a gradient over it, stay), drawn to fill the layer (cover) or whole (contain) within a band of it;
+ *  a layer hidden (out of its auto layout, which closes up). */
+export type ImageOverride = { src: string; fit: 'cover' | 'contain'; band?: [number, number] };
+export type Overrides = { text?: Record<string, string>; image?: Record<string, ImageOverride>; hidden?: Record<string, boolean> };
 
 /** A node, placed by its parent: in an auto-layout parent, as a flex item; otherwise by its transform. */
-function Node({ n, ctx, parent, over }: { n: FNode; ctx: Captured; parent: FNode | null; over: Overrides }): ReactNode {
+function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; parent: FNode | null; over: Overrides; depth?: number }): ReactNode {
   if (n.visible === false || over.hidden?.[n.id]) return null;
   if (n.isMask) return null;
   const { w, h } = sizeOf(n);
@@ -206,7 +210,7 @@ function Node({ n, ctx, parent, over }: { n: FNode; ctx: Captured; parent: FNode
     const valign = ({ TOP: 'flex-start', CENTER: 'center', BOTTOM: 'flex-end' } as Record<string, string>)[t.textAlignVertical ?? 'TOP'];
     if (auto === 'WIDTH_AND_HEIGHT') { delete style.width; delete style.height; if (!inFlow && style.transform) { style.width = 'max-content'; } }
     if (auto === 'HEIGHT') delete style.height;
-    return <div data-figma={n.id} style={{ ...style, ...textStyle({ ...t, fills: t.fills ?? n.fills }), display: 'flex', flexDirection: 'column', justifyContent: valign,
+    return <div data-figma={n.id} data-figma-text={auto} style={{ ...style, ...textStyle({ ...t, fills: t.fills ?? n.fills }), display: 'flex', flexDirection: 'column', justifyContent: valign,
       whiteSpace: auto === 'WIDTH_AND_HEIGHT' ? 'pre' : 'pre-wrap', textAlign: ({ LEFT: 'left', CENTER: 'center', RIGHT: 'right', JUSTIFIED: 'justify' } as Record<string, CSSProperties['textAlign']>)[t.textAlignHorizontal ?? 'LEFT'] }}>
       <span style={trim}><TextRuns n={n} text={words} /></span>
     </div>;
@@ -220,11 +224,45 @@ function Node({ n, ctx, parent, over }: { n: FNode; ctx: Captured; parent: FNode
     </div>;
   }
   const image = over.image?.[n.id];
-  return <div data-figma={n.id} style={{ ...style, ...box }}>
-    {fills.map((p, i) => <FillLayer key={i} p={image && p.type === 'IMAGE' ? { ...p, imageRef: `override:${n.id}` } : p} w={w} h={h}
-      ctx={image ? { ...ctx, images: { ...ctx.images, [`override:${n.id}`]: image } } : ctx} radius={style.borderRadius} />)}
-    {(n.children ?? []).map(c => <Node key={c.id} n={c} ctx={ctx} parent={n} over={over} />)}
+  const top = image ? fills.map(p => p.type).lastIndexOf('IMAGE') : -1;
+  return <div data-figma={n.id} {...(depth === 1 ? { 'data-figma-row': '' } : {})} style={{ ...style, ...box }}>
+    {fills.map((p, i) => i === top && image ? <Replaced key={i} id={n.id} image={image} radius={style.borderRadius} />
+      : <FillLayer key={i} p={p} w={w} h={h} ctx={ctx} radius={style.borderRadius} />)}
+    {(n.children ?? []).map(c => <Node key={c.id} n={c} ctx={ctx} parent={n} over={over} depth={depth + 1} />)}
     <Strokes n={n} />
+  </div>;
+}
+
+/** A layer's picture, replaced. It covers the whole layer as the board's picture did (so the fills under it
+ *  stay hidden): a photo fills it; a product is shown whole over a ground of its own edge colour, in the room
+ *  its row leaves under the copy laid over it and above its button -- measured on the page, as laid out. */
+function Replaced({ id, image, radius }: { id: string; image: ImageOverride; radius?: CSSProperties['borderRadius'] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [ground, setGround] = useState<string>('transparent');
+  const [band, setBand] = useState<[number, number]>(image.band ?? [0, 1]);
+  useEffect(() => {
+    if (image.fit !== 'contain') return;
+    // The ground: the picture's own corner colour (a packshot's studio white or grey).
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = 8; c.height = 8; const g = c.getContext('2d')!; g.drawImage(img, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 1, 1).data; setGround(`rgb(${d[0]}, ${d[1]}, ${d[2]})`); } catch { /* keep transparent */ } };
+    img.src = image.src;
+    // The room: below the words over this layer's upper half, above a button over its lower half.
+    const measure = () => {
+      const el = ref.current?.parentElement, row = el?.closest('[data-figma-row]'); if (!el || !row) return;
+      const r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const over = [...row.querySelectorAll<HTMLElement>('[data-figma-text]')].map(t => ({ t, b: (t.firstElementChild ?? t).getBoundingClientRect() }))
+        .filter(({ b }) => b.width > 0 && Math.min(b.right, r.right) - Math.max(b.left, r.left) > b.width * 0.25 && b.bottom > r.top && b.top < r.bottom);
+      const top = Math.max(r.top, ...over.filter(({ b }) => (b.top + b.bottom) / 2 < mid).map(({ b }) => b.bottom + 16));
+      const bottom = Math.min(r.bottom, ...over.filter(({ b }) => (b.top + b.bottom) / 2 >= mid).map(({ b }) => b.top - 16));
+      if (bottom - top > r.height * 0.15) setBand([(top - r.top) / r.height, (bottom - r.top) / r.height]);
+    };
+    const f = requestAnimationFrame(measure); void document.fonts?.ready.then(() => requestAnimationFrame(measure));
+    return () => cancelAnimationFrame(f);
+  }, [image.src, image.fit]);
+  return <div ref={ref} data-override-image={id} data-fit={image.fit} style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', background: image.fit === 'contain' ? ground : undefined }}>
+    <div style={{ position: 'absolute', left: '4%', right: '4%', top: `${band[0] * 100}%`, bottom: `${(1 - band[1]) * 100}%`,
+      background: `url("${image.src}") center / ${image.fit} no-repeat`, ...(image.fit === 'cover' ? { left: 0, right: 0, top: 0, bottom: 0 } : {}) }} />
   </div>;
 }
 
