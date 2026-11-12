@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), a design change refills the email from the brief.** Switching an email's
+  design re-ran the old size-ranked copy (`cdpBriefEmail` alone), so design 2 kept Patagonia's three product rows and
+  borrowed product rows from another design. Now the Design menu refills that one email through the brief's own fill
+  (`cdpFill(..., { asset, design })`): the brand, each product's name and line in its own row, product buttons, the
+  closer, another brand's words replaced, product pictures assigned. The brief's read copy is kept on the session
+  (`sheet.content`) at Create; an older session reads it again (the cached read). What was typed for the old design is
+  kept for it. A product row is now also a section drawn as one (`isProductRow`: a picture, a 60-90 title, a sentence
+  under it, a button -- design 2's and design 7's rows), and the Sections panel names a row by its title as it reads now.
 - **2026-11-12 (branch `cdp-email-sections`), a photo's card is a part of its own.** Design 2's hero product sits on a
   white card with a soft gradient (its drop shadow, `29:3286`), drawn as fixed board art: moving or resizing the photo
   left a white block nothing could select. Codegen (`template-lab/codegen.mjs`, CDP rule): a plain rectangle drawn just

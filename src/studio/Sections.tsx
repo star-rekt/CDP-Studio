@@ -5,6 +5,7 @@
  *  as the design has them -- except in CDP, whose emails are built of
  *  sections: every kind but the designer's notes. */
 import { useMemo, useState } from 'react';
+import { useEdits } from '../edit/store';
 import type { EmailPart, SheetAsset } from '../sheet/types';
 import type { Section } from '../model/sections';
 import { SECTION_NAMES, emailDesigns, hiddenLook, offeredOf, ownParts, sectionName, sectionsOf, type SectionKind } from '../render/emailSections';
@@ -35,6 +36,17 @@ export function Sections({ templateId, asset, design, brief, setParts, show }: {
   const sectionOf = (p: { design: string; section: number }) => sectionsOf(templateId, p.design, brief)[p.section];
   const parts = asset.parts ?? ownParts(templateId, design, brief);
   const [open, setOpen] = useState<number | null>(null);
+  // A section named for its title (a product row's product): named for what the title says now -- the brief's product
+  // once filled, not the board's.
+  const api = useEdits();
+  const nameOf = (p: EmailPart, s: NonNullable<ReturnType<typeof sectionOf>>) => {
+    // Its title's field is named for its words ("durable-down-hoodie"; a long label is cut short, so by its start).
+    const slug = (s.label ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const at = `${p.key ? `${asset.id}~${p.key}` : asset.id}/${slug}`;
+    const key = slug ? Object.keys(api.edits.text).filter(k => k.startsWith(at)).sort((x, y) => x.length - y.length)[0] : undefined;
+    const now = key && api.edits.text[key];
+    return sectionName(now?.trim() ? { ...s, label: now.trim().replace(/\s+/g, ' ') } : s);
+  };
   const [dragged, setDragged] = useState<number | null>(null);
   // The email's own design's section keeps the email's edits; any other, or a
   // second copy of one, gets a key of its own.
@@ -85,8 +97,8 @@ export function Sections({ templateId, asset, design, brief, setParts, show }: {
             <span className="st-grip" aria-hidden>⋮⋮</span>
             <input type="checkbox" checked={!p.off} title={p.off ? 'Show' : 'Hide'}
               onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true } : x))} />
-            <button className="st-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(i, topOf(parts, i)); }} title={sectionName(s)}>
-              {sectionName(s)}
+            <button className="st-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(i, topOf(parts, i)); }} title={nameOf(p, s)}>
+              {nameOf(p, s)}
             </button>
           </div>
           {open === i && <div className="st-sec-more">

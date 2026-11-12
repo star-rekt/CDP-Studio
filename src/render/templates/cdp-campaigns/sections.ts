@@ -74,6 +74,24 @@ type BriefEmail = { blocks: { title: string; tagline?: string; body?: string }[]
 /** A text inside a button group (email-buttons/..., cta, cta-up): a button's label. */
 export const isButtonField = (field: string) => /(^|\/)(email-)?buttons?(-v\d+)?\/|(^|\/)cta(-[\w]+)?$/i.test(field);
 
+/** A product row: a section the lab marked products, or one drawn as one -- a picture, a product-sized title (60-90),
+ *  a sentence under it in smaller type, and a button (design 2's "Durable Down Hoodie", design 7's coats). Not a sale
+ *  banner ("Up To", no sentence) nor a grid ("More New Arrivals", no line). */
+export function isProductRow(p: EmailPart): boolean {
+  const s = cdpSectionOf(p); if (!s) return false;
+  if (s.kind === 'products') return true;
+  if (s.kind !== 'section') return false;
+  const all = s.texts ?? [], lines = all.filter(t => t.role === 'text' && !isButtonField(t.field));
+  const title = [...lines].sort((x, y) => (y.size ?? 0) - (x.size ?? 0))[0];
+  if (!title || (title.size ?? 0) < 60 || (title.size ?? 0) > 90) return false;
+  const sentence = lines.some(t => t !== title && t.chars.trim().length >= 25 && (t.size ?? 0) <= (title.size ?? 0) * 0.8);
+  const button = all.some(t => t.role === 'cta' || isButtonField(t.field));
+  const d = cdpDesign(p.design);
+  const pictures = (d?.slots ?? []).some(sl => sl.kind === 'picture' && sl.box[1] >= s.top - 1 && sl.box[1] < s.top + s.height
+    && sl.box[0] >= -1 && sl.box[0] < (d?.size[0] ?? 1200));
+  return sentence && button && pictures;
+}
+
 export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): { parts?: EmailPart[]; texts: Record<string, string> } {
   const own = cdpOwnParts(design), kindOf = (p: EmailPart) => cdpSectionOf(p)?.kind;
   const texts: Record<string, string> = {};
@@ -90,12 +108,12 @@ export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): {
   const blocks = b.blocks.filter(x => x !== closer).slice(0, 8);
   let parts = own, changed = false;
   if (blocks.length) {
-    const mine = own.filter(p => kindOf(p) === 'products');
+    const mine = own.filter(isProductRow);
     const donor = mine.length ? mine : EMAILS.flatMap(d => cdpOwnParts(d.id)).filter(p => kindOf(p) === 'products').slice(0, 1);
     const products = blocks.map((_, i) => mine[i] ?? (donor.length ? { ...donor[i % donor.length], key: `brief-${i}` } : undefined))
       .filter((p): p is EmailPart => !!p);
-    const first = own.findIndex(p => kindOf(p) === 'products');
-    const last = own.length - 1 - [...own].reverse().findIndex(p => kindOf(p) === 'products');
+    const first = own.findIndex(isProductRow);
+    const last = own.length - 1 - [...own].reverse().findIndex(isProductRow);
     const end = own.findIndex(p => ['cta', 'footer'].includes(kindOf(p) ?? ''));
     parts = first >= 0 ? [...own.slice(0, first), ...products, ...own.slice(last + 1)]
       : [...own.slice(0, end < 0 ? own.length : end), ...products, ...own.slice(end < 0 ? own.length : end)];

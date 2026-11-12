@@ -398,8 +398,33 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     const cdpEmail = sheet.templateId === 'cdp_campaigns' && a.format === 'email-body';
     if (cdpEmail) carry.current = { asset: a.id, variant, pics: photoSlots(a.id)
       .map(id => sheet.edits.gif?.[id] ?? sheet.edits.pic[id]?.url).filter((x): x is string | GifRecipe => !!x) };
-    setSheet(s => {
-      if (!s) return s;
+    // A CDP email: refilled into the new design by the brief's own fill (cdpFill) -- its brand, its products' names and
+    // lines by role, the closer's button, another brand's words replaced -- as Create filled the first one.
+    if (cdpEmail) {
+      const designId = emailVariant(sheet.templateId, variant, sendIndex)?.id ?? variant;
+      void (async () => {
+        let content = sheet.content;
+        if (!content) try {
+          const raw = (await readContent(sheet.brief.text)).content;
+          content = checkContent({ ...raw, products: (raw.products ?? []).filter(p => p?.name), motion: !!raw.motion }, sheet.brief.text).content;
+        } catch { content = undefined; }
+        const library = await listUserMedia().catch(() => [] as UserMedia[]);
+        setSheet(s => {
+          if (!s) return s;
+          if (!content) return legacy(s, variant);
+          const filled = cdpFill({ ...s, content }, content, s.reads ?? {}, library, { asset: a.id, design: designId }).sheet;
+          return { ...filled, updatedAt: new Date().toISOString(),
+            assets: filled.assets.map(x => /^email-/.test(x.format) && x.scope.send === a.scope.send
+              ? { ...x, variant, ...(x.id === a.id ? {} : { parts: undefined }) } : x) };
+        });
+      })();
+      return;
+    }
+    setSheet(s => s && legacy(s, variant));
+  };
+  // Every other design change (and a CDP email whose brief couldn't be read): the brief's labels, as before.
+  const legacy = (s: Sheet, variant: string): Sheet => {
+      const cdpEmail = s.templateId === 'cdp_campaigns' && a.format === 'email-body';
       const facts = cdpEmail ? readCdpBrief(s.brief.text, s.name) : undefined;
       const designId = emailVariant(s.templateId, variant, sendIndex)?.id ?? variant;
       const built = facts?.deliverables.length ? cdpBriefEmail(designId, a.id, { blocks: facts.blocks, theme: facts.theme, copy: facts.copy })
@@ -410,7 +435,6 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             // Paid social is one ad in three sizes: one design.
             : PAID_SIZES.has(a.format) ? PAID_SIZES.has(x.format) && paidRoot(x.id) === paidRoot(a.id) : x.id === a.id)
           ? { ...x, variant, parts: x.id === a.id ? built?.parts : undefined } : x) };
-    });
   };
   // Once the new design is drawn: its photo slots, top to bottom, take the pictures carried over.
   useEffect(() => {
@@ -754,7 +778,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
             if (got.said) lines.push(got.said);
           } catch (e) { lines.push(`The Figma logo library couldn\u2019t be searched: ${e instanceof Error ? e.message : String(e)}`); }
         }
-        const filled = cdpFill(sheet, content, reads, library);
+        const filled = cdpFill({ ...sheet, content }, content, reads, library);
         sheet = filled.sheet;
         lines.push(...filled.notes);
       }

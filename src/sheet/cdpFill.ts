@@ -14,7 +14,7 @@ import type { Sheet, FileRead, EmailPart } from './types';
 import type { Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
-import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isButtonField } from '../render/templates/cdp-campaigns/sections';
+import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isButtonField, isProductRow } from '../render/templates/cdp-campaigns/sections';
 
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
 
@@ -82,7 +82,9 @@ function emailDesign(shots: number[], notes: string[]): string | undefined {
   return least?.id;
 }
 
-export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, FileRead>, library: UserMedia[]): { sheet: Sheet; notes: string[] } {
+/** `only`: one email switched to another design (the Design menu) -- that email refilled into it, the rest untouched. */
+export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, FileRead>, library: UserMedia[],
+  only?: { asset: string; design: string }): { sheet: Sheet; notes: string[] } {
   const notes: string[] = [];
   const brand = content.brand || '';
   const files = library.filter(m => (sheet.media ?? []).includes(m.id));
@@ -162,7 +164,9 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     if (hero) heroSlot.set(a.id, `${a.id}/${hero.key}`);
   };
   const assign: Record<string, string> = { ...(sheet.assign ?? {}) };
+  if (only) for (const k of Object.keys(assign)) if (k.startsWith(`${only.asset}/`) || k.startsWith(`${only.asset}~`)) delete assign[k];
   const assets = sheet.assets.map(a => {
+    if (only && a.id !== only.asset) return a;
     // Every format's own copy: the brief's headline, line and call to action where it has them.
     const copy = { ...a.copy, ...(content.headline ? { title: content.headline } : {}),
       ...(content.subheadline || content.intro ? { body: content.subheadline ?? content.intro } : {}), ...(cta ? { cta } : {}) };
@@ -172,17 +176,18 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
 
     // An email: its sections from its design, its products' copy into them.
     const products = content.products.slice(0, 8);
-    const design = emailDesign(products.map(p => filesFor(p).filter(m => kind(m) === 'product').length), notes)
+    const design = only?.design ?? emailDesign(products.map(p => filesFor(p).filter(m => kind(m) === 'product').length), notes)
       ?? cdpEmailFor(products.length) ?? (a.variant !== 'base' ? a.variant : DESIGNS.find(d => d.format === 'email-body')!.id);
     const built = cdpBriefEmail(design, a.id, { blocks: products.map(p => ({ title: p.name, tagline: p.line, body: p.body })),
       copy: { headline: content.headline, subheadline: content.subheadline, body: content.intro } });
-    for (const k of Object.keys(texts)) if (k === a.id || k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)) delete texts[k];
+    // (A design change keeps what was typed for the old design: its slots are its own, there if it's picked again.)
+    if (!only) for (const k of Object.keys(texts)) if (k === a.id || k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)) delete texts[k];
     const parts: EmailPart[] = (built.parts ?? cdpOwnParts(design)).map(p => ({ ...p }));
     let product = -1;
     for (const p of parts) {
       const s = cdpSectionOf(p); if (!s || p.off) continue;
       const id = p.key ? `${a.id}~${p.key}` : a.id;
-      const isProduct = s.kind === 'products', prod = isProduct ? content.products[++product] : undefined;
+      const isProduct = isProductRow(p), prod = isProduct ? content.products[++product] : undefined;
       // A copy line (the email's own paragraph) takes the brief's intro; with none, the section goes rather than keep
       // another campaign's words (the Sections panel turns it back on).
       if (s.kind === 'copy') {
@@ -230,7 +235,7 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   // A desktop and its mobile (a PLP card, the LP) show one picture: the i-th of each, the same lifestyle photo in its
   // main picture slot (the largest).
   const mainSlot = (a: Sheet['assets'][number]) => heroSlot.get(a.id);
-  for (const [desk, mob] of [['plp-card-desktop', 'plp-card-mobile'], ['lp-desktop', 'lp-mobile']]) {
+  for (const [desk, mob] of only ? [] : [['plp-card-desktop', 'plp-card-mobile'], ['lp-desktop', 'lp-mobile']]) {
     const ds = assets.filter(a => a.format === desk), ms = assets.filter(a => a.format === mob);
     for (let i = 0; i < Math.max(ds.length, ms.length); i++) {
       const m = pickLife('landscape'); if (!m) break;
@@ -238,6 +243,6 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     }
   }
   // Unplaced first; then, when they run out, the placed ones latest-first -- the email's hero last of all.
-  const photoOrder = [...lifestyle.filter(m => !usedLife.has(m.id)).map(m => m.id), ...[...usedLife].reverse()];
+  const photoOrder = only && sheet.photoOrder ? sheet.photoOrder : [...lifestyle.filter(m => !usedLife.has(m.id)).map(m => m.id), ...[...usedLife].reverse()];
   return { sheet: { ...sheet, assets, edits: { ...sheet.edits, text: texts }, reads, assign, photoOrder }, notes: [...new Set(notes)] };
 }
