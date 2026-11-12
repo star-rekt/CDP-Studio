@@ -67,7 +67,7 @@ export function blocksIn(section: string): CdpBlock[] {
 
 /** Whether this reads as a CDP brief (any of its forms). */
 export const isCdpBrief = (text: string) =>
-  /\bCDP\s*Brand\b|\bCDP\s*[-–]\s*Vendor\s*Campaign\b|\bCDP\s+Contractual\s+Obligations\b|\bChannel\s+Deliverables\b[\s\S]{0,4000}\b(CPLP|PLP\s*Card)\b/i.test(text);
+  /\bCDP\s*Brand\b|\b(CDP|MDF)\s*[-–]\s*Vendor\s*Campaign\b|\bCDP\s*\|\s*\w|\bCDP\s+Contractual\s+Obligations\b|\bChannel\s+Deliverables\b[\s\S]{0,4000}\b(CPLP|PLP\s*Card)\b/i.test(text);
 
 /** The form's labels, so a field's value runs to the next one. */
 const LABELS: [string, RegExp][] = [

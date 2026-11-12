@@ -125,7 +125,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // its own product doesn't), top to bottom -- swapping the product keeps the card it sat on. The same behind any picture
   // zoomed below its frame (the negative zoom): the frame shows the board's ground, not white.
   const [ground, setGround] = useState<string | null>(null);
-  const under = p.scale < 1 && !whole;
+  // Really smaller than its frame: below the plain cover fit (a design that starts zoomed in still covers at a zoom
+  // under 0 until it passes the fit).
+  const under = p.scale * initialScale < 1 && !whole;
   useEffect(() => {
     if (!(whole || under) || !initialSrc || (src === initialSrc && !under)) { setGround(null); return; }
     let live = true;
@@ -350,7 +352,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
              position: 'absolute', left: '50%', top: '50%', objectFit: 'cover',
              width: geometry.renderW, height: geometry.renderH,
              // An uncut packshot on its slot's ground: its studio white melts into the card (multiply); a cut-out as is.
-             ...(ground && !p.whole ? { mixBlendMode: 'multiply' as const } : {}),
+             ...(ground && whole && !p.whole ? { mixBlendMode: 'multiply' as const } : {}),
              transform: `translate(calc(-50% + ${geometry.tx}px), calc(-50% + ${geometry.ty}px))`
                + (initialRotate && src === initialSrc ? ` rotate(${initialRotate}deg)` : '') + (turn ? ` rotate(${turn}deg)` : ''),
              filter, opacity: missing ? 0 : 1,

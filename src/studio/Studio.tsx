@@ -643,6 +643,9 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   const fits = cdp ? shown.filter(t => t.id === 'cdp_campaigns') : read?.typeConfident ? shown.filter(t => t.type === read.type) : [];
   const [chosen, setChosen] = useState<string | null>(null);
   const templateId = chosen && shown.some(t => t.id === chosen) ? chosen : (fits[0] ?? shown[0]).id;
+  // A CDP Campaigns run whatever the brief's form is called (an MDF vendor form is CDP too): its copy read, its files
+  // read, its brand's logo, the fill.
+  const cdpRun = templateId === 'cdp_campaigns';
 
   // The brief from Wrike: its description into the field, its files listed to take.
   const [link, setLink] = useState(''), [wrike, setWrike] = useState<WrikeBrief | null>(null);
@@ -682,7 +685,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   };
   const createOnce = async () => {
     setBusy(true); setProblem('');
-    const facts = cdp ? readCdpBrief(brief) : undefined;
+    const facts = cdpRun ? readCdpBrief(brief) : undefined;
     const brandTag = facts?.brand ?? '', campaignTag = (name.trim() || facts?.brand || 'campaign').slice(0, 60);
     const lines: string[] = [];
     let text = brief, added = 0;
@@ -710,7 +713,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
       text = words.map(d => `From ${d.name}:\n${d.text}`).join('\n\n') + '\n\n' + brief;
       lines.push(`Read into the brief: ${words.map(d => d.name).join(', ')}.`);
     }
-    if (cdp) {
+    if (cdpRun) {
       // The catalogue: every SKU the brief, its documents and its style lists name.
       // A link or a typed SKU in the Products box is read upper-cased: a page address writes its SKU in lower case.
       const typed = skusIn(products.toUpperCase().split(/[\s,;]+/).join('\n')).map(({ sku }) => ({ sku }));
@@ -731,14 +734,14 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     setStep('Reading the brief…');
     let ai: AiParse | undefined;
     // CDP's form is read by its labels, on this machine; the sale reading isn't asked.
-    if (!cdp) {
+    if (!cdpRun) {
       try { ai = (await readBriefWithAi(text)).parse; }
       catch { /* built from the brief's own wording; the plan screen says so */ }
     }
     try {
       const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
       let sheet: Sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
-      if (cdp) {
+      if (cdpRun) {
         // The brief's copy, by role: one call per brief (cached), kept only where its words are the brief's own.
         setStep('Reading the brief\u2019s copy…');
         let content: Content;
@@ -789,7 +792,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
         lines.push(...filled.notes);
       }
       await saveSession(sheet);
-      if (cdp) {
+      if (cdpRun) {
         const asked = readCdpBrief(text).deliverables;
         lines.unshift(asked.length ? `The brief asks for: ${asked.map(d => `${d.format} ×${d.count}`).join(', ')}.`
           : 'No deliverables found in Channel Deliverables, Contractual Obligations or WHERE: the plan uses the template\u2019s defaults.');
@@ -846,7 +849,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
         <label className="st-in"><span>Brief</span>
           <div ref={field} className="st-paste" contentEditable suppressContentEditableWarning
             data-empty="Paste the brief here, or fetch it from Wrike" onInput={e => setBrief(e.currentTarget.innerText)} /></label>
-        {(wrike?.attachments.length || local.length || cdp) ? <div className="st-in"><span>Brand files</span>
+        {(wrike?.attachments.length || local.length || cdpRun) ? <div className="st-in"><span>Brand files</span>
           <div className="st-files"
             onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
             onDrop={e => { e.preventDefault(); setLocal(l => [...l, ...[...e.dataTransfer.files]]); }}>
@@ -858,7 +861,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
               <span>{f.name}</span><span className="st-quiet">{megabytes(f.size)} · from this computer</span></label>)}
             <p className="st-quiet">Zips are opened and their pictures added to the media library; Word documents and spreadsheets are read for copy and SKUs. Drop more files here.</p>
           </div>
-          {cdp && <label className="st-in"><span>Products</span>
+          {cdpRun && <label className="st-in"><span>Products</span>
             <textarea className="st-products" rows={3} value={products} onChange={e => setProducts(e.target.value)}
               placeholder="SKUs or product page links, any separator: PATZAY9-BLA-M, ROSZ8HR-ONECOL, https://www.backcountry.com/…?skid=POCZ1RB-…" />
             <span className="st-quiet">Each one's catalogue pictures (the main shot and every angle) go in the media library, with the brief's own SKUs.</span></label>}
