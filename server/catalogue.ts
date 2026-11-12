@@ -6,7 +6,11 @@
  *  the one way in. A SKU is STYLE-COLOUR-SIZE (ROSZ8HR-ONECOL-S180); a style
  *  alone (POCZ1RB) is tried as ONECOL. A vendor's own code (RAPMR03) looks
  *  the same and simply isn't there: those come back as missing, for Merch to
- *  turn into Backcountry SKUs. */
+ *  turn into Backcountry SKUs.
+ *
+ *  Beside the main shot (COLOUR.jpg) the server keeps detail angles,
+ *  COLOUR_D1.jpg on, as many as the product has (six for a ski, thirteen for a
+ *  jacket): all are taken, tagged `angle`, the main shot `main`. */
 import { storeFile } from './gif/files.ts';
 import type { Stored } from './media.ts';
 
@@ -16,6 +20,9 @@ const parts = (sku: string) => {
   const [style, colour] = sku.trim().toUpperCase().split('-');
   return /^[A-Z]{3}[A-Z0-9]{4}$/.test(style ?? '') ? { style, colour: colour && /^[A-Z0-9]{2,10}$/.test(colour) ? colour : undefined } : null;
 };
+
+/** Detail angles are asked for this many at a time, up to the first one missing, and no more than MOST. */
+const BATCH = 8, MOST = 32;
 
 async function picture(style: string, colour: string): Promise<Buffer | null> {
   const r = await fetch(`https://content.backcountry.com/images/items/1200/${style.slice(0, 3)}/${style}/${colour}.jpg`,
@@ -40,8 +47,17 @@ export async function fetchProducts(wanted: Wanted[], brand: string, campaign: s
         : 'no colour given, and none under ONECOL: add the colour code (STYLE-COLOUR)' });
       continue;
     }
-    found.push({ kind: 'product', name: label ? `${label} (${key})` : key, file: storeFile(bytes).src,
-      tags: [brand, campaign, 'sku', p.style.toLowerCase(), colour.toLowerCase(), 'from:catalogue'].filter(Boolean) });
+    const tags = [brand, campaign, 'sku', p.style.toLowerCase(), colour.toLowerCase(), 'from:catalogue'].filter(Boolean);
+    const name = label ? `${label} (${key})` : key;
+    found.push({ kind: 'product', name, file: storeFile(bytes).src, tags: [...tags, 'main'] });
+    // The angles, asked for together; kept in order up to the first one the product doesn't have.
+    for (let from = 1, more = true; more && from <= MOST; from += BATCH) {
+      const batch = await Promise.all(Array.from({ length: BATCH }, (_, n) => picture(p.style, `${colour}_D${from + n}`)));
+      for (const [n, a] of batch.entries()) {
+        if (!a) { more = false; break; }
+        found.push({ kind: 'product', name: `${name} · angle ${from + n}`, file: storeFile(a).src, tags: [...tags, 'angle'] });
+      }
+    }
   }
   return { found, missing };
 }

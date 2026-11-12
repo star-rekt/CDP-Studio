@@ -1,6 +1,7 @@
 /** One asset, drawn. The single place that decides which renderer an asset
  *  gets, so the studio view and the screenshot the judge looks at cannot be
  *  two different pictures of the same thing. */
+import { useContext, useMemo } from 'react';
 import { EmailBody } from './Email';
 import { AssetView } from './Asset';
 import type { Doc } from '../model/compose';
@@ -36,6 +37,7 @@ import { useEdits, graphicSlot } from '../edit/store';
 import { Media } from '../edit/Media';
 import { Movable } from '../edit/Editable';
 import { SuggestedImage } from '../edit/Picture';
+import { BriefFiles, FeedCtx, briefFeed } from '../edit/feed';
 import { matchImage } from '../model/matchImage';
 import { CustomBoard, CustomTexts, addDroppedCustomMedia } from './CustomBoard';
 
@@ -46,9 +48,12 @@ export function One(props: Props) {
   const graphics = api.edits.graphics?.[props.asset.id] ?? [];
   // A custom board draws its own text layers; any other asset has them over it.
   const texts = props.asset.custom ? [] : api.edits.customText?.[props.asset.id] ?? [];
-  const base = <SuggestedImage.Provider value={matchImage(props.asset, api.library)}>
+  const files = useContext(BriefFiles);
+  const feed = useMemo(() => files ? briefFeed(api.library, files.files, files.order, props.asset.id) : null,
+    [files, api.library, props.asset.id]);
+  const base = <FeedCtx.Provider value={feed}><SuggestedImage.Provider value={matchImage(props.asset, api.library)}>
     <OneBase {...props} />
-  </SuggestedImage.Provider>;
+  </SuggestedImage.Provider></FeedCtx.Provider>;
   if (!graphics.length && !texts.length) return base;
   return <div className="layered-sheet"
     onDragOver={props.asset.custom ? e => e.preventDefault() : undefined}

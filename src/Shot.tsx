@@ -22,6 +22,7 @@ import { placeOn, safeBox } from './model/safe';
 import { toSvg } from './render/toSvg';
 import { toLayers } from './render/toLayers';
 import { GifTime } from './gif/GifSlot';
+import { BriefFiles } from './edit/feed';
 import type { Sheet } from './sheet/types';
 import { listUserMedia, type UserMedia } from './model/userMedia';
 
@@ -127,7 +128,9 @@ export default function Shot({ id, session }: { id: string; session: string }) {
         <div style={{ width: asset.size[0], background: '#fff' }}
              data-band={band ? `${band.x},${band.y},${band.w},${band.h}` : ''}
              data-band-why={zone ? placeOn(zone).why : ''}>
-          <One asset={asset} doc={doc} template={template} outlook={outlook} />
+          <BriefFiles.Provider value={sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null}>
+            <One asset={asset} doc={doc} template={template} outlook={outlook} />
+          </BriefFiles.Provider>
         </div>
       </GifTime.Provider>
     </Ctx.Provider>

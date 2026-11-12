@@ -108,6 +108,9 @@ export type Sheet = {
   /** Assets the designer confirmed in Build, each with what it
    *  was confirmed as -- a change since then asks for it again. */
   confirmed?: Record<string, string>;
+  /** The brief's own files in the media library, by id: what its Wrike attachments, zips,
+   *  dropped files and catalogue SKUs added. The studio feeds them into the slots (edit/feed.ts). */
+  media?: string[];
   assets: SheetAsset[];
   edits: Edits;
 };

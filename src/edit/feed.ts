@@ -1,0 +1,55 @@
+/** The brief's own files, fed into a campaign's slots: its photos into the photo
+ *  slots (a background, a framed photo, a hero), its products into the cut-out
+ *  slots, its logo into the logo slots -- until a designer picks something else
+ *  for a slot, and again after a reset. Read at render time, never written into
+ *  the edits, so a reset returns a slot to the brief's picture.
+ *
+ *  Which files are the brief's is the campaign's own list (Sheet.media: what its
+ *  Wrike attachments, zips, dropped files and catalogue SKUs added to the media
+ *  library). The photos are dealt across the assets in order, so neighbouring
+ *  assets don't all open on the same picture, and two photo slots in one asset
+ *  take different ones. On this machine; no AI. */
+import { createContext } from 'react';
+import type { UserMedia } from '../model/userMedia';
+
+export type Feed = {
+  /** A photo for a photo slot, or nothing (a decorative panel, a product slot). */
+  photo(slot: string): string | undefined;
+  /** A product picture for a cut-out slot. */
+  product(slot: string): string | undefined;
+  /** The brief's logo: one made for a dark ground (reversed) when the slot is on one. */
+  logo(dark: boolean): string | undefined;
+};
+
+/** The campaign's own files and its assets' order, given by whoever draws the campaign. */
+export const BriefFiles = createContext<{ files: string[]; order: string[] } | null>(null);
+/** The feed for the asset being drawn (One.tsx). */
+export const FeedCtx = createContext<Feed | null>(null);
+
+const hash = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+
+export function briefFeed(library: UserMedia[], files: string[], order: string[], assetId: string): Feed | null {
+  const rank = new Map(files.map((id, i) => [id, i]));
+  const mine = library.filter(m => rank.has(m.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+  if (!mine.length) return null;
+  const at = Math.max(0, order.indexOf(assetId));
+  // An EPS's own low-resolution preview is a last resort, not a photo to open on.
+  const photos = mine.filter(m => m.kind === 'photo' && !m.tags.includes('preview'));
+  const products = mine.filter(m => m.kind === 'product');
+  const main = products.filter(m => !m.tags.includes('angle'));
+  const logos = mine.filter(m => m.kind === 'brand');
+  // The asset's background takes the asset's photo; any other photo slot the next ones along.
+  const role = (slot: string) => {
+    const own = slot.slice(assetId.length);
+    return /\/background\//.test(own) ? 0 : /\/frame\//.test(own) ? 1 : hash(own);
+  };
+  const deal = (list: UserMedia[], slot: string) => list.length ? list[(at + role(slot)) % list.length].file : undefined;
+  return {
+    // A decorative panel or a layout's light ground keeps its own picture.
+    photo: slot => /\/(panel|ground|product|collage)\//.test(slot) ? undefined : deal(photos, slot),
+    product: slot => deal(main.length ? main : products, slot),
+    // An uploaded logo can't be recoloured, so one made for the ground comes first, then a vector.
+    logo: dark => [...logos].sort((a, b) =>
+      (+(b.tags.includes('reversed') === dark) - +(a.tags.includes('reversed') === dark)) || (+b.vector - +a.vector))[0]?.file,
+  };
+}

@@ -15,12 +15,13 @@
  *  fractions of that safe area, so one layout reads at every size.
  *
  *  Starting pictures are the boards' own (Picture, Rossignol, Cardiff). */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useState, type CSSProperties } from 'react';
 import type { SheetAsset } from '../../../sheet/types';
 import { Picture } from '../../../edit/Picture';
 import { Editable, Ground } from '../../../edit/Editable';
 import { Media, mediaSrc } from '../../../edit/Media';
 import { useEdits } from '../../../edit/store';
+import { FeedCtx } from '../../../edit/feed';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { CdpMove } from './Background';
@@ -76,7 +77,8 @@ const fit = (b: Box, r?: number): Box => {
 };
 function Logo({ id, src, fill, alt, b }: { id: string; src: string; fill: string; alt: string; b: Box }) {
   const { edits } = useEdits();
-  const r = useAspect(mediaSrc(edits, id, src) || src);
+  const fed = useContext(FeedCtx)?.logo(fill === WHITE);
+  const r = useAspect(mediaSrc(edits, id, fed ?? src) || src);
   return <Media id={id} src={src} fill={fill} alt={alt} style={{ ...at(fit(b, r)), objectFit: 'contain' }} />;
 }
 const at = (b: Box): CSSProperties => ({ position: 'absolute', left: b.left, top: b.top, width: b.width, height: b.height });
@@ -153,7 +155,8 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
       {button(ctaBox)}
     </>);
     case 'layout-4': return sheet(<>
-      {background(PHOTO.paper)}
+      {/* A light ground for the dark type: a photo slot of its own, which the brief's photos don't fill. */}
+      <Picture id={`${id}/ground/photo`} zone={zone} initialSrc={PHOTO.paper} slot style={at({ left: 0, top: 0, width: W, height: H })} />
       {text('headline', headline, box(0, 0, 0.9, 0.16), type(72, serif, 600, { textAlign: 'left' }))}
       {text('line', line, box(0, 0.16, 0.8, 0.1), type(32, sans, 500, { textAlign: 'left' }))}
       {product(box(0.05, 0.28, 0.9, tall ? 0.54 : 0.5))}

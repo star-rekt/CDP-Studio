@@ -12,6 +12,7 @@ import './studio.css';
 import { compose } from '../model/compose';
 import { buildSheet, resolveBrief, sendsOf } from '../sheet/build';
 import { useUndo } from './undo';
+import { BriefFiles } from '../edit/feed';
 import { templateById } from '../templates/registry';
 import { specById } from '../templates/spec';
 import { One } from '../render/One';
@@ -260,6 +261,9 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const [i, setI] = useState(() => firstOpen(start));
   const a = list[Math.min(i, list.length - 1)];
   const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
+  // The brief's own files, fed into the slots (edit/feed.ts).
+  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null,
+    [sheet.media, sheet.assets]);
   const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet), resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
     [sheet]);
   const sendIndex = a.scope.send ? doc.sends.findIndex(s => s.id === a.scope.send) : -1;
@@ -429,7 +433,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
         {/* The asset at the zoom (CSS zoom, as the editing tools measure it), and the grid over it. */}
         {!fine && <div className="col st-canvas" style={{ width: a.size[0] * k }}>
           <div ref={stage} className="scaler" style={{ '--z': k, width: a.size[0] } as React.CSSProperties}>
-            <One asset={a} doc={doc} template={template} outlook={outlook} />
+            <BriefFiles.Provider value={briefFiles}><One asset={a} doc={doc} template={template} outlook={outlook} /></BriefFiles.Provider>
           </div>
           {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${cell}px ${cell}px` }} />}
         </div>}
@@ -445,7 +449,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             </header>
             <div className="col st-canvas" style={{ width: x.size[0] * kx }}>
               <div ref={j === i ? stage : undefined} className="scaler" style={{ '--z': kx, width: x.size[0] } as React.CSSProperties}>
-                <One asset={x} doc={doc} template={template} outlook={outlook} />
+                <BriefFiles.Provider value={briefFiles}><One asset={x} doc={doc} template={template} outlook={outlook} /></BriefFiles.Provider>
               </div>
               {grid > 0 && <div className="st-grid" aria-hidden style={{ backgroundSize: `${x.size[0] / grid * kx}px ${x.size[0] / grid * kx}px` }} />}
               <Marquee active={boxSelect} />
@@ -553,6 +557,8 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   const [take, setTake] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<File[]>([]);
   const [useDocs, setUseDocs] = useState(true);
+  // Products asked for by hand: SKUs, or product page links with the SKU in them.
+  const [products, setProducts] = useState('');
   const [step, setStep] = useState('');
   const [report, setReport] = useState<{ sheet: Sheet; lines: string[] } | null>(null);
   const fromWrike = async () => {
@@ -574,6 +580,8 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     const brandTag = facts?.brand ?? '', campaignTag = (name.trim() || facts?.brand || 'campaign').slice(0, 60);
     const lines: string[] = [];
     let text = brief, added = 0;
+    // The brief's own files, by id: the campaign feeds them into its slots (edit/feed.ts).
+    const media: string[] = [];
     const documents: { name: string; text: string }[] = [];
     // The vendor's files first: the copy decks and style lists they hold are read with the brief.
     const files = [...(wrike?.attachments.filter(a => take.has(a.id)) ?? []).map(a => ({ name: a.name, size: a.size, go: () => takeWrikeFile(a, brandTag, campaignTag) })),
@@ -583,6 +591,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
       try {
         const got = await f.go();
         added += got.added.length;
+        media.push(...got.added.map(m => m.id));
         documents.push(...got.documents);
         for (const x of got.skipped) lines.push(`Not taken: ${x.name}: ${x.why}`);
       } catch (e) { lines.push(`${f.name} could not be taken: ${e instanceof Error ? e.message : String(e)}`); }
@@ -597,12 +606,18 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     }
     if (cdp) {
       // The catalogue: every SKU the brief, its documents and its style lists name.
-      const skus = skusIn([brief, ...documents.map(d => d.text)].join('\n'));
+      // A link or a typed SKU in the Products box is read upper-cased: a page address writes its SKU in lower case.
+      const typed = skusIn(products.toUpperCase().split(/[\s,;]+/).join('\n')).map(({ sku }) => ({ sku }));
+      const skus = [...skusIn([brief, ...documents.map(d => d.text)].join('\n')), ...typed];
+      const linked = products.split(/\s+/).filter(w => /^https?:\/\//i.test(w) && !skusIn(w.toUpperCase()).length);
+      if (linked.length) lines.push(`No SKU in ${linked.length === 1 ? 'this link' : 'these links'} (product pages can't be read; a link needs its SKU in it, e.g. ?skid=ROSZ8HR-ONECOL): ${linked.join(' ')}`);
       if (skus.length) {
         setStep(`Getting ${skus.length} product picture${skus.length === 1 ? '' : 's'} from the catalogue…`);
         try {
           const got = await fetchCatalogue(skus, brandTag, campaignTag);
-          lines.push(`${got.added.length} product picture${got.added.length === 1 ? '' : 's'} from the catalogue.`);
+          media.push(...got.added.map(m => m.id));
+          const angles = got.added.filter(m => m.tags.includes('angle')).length;
+          lines.push(`${got.added.length - angles} product picture${got.added.length - angles === 1 ? '' : 's'} from the catalogue, and ${angles} more angle${angles === 1 ? '' : 's'}.`);
           if (got.missing.length) lines.push(`Not in the catalogue: ${got.missing.map(m => `${m.sku} (${m.why})`).join('; ')}.`);
         } catch (e) { lines.push(`The catalogue could not be reached: ${e instanceof Error ? e.message : String(e)}`); }
       }
@@ -616,7 +631,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     }
     try {
       const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
-      const sheet = buildSheet(text, templateId, name.trim(), html, ai);
+      const sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
       await saveSession(sheet);
       if (cdp) {
         const asked = readCdpBrief(text).deliverables;
@@ -687,6 +702,10 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
               <span>{f.name}</span><span className="st-quiet">{megabytes(f.size)} · from this computer</span></label>)}
             <p className="st-quiet">Zips are opened and their pictures added to the media library; Word documents and spreadsheets are read for copy and SKUs. Drop more files here.</p>
           </div>
+          {cdp && <label className="st-in"><span>Products</span>
+            <textarea className="st-products" rows={3} value={products} onChange={e => setProducts(e.target.value)}
+              placeholder="SKUs or product page links, any separator: PATZAY9-BLA-M, ROSZ8HR-ONECOL, https://www.backcountry.com/…?skid=POCZ1RB-…" />
+            <span className="st-quiet">Each one's catalogue pictures (the main shot and every angle) go in the media library, with the brief's own SKUs.</span></label>}
           <label className="st-check"><input type="checkbox" checked={useDocs} onChange={e => setUseDocs(e.target.checked)} /> Read the Word documents into the brief (the brief itself still has the last word)</label>
         </div> : null}
         <label className="st-in"><span>Template</span>

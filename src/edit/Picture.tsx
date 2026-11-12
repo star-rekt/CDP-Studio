@@ -14,6 +14,7 @@ import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { PHOTOS } from '../model/media';
 import { galleryPhotos } from '../model/boardPhotos';
 import { cutOut } from './cutout';
+import { FeedCtx } from './feed';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
@@ -68,8 +69,19 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const z = (p.zone && byId.get(p.zone)) || zone;
   const primary = /\/photo$/.test(id) && !/\/(product|collage)\//.test(id);
+  // The brief's own files (edit/feed.ts): its product, cut out, in a cut-out slot; its photo in a photo slot.
+  const feed = useContext(FeedCtx);
+  const fedProduct = cutoutSlot || /\/product\//.test(id) ? feed?.product(id) : undefined;
+  const [fedCut, setFedCut] = useState<{ from: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!fedProduct || !cutoutSlot) return;
+    let live = true;
+    void cutOut(fedProduct).then(url => { if (live) setFedCut({ from: fedProduct, url }); });
+    return () => { live = false; };
+  }, [fedProduct, cutoutSlot]);
+  const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary ? feed?.photo(id) : undefined;
   const src = p.url || (p.zone ? photoUrl(z.id)
-    : primary && suggestion ? suggestion : initialSrc || photoUrl(z.id));
+    : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
 
   // A failed load must not be permanent.

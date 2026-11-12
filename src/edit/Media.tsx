@@ -10,9 +10,10 @@
  *  exact DOM, and the Figma plugin indexes a frame's children positionally, so
  *  a wrapper here would be felt four files away.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, sizeOf, paintOf, moveOf, rotOf, isCutOutSlot } from './store';
 import { cutOut } from './cutout';
+import { FeedCtx } from './feed';
 import { Swatches, SizeRow, PositionRow, RotateRow } from './Controls';
 import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS,
          type Item, type Kind } from '../model/media';
@@ -82,7 +83,11 @@ export function Media({ id, src, alt, style, title, fill }: {
       + (api.selectedGroup.includes(id) ? ' in-group' : '')}
     style={{ pointerEvents: 'auto', ...sized }} title="Image removed · click to restore from the editor"
     onClick={e => { e.stopPropagation(); pick(api, id, e); }}>Image removed</span> : null;
-  const url = pic.url || src;
+  // A logo slot opens on the brief's own logo (edit/feed.ts), one made for the slot's ground:
+  // a slot drawn white is on a dark ground. Kept to its own shape in the slot's box.
+  const feed = useContext(FeedCtx);
+  const fedLogo = !pic.url && /\/brand\/\d+$/.test(id) ? feed?.logo(!!fill && /^#?f{3}(f{3})?$/i.test(fill)) : undefined;
+  const url = pic.url || fedLogo || src;
   // A mark drawn as <img> can never be recoloured -- an external bitmap or
   // svg reference is opaque to CSS no matter what the file holds inside it.
   // Masking against its own alpha, the way the brush-strip always has been,
@@ -116,7 +121,7 @@ export function Media({ id, src, alt, style, title, fill }: {
       draggable={false}
       className={'pic media' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
         + (api.selectedGroup.includes(id) ? ' in-group' : '')}
-      style={{ pointerEvents: 'auto', ...sized, transform: moved }}
+      style={{ pointerEvents: 'auto', ...sized, transform: moved, ...(fedLogo ? { objectFit: 'contain' } : {}) }}
       title={on ? (title ?? 'Click to replace from the library · Alt-drag to move it · Shift-click to add to an alignment group') : undefined}
       onMouseDown={drag}
       onClick={e => { if (!on) return; e.stopPropagation(); pick(api, id, e); }}

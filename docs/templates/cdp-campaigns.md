@@ -205,6 +205,21 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), the brief feeds the slots; every catalogue angle**:
+  - **Auto image feeder** (`src/edit/feed.ts`): a campaign records the brief's own files in the media
+    library (`Sheet.media`: its Wrike attachments, zips, dropped files and catalogue SKUs), and its slots
+    open on them: photo slots (backgrounds, framed photos, heroes) on the brief's photos, dealt across
+    the assets in order (an asset's second photo slot takes the next one); cut-out slots on the SKUs'
+    main shots, cut out on this machine; logo slots on the brief's logo, the reversed one on a dark
+    ground. Read at render time, never written into the edits: a pick by hand wins, a reset goes back
+    to the brief's picture. Decorative panels and a layout's light ground (`/panel/`, `/ground/`) keep
+    their own. Campaigns made before this have no list, so nothing is fed into them.
+  - **Catalogue:** each SKU's main shot and every detail angle (`COLOUR_D1.jpg` on, up to the first
+    missing; thirteen for PATZAY9-BLA), tagged `main` and `angle`. A STYLE-COLOUR-SIZE SKU drops the size
+    (pictures are per colour).
+  - **Products box** on the Start screen (CDP): SKUs or product page links, any separator. Product pages
+    turn scripts away, so a link is read for the SKU in it (`?skid=ROSZ8HR-ONECOL-S180`); a link without
+    one is listed in the report.
 - **2026-11-11 (branch `cdp-email-sections`), social logos, layouts 2 and 4**:
   - **Logos keep their shape:** a logo is drawn stretched to its box (a mask, so it can be
     recoloured), and the boxes were wider and taller than the logos, so every logo was skewed. Each
