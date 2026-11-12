@@ -59,7 +59,8 @@ function bundled(web: string, want?: Map<string, string>) {
   }
   // figma-assets: the images the compiled templates take from their boards
   // (Bump 2's photos and textures, say) -- a default design's own pictures.
-  if (!/^(photos|reference|logos|graphics|figma-assets)\//.test(relative))
+  // (cdp-social: the CDP social layouts' own pictures; figma-model: CDP boards' images.)
+  if (!/^(photos|reference|logos|graphics|figma-assets|cdp-social|figma-model)\//.test(relative))
     throw Error(`Cannot export image outside the media library: ${web}`);
   const name = `media/${relative}`;
   want?.set(name, web);
