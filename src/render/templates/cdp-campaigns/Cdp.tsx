@@ -7,13 +7,15 @@ import { FigmaBand } from '../../figma/FigmaLayers';
 import { sectionName } from '../../emailSections';
 import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
-import { cdpDesign, cdpOwnParts, cdpSectionOf } from './sections';
+import { cdpDesign, cdpOwnParts, cdpSectionOf, CDP_SECONDARY } from './sections';
 import { CdpSocial, SOCIAL_FORMATS } from './Social';
 import { CdpHpCard } from './HpCard';
 import { CdpCplp, CdpBillboard, isCplp } from './Cplp';
+import { CdpBanner, BANNER_FORMATS } from './Banners';
 
 /** Whether the boards have a design for this format. */
-export const cdpHas = (format: string) => format === 'hp-card' || format === 'brand-billboard' || DESIGNS.some(d => d.format === format);
+export const cdpHas = (format: string) => format === 'hp-card' || format === 'brand-billboard' || format === 'secondary-email' || BANNER_FORMATS.has(format)
+  || DESIGNS.some(d => d.format === format);
 
 export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
   // Socials are the five coded layouts (Social.tsx), not the boards' frames.
@@ -23,6 +25,12 @@ export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
   // The brand page as ContentStack modules (Cplp.tsx); a board design (design-N) as it was.
   if (/^lp-(?:desktop|mobile)$/.test(asset.format) && isCplp(design)) return <CdpCplp asset={asset} design={design} />;
   if (asset.format === 'brand-billboard') return <CdpBillboard asset={asset} />;
+  if (BANNER_FORMATS.has(asset.format)) return <CdpBanner asset={asset} />;
+  // A secondary email: one of the secondary blocks, drawn whole.
+  if (asset.format === 'secondary-email') {
+    const s = CDP_SECONDARY.find(x => x.id === design) ?? CDP_SECONDARY[0], Block = s && COMPONENTS[s.component];
+    return Block ? <Block asset={asset} /> : <div className="gap">no secondary block</div>;
+  }
   const list = DESIGNS.filter(d => d.format === asset.format);
   const d = list.find(x => x.id === design) ?? list[0];
   const Design = d && COMPONENTS[d.component];

@@ -130,7 +130,8 @@ const KINDS: { re: RegExp; formats: string[]; name: string }[] = [
   { re: /^(?:hp|home\s*page)\s+cards?\b/i, formats: ['hp-card'], name: 'HP Card' },
   { re: /^brand\s+billboard\b/i, formats: ['brand-billboard'], name: 'Brand Billboard' },
   { re: /^(?:pdp\s+)?a\s*\+(?:\s+content)?/i, formats: ['pdp-a-plus'], name: 'PDP A+ Content' },
-  { re: /^(?:gt|text|tex)\s+banners?\b/i, formats: ['text-banner'], name: 'Text Banner' },
+  { re: /^gt(?:\s+banners?)?\b/i, formats: ['gt'], name: 'GT Banner' },
+  { re: /^(?:text|tex)\s+banners?\b/i, formats: ['text-banner', 'text-banner-mobile'], name: 'Text Banner' },
 ];
 
 /** How many a piece asks for: "x2", "2x", "Email: x1", "1 HP card", "1 set, 3 frames". */

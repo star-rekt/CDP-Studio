@@ -23,7 +23,7 @@ import { EMPTY } from '../edit/store';
 import type { AiParse, AiSend } from '../ai/types';
 import { readCdpBrief, type CdpBrief } from '../model/cdpBrief';
 import { DESIGNS as CDP_DESIGNS } from '../render/templates/cdp-campaigns/designs';
-import { cdpNotes, cdpBriefEmail, cdpEmailFor } from '../render/templates/cdp-campaigns/sections';
+import { cdpNotes, cdpBriefEmail, cdpEmailFor, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -487,6 +487,8 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         if (card.copy.title) briefTexts[`${id}/header`] = card.copy.title;
         if (card.copy.body) briefTexts[`${id}/subhead`] = card.copy.body;
       }
+      // A secondary email: the brief's copy in its block's lines and button.
+      if (cdp?.deliverables.length && f.format === 'secondary-email') Object.assign(briefTexts, cdpSecondaryTexts(undefined, id, card.copy));
       // The brand page (Cplp.tsx, one content for desktop and mobile): the brand's introduction and
       // the products the brief names ("Ski Aviators Polarized - Backcountry Item #VAO000H - $168.95").
       if (cdp?.deliverables.length && /^lp-(?:desktop|mobile)$/.test(f.format)) {

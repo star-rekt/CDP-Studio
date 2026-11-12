@@ -117,3 +117,21 @@ export function cdpEmailFor(blocks: number): string | undefined {
   const fits = EMAILS.filter(d => count(d) >= blocks).sort((x, y) => count(x) - count(y));
   return (fits[0] ?? [...EMAILS].sort((x, y) => count(y) - count(x))[0])?.id;
 }
+
+/** The secondary blocks (a brand's block in Backcountry's own sends, Gearhead Picks and the like):
+ *  the lab's secondary sections, each drawn whole as a "secondary-email" asset. */
+export const CDP_SECONDARY = DESIGNS.filter(d => d.format === 'email-section' && d.sections?.[0]?.kind === 'secondary');
+
+/** A secondary block's text slots given the brief's copy: the largest line its headline, the next
+ *  its line, its button the CTA. */
+export function cdpSecondaryTexts(design: string | undefined, assetId: string, copy: { title?: string; body?: string; cta?: string }) {
+  const d = CDP_SECONDARY.find(x => x.id === design) ?? CDP_SECONDARY[0];
+  const texts: Record<string, string> = {};
+  const all = d?.sections?.[0]?.texts ?? [];
+  // The program's own label ("GEARHEAD TOP PICKS") stays as it is.
+  const lines = all.filter(t => t.role === 'text' && !/gearhead|top\s*picks/i.test(t.chars)).sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
+  [copy.title, copy.body].forEach((v, i) => { if (v && lines[i]) texts[`${assetId}/${lines[i].field}`] = v; });
+  const cta = all.find(t => t.role === 'cta');
+  if (cta && copy.cta) texts[`${assetId}/${cta.field}`] = copy.cta;
+  return texts;
+}

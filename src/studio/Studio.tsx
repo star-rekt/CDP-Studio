@@ -31,7 +31,7 @@ import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
-import { cdpBriefEmail } from '../render/templates/cdp-campaigns/sections';
+import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
 import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
 import type { AiParse } from '../ai/types';
@@ -376,7 +376,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
       if (!s) return s;
       const facts = cdpEmail ? readCdpBrief(s.brief.text, s.name) : undefined;
       const designId = emailVariant(s.templateId, variant, sendIndex)?.id ?? variant;
-      const built = facts?.deliverables.length ? cdpBriefEmail(designId, a.id, { blocks: facts.blocks, theme: facts.theme, copy: facts.copy }) : undefined;
+      const built = facts?.deliverables.length ? cdpBriefEmail(designId, a.id, { blocks: facts.blocks, theme: facts.theme, copy: facts.copy })
+        : s.templateId === 'cdp_campaigns' && a.format === 'secondary-email' ? { parts: undefined, texts: cdpSecondaryTexts(variant, a.id, a.copy) } : undefined;
       return { ...s, updatedAt: new Date().toISOString(),
         ...(built ? { edits: { ...s.edits, text: { ...s.edits.text, ...built.texts } } } : {}),
         assets: s.assets.map(x => (/^email-/.test(a.format) ? x.scope.send === a.scope.send && /^email-/.test(x.format) : x.id === a.id)

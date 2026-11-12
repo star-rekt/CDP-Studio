@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), text banners, GT, secondary email**:
+  - **Text Banner** in the CDP look (`Banners.tsx`, replacing Bump 2's): a light strip, a line and an
+    underlined link, desktop 1378 x 78 and mobile 388 x 72; a brief's Text Banner brings both.
+  - **GT** (1414 x 164): the logo, a Tiempos headline and a link on one row; a brief's "GT Banner" is
+    the GT now, not a text banner.
+  - **Secondary email** (`secondary-email`, 1200 x 665): one of the lab's four secondary blocks (GH
+    hike, GH bike, Tahoe, bike sale), drawn whole; the brief's headline in its largest line, its line in
+    the next, its CTA on the button -- "GEARHEAD TOP PICKS" kept. Changing block re-places the copy.
 - **2026-11-12 (branch `cdp-email-sections`), the brand page (CPLP) as ContentStack modules**
   (`Cplp.tsx`): one content, drawn at the page's width -- desktop and mobile share their slots
   (`cplp/<scope>/...`), so a line or a picture changed on one changes on both. Top to bottom: the hero

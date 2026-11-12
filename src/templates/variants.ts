@@ -79,6 +79,8 @@ export const SITE_VARIANTS: Record<string, Record<string, { id: string; name: st
     .map(f => [f, CDP.filter(d => d.format === f).map(d => ({ id: d.id, name: d.name }))])),
     // Socials: the five coded layouts at every size, not the boards' frames.
     ...Object.fromEntries([...SOCIAL_FORMATS].map(f => [f, SOCIAL_LAYOUTS.map(l => ({ id: l.id, name: l.name }))])),
+    // A secondary email: the secondary blocks.
+    'secondary-email': CDP.filter(d => d.format === 'email-section' && d.sections?.[0]?.kind === 'secondary').map(d => ({ id: d.id, name: d.name })),
     // The brand page: its module layouts first, then the boards' whole pages.
     ...Object.fromEntries(['lp-desktop', 'lp-mobile'].map(f => [f, [...CPLP_LAYOUTS.map(l => ({ id: l.id, name: l.name })),
       ...CDP.filter(d => d.format === f).map(d => ({ id: d.id, name: `Board · ${d.name}` }))]])) },
