@@ -14,6 +14,7 @@ import type { Sheet, FileRead, EmailPart } from './types';
 import type { Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
+import { readCdpBrief } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
 
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
@@ -194,6 +195,19 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     // (A design change keeps what was typed for the old design: its slots are its own, there if it's picked again.)
     if (!only) for (const k of Object.keys(texts)) if (k === a.id || k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)) delete texts[k];
     const parts: EmailPart[] = (built.parts ?? cdpOwnParts(design)).map(p => ({ ...p }));
+    // The brief's Featured SKUs for the email: a product grid of them, after the product rows and before the closer --
+    // the design's own grid where it has one, else the lab's grid with a header (design 7's), added.
+    const featured = readCdpBrief(sheet.brief.text).featured;
+    if (featured.length >= 2 && !parts.some(isProductGrid)) {
+      const grids = DESIGNS.filter(d => d.format === 'email-body').flatMap(d => (d.sections ?? []).map((s, section) => ({ design: d.id, section, key: 'brief-grid', s })))
+        .filter(x => isProductGrid(x));
+      const grid = grids.find(x => (x.s.texts ?? []).some(t => (t.size ?? 0) >= 40)) ?? grids[0];
+      if (grid) {
+        const at = parts.findIndex(p => ['cta', 'footer'].includes(cdpSectionOf(p)?.kind ?? ''));
+        parts.splice(at < 0 ? parts.length : at, 0, { design: grid.design, section: grid.section, key: 'brief-grid' });
+        notes.push(`The brief's ${featured.length} featured SKUs: a product grid in the email.`);
+      }
+    }
     let product = -1;
     for (const p of parts) {
       const s = cdpSectionOf(p); if (!s || p.off) continue;
@@ -215,6 +229,8 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         // Its button: the product's own call to action, else "Shop Now" (never another product's name).
         const button = t.role === 'cta' || isButtonField(t.field);
         if (button && isProduct) { texts[key] = prod?.cta ?? 'Shop Now'; continue; }
+        // A grid's button where the email has its own closer: Shop Now (one Shop All per email).
+        if (button && isProductGrid(p) && parts.some(x => !x.off && cdpSectionOf(x)?.kind === 'cta')) { texts[key] = 'Shop Now'; continue; }
         // The closer's button: the brief's, else "Shop All <brand>".
         if (button && /^shop\s+all\b/i.test(t.chars)) { texts[key] = content.closer?.cta ?? `Shop All ${brand}`; continue; }
         // Another brand's name in the campaign's own copy becomes the brief's brand.
@@ -228,8 +244,13 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         .sort((x, y) => y.box[2] * y.box[3] - x.box[2] * x.box[3]);
       if (!slots.length) continue;
       if (isProductGrid(p)) {
-        // A grid: the brief's products' own shots across its pictures, one product after another.
-        const each = content.products.map(x => filesFor(x).filter(m => kind(m) === 'product'));
+        // A grid: the featured SKUs' own shots (the catalogue's, by style code), else the brief's products', across its
+        // pictures, one product after another.
+        const ofSku = (sku: string) => { const style = sku.split('-')[0].toUpperCase();
+          return files.filter(m => `${m.name} ${m.tags.join(' ')}`.toUpperCase().includes(style))
+            .sort((x, y) => +x.tags.includes('angle') - +y.tags.includes('angle')); };
+        const bySku = featured.map(f => ofSku(f.sku)).filter(l => l.length);
+        const each = bySku.length ? bySku : content.products.map(x => filesFor(x).filter(m => kind(m) === 'product'));
         slots.forEach((sl, i) => { const list = each[i % Math.max(1, each.length)] ?? []; const m = list[Math.floor(i / Math.max(1, each.length)) % Math.max(1, list.length)];
           if (m) assign[`${id}/${sl.id}`] = m.id; });
       } else if (isProduct) {

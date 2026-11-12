@@ -31,6 +31,8 @@ export type CdpBrief = {
   /** Words the vendor requires verbatim ("About Rossignol"). */
   mandated?: string;
   skus: { sku: string; label?: string }[];
+  /** The SKUs its Featured SKUs field lists for the email (not the comments'): the email's product grid. */
+  featured: { sku: string; label?: string }[];
   /** The PLP cards' categories and flight dates, as written. */
   plpTargeting?: string;
   /** The email's copy blocks, in order (Featured SKUs: "Soul 102" / its line / its paragraph);
@@ -198,13 +200,15 @@ const COPY: [keyof CdpCopy, RegExp][] = [
  *  brief gives some ("RAPMR03 – SOUL 102"). Upper case, or after "item #". */
 export function skusIn(text: string): { sku: string; label?: string }[] {
   const out = new Map<string, string | undefined>();
-  const re = /(?:\b(?:item|sku|style)\s*#?\s*:?\s*([a-z]{3}[a-z0-9]{4}(?:-[a-z0-9]{2,10}){0,2})\b)|\b([A-Z]{3}[A-Z0-9]{4}(?:-[A-Z0-9]{2,10}){0,2})\b/gi;
+  const re = /(?:\b(?:item|sku|style)\s*#?\s*:?\s*([a-z]{3}[a-z0-9]{4}(?:-[a-z0-9]{1,10}){0,2})\b)|\b([A-Z]{3}[A-Z0-9]{4}(?:-[A-Z0-9]{1,10}){0,2})\b/gi;
   for (const line of text.split('\n')) {
     for (const m of line.matchAll(re)) {
       const raw = m[1] ?? m[2];
       // Upper-case codes only, unless it was introduced as an item or a SKU.
       if (!m[1] && raw !== raw.toUpperCase()) continue;
-      if (!/\d/.test(raw.slice(3, 7))) continue;
+      // A style code has a digit (RAPMR03) -- or is all letters with its colour and size after it (Columbia's
+      // COLZDPT-BLA-M): either way not a capitalised word.
+      if (!/\d/.test(raw.slice(3, 7)) && (raw.match(/-/g) ?? []).length < 2) continue;
       const sku = raw.toUpperCase();
       const label = line.replace(m[0], '').replace(/^[\s\-–:|•*]+|[\s\-–:|•*]+$/g, '').slice(0, 80) || undefined;
       if (!out.has(sku) || (!out.get(sku) && label)) out.set(sku, label);
@@ -276,6 +280,7 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
     brand, site, deliverables, copy, slides: slides.filter(Boolean), mandated,
     // Updates in the comments list products too (Rossignol's Oct 26 list).
     skus: skusIn([s.skus, s.comments].filter(Boolean).join('\n')),
+    featured: skusIn(s.skus ?? ''),
     plpTargeting: s.plp || undefined,
     blocks: blocksIn(s.skus ?? ''),
     theme: themeOf(title),

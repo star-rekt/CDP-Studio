@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), featured SKUs taken in and shown.** Columbia's Featured SKUs
+  (COLZDPT-BLA-M, COLZDPS-POPRED-M, COLZDS9-DARSTO-XS) came in as one: the SKU reader wanted a digit in the style code
+  (RAPMR03) and a size of two or more characters, so the all-letter codes with a one-letter size were dropped and only
+  COLZDS9's pictures were downloaded. Now an all-letter style code counts when its colour and size follow it, and a
+  size may be one character. And the list is used: the brief's Featured SKUs for the email (`featured`, the field
+  alone, not the comments) make a product grid after the product rows and before the closer -- the design's own grid,
+  else design 7's (a header and a button) -- its pictures the SKUs' catalogue shots, one SKU after another; its button
+  Shop Now when the email has its own Shop All.
 - **2026-11-12 (branch `cdp-email-sections`), product rows, product grids, sections.** The lab labelled design 2's and
   design 7's product rows "sections" and three picture grids "product feeds", so the Sections panel showed two
   overlapping lists (Product feed, 7 styles; Section, 14) and a row could only restyle within its label. One rule now
