@@ -520,6 +520,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
         {kind === 'photo' && <PicturePanel id={picked!} />}
         {kind === 'media' && <><MediaControls id={picked!} />
           <LibraryPanel selected={picked} assets={[{ id: a.id, label: a.label, size: a.size }]} /></>}
+        {kind === 'text' && (() => { const g = document.querySelector(`[data-id="${CSS.escape(picked!)}"]`)?.closest<HTMLElement>('.mv[data-id]')?.dataset.id;
+          return g ? <p><button className="st-link" onClick={() => api.select(g)}>Select the whole button</button> to size or place it.</p> : null; })()}
         {(kind === 'text' || kind === 'shape') && <>
           <h4>Colour</h4><Swatches id={picked!} type={kind === 'text'} />
           <h4>Size</h4><SizeRow id={picked!} />

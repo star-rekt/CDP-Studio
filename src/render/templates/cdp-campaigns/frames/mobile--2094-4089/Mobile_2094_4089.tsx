@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2, urgency;
  *    board copy, editable -- text, search, message, men-s-rain-wind-ja, the-hawk-has-landed, cardiff-snowcraft-hawk, the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood, home-clothing, home-clothing-2, brand-name, brand, product, color, price, 00, brand-name-2, brand-2, product-2, color-2, price-2, 00-2, brand-name-3, brand-3, product-3, color-3, price-3, 00-3, brand-name-4, brand-4, product-4, color-4, price-4, 00-4, headline, subheadline, brand-name-5, brand-5, product-5, color-5, price-5, 00-5, brand-name-6, brand-6, product-6, color-6, price-6, 00-6, brand-name-7, brand-7, product-7, color-7, price-7, 00-7, brand-name-8, brand-8, product-8, color-8, price-8, 00-8, brand-name-9, brand-9, product-9, color-9, price-9, 00-9, brand-name-10, brand-10, product-10, color-10, price-10, 00-10, brand-name-11, brand-11, product-11, color-11, price-11, 00-11, brand-name-12, brand-12, product-12, color-12, price-12, 00-12, brand-name-13, brand-13, product-13, color-13, price-13, 00-13, brand-name-14, brand-14, product-14, color-14, price-14, 00-14, free-shipping-on-orders-over-69, shipping-options, need-to-start-a-return, our-return-policy, cta-up, subheadline-2, body-2-bold-center, body-1-regular-center, text-lines/text, text-lines/text-2, text-lines/text-3, text-lines/text-4, text-lines/text-5, body-2-bold-center-2, body-1-regular-center-2, body-1-regular-center-3, body-2-bold-center-3, body-2-bold-center-4, body-2-bold-center-5, body-1-regular-center-4, text-2, text-3, body-2-bold-center-6, body-1-regular-center-5, discount-applies-to-full-price-items-only-exclusions-apply-by-submitting-this-form-you-agree-to-receive-recurring-automated-promotional-and-personalized-marketing-text-messages-e-g-cart-reminders-from-backcountry-at-the-cell-number-provided-when-signing-up-consent-is-not-a-condition-of-any-purchase-msg-frequency-varies-msg-and-data-rates-may-apply-view-terms-privacy, text-4, text-5, text-6, body-2-bold-center-7, text-7, body-1-regular-center-6, text-8, body-1-regular-center-7, text-9, text-10, text-11, text-12, text-13, text-14, body-1-regular-center-8;
- *    photos -- image/photo, image/photo-2; brand slots -- none.
+ *    photos -- image/photo, image/photo-2; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
@@ -157,6 +158,7 @@ export const MOBILE_2094_4089_FIGMA = {
   "text-13": "I2094:4457;2679:137343;2679:135735;2796:125862;2605:127649", // text: Text
   "text-14": "I2094:4457;2679:137343;2679:135735;2796:126036;2605:127649", // text: Text
   "body-1-regular-center-8": "I2094:4457;2679:137343;2679:135736;2642:126895;1082:5317", // text: Body 1 Regular Center
+  "brand/0": "2094:4094", // brand: Group
   "button-default-primary/button": "2094:4168", // button: Button / Default / Primary
   "text-cta/button": "2094:4194", // button: Text CTA
   "text-cta/button-2": "2094:4215", // button: Text CTA
@@ -167,8 +169,6 @@ export const MOBILE_2094_4089_FIGMA = {
   "button/button-4": "I2094:4457;2679:137450;2651:158823", // button: Button
   "button/button-5": "I2094:4457;2679:137450;2651:158824", // button: Button
   "header-row-s-base-master/search": "I2094:4090;4152:151054;1084:18819;1084:18841", // pill: Search
-  "text-container/vector": "2094:4097", // graphic: Vector
-  "text-container/vector-2": "2094:4098", // graphic: Vector
   "backcountry-horizontal-black/vector": "2094:4165", // graphic: Vector
   "1248x416/vector": "2094:4252", // graphic: Vector
   "global-gearhead/gearhead-pick": "I2094:4457;2679:137450;2651:158819;2651:158611;1325:132816", // graphic: Gearhead pick
@@ -464,6 +464,9 @@ export function Mobile_2094_4089({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center-8"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center-8`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [MOBILE_2094_4089_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2094-4094.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [MOBILE_2094_4089_FIGMA["button-default-primary/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button-default-primary/button`}>{board()}</CdpMove>,
     [MOBILE_2094_4089_FIGMA["text-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/text-cta/button`}>{board()}</CdpMove>,
     [MOBILE_2094_4089_FIGMA["text-cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/text-cta/button-2`}>{board()}</CdpMove>,
@@ -477,10 +480,6 @@ export function Mobile_2094_4089({ asset }: { asset: SheetAsset }) {
       <FigmaMark l={l} box={box} id={`${id}/header-row-s-base-master/search/mark`} src="/graphics/cdp-campaigns-pill-328x35-1eylcxh.svg" fill="#000000" layout={layout} />
       {board({ bare: true })}
     </>,
-    [MOBILE_2094_4089_FIGMA["text-container/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/text-container/vector/mark`} src="/graphics/cdp-campaigns-vector-9nnbg5.svg"
-      fill="#000000" layout={layout} />,
-    [MOBILE_2094_4089_FIGMA["text-container/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/text-container/vector-2/mark`} src="/graphics/cdp-campaigns-vector-c8jx61.svg"
-      fill="#000000" layout={layout} />,
     [MOBILE_2094_4089_FIGMA["backcountry-horizontal-black/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/backcountry-horizontal-black/vector/mark`} src="/graphics/cdp-campaigns-vector-b58gd0.svg"
       fill="#000000" layout={layout} />,
     [MOBILE_2094_4089_FIGMA["1248x416/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1248x416/vector/mark`} src="/graphics/cdp-campaigns-vector-1v65t9m.svg"

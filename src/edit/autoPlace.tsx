@@ -169,8 +169,10 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
       const option = (side: Align | null, rank: number): Placed => {
         const plan = side ? alignShifts(lines, side) : alignShifts(lines, 'left').map(q => ({ ...q, shift: 0 }));
         return { id: side ?? 'as-is', rank, size: 1,
-          rects: plan.map(({ box: e, shift }) => toBox(sheet.left + (e.left + shift) * zoom,
-            sheet.top + e.top * zoom, (e.right - e.left) * zoom, (e.bottom - e.top) * zoom)),
+          // Each line's edges are measured from its canvas (the whole email), not this photo's section: placed from the
+          // section's top, copy in an email's lower sections landed far below where it is and never met the subject.
+          rects: plan.map(({ box: e, shift }) => { const c = e.canvas.getBoundingClientRect();
+            return toBox(c.left + (e.left + shift) * zoom, c.top + e.top * zoom, (e.right - e.left) * zoom, (e.bottom - e.top) * zoom); }),
           apply: () => Object.fromEntries(plan.map(({ id: line, shift }) => {
             const m = moveOf(api.edits, line);
             return [line, { dx: m.dx + shift, dy: m.dy }];

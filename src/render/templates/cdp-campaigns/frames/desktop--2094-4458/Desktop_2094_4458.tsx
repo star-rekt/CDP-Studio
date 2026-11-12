@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2, offer, urgency;
  *    board copy, editable -- text, text-2, search, text-3, earn-rewards, shop, shop-2, shop-3, shop-4, shop-5, shop-6, shop-7, shop-8, shop-9, shop-10, shop-11, shop-12, message, men-s-rain-wind-ja, header, cardiff-snowcraft-hawk, the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood, home-clothing, men-s-rain-wind-ja-2, sort-by, featured, home-clothing-2, title, text-4, text-5, text-6, text-7, text-8, text-9, text-10, text-11, text-12, text-13, title-2, text-14, text-15, text-16, text-17, text-18, text-19, show-12-more, title-3, text-20, text-21, text-22, text-23, text-24, text-25, title-4, text-26, text-27, show-12-more-2, title-5, text-28, text-29, text-30, text-31, show-12-more-3, brand-name, brand, product, price, 00, brand-name-2, brand-2, product-2, price-2, 00-2, brand-name-3, brand-3, product-3, price-3, 00-3, brand-name-4, brand-4, product-4, price-4, 00-4, brand-name-5, brand-5, product-5, price-5, 00-5, brand-name-6, brand-6, product-6, price-6, 00-6, headline, subheadline, brand-name-7, brand-7, product-7, price-7, 00-7, brand-name-8, brand-8, product-8, price-8, 00-8, brand-name-9, brand-9, product-9, price-9, 00-9, brand-name-10, brand-10, product-10, price-10, 00-10, brand-name-11, brand-11, product-11, price-11, 00-11, brand-name-12, brand-12, product-12, price-12, 00-12, brand-name-13, brand-13, product-13, price-13, 00-13, brand-name-14, brand-14, product-14, price-14, 00-14, brand-name-15, brand-15, product-15, price-15, 00-15, free-shipping-on-orders-over-69, shipping-options, need-to-start-a-return, our-return-policy, cta-up, body-2-bold-center, body-1-regular-center, text-lines/text, text-lines/text-2, text-lines/text-3, text-lines/text-4, text-lines/text-5, body-2-bold-center-2, body-1-regular-center-2, body-1-regular-center-3, body-1-regular-center-4, body-1-regular-center-5, body-1-regular-center-6, body-1-regular-center-7, body-1-regular-center-8, body-1-regular-center-9, body-2-bold-center-3, body-1-regular-center-10, body-1-regular-center-11, body-1-regular-center-12, body-1-regular-center-13, body-1-regular-center-14, body-2-bold-center-4, body-1-regular-center-15, body-1-regular-center-16, body-1-regular-center-17, body-1-regular-center-18, body-2-bold-center-5, body-1-regular-center-19, text-32, text-33, body-2-bold-center-6, body-1-regular-center-20, discount-applies-to-full-price-items-only-exclusions-apply-by-submitting-this-form-you-agree-to-receive-recurring-automated-promotional-and-personalized-marketing-text-messages-e-g-cart-reminders-from-backcountry-at-the-cell-number-provided-when-signing-up-consent-is-not-a-condition-of-any-purchase-msg-frequency-varies-msg-and-data-rates-may-apply-view-terms-privacy, text-34, text-35, text-36, body-2-bold-center-7, text-37, body-1-regular-center-21, text-38, body-1-regular-center-22, text-39, body-1-regular-center-23, text-40, text-41, text-42, text-43, text-44;
- *    photos -- image/photo, image/photo-2; brand slots -- none.
+ *    photos -- image/photo, image/photo-2; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
@@ -217,6 +218,7 @@ export const DESKTOP_2094_4458_FIGMA = {
   "text-42": "I2094:5595;2679:135875;2676:135623;2796:127664;2605:127649", // text: Text
   "text-43": "I2094:5595;2679:135875;2676:135623;2796:127202;2605:127649", // text: Text
   "text-44": "I2094:5595;2679:135875;2676:135623;2796:126764;2605:127649", // text: Text
+  "brand/0": "2094:4505", // brand: Group
   "logo-text-cta/button": "2094:5279", // button: Logo + Text + CTA
   "logo-text-cta/button-2": "2094:5280", // button: Logo + Text + CTA
   "button-default-primary/button": "2094:5300", // button: Button / Default / Primary
@@ -230,8 +232,6 @@ export const DESKTOP_2094_4458_FIGMA = {
   "button/button-5": "I2094:5595;2667:133878;2651:158565", // button: Button
   "frame-851/button": "I2094:4459;3544:154080;5745:82781", // button: Frame 851
   "logo-search/search": "I2094:4459;4152:150798;1084:18827;1084:18858", // pill: Search
-  "text-container/vector": "2094:4508", // graphic: Vector
-  "text-container/vector-2": "2094:4509", // graphic: Vector
   "1248x416/vector": "2094:5390", // graphic: Vector
   "card-hero/card-hero/photo": "2094:4495", // backdrop: Card Hero
   "card-hero/text-container/photo": "2094:4504", // backdrop: Text Container
@@ -641,6 +641,9 @@ export function Desktop_2094_4458({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["text-44"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/text-44`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [DESKTOP_2094_4458_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2094-4505.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [DESKTOP_2094_4458_FIGMA["logo-text-cta/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/logo-text-cta/button`}>{board()}</CdpMove>,
     [DESKTOP_2094_4458_FIGMA["logo-text-cta/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/logo-text-cta/button-2`}>{board()}</CdpMove>,
     [DESKTOP_2094_4458_FIGMA["button-default-primary/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button-default-primary/button`}>{board()}</CdpMove>,
@@ -657,10 +660,6 @@ export function Desktop_2094_4458({ asset }: { asset: SheetAsset }) {
       <FigmaMark l={l} box={box} id={`${id}/logo-search/search/mark`} src="/graphics/cdp-campaigns-pill-522-22x35-dod08z.svg" fill="#000000" layout={layout} />
       {board({ bare: true })}
     </>,
-    [DESKTOP_2094_4458_FIGMA["text-container/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/text-container/vector/mark`} src="/graphics/cdp-campaigns-vector-1jouyev.svg"
-      fill="#000000" layout={layout} />,
-    [DESKTOP_2094_4458_FIGMA["text-container/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/text-container/vector-2/mark`} src="/graphics/cdp-campaigns-vector-44hgwb.svg"
-      fill="#000000" layout={layout} />,
     [DESKTOP_2094_4458_FIGMA["1248x416/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/1248x416/vector/mark`} src="/graphics/cdp-campaigns-vector-1g11692.svg"
       fill="#B68B2D" layout={layout} />,
     [DESKTOP_2094_4458_FIGMA["card-hero/card-hero/photo"]]: (l, box, _n, board) => {

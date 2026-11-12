@@ -40,10 +40,29 @@ export function CdpBackground({ id, zone, box, board, bare, hero }: {
   return hero ? <CdpHeroClick background={id}>{drawn}</CdpHeroClick> : drawn;
 }
 
+/** A press on a button's words: a click edits them; a drag (past 4 px) moves the whole button and selects it -- on a
+ *  social the words fill the pill, so this is the only way to reach the button itself. */
+function useWordsDrag(id: string) {
+  const api = useEdits();
+  return (e: MouseEvent) => {
+    if (api.mode !== 'edit' || e.button !== 0 || !(e.target as Element).closest?.('.ed')) return;
+    const x0 = e.clientX, y0 = e.clientY, { dx, dy } = moveOf(api.edits, id), z = canvasZoom(e.currentTarget) || 1;
+    let dragging = false;
+    const move = (m: globalThis.MouseEvent) => {
+      if (!dragging && Math.hypot(m.clientX - x0, m.clientY - y0) < 4) return;
+      if (!dragging) { dragging = true; api.select(id); window.getSelection()?.removeAllRanges(); (document.activeElement as HTMLElement | null)?.blur?.(); }
+      m.preventDefault();
+      api.nudge(id, dx + (m.clientX - x0) / z, dy + (m.clientY - y0) / z);
+    };
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  };
+}
+
 /** A button -- its pill or picture, its label, an arrow -- moved as one: a drag on it (not on
  *  its words, which stay editable; Alt-drag moves from them too). */
 export function CdpMove({ id, children }: { id: string; children: ReactNode }) {
-  const api = useEdits(), wrap = useRef<HTMLDivElement>(null);
+  const api = useEdits(), wrap = useRef<HTMLDivElement>(null), words = useWordsDrag(id);
   const on = api.mode === 'edit', picked = api.selected === id;
   const mv = moveOf(api.edits, id), sc = sizeOf(api.edits, id);
   // What it holds, measured: the board's layers take no clicks, so the button's own area is a hit box under its words
@@ -87,7 +106,7 @@ export function CdpMove({ id, children }: { id: string; children: ReactNode }) {
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
   const origin = area ? `${area.left + area.width / 2}px ${area.top + area.height / 2}px` : '0 0';
-  return <div ref={wrap} data-id={id} className={'mv' + (on ? ' on' : '') + (picked ? ' picked' : '')}
+  return <div ref={wrap} data-id={id} onMouseDownCapture={words} className={'mv' + (on ? ' on' : '') + (picked ? ' picked' : '')}
     style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, transformOrigin: origin,
       transform: `translate(${mv.dx}px, ${mv.dy}px)${sc !== 1 ? ` scale(${sc})` : ''}` }}>
     {area && <div data-hit="" onMouseDown={drag} onClick={e => e.stopPropagation()}
@@ -108,7 +127,7 @@ export function CdpCopyBlock({ id, children }: { id: string; children: ReactNode
 /** A button laid out in flow (a coded format's: a pill in a row, a banner's underlined call to action) moved and sized as
  *  one, like CdpMove: a press on its ground selects and drags it, a press on its words edits them. */
 export function CdpButton({ id, children, style }: { id: string; children: ReactNode; style?: CSSProperties }) {
-  const api = useEdits(), on = api.mode === 'edit', picked = api.selected === id;
+  const api = useEdits(), on = api.mode === 'edit', picked = api.selected === id, words = useWordsDrag(id);
   const mv = moveOf(api.edits, id), sc = sizeOf(api.edits, id);
   const drag = (e: MouseEvent) => {
     if (!on) return;
@@ -119,7 +138,7 @@ export function CdpButton({ id, children, style }: { id: string; children: React
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
-  return <div data-id={id} className={'mv' + (on ? ' on' : '') + (picked ? ' picked' : '')}
+  return <div data-id={id} onMouseDownCapture={words} className={'mv' + (on ? ' on' : '') + (picked ? ' picked' : '')}
     style={{ position: 'relative', display: 'inline-block', flex: 'none', ...style,
       transform: `translate(${mv.dx}px, ${mv.dy}px)${sc !== 1 ? ` scale(${sc})` : ''}` }}>
     <div data-hit="" onMouseDown={drag} onClick={e => e.stopPropagation()}

@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), copy follows the photo in email sections, LP logos, social buttons.**
+  - Follow (copy re-placed round the subject as a photo is cropped by hand) did nothing in an email's sections: each
+    line's edges are measured from the whole email (`alignShifts` edges, its `.sheet`), but autoPlace placed them from
+    the photo's section (`.band`), so copy in a lower section landed far below itself and never met the subject.
+    Placed from the lines' own canvas now (`autoPlace.tsx`). Email 3's "Ski n Snow on sale": zoomed 2.5x and panned
+    so the skier sits under the copy, the copy (offer, mark, button as one) moved clear; it didn't before.
+  - Social (and any) buttons whose words fill the pill: a press on the words that drags past 4 px moves and selects the
+    whole button; a click still edits the words. A selected label inside a button offers "Select the whole button".
+  - LP desktop and mobile: the Cardiff tree mark (loose vectors) is one logo slot, as email 3's: codegen's vector-logo
+    rule takes, where a board has no listed hero, its first top-level row with a large photo. Renders unchanged.
 - **2026-11-12 (branch `cdp-email-sections`), buttons movable everywhere, email 3's hero, SAC templates hidden.**
   - Start screen offers CDP Campaigns only: the four SAC templates stay registered (CDP borrows their formats) with
     `exposed: false`.
