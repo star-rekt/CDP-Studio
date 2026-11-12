@@ -8,7 +8,7 @@
 import type { FileRead, RenderPlan, Sheet } from './types';
 import type { UserMedia } from '../model/userMedia';
 import { planOptions, planOptionOf, type PlanSlot } from '../render/templates/cdp-campaigns/slots';
-import { cplpRoot, cplpModule } from '../render/templates/cdp-campaigns/cplpIds';
+import { cplpRoot, cplpModule, PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
 
 export type RawPlan = { assets?: Record<string, { design?: string; pictures?: Record<string, string>; texts?: Record<string, string>; why?: string }>;
   warnings?: string[]; questions?: string[] };
@@ -39,8 +39,11 @@ export const fits = (wants: PlanSlot['wants'], kind: FileRead['kind']) =>
 /** Claude's plan, checked against the sheet, the designs' slots and the brief's files. */
 export function checkPlan(raw: RawPlan, sheet: Sheet, files: Record<string, FileRead>, brand?: string): RenderPlan {
   const warnings = [...(raw.warnings ?? [])], assets: RenderPlan['assets'] = {};
+  // The paid set's 4x5 and 9x16 take the 1x1's plan (one ad in three sizes).
+  const setOf = (a: Sheet['assets'][number]) => PAID_SIZES.has(a.format) && a.format !== 'paid-social-1x1'
+    ? sheet.assets.find(x => x.format === 'paid-social-1x1' && paidRoot(x.id) === paidRoot(a.id)) : undefined;
   for (const a of sheet.assets) {
-    const said = raw.assets?.[a.id];
+    const said = raw.assets?.[setOf(a)?.id ?? a.id];
     if (!said) { warnings.push(`${a.label} (${a.format}): not planned`); continue; }
     const options = planOptions(a.format);
     const option = options.find(o => o.id === said.design) ?? planOptionOf(a.format, a.variant);
@@ -87,15 +90,20 @@ export function checkPlan(raw: RawPlan, sheet: Sheet, files: Record<string, File
 export function applyPlan(sheet: Sheet, plan: RenderPlan): Sheet {
   const planned = new Set(Object.keys(plan.assets));
   const text = Object.fromEntries(Object.entries(sheet.edits.text ?? {}).filter(([k]) =>
-    ![...planned].some(id => k.startsWith(`${id}/`) || k.startsWith(`${id}~`) || (cplpModule(id) && k.startsWith(`${cplpRoot(id)}/${cplpModule(id)}/`)))));
+    ![...planned].some(id => k.startsWith(`${id}/`) || k.startsWith(`${id}~`) || (cplpModule(id) && k.startsWith(`${cplpRoot(id)}/${cplpModule(id)}/`))
+      || (PAID_SIZES.has(id.split('/')[0]) && k.startsWith(`${paidRoot(id)}/`)))));
   return { ...sheet, renderPlan: plan, edits: { ...sheet.edits, text },
     assets: sheet.assets.map(a => plan.assets[a.id]?.design ? { ...a, variant: plan.assets[a.id].design!, parts: undefined } : a) };
 }
 
 /** What the planner is told about each asset: its id, format, size, and the brief's script for it. */
 export function planAssets(sheet: Sheet) {
-  return sheet.assets.map(a => ({ id: a.id, format: a.format, label: a.label, size: a.size,
-    hint: [a.copy.title, a.copy.body].filter(Boolean).join(' / ') || undefined }));
+  // Paid social is one ad in three sizes: planned once, on the 1x1 (the 4x5 and 9x16 take its plan).
+  return sheet.assets.filter(a => !PAID_SIZES.has(a.format) || a.format === 'paid-social-1x1'
+      || !sheet.assets.some(x => x.format === 'paid-social-1x1' && paidRoot(x.id) === paidRoot(a.id)))
+    .map(a => ({ id: a.id, format: a.format, label: a.label, size: a.size,
+      hint: [a.format === 'paid-social-1x1' ? 'THE PAID SOCIAL AD: one ad drawn at 1x1, 4x5 and 9x16 from this plan -- choose a layout, pictures and words that work at all three sizes' : '',
+        a.copy.title, a.copy.body].filter(Boolean).join(' / ') || undefined }));
 }
 
 /** The files the planner is told about: the brief's, with what each is. */

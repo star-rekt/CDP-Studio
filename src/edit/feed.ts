@@ -12,7 +12,7 @@
 import { createContext, useContext } from 'react';
 import type { UserMedia } from '../model/userMedia';
 import type { RenderPlan } from '../sheet/types';
-import { cplpRoot, cplpModule } from '../render/templates/cdp-campaigns/cplpIds';
+import { cplpRoot, cplpModule, PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
 
 export type Feed = {
   /** A photo for a photo slot, or nothing (a decorative panel, a product slot). */
@@ -78,6 +78,13 @@ export function planFeed(plan: RenderPlan, library: UserMedia[], assetId: string
    *  brand page's shared content -- whichever asset is that module (the drawn one first). */
   const where = (slot: string): [RenderPlan['assets'][string] | undefined, string] => {
     if (slot.startsWith(`${assetId}/`)) return [plan.assets[assetId], slot.slice(assetId.length + 1)];
+    // A paid size: the set's plan (made on its 1x1), whichever size is drawn.
+    const paid = paidRoot(assetId);
+    if (slot.startsWith(`${paid}/`)) {
+      const set = ids.filter(id => PAID_SIZES.has(id.split('/')[0]) && paidRoot(id) === paid)
+        .sort((a, b) => +!a.startsWith('paid-social-1x1') - +!b.startsWith('paid-social-1x1'));
+      return [set[0] ? plan.assets[set[0]] : undefined, slot.slice(paid.length + 1)];
+    }
     if (slot.startsWith(`${root}/`)) {
       const [module, ...rest] = slot.slice(root.length + 1).split('/');
       const owner = [assetId, ...ids].find(id => plan.assets[id] && cplpRoot(id) === root && cplpModule(id) === module);

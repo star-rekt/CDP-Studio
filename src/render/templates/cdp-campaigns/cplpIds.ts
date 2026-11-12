@@ -10,3 +10,14 @@ export const cplpModule = (assetId: string) => {
     : format === 'cplp-card' ? `card-${cplpIndex(assetId)}` : undefined;
 };
 export const CPLP_FORMATS = new Set(['brand-billboard', 'cplp-callout', 'cplp-callout-mobile', 'cplp-card', 'brand-logo']);
+
+/** Paid social is one ad in three sizes (the user, 2026-11-12): the 1x1, 4x5 and 9x16 share one design
+ *  and one content (`paid/<scope>/<slot>`); the IG Story is a bucket of its own, frame by frame. */
+export const PAID_SIZES = new Set(['paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16']);
+export const paidRoot = (assetId: string) => `paid/${assetId.split('/').slice(1).join('/')}`;
+/** The content an asset shares with others (a paid size with its set, a CPLP module with its desktop
+ *  or mobile twin), or nothing. */
+export const sharedRootOf = (assetId: string) => {
+  const format = assetId.split('/')[0], m = cplpModule(assetId);
+  return PAID_SIZES.has(format) ? paidRoot(assetId) : m ? `${cplpRoot(assetId)}/${m}` : undefined;
+};

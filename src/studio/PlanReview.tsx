@@ -11,6 +11,7 @@ import { fits, fromBrief } from '../sheet/plan';
 import { planCampaign } from '../sheet/planCampaign';
 import { setFileKind } from '../ai/client';
 import { readCdpBrief } from '../model/cdpBrief';
+import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
 
 const KINDS: FileRead['kind'][] = ['lifestyle', 'product', 'logo', 'texture', 'finished', 'reference'];
 const nice = (slot: string) => slot.replace(/\/photo(-\d+)?$/, '').replace(/[/-]+/g, ' ').trim() || 'photo';
@@ -24,8 +25,15 @@ export function PlanReview({ sheet, setSheet, library }: {
   if (!plan) return null;
   const brand = readCdpBrief(sheet.brief.text, sheet.name).brand;
   const fileOf = (id?: string) => id ? library.find(m => m.id === id) : undefined;
-  const put = (f: (p: RenderPlan) => RenderPlan, variant?: [string, string]) => setSheet(s => s?.renderPlan ? { ...s, updatedAt: new Date().toISOString(),
-    renderPlan: f(s.renderPlan), assets: variant ? s.assets.map(a => a.id === variant[0] ? { ...a, variant: variant[1], parts: undefined } : a) : s.assets } : s);
+  // A design change: the asset's, or -- a paid size -- its whole set's (one ad in three sizes).
+  const sameDesign = (a: { id: string; format: string }, x: { id: string; format: string }) => x.id === a.id
+    || (PAID_SIZES.has(a.format) && PAID_SIZES.has(x.format) && paidRoot(x.id) === paidRoot(a.id));
+  const put = (f: (p: RenderPlan) => RenderPlan, variant?: [string, string]) => setSheet(s => {
+    if (!s?.renderPlan) return s;
+    const of = variant && s.assets.find(a => a.id === variant[0]);
+    return { ...s, updatedAt: new Date().toISOString(), renderPlan: f(s.renderPlan),
+      assets: of ? s.assets.map(a => sameDesign(of, a) ? { ...a, variant: variant![1], parts: undefined } : a) : s.assets };
+  });
   const setSlot = (asset: string, part: 'pictures' | 'texts', slot: string, value: string) => put(p => {
     const a = p.assets[asset] ?? { pictures: {}, texts: {} }, next = { ...a[part] };
     if (value) next[slot] = value; else delete next[slot];
@@ -67,6 +75,11 @@ export function PlanReview({ sheet, setSheet, library }: {
       </details>
       <div className="st-planrev-assets">{sheet.assets.map(a => {
         const p = plan.assets[a.id] ?? { pictures: {}, texts: {} }, option = planOptionOf(a.format, p.design ?? a.variant);
+        // The paid set's 4x5 and 9x16 are the 1x1's ad at another size: planned and changed there.
+        const lead = PAID_SIZES.has(a.format) && a.format !== 'paid-social-1x1'
+          && sheet.assets.find(x => x.format === 'paid-social-1x1' && paidRoot(x.id) === paidRoot(a.id));
+        if (lead) return <article key={a.id}><h4>{a.label} <span className="st-quiet">{a.format}</span></h4>
+          <p className="st-quiet">The paid social ad at {a.size.join(' x ')}: the same design, pictures and words as the 1x1 above.</p></article>;
         return <article key={a.id}>
           <h4>{a.label} <span className="st-quiet">{a.format}</span></h4>
           <select value={option?.id} onChange={e => put(pl => ({ ...pl, assets: { ...pl.assets, [a.id]: { ...p, design: e.target.value } } }), [a.id, e.target.value])}>

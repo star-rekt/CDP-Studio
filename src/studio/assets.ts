@@ -1,5 +1,6 @@
 /** Asset types by name, and whether an asset is confirmed: shared by the
  *  overview, Build and Fine-tune. */
+import { sharedRootOf } from '../render/templates/cdp-campaigns/cplpIds';
 import type { Sheet, SheetAsset } from '../sheet/types';
 
 /** What a designer calls each deliverable. */
@@ -17,7 +18,9 @@ export const nameOf = (f: string) => NAMES[f] ?? f.replace(/-/g, ' ').replace(/^
 /** The ids an asset's edits are kept under: its own, and for an email or its
  *  header, the pair's (a send's header is the top of its email, one set of edits). */
 export const editIds = (a: SheetAsset) => /^email-(body|hero)\//.test(a.id)
-  ? [`email-body${a.id.slice(a.id.indexOf('/'))}`, `email-hero${a.id.slice(a.id.indexOf('/'))}`] : [a.id];
+  ? [`email-body${a.id.slice(a.id.indexOf('/'))}`, `email-hero${a.id.slice(a.id.indexOf('/'))}`]
+  // A paid size, a CPLP module: its shared content too (sharedRootOf).
+  : [a.id, ...(sharedRootOf(a.id) ? [sharedRootOf(a.id)!] : [])];
 
 /** What an asset was confirmed as: its design, sections, copy and its own
  *  edits (an email's and its header's together) -- graphics and text layers

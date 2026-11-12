@@ -33,6 +33,7 @@ import { readBriefWithAi } from '../ai/client';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
 import { planCampaign } from '../sheet/planCampaign';
+import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
 import { PlanReview } from './PlanReview';
 import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
@@ -383,7 +384,9 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
         : s.templateId === 'cdp_campaigns' && a.format === 'secondary-email' ? { parts: undefined, texts: cdpSecondaryTexts(variant, a.id, a.copy) } : undefined;
       return { ...s, updatedAt: new Date().toISOString(),
         ...(built ? { edits: { ...s.edits, text: { ...s.edits.text, ...built.texts } } } : {}),
-        assets: s.assets.map(x => (/^email-/.test(a.format) ? x.scope.send === a.scope.send && /^email-/.test(x.format) : x.id === a.id)
+        assets: s.assets.map(x => (/^email-/.test(a.format) ? x.scope.send === a.scope.send && /^email-/.test(x.format)
+            // Paid social is one ad in three sizes: one design.
+            : PAID_SIZES.has(a.format) ? PAID_SIZES.has(x.format) && paidRoot(x.id) === paidRoot(a.id) : x.id === a.id)
           ? { ...x, variant, parts: x.id === a.id ? built?.parts : undefined } : x) };
     });
   };

@@ -21,6 +21,7 @@ import { readFile } from 'node:fs/promises';
 import { shoot, EXPORTS } from './shot.ts';
 import { get as getSession } from './sessions.ts';
 import { gifOfSlot } from './gif/slot.ts';
+import { sharedRootOf } from '../src/render/templates/cdp-campaigns/cplpIds.ts';
 import { fileFor } from './gif/files.ts';
 import type { GifRecipe } from '../src/gif/recipe.ts';
 import { PUBLIC } from './paths.ts';
@@ -359,8 +360,10 @@ export async function pngZip(session: string, name: string, assets: Asset[], ori
         let shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
         if (!shot.ok) shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
         if (!shot.ok) { failed.push(`${asset.label}: ${shot.error}`); continue; }
-        for (const [slot, recipe] of Object.entries(gifs).filter(([id]) => id.startsWith(`${asset.id}/`)))
-          if (moves(recipe)) slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(asset.id.length + 1))}`, asset, slot,
+        // Its own slots, and its shared content's (a paid size's set, a CPLP module's twin).
+        const roots = [asset.id, ...(sharedRootOf(asset.id) ? [sharedRootOf(asset.id)!] : [])];
+        for (const [slot, recipe] of Object.entries(gifs).filter(([id]) => roots.some(r => id.startsWith(`${r}/`))))
+          if (moves(recipe)) slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(roots.find(r => slot.startsWith(`${r}/`))!.length + 1))}`, asset, slot,
             ...(!clip(recipe) && /^paid-social-/.test(asset.format) ? { also: 'mp4' as const } : {}) });
       }
     }));

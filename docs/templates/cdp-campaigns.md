@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), paid social is one ad in three sizes** (the user: "paid
+  social is 1 umbrella, 3 sizes, 5-6 design choices; the story is a bucket of its own, sometimes a
+  video"). The 1x1, 4x5 and 9x16 share one design and one content (`paid/<scope>/…`, `cplpIds.ts`
+  `paidRoot`): a picture, words, a logo, a GIF changed on one size is changed on all three; a design
+  chosen on one is the set's. The planner plans the set once, on the 1x1 (told it is drawn at all three
+  sizes); the 4x5 and 9x16 take that plan, and the Plan screen shows them as "the same as the 1x1". The
+  IG Story frames stay their own, each planned on its own. An asset's edits include its shared content's
+  (status, Reset), and the PNG zip finds a shared slot's GIF or MP4 for every size it's on.
 - **2026-11-12 (branch `cdp-email-sections`), the coded LP page removed** (the user: "delete this").
   The page preview drawn in code (Cplp.tsx: a black bar, the billboard, About, the cards, grey product
   boxes) was not a design from any board: gone. The LP is the boards' own page again: **LP desktop

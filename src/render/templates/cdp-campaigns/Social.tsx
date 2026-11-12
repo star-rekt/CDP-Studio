@@ -26,6 +26,7 @@ import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { CdpMove } from './Background';
 import { SOCIAL_LAYOUTS } from './socialLayouts';
+import { PAID_SIZES, paidRoot } from './cplpIds';
 
 export { SOCIAL_FORMATS, SOCIAL_LAYOUTS } from './socialLayouts';
 type LayoutId = (typeof SOCIAL_LAYOUTS)[number]['id'];
@@ -91,7 +92,8 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
   // The safe area: Meta's guides on 9:16, a margin all round on the feed sizes.
   const S = tall ? { x: W * 105 / 1080, y: H * 285 / 1920, w: W - 2 * W * 105 / 1080, h: H - H * (285 + 297) / 1920 }
     : { x: W * 0.07, y: H * 0.07, w: W * 0.86, h: H * 0.86 };
-  const id = asset.id, k = W / 1080, short = H < 1400;
+  // The paid sizes share one content (one ad in three sizes); a story frame is its own.
+  const id = PAID_SIZES.has(asset.format) ? paidRoot(asset.id) : asset.id, k = W / 1080, short = H < 1400;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const headline = asset.copy.title || 'Headline', line = asset.copy.body || '', cta = asset.copy.cta || 'Shop Now';
   // The ground is light behind a product (layout 4, white paper until another picture): dark type and a dark logo there.
@@ -126,7 +128,7 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
   const product = (b: Box) => <Picture id={`${id}/product/photo`} zone={zone} initialSrc={PHOTO.boards} slot style={at(b)} />;
 
   const sheet = (children: React.ReactNode, ground = INK) =>
-    <Ground id={`${id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: ground }}>
+    <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: ground }}>
       {children}
     </Ground>;
 
