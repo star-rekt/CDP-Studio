@@ -8,39 +8,25 @@ import { Media } from '../../edit/Media';
 import { ZONE_LIST, photoFor } from '../../model/compose';
 import { stack } from '../../fonts';
 import { fitText, measureAndFit, measuredContract } from '../../model/textContracts';
-import { DerivedSite as FlashDerivedSite } from './flash/BoardExtras';
+import { fitText as siteFitText } from './siteTextContracts';
 
-const photoByBoard: Record<string,string> = {
-  sc26_0060:'/reference/bump-social-photo.jpg',
-  sc26_0021:'/reference/flash-hero-photo.png',
-};
-const ink = '#333', orange = '#f14222', green = '#79ac41';
-/** A campaign's colour on its site formats: Flash's orange, the others' green. */
-export const siteAccent = (templateId: string) => templateId === 'sc26_0021' ? orange : green;
-// The Flash board's own "Affiliate Text Link" layer comment gives three
-// example instances verbatim, not a formula to re-derive -- used as each
-// instance's placeholder in reference order, same as GT/CB's literal copy.
-const FLASH_AFFILIATE = [
-  'Extra 20% off on-sale gear, code GETREADY. Ends Tuesday, 5/21.',
-  'Sun hoodies & more UPF apparel up to 60% off.',
-  'Memorial Day Sale is on! Up to 60% off gear.',
-];
+const ink = '#333', orange = '#f14222';
+/** The campaign's colour on its site formats. */
+export const SITE_ACCENT = '#79ac41';
 const text = (size:number, extra?:React.CSSProperties):React.CSSProperties => ({
   fontFamily:stack('Quiet Sans'),fontSize:size,lineHeight:1,fontWeight:800,...extra,
 });
 
-function ThemePicture({asset,templateId,style}: {asset:SheetAsset;templateId:string;
-  style:React.CSSProperties}) {
+function ThemePicture({asset,style}: {asset:SheetAsset;style:React.CSSProperties}) {
   const zone = ZONE_LIST.find(z=>z.id===asset.media.photo) ?? photoFor('hike',0);
-  return <Picture id={`${asset.id}/photo`} zone={zone}
-    initialSrc={photoByBoard[templateId]} style={style} />;
+  return <Picture id={`${asset.id}/photo`} zone={zone} style={style} />;
 }
 
-export function DerivedTile({asset,templateId}: {asset:SheetAsset;templateId:string}) {
+export function DerivedTile({asset}: {asset:SheetAsset}) {
   const [w,h] = asset.size;
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,position:'relative',overflow:'hidden',
     background:'#24241b'}}>
-    <ThemePicture asset={asset} templateId={templateId}
+    <ThemePicture asset={asset}
       style={{position:'absolute',inset:0,width:w,height:h}} />
     <div style={{position:'absolute',inset:0,pointerEvents:'none',
       background:'linear-gradient(90deg,#111b 0%,#1115 55%,transparent 100%)'}} />
@@ -64,7 +50,7 @@ export function DerivedTile({asset,templateId}: {asset:SheetAsset;templateId:str
       const { fontSize } = fit;
       return <div style={{position:'absolute',left:70,bottom:39,display:'inline-block'}}>
         <Media id={`${asset.id}/cta/mark`} src="/graphics/pill-tile.svg"
-          fill={siteAccent(templateId)} style={{position:'absolute',inset:0}} />
+          fill={SITE_ACCENT} style={{position:'absolute',inset:0}} />
         <Editable id={`${asset.id}/cta`} fit={fit.contract} style={{position:'relative',
           ...text(fontSize!,{color:'#fff',padding:'15px 23px',whiteSpace:'nowrap'})}}>{cta}</Editable>
       </div>; })()}
@@ -74,16 +60,34 @@ export function DerivedTile({asset,templateId}: {asset:SheetAsset;templateId:str
 /** `design`: the shared design chosen (templates/variants.ts siteDesign) --
  *  the affiliate link's row or bar, the mobile hero's cream or photo -- in
  *  this campaign's colours. */
-export function DerivedSite({asset,templateId,design}: {
-  asset:SheetAsset;templateId:string;design?:string}) {
+export function DerivedSite({asset,design}: {asset:SheetAsset;design?:string}) {
   const [w,h] = asset.size;
-  const bump = templateId==='sc26_0060';
-  const accent = siteAccent(templateId);
+  const accent = SITE_ACCENT;
   if (asset.format==='text-link' && design==='row') {
-    // The affiliate link as a row (Flash's design), in this campaign's colour and copy.
-    return <FlashDerivedSite asset={asset} templateId={templateId} />;
+    // The affiliate link as a row (the Flash board's design), in this campaign's colour and copy.
+    const message = asset.scope.topic
+      || (asset.copy.qualifier?.match(/\b\d+\+/)
+      ? `Buy ${asset.copy.qualifier.match(/\b\d+\+/)![0]} eligible items, save an extra ${(asset.copy.offer || '20% off').toLowerCase()}.`
+      : `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'} on select gear.`);
+    const cta = `${asset.copy.cta || 'Shop Now'} →`;
+    // A flex row with no fixed widths on either child: a long message and a
+    // long CTA have nothing stopping them from pushing each other off the
+    // 1200-wide canvas (clipped by .sheet's own overflow:hidden, not shrunk).
+    const msgFit = siteFitText(message, 'banner.message', { widthBudget: w * .72, fontMax: 31, fontMin: 20 });
+    const { fontSize: msgSize } = msgFit;
+    const ctaFit = siteFitText(cta, 'section.cta', { widthBudget: w * .2, fontMax: 31, fontMin: 18 });
+    const { fontSize: ctaSize } = ctaFit;
+    return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,
+      background:'#fff',display:'flex',alignItems:'center',justifyContent:'center',
+      gap:18,padding:'0 24px',color:ink}}>
+      <Editable id={`${asset.id}/message`} fit={msgFit.contract} style={text(msgSize!,{fontWeight:400,whiteSpace:'nowrap'})}>
+        {message}
+      </Editable>
+      <Editable id={`${asset.id}/cta`} fit={ctaFit.contract} style={text(ctaSize!,{color:accent,
+        textDecoration:'underline',whiteSpace:'nowrap'})}>
+        {cta}</Editable>
+    </Ground>;
   }
-  // The rest of the function remains unchanged for non-Flash templates
   if (asset.format==='logo-strip') return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,
     background:accent,display:'flex',alignItems:'center',justifyContent:'space-around',
     padding:Math.min(20,w*.03)}}>
@@ -94,7 +98,7 @@ export function DerivedSite({asset,templateId,design}: {
   const cream = design==='cream';
   if (asset.format==='hero-mobile') return <Ground id={`${asset.id}/fill`} className="sheet" style={{width:w,height:h,
     position:'relative',overflow:'hidden',background:cream?'#f5ecdf':'#282820'}}>
-    <ThemePicture asset={asset} templateId={templateId}
+    <ThemePicture asset={asset}
       style={{position:'absolute',left:0,top:cream?h*.48:0,width:w,height:cream?h*.52:h}} />
     {!cream && <div style={{position:'absolute',inset:0,pointerEvents:'none',
       background:'linear-gradient(180deg,#0005,transparent 46%,#0009)'}} />}
@@ -112,7 +116,7 @@ export function DerivedSite({asset,templateId,design}: {
       const { fontSize } = fit;
       return <div style={{position:'absolute',left:22,top:cream?h*.35:h*.81,display:'inline-block'}}>
         <Media id={`${asset.id}/cta/mark`} src="/graphics/pill-soft.svg"
-          fill={cream?ink:bump?accent:orange} style={{position:'absolute',inset:0}} />
+          fill={cream?ink:orange} style={{position:'absolute',inset:0}} />
         <Editable id={`${asset.id}/cta`} fit={fit.contract} style={{position:'relative',
           ...text(fontSize!,{color:'#fff',padding:'17px 24px',whiteSpace:'nowrap'})}}>{cta}</Editable>
       </div>; })()}

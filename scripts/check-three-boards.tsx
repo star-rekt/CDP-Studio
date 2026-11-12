@@ -207,13 +207,7 @@ for (const selected of TEMPLATES) {
   const emailHtml = renderToStaticMarkup(<Ctx.Provider value={preview}>
     <One asset={emailHero} doc={emailDoc} template={template} outlook={outlook} />
   </Ctx.Provider>);
-  // Named Sale's board lockups set the offer's number into their own shape
-  // ("EXTRA" / "20" / "%" / "OFF") rather than carry a headline line.
-  if (selected.id === 'named_sale')
-    assert.match(emailHtml.replace(/<div aria-hidden[^>]*color:transparent[^>]*>[\s\S]*?<\/div>/g, '')
-      .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ''), /20%OFF/,
-      `${selected.id}: email did not carry the brief's offer`);
-  else assert.match(emailHtml, /Buy 3\+ Socks, Save an Extra 20%/,
+  assert.match(emailHtml, /Buy 3\+ Socks, Save an Extra 20%/,
     `${selected.id}: email did not render Claude's brief headline`);
   assert.doesNotMatch(emailHtml, /Summer is not done/,
     `${selected.id}: email retained old campaign copy`);

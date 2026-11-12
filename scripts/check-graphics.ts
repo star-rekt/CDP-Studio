@@ -48,15 +48,8 @@ for (let m = itemRe.exec(mediaSrc); m; m = itemRe.exec(mediaSrc)) {
 }
 
 // 2. No template draws a shape by hand.
-// `flash2` is still an unwired draft (not imported from `One.tsx`, not
-// reachable from the app at all) -- see docs/templates.md. Checking dead
-// code would make this gate permanently red for files nothing renders.
-// `bump2` was this folder until sc26_bump2 wired it in; it is live now.
-const DEAD_DRAFTS = new Set(['flash2']);
-
 function tsxFiles(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
-    if (DEAD_DRAFTS.has(name)) return [];
     const full = join(dir, name);
     if (statSync(full).isDirectory()) return tsxFiles(full);
     return name.endsWith('.tsx') ? [full] : [];

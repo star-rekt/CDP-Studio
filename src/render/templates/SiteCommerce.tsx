@@ -1,8 +1,7 @@
-/** The site-placement frames from the Bump and AUTUMN20 boards.
- * Both boards show the same live-site chrome: a centered green CB and phone
- * mockups whose promotion lives inside a PDP/PLP, not on a blank badge canvas.
- * Flash has no badging/CB frames, so it inherits the structure with its own
- * campaign accent. Text and merchandise photography remain editable layers. */
+/** The site-placement frames from SAC's Bump and AUTUMN20 boards, the
+ * fallback for formats CDP's boards have no frame for: a centered green CB
+ * and phone mockups whose promotion lives inside a PDP/PLP, not on a blank
+ * badge canvas. Text and merchandise photography remain editable layers. */
 import type { SheetAsset } from '../../sheet/types';
 import { Editable, Ground } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
@@ -20,10 +19,6 @@ const products = {
 const editable = (id: string, value: string, style: React.CSSProperties, fit?: Contract) =>
   <Editable id={id} fit={fit} style={style}>{value}</Editable>;
 
-/** Display casing only, for fields that arrive upper-cased ('UP TO 70% OFF',
- *  '3 DAYS ONLY') but render Title Case on this board's own site chrome. */
-const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-
 function promotion(asset: SheetAsset) {
   const offer = asset.copy.offer || '20% OFF';
   const noCode = !asset.copy.code;
@@ -32,20 +27,12 @@ function promotion(asset: SheetAsset) {
     : `Extra ${offer} Code ${asset.copy.code}${/end/i.test(asset.scope.phase ?? '') ? ' | Ends Today' : ''}`;
 }
 
-export function CampaignBanner({ asset, templateId }: {
-  asset: SheetAsset; templateId: string }) {
+export function CampaignBanner({ asset }: { asset: SheetAsset }) {
   const [w,h] = asset.size;
-  const accent = templateId === 'sc26_0021' ? '#f14222' : green;
+  const accent = green;
   const ends = asset.variant === 'ends-today' ||
     (asset.variant === 'base' && /end/i.test(asset.scope.phase ?? ''));
-  // This board's own reference example happened to say "70% Off" and that
-  // literal string stayed hardcoded here regardless of what any brief since
-  // actually asked for -- a 75%-off brief still rendered the board's number.
-  const offerPhrase = titleCase(asset.copy.body
-    || `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'}`);
-  const message = templateId === 'sc26_0021' && !asset.scope.topic
-    ? `${titleCase(ends ? 'Ends Today' : (asset.copy.marquee || '3 Days Only'))}: ${offerPhrase} Sitewide`
-    : asset.scope.topic || `${ends ? 'Ends Today: ' : ''}${asset.copy.body
+  const message = asset.scope.topic || `${ends ? 'Ends Today: ' : ''}${asset.copy.body
       || `${asset.copy.lead || 'EXTRA'} ${asset.copy.offer || '20% OFF'}`}`;
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{ width:w, height:h, background:accent,
     display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
@@ -68,22 +55,15 @@ export function CampaignBanner({ asset, templateId }: {
   </Ground>;
 }
 
-export function GlobalText({ asset, templateId }: { asset: SheetAsset; templateId: string }) {
+export function GlobalText({ asset }: { asset: SheetAsset }) {
   const [w,h] = asset.size;
   const offer = asset.copy.offer || '20% OFF';
-  const flash = templateId === 'sc26_0021';
-  const ends = /end/i.test(asset.scope.phase ?? '');
-  // Same bug as CampaignBanner above: a hardcoded "70% Off" regardless of the
-  // brief's actual percent.
-  const first = asset.scope.topic || (flash
-    ? `${titleCase(ends ? 'Ends Today' : (asset.copy.marquee || '3 Days Only'))}: ${
-        titleCase(asset.copy.body || `Up To ${offer}`)} ${ends ? 'Flash Sale' : 'Sitewide'}`
-    : asset.copy.qualifier?.match(/\b(\d+)\+\s+eligible\s+items/i)
+  const first = asset.scope.topic || (asset.copy.qualifier?.match(/\b(\d+)\+\s+eligible\s+items/i)
       ? `Extra ${offer} on ${asset.copy.qualifier.match(/\b(\d+)\+/)![1]}+ Eligible Items`
     : asset.copy.body && asset.copy.body.length < 65
       ? asset.copy.body : `Extra ${offer} Select Gear`);
   const last = [asset.copy.code ? `Use Code ${asset.copy.code}`
-    : asset.copy.cta || (flash && !ends ? 'Shop Flash Sale' : 'Shop Now'),
+    : asset.copy.cta || 'Shop Now',
     asset.copy.dates].filter(Boolean).join(' · ');
   const fontSize = Math.min(48, Math.floor(1250 / Math.max(1, (first.length + last.length) * .51)));
   return <Ground id={`${asset.id}/fill`} className="sheet" style={{ width:w,height:h,background:'#fff',
@@ -228,9 +208,8 @@ function PLP({ asset, accent }: { asset: SheetAsset; accent: string }) {
   </Phone>;
 }
 
-export function BadgingMock({ asset, templateId }: {
-  asset: SheetAsset; templateId: string }) {
-  const accent = templateId === 'sc26_0021' ? '#f14222' : green;
+export function BadgingMock({ asset }: { asset: SheetAsset }) {
+  const accent = green;
   return asset.format === 'pdp-badging-mock'
     ? <PDP asset={asset} accent={accent} /> : <PLP asset={asset} accent={accent} />;
 }

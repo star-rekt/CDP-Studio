@@ -1,13 +1,13 @@
-/** All nine Bump CPLP tiles use the same orange halftone field and oversized,
- * centred two-line type. Content comes from the brief's category list. */
-import type { SheetAsset } from '../../../sheet/types';
-import { Editable, Ground } from '../../../edit/Editable';
-import { stack } from '../../../fonts';
-import { useEdits, textOf } from '../../../edit/store';
-import { fitText } from '../../../model/textContracts';
+/** The halftone CPLP tile (from SAC's Bump board): a halftone field and
+ * oversized, centred two-line type. Content comes from the brief's category list. */
+import type { SheetAsset } from '../../sheet/types';
+import { Editable, Ground } from '../../edit/Editable';
+import { stack } from '../../fonts';
+import { useEdits, textOf } from '../../edit/store';
+import { fitText } from '../../model/textContracts';
 
 /** `colour`: the field's, when another template's campaign takes this design. */
-export function BumpTile({ asset, colour = '#f14222' }: { asset: SheetAsset; colour?: string }) {
+export function HalftoneTile({ asset, colour = '#f14222' }: { asset: SheetAsset; colour?: string }) {
   const [w,h] = asset.size;
   const words = (asset.scope.category || asset.label || 'CATEGORY').toUpperCase()
     .replace(/\bAPPAREL\b/g,'APPAREL').split(/\s+/);

@@ -1,7 +1,7 @@
 /** Shared email shell and editable sections. Each selected Figma board owns
  *  its hero renderer; this module supplies metadata, nav, merchandising, and
  *  footer without imposing one campaign's ticket or colors on another. */
-import { BRAND, type as ts, stack, photoFor, ZONE_LIST,
+import { BRAND, type as ts, stack, photoFor,
          type Doc, type Section } from '../model/compose';
 import { copyFor } from '../model/copy';
 import { Picture } from '../edit/Picture';
@@ -304,24 +304,20 @@ const White = ({ children, pad = 48, bg = BRAND.white }: {
                 textAlign: 'center' }}>{children}</div>
 );
 
-function ProductGrid({ k, cta, bump = false, count = 4 }: {
-  k: string; cta: string; bump?: boolean; count?: number }) {
+function ProductGrid({ k, cta, count = 4 }: {
+  k: string; cta: string; count?: number }) {
   return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr',
-                    gap: bump ? '100px 50px' : '40px 60px',
-                    maxWidth: bump ? 1000 : 900, margin: '0 auto' }}>
+                    gap: '40px 60px',
+                    maxWidth: 900, margin: '0 auto' }}>
         {Array.from({ length: Math.max(1, Math.min(count, 12)) }, (_, n) => (
           <div key={n}>
-            {bump ? <Picture id={`${k}/product/${n}/photo`}
-              zone={ZONE_LIST.find(z => z.id === 'product-gear-03')!}
-              initialSrc={`/reference/bump-product-${n + 1}.png`}
-              style={{ width: 475, height: 475, opacity: .5 }} />
-              : <div style={{ aspectRatio: '1 / 1', background: '#F6F4F1', borderRadius: 4,
-                display: 'grid', placeItems: 'center',
-                ...font('Documentation/Body', { fontSize: 15, color: '#00000038' }) }}>
-                Merch to supply
-              </div>}
+            <div style={{ aspectRatio: '1 / 1', background: '#F6F4F1', borderRadius: 4,
+              display: 'grid', placeItems: 'center',
+              ...font('Documentation/Body', { fontSize: 15, color: '#00000038' }) }}>
+              Merch to supply
+            </div>
             <Editable id={`${k}/product/${n}/brand`} style={font('Documentation/Heading', {
               fontSize: 22, marginTop: 30 })}>Brand Name</Editable>
             <Editable id={`${k}/product/${n}/name`} style={font('Documentation/Body', {
@@ -370,9 +366,9 @@ function Tile({ k, name, percent, cta, zone, h = 320, photo }: {
   );
 }
 
-export function SectionView({ sec, k, pursuit, body, brief, accent, templateId, recsIndex = 0 }: {
+export function SectionView({ sec, k, pursuit, body, brief, accent, recsIndex = 0 }: {
   sec: Section; k: string; pursuit: string; body: string; accent?: string;
-  templateId?: string; brief: Doc['brief']; recsIndex?: number;
+  brief: Doc['brief']; recsIndex?: number;
 }) {
   const { edits } = useEdits();
   if (sec.kind === 'hero') {
@@ -393,8 +389,7 @@ export function SectionView({ sec, k, pursuit, body, brief, accent, templateId, 
     return (
       <>
         <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Your Top Picks'}</BandHead>
-        <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'} count={sec.count}
-          bump={templateId === 'sc26_0060'} /></White>
+        <White pad={46}><ProductGrid k={k} cta={sec.cta || 'See More'} count={sec.count} /></White>
       </>
     );
 
@@ -423,41 +418,7 @@ export function SectionView({ sec, k, pursuit, body, brief, accent, templateId, 
       <>
         <BandHead id={`${k}/head`} accent={accent}>{sec.header || 'Shop The Sale'}</BandHead>
         <White pad={40}>
-          {templateId === 'sc26_0060' ? sec.items.map((it, n) => {
-            const label = it.name.toLowerCase();
-            const category = label.includes('snowboard') ? 'snowboard'
-              : label.includes('ski') ? 'ski'
-              : label.includes('camp') ? 'camp'
-              : label.includes('climb') ? 'climb'
-              : label.includes('bike') ? 'bike'
-              : label.includes('foot') ? 'footwear'
-              : label.includes('women') ? 'women'
-              : label.includes('men') ? 'men' : 'other';
-            const photo = category === 'climb' ? '/photos/climb-03.jpg'
-              : category === 'bike' ? '/reference/flash-email-photo.jpg'
-              : category === 'other' ? undefined
-              : `/reference/bump-category-${category}.png`;
-            const zone = ZONE_LIST.find(z => z.id === (category === 'climb' ? 'climb-03' : 'hike-07'))
-              ?? photoFor(pursuit, n);
-            return <div key={n} style={{ position: 'relative', width: 1127, height: 335,
-              marginBottom: 32, overflow: 'hidden', borderRadius: 24, textAlign: 'left' }}>
-              <Picture id={`${k}/t${n}/pic`} zone={zone} label={it.name}
-                initialSrc={photo}
-                focus={{ x: 50, y: 35 }}
-                style={{ position: 'absolute', inset: 0 }} />
-              <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none',
-                background: 'linear-gradient(90deg,#0008,transparent 70%)' }} />
-              <Editable id={`${k}/t${n}/name`} style={font('Display/L', {
-                position: 'absolute', left: 28, bottom: 28, fontSize: 58,
-                color: '#fff', textTransform: 'uppercase' })}>{it.name}</Editable>
-              <span style={{ position: 'absolute', right: 30, bottom: 22,
-                color: '#fff', fontSize: 78, lineHeight: 1 }}>→</span>
-              <span style={{ position: 'absolute', right: -54, top: 20, width: 250,
-                background: '#79AC41', transform: 'rotate(30deg)', textAlign: 'center',
-                color: '#fff', fontSize: 22, fontWeight: 700 }}><Editable id={`${k}/t${n}/ribbon`}
-                  as="span">{brief.offer || `EXTRA ${brief.percent}% OFF`}</Editable></span>
-            </div>;
-          }) : sec.items.map((it, n) => (
+          {sec.items.map((it, n) => (
             <Tile key={n} k={`${k}/t${n}`} name={it.name} percent={it.percent}
                   cta={sec.cta || 'Shop Now'} zone={photoFor(pursuit, n + 2)} />
           ))}
@@ -536,22 +497,21 @@ export const Footer = () => (
 );
 
 /* ------------------------------------------------------------------ body */
-export function EmailBody({ doc, i, hero, templateId }: {
-  doc: Doc; i: number; hero?: React.ReactNode; templateId?: string;
+export function EmailBody({ doc, i, hero }: {
+  doc: Doc; i: number; hero?: React.ReactNode;
 }) {
   const s = doc.sends[i];
-  const bump = templateId === 'sc26_0060';
   return (
     <div className="sheet stack" style={{ width: W, background: BRAND.white }}>
       <Metadata s={s} name={doc.brief.name} />
       <Nav />
-      {!bump && s.tb && <TeaserBar id={`${s.id}/tb`} text={s.tb} />}
+      {s.tb && <TeaserBar id={`${s.id}/tb`} text={s.tb} />}
       {hero ?? <EmailHeader doc={doc} i={i} />}
-      {(() => { let recs = 0; return s.sections.filter(sec => !(bump && sec.kind === 'hero')).map((sec, n) => (
+      {(() => { let recs = 0; return s.sections.map((sec, n) => (
         <SectionView key={n} sec={sec} k={`${s.id}/s${n}`} pursuit={s.pursuit}
                      brief={doc.brief}
-                     body={copyFor(s, doc.brief).body} accent={bump ? '#79AC41' : undefined}
-                     templateId={templateId} recsIndex={sec.kind === 'productRecs' ? recs++ : 0} />
+                     body={copyFor(s, doc.brief).body}
+                     recsIndex={sec.kind === 'productRecs' ? recs++ : 0} />
       )); })()}
       <Footer />
     </div>

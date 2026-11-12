@@ -10,8 +10,8 @@
  *  up the same rule, and so the brief-reading prompt can tell Claude the
  *  budget *before* it writes a line, rather than us shrinking it after.
  */
-import type { Contract } from '../../../model/textContracts';
-import type { FigmaLayer } from '../../figma/layout';
+import type { Contract } from '../../model/textContracts';
+import type { FigmaLayer } from '../figma/layout';
 
 export type Overflow = 'shrink' | 'wrap' | 'truncate' | 'suppress' | 'none';
 
@@ -31,8 +31,9 @@ export type TextContract = {
   charFactor?: number;
 };
 
-/** Flash-only contracts, with the exact values Flash actually uses baked in directly.
- *  This is a fork of the shared contracts registry with only the roles Flash uses. */
+/** The site fallbacks' contracts (BoardHero, the link row in BoardExtras), with
+ *  the exact values the Flash board used baked in directly. A fork of the
+ *  shared contracts registry with only those roles. */
 export const CONTRACTS = {
   'hero.urgency': { maxWords: 3, maxChars: 20, wrap: 'nowrap', onOverflow: 'shrink',
     fontMax: 66, fontMin: 36, widthBudget: 420, charFactor: 0.52 },

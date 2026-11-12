@@ -76,8 +76,6 @@ const noop = () => {};
 
 /** An email and its header: a send's header is the top of its email. */
 const EMAIL = ['email-body', 'email-hero'];
-/** Templates a campaign can switch between: the bumps, and the sales. */
-const FAMILIES = [['sc26_0060', 'sc26_bump2'], ['sc26_0021', 'named_sale']];
 const TYPE_WEIGHTS = (TYPE as { styles: { family: string; style: string }[] }).styles
   .map(st => ({ family: st.family, weight: /ExtraBold|Black/.test(st.style) ? 800 : /Bold|SemiBold/.test(st.style) ? 700 : 400 }));
 
@@ -280,7 +278,6 @@ function Campaigns() {
     ? { formats: [...new Set(s.assets.map(a => a.format))].filter(f => !paired(format).includes(f)) }
     : { quantities: { ...s.plan?.quantities, ...Object.fromEntries(paired(format).map(f => [f, Math.min(12, n)])) } });
   const addType = (format: string) => replan(s => ({ formats: [...new Set([...s.assets.map(a => a.format), ...paired(format)])] }));
-  const family = FAMILIES.find(f => f.includes(sheet.templateId)) ?? [sheet.templateId];
 
   return <Ctx.Provider value={api}>
     <main className="st">
@@ -289,11 +286,7 @@ function Campaigns() {
         <div>
           <input className="st-name" value={sheet.name} aria-label="Campaign name"
             onChange={e => setSheet(s => s && ({ ...s, name: e.target.value, updatedAt: new Date().toISOString() }))} />
-          {family.length > 1
-            ? <select className="st-template" value={sheet.templateId} onChange={e => replan(() => ({}), e.target.value)} aria-label="Template">
-                {family.map(t => <option key={t} value={t}>{templateLabel(t, specById(t)?.name)}</option>)}
-              </select>
-            : <p className="st-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p>}
+          <p className="st-quiet">{templateLabel(sheet.templateId, outlook?.name)}</p>
           {sheet.base && <p className="st-quiet"><b>Base file, read-only.</b> Any change you make opens a new campaign from it.</p>}
           {fonts && !fonts.ok && <p className="st-quiet st-fonts" title={fonts.missing.map(m => `${m.family} ${m.weight}`).join(', ')}>
             {fonts.kitLoaded ? `${fonts.missing.length} font weight${fonts.missing.length === 1 ? '' : 's'} missing` : 'Brand fonts did not load'}</p>}

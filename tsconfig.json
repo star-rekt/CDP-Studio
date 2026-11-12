@@ -6,6 +6,5 @@
     "resolveJsonModule": true, "allowSyntheticDefaultImports": true,
     "skipLibCheck": true, "isolatedModules": true, "allowImportingTsExtensions": true
   },
-  "include": ["src"],
-  "exclude": ["src/render/templates/flash2"]
+  "include": ["src"]
 }
