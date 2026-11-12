@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), a slot keeps its own ground.** Rossignol's product cards had their grey
+  gradient baked into the picture with the board's skis: any product put in (fill or swap) replaced the card too and
+  the section went white. A whole product now sits on the slot's own ground -- the board's picture sampled down its
+  left edge, top to bottom, painted behind it -- and an uncut packshot is multiplied onto it (its studio white melts
+  into the card; a cut-out is drawn as is). Rossignol: the three cards grey again; a packshot on its own grey studio
+  backdrop (Soul 102's) still shows a faint box until Remove background.
 - **2026-11-12 (branch `cdp-email-sections`), picture editing: swaps, Remove background, rotation.**
   - A product shot swapped into a picture (library kind product, or tagged `product` -- Create tags what the reader
     saw as a packshot) goes in whole, in the room the section's words leave (the measured band), so tall skis under a

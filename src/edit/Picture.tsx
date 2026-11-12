@@ -126,6 +126,26 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
   // A whole product's room: the slot's height clear of the words over it (a card's name and copy above, its button
   // below) -- measured on the page once they're laid out, words overlapping the slot by a quarter of their width or more.
+  // The slot's own ground behind a whole product: the board's picture down its left edge (where a card's grey shows and
+  // its own product doesn't), top to bottom -- swapping the product keeps the card it sat on.
+  const [ground, setGround] = useState<string | null>(null);
+  useEffect(() => {
+    if (!whole || !initialSrc || src === initialSrc) { setGround(null); return; }
+    let live = true;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 4; c.height = 24;
+        const g = c.getContext('2d', { willReadFrequently: true })!;
+        g.drawImage(img, 0, 0, Math.max(1, img.naturalWidth * 0.03), img.naturalHeight, 0, 0, 4, 24);
+        const d = g.getImageData(0, 0, 4, 24).data, stops: string[] = [];
+        for (let y = 0; y < 24; y += 4) { const i = (y * 4 + 1) * 4; if (d[i + 3] > 200) stops.push(`rgb(${d[i]}, ${d[i + 1]}, ${d[i + 2]}) ${Math.round(y / 23 * 100)}%`); }
+        if (live) setGround(stops.length >= 2 ? `linear-gradient(${stops.join(', ')})` : null);
+      } catch { if (live) setGround(null); }
+    };
+    img.src = initialSrc;
+    return () => { live = false; };
+  }, [whole, initialSrc, src]);
   const [room, setRoom] = useState<[number, number] | null>(null);
   useEffect(() => {
     if (!whole) { setRoom(null); return; }
@@ -304,7 +324,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
          className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')
            + (p.hidden ? ' removed' : '')}
          style={{ pointerEvents: 'auto', ...style, ...boxed, background: p.hidden ? 'transparent'
-           : initialSrc && !missing ? 'transparent' : standIn(z) }}
+           : ground ?? (initialSrc && !missing ? 'transparent' : standIn(z)) }}
          onMouseDown={drag} onWheel={wheel}
          title={on ? p.hidden ? 'Image removed · click to restore from the editor'
            : 'Drag to crop · scroll to zoom · Alt-drag to move it' : undefined}>
@@ -330,6 +350,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
            } : geometry ? {
              position: 'absolute', left: '50%', top: '50%', objectFit: 'cover',
              width: geometry.renderW, height: geometry.renderH,
+             // An uncut packshot on its slot's ground: its studio white melts into the card (multiply); a cut-out as is.
+             ...(ground && !p.whole ? { mixBlendMode: 'multiply' as const } : {}),
              transform: `translate(calc(-50% + ${geometry.tx}px), calc(-50% + ${geometry.ty}px))`
                + (initialRotate && src === initialSrc ? ` rotate(${initialRotate}deg)` : '') + (turn ? ` rotate(${turn}deg)` : ''),
              filter, opacity: missing ? 0 : 1,
