@@ -151,9 +151,9 @@ function Campaigns() {
   // Cmd+Z / Cmd+Shift+Z: the campaign a step back or forward.
   useUndo(sheet, setSheet);
   // The campaign's own media: its brief's files and what's added in it -- not every campaign's (the org's graphics stay
-  // everywhere). A campaign saved before it kept a list sees the whole library.
+  // and saved vendor logos stay everywhere). A campaign saved before it kept a list sees the whole library.
   const own = sheet?.media ? new Set(sheet.media) : undefined;
-  const scoped = useMemo(() => own ? library.filter(m => m.kind === 'mark' || own.has(m.id)) : library,
+  const scoped = useMemo(() => own ? library.filter(m => m.kind === 'mark' || m.kind === 'brand' || own.has(m.id)) : library,
     [library, sheet?.media]); // eslint-disable-line react-hooks/exhaustive-deps
   // Something added in the campaign (an upload, a cut-out, a logo) joins its media.
   const addToCampaign: typeof setLibrary = f => setLibrary(all => {
@@ -175,15 +175,18 @@ function Campaigns() {
     return () => { for (const t of kinds) window.removeEventListener(t, mark, true); };
   }, []);
   const loadedBase = useRef<Sheet | null>(null);
+  // One fork per change: a scroll-zoom is many events, and each made its own campaign while the first was opening.
+  const forking = useRef(false);
   useEffect(() => {
-    if (!sheet?.base) { loadedBase.current = null; return; }
+    if (!sheet?.base) { loadedBase.current = null; forking.current = false; return; }
+    if (forking.current) return;
     if (loadedBase.current?.id !== sheet.id) { loadedBase.current = sheet; return; }
     if (sheet === loadedBase.current || Date.now() - gesture.current > 2500) return;
     const now = new Date(), id = `${sheet.id}-${now.getTime().toString(36)}`;
     const copy: Sheet = { ...sheet, id, base: undefined, forkOf: sheet.id, createdAt: now.toISOString(), updatedAt: now.toISOString(),
       name: `${sheet.name.replace(/ · every design$/, '')} · ${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` };
-    loadedBase.current = null;
-    void saveSession(copy).then(() => openSheet(copy));
+    loadedBase.current = null; forking.current = true;
+    void saveSession(copy).then(() => openSheet(copy), () => { forking.current = false; });
   }, [sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   const toStart = () => { history.replaceState(null, '', location.pathname); setSheet(null); setOpen(null); setStarting(true); };
 
