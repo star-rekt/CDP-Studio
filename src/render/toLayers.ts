@@ -27,7 +27,10 @@ export type Look = { fade?: number; blur?: number;
 
 /** Every layer may sit inside a clip (`parent`: that clip layer's `n`): it
  *  is drawn inside it and cut by it, as the browser cuts it. */
-export type Layer = ({ parent?: number } & Look & (
+export type Layer = ({ parent?: number;
+  /** A part that arrives in Figma as a component: a button (its label an editable property) or a brand logo, by its
+   *  slot id; every layer drawn inside it carries the same. */
+  component?: { kind: 'button' | 'logo'; id: string } } & Look & (
   | { n: number; name: string; type: 'clip';
       /** An element that cuts what's inside it: overflow that hides
        *  something, a CSS clip-path, a named shape. Its true box (unrotated)
@@ -374,7 +377,17 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
   // `carry`: a wrapper's blur, shadows and blend, which CSS draws over what's
   // in it -- handed down to the layers drawn inside (a blurred, multiplied
   // shadow box is a wrapper round a coloured one), as opacity already is.
+  // A button (its pill, label, arrow: …/button) or a brand logo (…/brand/n): what's drawn inside it is one component.
+  const componentOf = (el: Element): Layer['component'] => {
+    const id = el instanceof HTMLElement ? el.dataset.id : undefined;
+    return !id ? undefined : /\/button$/.test(id) ? { kind: 'button', id } : /\/brand\/\d+$/.test(id) ? { kind: 'logo', id } : undefined;
+  };
   const walk = (el: Element, parent?: number, fade = 1, carry: Look = {}) => {
+    const part = componentOf(el), from = layers.length;
+    walkOne(el, parent, fade, carry);
+    if (part) for (let i = from; i < layers.length; i++) layers[i].component ??= part;
+  };
+  const walkOne = (el: Element, parent?: number, fade = 1, carry: Look = {}) => {
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
     // A copy drawn only to carry a texture (a grain over type or a mark) isn't a layer.

@@ -17,7 +17,9 @@ export type Look = { fade?: number; blur?: number;
   shadows?: { x: number; y: number; blur: number; spread?: number; color: string; alpha: number; inner?: boolean }[] };
 
 /** `parent`: the clip layer (its `n`) this layer is drawn inside and cut by. */
-export type Layer = ({ parent?: number } & Look & (
+export type Layer = ({ parent?: number;
+  /** A part that arrives as a component: a button (its label an editable property) or a brand logo, by its slot id. */
+  component?: { kind: 'button' | 'logo'; id: string } } & Look & (
   | { n: number; name: string; group?: string; type: 'clip';
       /** An element that cuts what's inside it. Its true box and turn, its
        *  corners, and its outline when it isn't a rectangle. */

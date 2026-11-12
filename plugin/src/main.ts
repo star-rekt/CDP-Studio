@@ -1,4 +1,4 @@
-/** SAC Email Studio — build a campaign as native Figma frames.
+/** CDP Studio Importer — build a campaign as native Figma frames.
  *
  *  The studio renders a campaign in a browser, measures what it drew, and
  *  exports it as one .figma.json. This builds that file. It decides nothing:
@@ -19,7 +19,9 @@
 import type { Clip, Doc, Layer, MotionFrameTracks, Variant } from './brief';
 import { repeatTracks, timelineLength } from './repeat';
 
-figma.showUI(__html__, { width: 400, height: 520, themeColors: true });
+figma.showUI(__html__, { width: 400, height: 560, themeColors: true });
+// The open file's name, so the panel can say when it isn't this campaign's.
+figma.ui.postMessage({ type: 'file', name: figma.root.name });
 
 /** Bumped by hand on every change to the font-matching logic below, purely so
  *  a "same error" report can say for certain whether Figma reloaded this
@@ -331,6 +333,31 @@ function cutout(c: Clip, w: number, h: number, fill: string,
 
 /** Consecutive layers sharing a group name (and container) become a group,
  *  in place. Only consecutive ones, so the stacking order is never rearranged. */
+/** Each button and brand logo as a component, where it was drawn: its outermost nodes grouped in place and made a
+ *  component -- a button's label its editable Label property. A part whose pieces sit in different containers stays as
+ *  drawn (grouping it would move them). */
+function componentize(nodes: SceneNode[], layers: Layer[]) {
+  const parts = new Map<string, { kind: 'button' | 'logo'; nodes: SceneNode[] }>();
+  layers.forEach((l, i) => {
+    if (!l.component || !nodes[i]) return;
+    const p = parts.get(l.component.id) ?? { kind: l.component.kind, nodes: [] };
+    p.nodes.push(nodes[i]); parts.set(l.component.id, p);
+  });
+  for (const p of parts.values()) {
+    const all = new Set<BaseNode>(p.nodes);
+    const inside = (n: BaseNode) => { for (let up = n.parent; up; up = up.parent) if (all.has(up)) return true; return false; };
+    const top = p.nodes.filter(n => !n.removed && !inside(n));
+    const parent = top[0]?.parent;
+    if (!parent || !('children' in parent) || top.some(n => n.parent !== parent)) continue;
+    const holder = parent as BaseNode & ChildrenMixin;
+    const index = Math.min(...top.map(n => holder.children.indexOf(n)));
+    const comp = figma.createComponentFromNode(top.length === 1 ? top[0] : figma.group(top, holder, index));
+    const label = p.kind === 'button' ? comp.findOne(n => n.type === 'TEXT') as TextNode | null : null;
+    comp.name = p.kind === 'logo' ? 'Logo' : `Button${label?.characters ? ` · ${label.characters.trim()}` : ''}`;
+    if (label) label.componentPropertyReferences = { characters: comp.addComponentProperty('Label', 'TEXT', label.characters) };
+  }
+}
+
 function groupRuns(nodes: SceneNode[], layers: Layer[]) {
   const runs: SceneNode[][] = [];
   let run: SceneNode[] = [], name = '';
@@ -392,7 +419,7 @@ function place(node: SceneNode, at: { cx: number; cy: number; rot: number }, w: 
 
 async function build(doc: Doc, clips: Record<string, Uint8Array> = {}): Promise<{ frames: number; page: string }> {
   if (!doc || doc.schema !== 'sac-studio/1' || !Array.isArray(doc.variants) || !doc.variants.length)
-    throw Error('That is not a SAC Email Studio export.');
+    throw Error('That is not a CDP Studio export: choose the Figma zip CDP Studio exported.');
   for (const v of doc.variants) {
     if (!Array.isArray(v.layers)) throw Error(`${v.name}: no layers.`);
     // A sanity bound, not Figma's: a long email grows past 8192 (Bump 2's
@@ -409,7 +436,7 @@ async function build(doc: Doc, clips: Record<string, Uint8Array> = {}): Promise<
   }
   if (missingMedia.size)
     throw Error(`${missingMedia.size} images are missing from this export. `
-      + `Re-export the campaign from SAC Studio. First missing: ${missingMedia.values().next().value}`);
+      + `Export the campaign from CDP Studio again. First missing: ${missingMedia.values().next().value}`);
 
   const have = await loadFaces(doc);
 
@@ -424,7 +451,12 @@ async function build(doc: Doc, clips: Record<string, Uint8Array> = {}): Promise<
   }
 
   const page = figma.createPage();
-  page.name = `${doc.project.name} · #${doc.project.revision}`;
+  // A new page each import; the same version imported again is numbered, never a second page of the same name.
+  const base = `${doc.project.name} · #${doc.project.revision}`;
+  const taken = new Set(figma.root.children.map(p => p.name));
+  let pageName = base;
+  for (let k = 2; taken.has(pageName); k++) pageName = `${base} (${k})`;
+  page.name = pageName;
   await figma.setCurrentPageAsync(page);
 
   const made: FrameNode[] = [];
@@ -487,6 +519,7 @@ async function build(doc: Doc, clips: Record<string, Uint8Array> = {}): Promise<
         if (l.type === 'motion' && node.type === 'FRAME') gifs.push({ node, l });
       }
       groupRuns(nodes, v.layers);
+      componentize(nodes, v.layers);
 
       // Keyframes last: the nodes are where they stay. The frame has one timeline, as long as the
       // loops' common multiple, and each GIF repeats inside it, so two GIFs each loop on their own.
@@ -521,8 +554,8 @@ figma.ui.onmessage = async (msg: { type: string; document?: Doc; videos?: Record
   try {
     const out = await build(msg.document, msg.videos ?? {});
     figma.ui.postMessage({ ok: true,
-      message: `${out.frames} frames built on “${out.page}”. Text is text; `
-             + `photographs can be swapped without rebuilding the asset.` });
+      message: `${out.frames} frames built on the new page “${out.page}”. Text is text, photos and videos can be `
+             + `swapped, and buttons and logos are components (a button's label is its Label property).` });
   } catch (e) {
     figma.ui.postMessage({ ok: false, message: e instanceof Error ? e.message : String(e) });
   }
