@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), product rows, product grids, sections.** The lab labelled design 2's and
+  design 7's product rows "sections" and three picture grids "product feeds", so the Sections panel showed two
+  overlapping lists (Product feed, 7 styles; Section, 14) and a row could only restyle within its label. One rule now
+  (`sections.ts`): a **product row** is a picture, a 60-90 title, a sentence under it and a button, however labelled (13
+  styles: design 2's three, design 4's two, Arcus's "Build the foundation", design 6's two, design 7's five); a
+  **product grid** is three or more pictures that aren't a row (design 1's, Arcus's, design 7's "More New Arrivals"); the
+  rest keep their kind (5 Section styles: Product with arrows, Up To, Shop All POC, ALL NEW FROM, SHOP THE Arcus
+  HELMET). The panel groups and restyles by it, and names a row by its title as it reads now. The fill uses the same
+  rule: Create's design choice counts product rows; each takes one brief product; a grid takes the products' own shots
+  across its pictures, one product after another (before, a grid took one product's name).
 - **2026-11-12 (branch `cdp-email-sections`), an LP's hero filled under its headline.** Columbia's LP desktop (Design 2,
   the HAWK board) kept only its headline: the line under it and its paragraph named Cardiff, so the fill emptied them
   with nothing of the brief's put in (the subhead rule wanted a layer named "subhead"; a paragraph took only an About).

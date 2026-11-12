@@ -74,23 +74,36 @@ type BriefEmail = { blocks: { title: string; tagline?: string; body?: string }[]
 /** A text inside a button group (email-buttons/..., cta, cta-up): a button's label. */
 export const isButtonField = (field: string) => /(^|\/)(email-)?buttons?(-v\d+)?\/|(^|\/)cta(-[\w]+)?$/i.test(field);
 
-/** A product row: a section the lab marked products, or one drawn as one -- a picture, a product-sized title (60-90),
- *  a sentence under it in smaller type, and a button (design 2's "Durable Down Hoodie", design 7's coats). Not a sale
- *  banner ("Up To", no sentence) nor a grid ("More New Arrivals", no line). */
+/** How many pictures a section draws (a GIF's off-frame frames aside). */
+const picturesIn = (p: EmailPart) => {
+  const s = cdpSectionOf(p), d = cdpDesign(p.design);
+  if (!s) return 0;
+  return (d?.slots ?? []).filter(sl => sl.kind === 'picture' && sl.box[1] >= s.top - 1 && sl.box[1] < s.top + s.height
+    && sl.box[0] >= -1 && sl.box[0] < (d?.size[0] ?? 1200)).length;
+};
+
+/** A product row, however the lab labelled it: a picture, a product-sized title (60-90), a sentence under it in
+ *  smaller type, and a button -- design 4's goggles, design 6's skis, design 2's jackets, design 7's coats. One brief
+ *  product goes in it. */
 export function isProductRow(p: EmailPart): boolean {
-  const s = cdpSectionOf(p); if (!s) return false;
-  if (s.kind === 'products') return true;
-  if (s.kind !== 'section') return false;
+  const s = cdpSectionOf(p); if (!s || !['products', 'section'].includes(s.kind)) return false;
   const all = s.texts ?? [], lines = all.filter(t => t.role === 'text' && !isButtonField(t.field));
   const title = [...lines].sort((x, y) => (y.size ?? 0) - (x.size ?? 0))[0];
   if (!title || (title.size ?? 0) < 60 || (title.size ?? 0) > 90) return false;
   const sentence = lines.some(t => t !== title && t.chars.trim().length >= 25 && (t.size ?? 0) <= (title.size ?? 0) * 0.8);
   const button = all.some(t => t.role === 'cta' || isButtonField(t.field));
-  const d = cdpDesign(p.design);
-  const pictures = (d?.slots ?? []).some(sl => sl.kind === 'picture' && sl.box[1] >= s.top - 1 && sl.box[1] < s.top + s.height
-    && sl.box[0] >= -1 && sl.box[0] < (d?.size[0] ?? 1200));
-  return sentence && button && pictures;
+  return sentence && button && picturesIn(p) > 0;
 }
+
+/** A product grid: three or more pictures that aren't a row (design 1's grid, Arcus's, design 7's "More New
+ *  Arrivals"): product shots across its pictures, its header kept. */
+export const isProductGrid = (p: EmailPart) => {
+  const s = cdpSectionOf(p);
+  return !!s && ['products', 'section'].includes(s.kind) && !isProductRow(p) && picturesIn(p) >= 3;
+};
+
+/** What a CDP section is, for choosing and restyling: a product row, a product grid, or its own kind. */
+export const cdpGroupOf = (p: EmailPart): string => isProductRow(p) ? 'row' : isProductGrid(p) ? 'grid' : cdpSectionOf(p)?.kind ?? '';
 
 export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): { parts?: EmailPart[]; texts: Record<string, string> } {
   const own = cdpOwnParts(design), kindOf = (p: EmailPart) => cdpSectionOf(p)?.kind;
@@ -109,7 +122,7 @@ export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): {
   let parts = own, changed = false;
   if (blocks.length) {
     const mine = own.filter(isProductRow);
-    const donor = mine.length ? mine : EMAILS.flatMap(d => cdpOwnParts(d.id)).filter(p => kindOf(p) === 'products').slice(0, 1);
+    const donor = mine.length ? mine : EMAILS.flatMap(d => cdpOwnParts(d.id)).filter(isProductRow).slice(0, 1);
     const products = blocks.map((_, i) => mine[i] ?? (donor.length ? { ...donor[i % donor.length], key: `brief-${i}` } : undefined))
       .filter((p): p is EmailPart => !!p);
     const first = own.findIndex(isProductRow);
@@ -136,7 +149,7 @@ export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): {
  *  that still holds all its blocks (so nothing of its own is dropped), else the one with most. */
 export function cdpEmailFor(blocks: number): string | undefined {
   if (!blocks) return undefined;
-  const count = (d: (typeof EMAILS)[number]) => (d.sections ?? []).filter(s => s.kind === 'products').length;
+  const count = (d: (typeof EMAILS)[number]) => (d.sections ?? []).filter((_, section) => isProductRow({ design: d.id, section, key: '' })).length;
   const fits = EMAILS.filter(d => count(d) >= blocks).sort((x, y) => count(x) - count(y));
   return (fits[0] ?? [...EMAILS].sort((x, y) => count(y) - count(x))[0])?.id;
 }

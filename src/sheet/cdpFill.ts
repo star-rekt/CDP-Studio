@@ -14,7 +14,7 @@ import type { Sheet, FileRead, EmailPart } from './types';
 import type { Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
-import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isButtonField, isProductRow } from '../render/templates/cdp-campaigns/sections';
+import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpDesign, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
 
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
 
@@ -69,7 +69,8 @@ function emailDesign(shots: number[], notes: string[]): string | undefined {
   if (!shots.length) return undefined;
   const have = Math.min(...shots);
   const options = DESIGNS.filter(d => d.format === 'email-body').map(d => {
-    const prods = (d.sections ?? []).filter(s => s.kind === 'products');
+    // Its product rows (however the lab labelled them; a grid is not one).
+    const prods = (d.sections ?? []).filter((_, section) => isProductRow({ design: d.id, section, key: '' }));
     const need = Math.max(0, ...prods.map(s => (d.slots ?? []).filter(sl => sl.kind === 'picture' && sl.box[1] >= s.top - 1
       && sl.box[1] < s.top + s.height && sl.box[0] >= -1 && sl.box[0] < d.size[0]).length));
     return { id: d.id, sections: prods.length, need };
@@ -226,7 +227,12 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         .filter(sl => sl.box[0] >= -1 && sl.box[0] < (d?.size[0] ?? 1200))      // a GIF's off-frame frames aside
         .sort((x, y) => y.box[2] * y.box[3] - x.box[2] * x.box[3]);
       if (!slots.length) continue;
-      if (isProduct) {
+      if (isProductGrid(p)) {
+        // A grid: the brief's products' own shots across its pictures, one product after another.
+        const each = content.products.map(x => filesFor(x).filter(m => kind(m) === 'product'));
+        slots.forEach((sl, i) => { const list = each[i % Math.max(1, each.length)] ?? []; const m = list[Math.floor(i / Math.max(1, each.length)) % Math.max(1, list.length)];
+          if (m) assign[`${id}/${sl.id}`] = m.id; });
+      } else if (isProduct) {
         const mine = prod ? filesFor(prod) : [];
         if (prod && !mine.length) notes.push(`${prod.name}: no picture of it among the brief's files -- its section keeps the board's`);
         slots.forEach((sl, i) => { const m = mine[i % Math.max(1, mine.length)]; if (m) assign[`${id}/${sl.id}`] = m.id; });

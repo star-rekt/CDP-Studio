@@ -6,7 +6,7 @@
  *  sections: every kind but the designer's notes. */
 import { useMemo, useState } from 'react';
 import { useEdits } from '../edit/store';
-import { cdpSectionOf, isButtonField, isProductRow } from '../render/templates/cdp-campaigns/sections';
+import { cdpGroupOf, cdpSectionOf, isButtonField, isProductRow } from '../render/templates/cdp-campaigns/sections';
 import { fit } from '../sheet/cdpFill';
 import type { Content } from '../model/briefContent';
 import type { EmailPart, SheetAsset } from '../sheet/types';
@@ -19,12 +19,19 @@ const newKey = () => `s${Date.now().toString(36)}${Math.random().toString(36).sl
 /** A template's offered sections, each look once (designs drawing the same
  *  section, words and photos aside, share one): the first design's, numbered
  *  as a style of its kind. */
+/** What a section is, for choosing and restyling: in CDP a product row, a product grid, or its own kind -- whatever
+ *  the lab labelled it (design 2's and design 7's product rows were "sections", the grids "product feeds"). */
+const groupOf = (templateId: string, p: { design: string; section: number }, kind: string) =>
+  templateId === 'cdp_campaigns' ? cdpGroupOf({ ...p, key: '' }) || kind : kind;
+const GROUP_NAMES: Record<string, string> = { row: 'Product row', grid: 'Product grid' };
+const groupName = (g: string) => GROUP_NAMES[g] ?? SECTION_NAMES[g as SectionKind] ?? g;
+
 function stylesOf(templateId: string) {
   const library = emailDesigns(templateId)
-    .flatMap(design => sectionsOf(templateId, design).map((s, section) => ({ design, section, s })));
+    .flatMap(design => sectionsOf(templateId, design).map((s, section) => ({ design, section, s, group: groupOf(templateId, { design, section }, s.kind) })));
   return library.filter((x, i) => offeredOf(templateId).includes(x.s.kind) && !hiddenLook(templateId, x.s)
-    && library.findIndex(y => y.s.kind === x.s.kind && y.s.look === x.s.look) === i)
-    .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1,
+    && library.findIndex(y => y.group === x.group && y.s.look === x.s.look) === i)
+    .map((x, _, all) => ({ ...x, style: all.filter(y => y.group === x.group).indexOf(x) + 1,
       // A CDP style with no words of its own (a product grid: pictures, maybe a tiny label) holds no copy.
       pictures: templateId === 'cdp_campaigns' && !(cdpSectionOf({ design: x.design, section: x.section, key: '' })?.texts ?? []).some(t => (t.size ?? 0) >= 40) }));
 }
@@ -39,8 +46,12 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
   show: (part: number, top: number) => void }) {
   const STYLES = useMemo(() => stylesOf(templateId), [templateId]);
   const OFFERED = offeredOf(templateId);
-  const styleOf = (s: { kind: SectionKind; look: string }) => STYLES.find(x => x.s.kind === s.kind && x.s.look === s.look);
   const sectionOf = (p: { design: string; section: number }) => sectionsOf(templateId, p.design, brief)[p.section];
+  const partGroup = (p: { design: string; section: number }) => groupOf(templateId, p, sectionOf(p)?.kind ?? '');
+  const styleOf = (p: { design: string; section: number }) => STYLES.find(x => x.group === partGroup(p) && x.s.look === sectionOf(p)?.look);
+  // The groups to add from: product rows and grids first, then the other kinds in their order.
+  const GROUPS = [...new Set(STYLES.map(x => x.group))].sort((a, b) =>
+    ((['row', 'grid'].indexOf(a) + 1 || 9) - (['row', 'grid'].indexOf(b) + 1 || 9)) || OFFERED.indexOf(a as SectionKind) - OFFERED.indexOf(b as SectionKind));
   const parts = asset.parts ?? ownParts(templateId, design, brief);
   const [open, setOpen] = useState<number | null>(null);
   // A section named for its title (a product row's product): named for what the title says now -- the brief's product
@@ -52,7 +63,12 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
     const at = `${p.key ? `${asset.id}~${p.key}` : asset.id}/${slug}`;
     const key = slug ? Object.keys(api.edits.text).filter(k => k.startsWith(at)).sort((x, y) => x.length - y.length)[0] : undefined;
     const now = key && api.edits.text[key];
-    return sectionName(now?.trim() ? { ...s, label: now.trim().replace(/\s+/g, ' ') } : s);
+    // In CDP, by its largest line's words as they read now (a row with no label of its own too).
+    const cdp = templateId === 'cdp_campaigns' ? cdpSectionOf(p) : undefined;
+    const big = cdp?.texts?.filter(t => t.role !== 'cta' && !isButtonField(t.field) && (t.size ?? 0) >= 40).sort((x, y) => (y.size ?? 0) - (x.size ?? 0))[0];
+    const title = big && (api.edits.text[`${p.key ? `${asset.id}~${p.key}` : asset.id}/${big.field}`] ?? big.chars);
+    const label = title?.trim() ? title.trim().replace(/\s+/g, ' ') : now?.trim() ? now.trim().replace(/\s+/g, ' ') : s.label;
+    return templateId === 'cdp_campaigns' ? `${groupName(partGroup(p))}${label ? ` · ${label}` : ''}` : sectionName({ ...s, label });
   };
   const [dragged, setDragged] = useState<number | null>(null);
   // The email's own design's section keeps the email's edits; any other, or a
@@ -144,9 +160,9 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
             </button>
           </div>
           {open === i && <div className="st-sec-more">
-            {STYLES.filter(x => x.s.kind === s.kind).length > 1
-              ? <select value={ref(styleOf(s) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
-                {STYLES.filter(x => x.s.kind === s.kind).map(x =>
+            {STYLES.filter(x => x.group === partGroup(p)).length > 1
+              ? <select value={ref(styleOf(p) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
+                {STYLES.filter(x => x.group === partGroup(p)).map(x =>
                   <option key={ref(x)} value={ref(x)}>Style {x.style}{x.pictures ? ' · pictures only' : ''}</option>)}
               </select> : <span />}
             <button className="st-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
@@ -157,10 +173,10 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
     <div className="st-sec-foot">
       <select value="" onChange={e => e.target.value && add(e.target.value)} aria-label="Add section">
         <option value="">+ Add section</option>
-        {OFFERED.filter(k => STYLES.some(x => x.s.kind === k)).map(k =>
-          <optgroup key={k} label={SECTION_NAMES[k]}>
-            {STYLES.filter(x => x.s.kind === k).map(x =>
-              <option key={ref(x)} value={ref(x)}>{STYLES.filter(y => y.s.kind === k).length > 1 ? `${SECTION_NAMES[k]} · Style ${x.style}` : SECTION_NAMES[k]}</option>)}
+        {GROUPS.map(g =>
+          <optgroup key={g} label={groupName(g)}>
+            {STYLES.filter(x => x.group === g).map(x =>
+              <option key={ref(x)} value={ref(x)}>{STYLES.filter(y => y.group === g).length > 1 ? `${groupName(g)} · Style ${x.style}` : groupName(g)}</option>)}
           </optgroup>)}
       </select>
       {asset.parts && <button className="st-link" onClick={() => { setParts(undefined); setOpen(null); }}>Reset to design</button>}
