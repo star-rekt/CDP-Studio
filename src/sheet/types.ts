@@ -111,6 +111,8 @@ export type Sheet = {
   /** The brief's own files in the media library, by id: what its Wrike attachments, zips,
    *  dropped files and catalogue SKUs added. The studio feeds them into the slots (edit/feed.ts). */
   media?: string[];
+  /** The campaign's render plan (src/sheet/plan.ts): what each asset is drawn with, slot by slot. */
+  renderPlan?: RenderPlan;
   assets: SheetAsset[];
   edits: Edits;
 };
@@ -130,3 +132,18 @@ export const assetId = (format: string, scope: Scope, variant: string) =>
     .filter((x): x is string => !!x && !!slug(x))
     .map(slug)
     .join('/');
+
+/** What one of the brief's files is, as Claude read it (server/understand.ts). */
+export type FileKind = 'lifestyle' | 'product' | 'logo' | 'finished' | 'reference' | 'texture';
+export type FileRead = { id: string; kind: FileKind; product?: string; variant?: string; tone?: 'white' | 'black' | 'colour';
+  bakedText?: boolean; orientation?: 'portrait' | 'landscape' | 'square'; about?: string };
+
+/** A campaign's render plan: for each asset, its design (or layout) and every slot's content --
+ *  a picture (a library file's id) or words (the brief's own) -- by slot id under the asset.
+ *  Drawn at render time (edit/feed.ts): a hand edit wins, a reset returns to the plan. */
+export type RenderPlan = {
+  by: 'claude' | 'rules'; at: string;
+  files: Record<string, FileRead>;
+  assets: Record<string, { design?: string; pictures: Record<string, string>; texts: Record<string, string>; why?: string }>;
+  warnings: string[]; questions: string[];
+};

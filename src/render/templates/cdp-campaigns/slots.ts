@@ -1,0 +1,72 @@
+/** What the campaign planner chooses from (server/planner.ts): for every CDP format, its designs
+ *  or layouts, each with its slots -- what each picture slot wants (a lifestyle photo, a product,
+ *  a logo, a texture), each text slot's board words and room. The lab's frames carry theirs
+ *  (integrate.mjs writes `slots` into designs.ts); the coded designs declare theirs here, with the
+ *  ids their components draw. Slot ids are under the asset's id. */
+import { DESIGNS, type DesignSlot } from './designs';
+import { SOCIAL_FORMATS, SOCIAL_LAYOUTS } from './socialLayouts';
+import { CDP_SECONDARY } from './sections';
+
+export type Wants = NonNullable<DesignSlot['wants']>;
+export type PlanSlot = { id: string; kind: 'picture' | 'logo' | 'text'; wants?: Wants; role?: string; words?: string; max?: number;
+  /** An email's section the slot is in ("hero", "products: Soul 102"). */
+  section?: string };
+export type PlanOption = { id: string; name: string; about: string; slots: PlanSlot[] };
+
+const pic = (id: string, wants: Wants): PlanSlot => ({ id, kind: 'picture', wants });
+const logo: PlanSlot = { id: 'brand/0', kind: 'logo', wants: 'logo' };
+const txt = (id: string, role: string, max: number): PlanSlot => ({ id, kind: 'text', role, max });
+const copy = [txt('headline', 'headline', 40), txt('line', 'line', 120), txt('cta', 'cta', 24)];
+
+/** The coded designs' slots (Social.tsx, HpCard.tsx, Cplp.tsx, Banners.tsx). */
+const SOCIAL: Record<string, PlanOption> = {
+  'layout-1': { id: 'layout-1', name: SOCIAL_LAYOUTS[0].name, about: 'A full-bleed lifestyle photo; logo at top; headline and line low; a link sticker or button.',
+    slots: [pic('background/photo', 'lifestyle'), logo, ...copy] },
+  'layout-2': { id: 'layout-2', name: SOCIAL_LAYOUTS[1].name, about: 'A framed photo almost filling the frame over a background photo (the margin round it); headline and line over the photo low.',
+    slots: [pic('background/photo', 'lifestyle'), pic('frame/photo', 'lifestyle'), logo, ...copy] },
+  'layout-3': { id: 'layout-3', name: SOCIAL_LAYOUTS[2].name, about: 'A full-bleed lifestyle photo with a big headline at the top.',
+    slots: [pic('background/photo', 'lifestyle'), logo, ...copy] },
+  'layout-4': { id: 'layout-4', name: SOCIAL_LAYOUTS[3].name, about: 'A product (cut out) on a light ground; headline and line at the top in dark type. For a product shot.',
+    slots: [pic('ground/photo', 'texture'), pic('product/photo', 'product'), logo, ...copy] },
+  'layout-5': { id: 'layout-5', name: SOCIAL_LAYOUTS[4].name, about: 'A product (cut out) on a torn-paper panel over a lifestyle photo; headline at the top.',
+    slots: [pic('background/photo', 'lifestyle'), pic('panel/photo', 'texture'), pic('product/photo', 'product'), logo, ...copy] },
+};
+const CODED: Record<string, PlanOption[]> = {
+  'hp-card': [{ id: 'base', name: 'HP card (2x1)', about: 'A full-bleed lifestyle photo; logo, headline, line and button on the left over a shade.',
+    slots: [pic('background/photo', 'lifestyle'), logo, ...copy] }],
+  'brand-billboard': [{ id: 'base', name: 'Brand Billboard', about: 'A full-width lifestyle photo with the brand logo centred and one short line under it.',
+    slots: [pic('background/photo', 'lifestyle'), logo, txt('line', 'line', 60)] }],
+  'text-banner': [{ id: 'base', name: 'Text banner', about: 'A light strip: one line and an underlined link.', slots: [txt('headline', 'headline', 60), txt('cta', 'cta', 20)] }],
+  'text-banner-mobile': [{ id: 'base', name: 'Text banner (mobile)', about: 'A light strip: one short line and a link.', slots: [txt('headline', 'headline', 28), txt('cta', 'cta', 14)] }],
+  'gt': [{ id: 'base', name: 'GT banner', about: 'The logo, a headline and a link on one row.', slots: [logo, txt('headline', 'headline', 40), txt('cta', 'cta', 20)] }],
+};
+
+/** A lab slot as the planner sees it: a thin strip or the box behind a block of copy is decoration. */
+function asPlanned(s: DesignSlot, sections?: { kind: string; label?: string; top: number; height: number; texts?: { chars: string; role: string; size?: number }[] }[]): PlanSlot | null {
+  const [, y, w, h] = s.box;
+  if (s.kind === 'picture' && (Math.max(w / h, h / w) > 6 || /text-container/.test(s.id))) return null;
+  const at = sections?.find(x => y + h / 2 >= x.top && y + h / 2 < x.top + x.height);
+  // A section is named by its biggest words ("Soul 102"), so a picture can be matched to the copy beside it.
+  const big = at?.texts?.filter(t => t.role === 'text').sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0]?.chars.replace(/\s+/g, ' ').slice(0, 40);
+  const section = at ? `${at.kind}${at.label || big ? `: ${at.label ?? big}` : ''}` : undefined;
+  if (at?.kind === 'notes' || at?.kind === 'nav' || at?.kind === 'footer') return null;
+  return s.kind === 'text' ? { id: s.id, kind: 'text', role: s.role, words: s.words, max: s.max, section }
+    : { id: s.id, kind: s.kind, wants: s.wants, section };
+}
+
+/** Every option for a format, as the planner is shown it. */
+export function planOptions(format: string): PlanOption[] {
+  if (SOCIAL_FORMATS.has(format)) return Object.values(SOCIAL);
+  if (CODED[format]) return CODED[format];
+  const lab = format === 'secondary-email' ? CDP_SECONDARY : DESIGNS.filter(d => d.format === format);
+  return lab.map(d => ({ id: d.id, name: d.name,
+    about: d.sections ? `An email: ${d.sections.filter(s => !['notes', 'nav', 'footer'].includes(s.kind)).map(s => s.kind + (s.label ? ` (${s.label})` : '')).join(', ')}.` : `${d.name}, ${d.size.join(' x ')}.`,
+    // A board page's whole text (an LP's 190 lines of site chrome) is no use to a planner: its pictures only.
+    slots: (d.slots ?? []).map(s => asPlanned(s, d.sections)).filter((s): s is PlanSlot => !!s && !(format.startsWith('lp-') && s.kind === 'text')) }));
+}
+
+/** An asset's option by id (its variant), else the format's first. */
+export const planOptionOf = (format: string, design?: string) => {
+  const all = planOptions(format);
+  return all.find(o => o.id === design) ?? all[0];
+};

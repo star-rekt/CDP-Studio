@@ -205,6 +205,13 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the planned render, step 1: slot contracts**. The plan
+  (Claude plans a campaign; the studio draws the plan) needs every design to say what each slot
+  wants. The lab's integrate now writes `slots` into each CDP design (`designs.ts`, CDP only): each
+  picture slot's want (lifestyle, product, logo, texture), each text slot's board words and room, its
+  box. `slots.ts` is the planner's catalogue: every format's designs or layouts (the coded ones
+  declared there), email slots named by their section ("products: Soul 102"), strips and copy boxes
+  left out as decoration, an LP board's site chrome left out.
 - **2026-11-12 (branch `cdp-email-sections`), MP4 output (G12, built in the main session)**:
   - **`encodeMp4` / `inspectMp4`** (`server/gif/encode.mjs`): H.264, yuv420p, CRF 18, 30 fps, no audio,
     `+faststart`; an odd side padded by one pixel (a copy of the edge), never scaled.
