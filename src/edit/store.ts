@@ -72,6 +72,17 @@ export type Edits = {
   customBackground?: Record<string, string>;
   /** A photo slot turned into a GIF, by slot id (src/gif/recipe.ts). */
   gif?: Record<string, GifRecipe>;
+  /** Assets drawn by the Figma-model renderer (src/render/figma-model/session.ts), by asset id: what
+   *  assembly made of the brief for the chosen design. Written by build and by a design switch only;
+   *  the designer's own changes are `modelEdits`, kept apart so the difference between the two is what
+   *  the designer corrected. */
+  model?: Record<string, import('../render/figma-model/session').ModelEntry>;
+  /** The designer's changes on a model asset, over `model[id].over` (same shape; a picture's entry is partial). */
+  modelEdits?: Record<string, import('../render/figma-model/session').ModelEdits>;
+  /** The brief's content as read once (one Claude call a brief), for re-assembling on a design switch. */
+  modelContent?: import('../model/briefContent').Content;
+  /** Per format, the design pick and the runner-up (pick.ts), as at build. */
+  modelPick?: Record<string, import('../render/figma-model/session').ModelPick>;
 };
 
 export const EMPTY: Edits = { text: {}, paint: {}, move: {}, size: {}, pic: {},

@@ -1,6 +1,7 @@
 /** A captured Figma frame on its own page (`?model=<slug>`): what the Figma-model renderer draws,
  *  for a screenshot scored against Figma's own render (scripts/figma-model-score.mjs). */
 import { useEffect, useRef, useState } from 'react';
+import { ImageControls, startPan, withoutEdits, wheelZoom } from './ImageEdit';
 import { FigmaModel, type Captured, type ImageOverride, type Overrides } from './FigmaModel';
 
 const DATA = import.meta.glob<{ default: Captured }>('./data/*.json');
@@ -33,7 +34,7 @@ function Editor({ over, setOver, save, children }: { over: Overrides; setOver: (
   const img = sel ? over.image?.[sel] : undefined;
   const layer = () => sel ? document.querySelector<HTMLElement>(`[data-override-image="${sel}"]`) : null;
   const patch = (p: Partial<ImageOverride>) => { if (sel && img) setOver({ ...over, image: { ...over.image, [sel]: { ...img, ...p } } }); setNote(''); };
-  const reset = () => { if (sel && img) { const { rotate: _r, zoom: _z, pan: _p, upright: _u, ...rest } = img; setOver({ ...over, image: { ...over.image, [sel]: rest } }); } };
+  const reset = () => { if (sel && img) setOver({ ...over, image: { ...over.image, [sel]: withoutEdits(img) } }); };
   useEffect(() => { const el = layer(); if (el) setRect(el.getBoundingClientRect()); else setRect(null); }, [sel, over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const down = (e: React.PointerEvent) => {
@@ -46,35 +47,18 @@ function Editor({ over, setOver, save, children }: { over: Overrides; setOver: (
     const id = hit.el.dataset.overrideImage!; setSel(id); e.preventDefault();
     const cur = over.image?.[id]; if (!cur) return;
     // The screen's drag turned back into the layer's own px (the turns of the layer and its ancestors, as Picture's crop does).
-    let [a, b, c, d] = [1, 0, 0, 1];
-    for (let n: Element | null = hit.el; n && n !== document.body; n = n.parentElement) {
-      const m = getComputedStyle(n).transform.match(/^matrix\(([^)]+)\)/)?.[1].split(',').map(Number);
-      if (m) [a, b, c, d] = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d];
-    }
-    const det = a * d - b * c, k = Math.sqrt(Math.abs(det)) || 1, x0 = e.clientX, y0 = e.clientY, p0 = cur.pan ?? [0, 0];
-    const move = (m: PointerEvent) => {
-      if (Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return;
-      const x = m.clientX - x0, y = m.clientY - y0;
-      const lx = det ? (d * x - c * y) * k / det : x, ly = det ? (-b * x + a * y) * k / det : y;
-      setOver({ ...over, image: { ...over.image, [id]: { ...cur, pan: [p0[0] + lx / hit.el.offsetWidth, p0[1] + ly / hit.el.offsetHeight] } } });
-    };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    startPan(hit.el, e, cur, pan => setOver({ ...over, image: { ...over.image, [id]: { ...cur, pan } } }));
   };
-  const wheel = (e: React.WheelEvent) => { if (img) patch({ zoom: Math.max(0.2, Math.min(4, (img.zoom ?? 1) - e.deltaY * 0.002)) }); };
+  const wheel = (e: React.WheelEvent) => { if (img) patch({ zoom: wheelZoom(img, e.deltaY) }); };
   const box: React.CSSProperties = { position: 'fixed', zIndex: 99999, font: '12px system-ui', background: '#fff', color: '#111', border: '1px solid #999', borderRadius: 6, padding: 8, display: 'grid', gap: 6, width: 220,
     left: Math.max(8, Math.min(window.innerWidth - 232, rect ? rect.left : 8)), top: Math.max(8, Math.min(window.innerHeight - 190, rect ? rect.bottom + 8 : 8)) };
   return <div onPointerDown={down} onWheel={wheel} style={{ cursor: 'crosshair' }}>
     {children}
     {rect && <div style={{ position: 'fixed', left: rect.left, top: rect.top, width: rect.width, height: rect.height, outline: '2px solid #1b6ef3', pointerEvents: 'none', zIndex: 99998 }} />}
     {img && <div data-editor-ui style={box}>
-      <label>Rotation {(img.rotate ?? 0).toFixed(1)}°<input type="range" min={-45} max={45} step={0.1} value={img.rotate ?? 0} onChange={e => patch({ rotate: +e.target.value })} style={{ width: '100%' }} /></label>
-      <label>Zoom {(img.zoom ?? 1).toFixed(2)}×<input type="range" min={0.2} max={4} step={0.01} value={img.zoom ?? 1} onChange={e => patch({ zoom: +e.target.value })} style={{ width: '100%' }} /></label>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <button onClick={() => patch({ upright: true, rotate: 0 })}>Straighten</button>
-        <button onClick={reset}>Reset</button>
+      <ImageControls img={img} patch={patch} reset={reset}>
         <button onClick={() => void save().then(ok => setNote(ok ? 'Saved' : 'Save failed (restart the server?)'))}>Save</button>
-      </div>
+      </ImageControls>
       <span>{note || 'Drag to pan · scroll to zoom'}</span>
     </div>}
   </div>;

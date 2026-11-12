@@ -252,3 +252,11 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .pic-handle.is-ne { right: 0; top: 0; cursor: nesw-resize; }
 .pic-handle.is-sw { left: 0; bottom: 0; cursor: nesw-resize; }
 .pic-handle.is-se { right: 0; bottom: 0; cursor: nwse-resize; }
+
+/* An asset drawn from Figma's own frame: its review (score collapsed; "needs review" when flagged). */
+.st-review { font-size: 13px; position: relative; }
+.st-review > summary { cursor: pointer; list-style: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+.st-review[data-review-score]:not([data-review-score="100"]) > summary { border-color: #c47a00; color: #8a5400; }
+.st-review ul { position: absolute; right: 0; z-index: 40; margin: 6px 0 0; padding: 8px 10px 8px 24px; background: #fff; border: 1px solid var(--line); border-radius: 6px; width: 340px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+.st-review li { margin-bottom: 6px; }
+.st-field.is-picked textarea { outline: 2px solid #1b6ef3; }

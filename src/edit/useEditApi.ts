@@ -106,6 +106,6 @@ export function useEditApi({ edits, setEdits, library, setLibrary, mode = 'edit'
       return { ...e, text: drop(e.text), move: drop(e.move), pic: drop(e.pic), size: drop(e.size), paint: drop(e.paint),
         gif: drop(e.gif) };
     }),
-    resetAll: () => setEdits(() => EMPTY),
+    resetAll: () => setEdits(e => ({ ...EMPTY, ...(e.model ? { model: e.model, modelContent: e.modelContent, modelPick: e.modelPick } : {}) })),
   };
 }

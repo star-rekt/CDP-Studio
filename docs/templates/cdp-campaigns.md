@@ -205,6 +205,18 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), Studio on the Figma-model renderer.** Every lab design with a
+  capture (emails, LP desktop/mobile, PLP cards; `figma-model/captures.ts` maps a design's node to its capture)
+  is drawn by `FigmaModel` in Build, Fine-tune and the export page; socials and the other coded formats are
+  unchanged. Creating a CDP campaign reads the brief's content once, picks each format's design
+  (`pickDesign`; the runner-up is offered under the design picker) and assembles every migrated asset
+  (`figma-model/session.ts` `modelize`). Stored per asset in the session's edits: `model` (what assembly made),
+  `modelEdits` (the user's own retyping, picture swaps, pan/zoom/rotate/straighten, hidden layers) -- drawn
+  merged, kept apart so the difference can be learned from later; `modelContent`, `modelPick`. Switching design
+  re-assembles that asset from the stored content (no new Claude call). Build shows each asset's review score
+  collapsed ("40 · needs review"), opening to its one-word flags; it never blocks Confirm. PNG export draws the
+  same renderer with the edits (VALLON: 10 PNGs). Not yet tried by hand: the Start form in a browser, Figma
+  export of a migrated asset.
 - **2026-11-12 (branch `cdp-email-sections`), design pick, review score, template pictures on demand.**
   - Design pick (`figma-model/facts.ts`, `pick.ts`, `server/concepts.ts`, `scripts/figma-model-pick.mts <session>`):
     deterministic facts per captured template (family, product rows, picture slots and what each wants,

@@ -29,7 +29,9 @@ export const signature = (s: Sheet, a: SheetAsset) => {
   const ids = editIds(a);
   const own = (m?: Record<string, unknown>) => Object.entries(m ?? {})
     .filter(([k]) => ids.some(id => k.startsWith(`${id}/`) || k.startsWith(`${id}~`))).sort();
-  const added = [s.edits.graphics?.[a.id], s.edits.customText?.[a.id], s.plan?.customSizes?.[a.id], own(s.edits.gif)].filter(x => x?.length);
+  // A model asset's own changes (src/render/figma-model/session.ts), and the assembly they sit on.
+  const model = s.edits.model?.[a.id] ? [JSON.stringify([s.edits.model[a.id].slug, s.edits.model[a.id].at, s.edits.modelEdits?.[a.id] ?? null])] : undefined;
+  const added = [s.edits.graphics?.[a.id], s.edits.customText?.[a.id], s.plan?.customSizes?.[a.id], own(s.edits.gif), model].filter(x => x?.length);
   const text = JSON.stringify([a.variant, a.parts ?? null, a.copy, own(s.edits.text), own(s.edits.pic), own(s.edits.move),
     own(s.edits.size), own(s.edits.paint), ...added]);
   let h = 5381; for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) >>> 0;
