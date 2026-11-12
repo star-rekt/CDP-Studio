@@ -45,3 +45,6 @@ data/cutouts.json
 # Claude caches (server/fitCopy.ts, server/planCampaign.ts): per machine, never in a repo
 data/fit-cache.json
 data/plan-cache.json
+
+# The installer's offline copy of the release mirror (scripts/seed-content.mjs)
+content-seed
