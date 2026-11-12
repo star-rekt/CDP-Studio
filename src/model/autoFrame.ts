@@ -29,7 +29,8 @@ export const intersect = (a: Rect, b: Rect) =>
 const geometry = ({ natural, box, initialScale }: FrameInput, scale: number) => {
   const s = Math.max(box.w / natural.w, box.h / natural.h) * initialScale * scale;
   const rw = natural.w * s, rh = natural.h * s;
-  return { rw, rh, ox: Math.max(0, rw - box.w), oy: Math.max(0, rh - box.h) };
+  // Zoomed below the design's fit (scale under 1, the panel's negative zoom): the picture sits inside its frame, panned there.
+  return { rw, rh, ox: scale < 1 ? rw - box.w : Math.max(0, rw - box.w), oy: scale < 1 ? rh - box.h : Math.max(0, rh - box.h) };
 };
 
 export function project(input: FrameInput, scale: number, x: number, y: number, [u, v, w, h]: Box): Rect {

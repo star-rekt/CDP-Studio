@@ -26,7 +26,6 @@ const byId = new Map(ZONE_LIST.map(z => [z.id, z]));
 export const SuggestedImage = createContext<string | undefined>(undefined);
 
 /** Pictures already cut out (or tried): a cut-out slot doesn't key the same picture twice. */
-const KEYED = new Set<string>();
 
 export function Picture({ id, zone, style, label, focus, initialSrc,
   initialScale = 1, initialRotate = 0, zoomOrigin, slot, initialCrop }: {
@@ -54,14 +53,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   focus?: { x: number; y: number };
 }) {
   const api = useEdits();
-  // A slot the board fills with a cut-out (a transparent PNG product): any picture put in it is cut out too.
+  // A slot the board fills with a cut-out (a transparent PNG product). Nothing put in it is cut out by itself: Remove
+  // background is the designer's switch (the panel), never automatic.
   const cutoutSlot = !!initialSrc && /\.png(\?|$)/i.test(initialSrc);
-  const chosenUrl = api.edits.pic[id]?.url;
-  useEffect(() => {
-    if (!cutoutSlot || !chosenUrl || KEYED.has(chosenUrl)) return;
-    KEYED.add(chosenUrl);
-    void cutOut(chosenUrl).then(url => { KEYED.add(url); if (url !== chosenUrl) api.setPic(id, { url }); });
-  }, [cutoutSlot, chosenUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestion = useContext(SuggestedImage);
   const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
   const box = useRef<HTMLDivElement>(null);
@@ -127,10 +121,12 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // A whole product's room: the slot's height clear of the words over it (a card's name and copy above, its button
   // below) -- measured on the page once they're laid out, words overlapping the slot by a quarter of their width or more.
   // The slot's own ground behind a whole product: the board's picture down its left edge (where a card's grey shows and
-  // its own product doesn't), top to bottom -- swapping the product keeps the card it sat on.
+  // its own product doesn't), top to bottom -- swapping the product keeps the card it sat on. The same behind any picture
+  // zoomed below its frame (the negative zoom): the frame shows the board's ground, not white.
   const [ground, setGround] = useState<string | null>(null);
+  const under = p.scale < 1 && !whole;
   useEffect(() => {
-    if (!whole || !initialSrc || src === initialSrc) { setGround(null); return; }
+    if (!(whole || under) || !initialSrc || (src === initialSrc && !under)) { setGround(null); return; }
     let live = true;
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -145,7 +141,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     };
     img.src = initialSrc;
     return () => { live = false; };
-  }, [whole, initialSrc, src]);
+  }, [whole, under, initialSrc, src]);
   const [room, setRoom] = useState<[number, number] | null>(null);
   useEffect(() => {
     if (!whole) { setRoom(null); return; }
@@ -176,7 +172,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     }
     const scale = cover * initialScale * p.scale;
     const renderW = natural.w * scale, renderH = natural.h * scale;
-    const overflowX = Math.max(0, renderW - bw), overflowY = Math.max(0, renderH - bh);
+    // Below a zoom of 0 (scale under 1) the picture is smaller than its frame: the overflow goes negative and Pan places
+    // it inside the frame instead of cropping it.
+    const overflowX = under ? renderW - bw : Math.max(0, renderW - bw), overflowY = under ? renderH - bh : Math.max(0, renderH - bh);
     return { renderW, renderH, overflowX, overflowY,
       tx: (50 - p.x) / 100 * overflowX, ty: (50 - p.y) / 100 * overflowY };
   })() : null;
@@ -275,7 +273,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const wheel = (e: React.WheelEvent) => {
     if (!on || p.hidden) return;
     // Down to the plain cover fit -- below 1 when the template starts zoomed in.
-    api.setPic(id, { scale: Math.max(Math.min(1, 1 / initialScale), Math.min(3, p.scale - e.deltaY * 0.002)), auto: false });
+    api.setPic(id, { scale: Math.max(MIN_ZOOM, Math.min(3, p.scale - e.deltaY * 0.002)), auto: false });
   };
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
@@ -373,6 +371,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
 const AUTO: Partial<Pic> = SMART_PLACEMENT ? { auto: true, autoFor: undefined } : {};
 
 /** The controls for whichever picture is selected. */
+/** The smallest zoom: a quarter of the frame's fill (the slider's -0.75). */
+const MIN_ZOOM = 0.25;
+
 export function PicturePanel({ id }: { id: string }) {
   const api = useEdits();
   const p = picOf(api.edits, id);
@@ -474,7 +475,12 @@ export function PicturePanel({ id }: { id: string }) {
           Copy follows the photo when you crop by hand (moving the copy yourself
           turns this off)</label>}
       </>}
-      {row('scale', 1, 3, 0.01, 'Zoom')}
+      {/* Zoom reads 0 at the design's own fit; below 0 the picture shrinks inside its frame. */}
+      <label key="scale">
+        <span>Zoom<b>{(p.scale - 1).toFixed(2)}</b></span>
+        <input type="range" min={MIN_ZOOM - 1} max={2} step={0.01} value={p.scale - 1}
+               onChange={e => api.setPic(id, { scale: Number(e.target.value) + 1, auto: false })} />
+      </label>
       <RotateRow id={id} />
       {row('x', 0, 100, 1, 'Pan X')}
       {row('y', 0, 100, 1, 'Pan Y')}

@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), Remove background is only a switch; zoom goes below 0.** Nothing is cut
+  out by itself any more: a picture chosen for a cut-out slot (library grid, upload, or the slot's own swap) goes in as
+  it is, and the panel's Remove background (now also in the library panel for cut-out layers) cuts it when pressed. The
+  Zoom slider reads 0 at the design's fit and runs -0.75 to +2 (scroll too): below 0 the picture shrinks inside its
+  frame, Pan places it there, copy-follow measures the same, and the frame keeps the board's ground (the grey card)
+  behind it rather than going white.
 - **2026-11-12 (branch `cdp-email-sections`), a slot keeps its own ground.** Rossignol's product cards had their grey
   gradient baked into the picture with the board's skis: any product put in (fill or swap) replaced the card too and
   the section went white. A whole product now sits on the slot's own ground -- the board's picture sampled down its

@@ -302,7 +302,8 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
         tags: tags.trim() ? tags.split(',').map(x => x.trim()).filter(Boolean)
           : tagsFromFilename(f.name),
       });
-      if (slot) api.setPic(slot, { url: isCutOutSlot(slot) ? await cutOut(item.file) : item.file, zone: undefined, hidden: false });
+      // As it is: Remove background is the designer's switch (below), never automatic.
+      if (slot) api.setPic(slot, { url: item.file, zone: undefined, hidden: false });
       setTags('');
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
@@ -323,8 +324,8 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
             <button title={i.note ? `${i.name} · ${i.note}` : i.name}
                     disabled={!slot}
                     onClick={() => slot && (isCutOutSlot(slot)
-                      // A cut-out layer takes the product cut out of its background.
-                      ? void cutOut(i.file).then(url => api.setPic(slot, { url, zone: undefined, hidden: false }))
+                      // A cut-out layer takes the picture as it is; Remove background (below) cuts it when asked.
+                      ? api.setPic(slot, { url: i.file, zone: undefined, hidden: false })
                       : api.setPic(slot,
                       // A zone photograph is a crop-aware catalogue record;
                       // a reference-board photo is an exact file. Both must
@@ -351,6 +352,11 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
   return (
     <>
       {!slot && <h4>Library</h4>}
+      {/* A cut-out layer: its picture cut out of its background only when asked. */}
+      {slot && isCutOutSlot(slot) && chosen?.url && <button disabled={busy} onClick={() => {
+        const from = chosen.url!; setBusy(true);
+        void cutOut(from).then(url => { if (url !== from) api.setPic(slot, { url }); }).finally(() => setBusy(false));
+      }}>{busy ? 'Cutting out…' : 'Remove background'}</button>}
       {target && assets.length > 1 && (!slot || offeredFor(slot)[0]?.kind === 'mark') && <label>Board for new layers
         <select value={target.id} onChange={e => setTargetId(e.target.value)}>
           {assets.map(asset => <option key={asset.id} value={asset.id}>
