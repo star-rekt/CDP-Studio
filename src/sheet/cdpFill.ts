@@ -144,15 +144,23 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     // An LP's campaign is its hero block (the rest is the store's page); a PLP card is all campaign.
     const inHero = (x: FrameSlot) => !/^lp-/.test(a.format) || !pics.length || x.y >= top - 120 && x.y < bottom;
     const lines = f.slots.filter(x => x.kind === 'text');
-    const head = lines.filter(x => inHero(x) && !x.button).sort((x, y) => y.size - x.size)[0];
+    const heroLines = lines.filter(x => inHero(x) && !x.button).sort((x, y) => y.size - x.size);
+    const head = heroLines[0];
+    // Under the headline, by what they are: the next line is its subhead, a paragraph its body (Design 2's "Cardiff
+    // Snowcraft HAWK" and its paragraph were emptied as another brand's, with nothing of the brief's put in).
+    const under = heroLines.slice(1).filter(x => head && x.y > head.y && x.words.replace(BRANDS, '').trim().length > 2);
+    const sub = heroLines.find(x => /subhead/.test(x.key)) ?? under.find(x => x.words.length <= 80);
+    const para = under.find(x => x.words.length > 80);
+    const paraCopy = content.about ?? content.intro ?? content.products[0]?.body;
     for (const sl of lines) {
       const key = `${a.id}/${sl.key}`, words = sl.words;
       if (sl === head && content.headline) texts[key] = fit(content.headline, words, notes);
-      else if (/subhead/.test(sl.key) && inHero(sl) && (content.subheadline || content.intro)) texts[key] = fit((content.subheadline ?? content.intro)!, words, notes);
+      else if ((sl === sub || /subhead/.test(sl.key) && inHero(sl)) && (content.subheadline || content.intro)) texts[key] = fit((content.subheadline ?? content.intro)!, words, notes);
+      else if (sl === para && paraCopy) texts[key] = fit(paraCopy, words, notes);
       else if (sl.button && inHero(sl) && /^plp/.test(a.format)) texts[key] = cta ?? 'Shop Now';
       else if (other(words)) {
         if (words.replace(BRANDS, '').trim().length <= 2) texts[key] = brand;
-        else if (words.length > 60) { const about = content.about ?? content.intro; texts[key] = about ? fit(about, words, notes) : '';
+        else if (words.length > 60) { const about = paraCopy; texts[key] = about ? fit(about, words, notes) : '';
           if (!about) notes.push(`${a.format}: a paragraph about another brand was emptied ("${words.slice(0, 40)}…"): the brief has no About for it`); }
         else { texts[key] = ''; notes.push(`${a.format}: "${words}" (another brand's) was emptied`); }
       }

@@ -24,7 +24,9 @@ function stylesOf(templateId: string) {
     .flatMap(design => sectionsOf(templateId, design).map((s, section) => ({ design, section, s })));
   return library.filter((x, i) => offeredOf(templateId).includes(x.s.kind) && !hiddenLook(templateId, x.s)
     && library.findIndex(y => y.s.kind === x.s.kind && y.s.look === x.s.look) === i)
-    .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1 }));
+    .map((x, _, all) => ({ ...x, style: all.filter(y => y.s.kind === x.s.kind).indexOf(x) + 1,
+      // A CDP style with no words of its own (a product grid: pictures, maybe a tiny label) holds no copy.
+      pictures: templateId === 'cdp_campaigns' && !(cdpSectionOf({ design: x.design, section: x.section, key: '' })?.texts ?? []).some(t => (t.size ?? 0) >= 40) }));
 }
 
 export function Sections({ templateId, asset, design, brief, content, setParts, show }: { templateId: string; asset: SheetAsset; design: string;
@@ -145,7 +147,7 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
             {STYLES.filter(x => x.s.kind === s.kind).length > 1
               ? <select value={ref(styleOf(s) ?? p)} onChange={e => restyle(i, e.target.value)} aria-label="Style">
                 {STYLES.filter(x => x.s.kind === s.kind).map(x =>
-                  <option key={ref(x)} value={ref(x)}>Style {x.style}</option>)}
+                  <option key={ref(x)} value={ref(x)}>Style {x.style}{x.pictures ? ' · pictures only' : ''}</option>)}
               </select> : <span />}
             <button className="st-link" onClick={() => { set(parts.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
           </div>}

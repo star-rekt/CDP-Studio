@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), an LP's hero filled under its headline.** Columbia's LP desktop (Design 2,
+  the HAWK board) kept only its headline: the line under it and its paragraph named Cardiff, so the fill emptied them
+  with nothing of the brief's put in (the subhead rule wanted a layer named "subhead"; a paragraph took only an About).
+  Now, read by size: the line under the headline (not a bare brand name) takes the brief's subhead, and a paragraph the
+  brief's About, else its intro, else its first product's body, cut to whole sentences that fit. In the Sections
+  panel, a style with no words of its own (design 1's and design 5's product grids) says "pictures only".
 - **2026-11-12 (branch `cdp-email-sections`), a restyled section keeps its copy.** Each section style names its words
   for its own layers, so restyling a section in the Sections panel showed the new style's template words and dropped
   the brief's. Now what was written into the old style (filled or typed) goes to the new one by what it is -- lines
