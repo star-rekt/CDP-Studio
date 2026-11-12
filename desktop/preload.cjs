@@ -6,4 +6,6 @@ contextBridge.exposeInMainWorld('setup', Object.freeze({
   claude: () => ipcRenderer.invoke('setup:claude'),
   figma: () => ipcRenderer.invoke('setup:figma'),
   continue: () => ipcRenderer.invoke('setup:continue'),
+  modelStatus: () => ipcRenderer.invoke('setup:model-status'),
+  modelGet: () => ipcRenderer.invoke('setup:model-get'),
 }));

@@ -38,3 +38,6 @@ public/figma-model/*/score/
 data/figma-model-concepts.json
 # Figma-model template pictures: fetched from Figma on first use (server/figmaModelImages.ts)
 public/figma-model/*/img/
+# The background remover: its model (fetched at setup) and the cut-outs it made
+data/models/
+data/cutouts.json

@@ -31,13 +31,16 @@
     "test:gif": "node --test \"server/gif/tests/*.test.mjs\"",
     "check:positions": "node scripts/check-positions.mjs",
     "positions:bump": "vite --config vite.bump-positions.config.ts",
-    "check:positions:bump": "POSITIONS_URL=http://localhost:5182/ node scripts/check-positions.mjs"
+    "check:positions:bump": "POSITIONS_URL=http://localhost:5182/ node scripts/check-positions.mjs",
+    "model:cutout": "node scripts/get-cutout-model.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.1.1",
     "isomorphic-git": "^1.44.5",
+    "onnxruntime-node": "1.20.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "sharp": "0.33.5"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

@@ -75,18 +75,23 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const sw = typeof style?.width === 'number' ? style.width : 0, sh = typeof style?.height === 'number' ? style.height : 0;
   const strip = sw > 0 && sh > 0 && Math.max(sw / sh, sh / sw) > 6;
   const fedProduct = !strip && (cutoutSlot || /\/product\//.test(id)) ? feed?.product(id) : undefined;
+  const fedPhoto = !fedProduct && primary && !strip ? feed?.photo(id) : undefined;
+  // What's cut out of its background: a product in a cut-out slot, and a product shot the fill put in a photo slot
+  // (shown whole, it would otherwise sit on its studio grey).
+  const shot = fedProduct && cutoutSlot ? fedProduct : fedPhoto && feed?.whole?.(id) ? fedPhoto : undefined;
   const [fedCut, setFedCut] = useState<{ from: string; url: string } | null>(null);
   useEffect(() => {
-    if (!fedProduct || !cutoutSlot) return;
+    if (!shot) return;
     let live = true;
-    void cutOut(fedProduct).then(url => { if (live) setFedCut({ from: fedProduct, url }); });
+    void cutOut(shot).then(url => { if (live) setFedCut({ from: shot, url }); });
     return () => { live = false; };
-  }, [fedProduct, cutoutSlot]);
-  const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary && !strip ? feed?.photo(id) : undefined;
+  }, [shot]);
+  const cut = (raw: string) => fedCut?.from === raw && raw === shot ? fedCut.url : raw;
+  const fed = fedProduct ? cut(fedProduct) : fedPhoto ? cut(fedPhoto) : undefined;
   // A product fed into a cut-out slot is shown whole, centred -- never cropped to fill its box like a photo
   // (glasses sliced at the slot's edge). A hand crop or swap takes over.
   // A product shot the fill chose for a photo slot (a product card's picture) is shown whole too.
-  const whole = (!!fedProduct && cutoutSlot || !!fed && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id];
+  const whole = (!!fedProduct && cutoutSlot || !!fedPhoto && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id];
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';

@@ -163,6 +163,8 @@ app.whenReady().then(async () => {
   process.env.PATH = [join(app.getPath('home'), '.local', 'bin'), process.env.PATH || '']
     .join(delimiter);
   process.env.SAC_STUDIO_DESKTOP = '1';
+  // The background remover's native modules ship in the app (unpacked), not in the content clone the server runs from.
+  process.env.SAC_STUDIO_NATIVE = join(app.getAppPath(), 'node_modules');
   // Visible, user-owned storage rather than buried in Application Support --
   // a campaign is a thing a designer copies, backs up or mails to someone,
   // not app-internal state. app.getPath('documents') resolves the real,
@@ -200,6 +202,9 @@ app.whenReady().then(async () => {
     return { claude: health.claude || null, chrome: health.chrome || null,
       plugin: await exists(manifest()) };
   });
+  // The background remover's model: the studio's server fetches and checks it (server/cutoutModel.ts).
+  ipcMain.handle('setup:model-status', () => fetch(`${origin}/api/cutout-model`).then(r => r.json()).catch(e => ({ ready: false, error: String(e) })));
+  ipcMain.handle('setup:model-get', () => fetch(`${origin}/api/cutout-model`, { method: 'POST' }).then(r => r.json()).catch(e => ({ ready: false, error: String(e) })));
   ipcMain.handle('setup:plugin', () => shell.showItemInFolder(manifest()));
   ipcMain.handle('setup:claude', () => shell.openExternal('https://code.claude.com/docs/en/setup'));
   ipcMain.handle('setup:figma', () => shell.openExternal(

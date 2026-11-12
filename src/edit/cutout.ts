@@ -1,7 +1,7 @@
-/** A product cut out of its flat background (key.ts, on this machine), stored
- *  in the file store: a cut-out layer's picture, or a photo slot's. Each
- *  source keyed once a session. A picture with no flat background to key (a
- *  lifestyle photo) is kept as it is. */
+/** A product cut out of its photo, stored in the file store: a cut-out layer's picture, or a photo slot's. By the
+ *  background remover (server/cutout.ts: BiRefNet, once setup has fetched its model), kept by its source so it's made
+ *  once, ever; until then by the colour keyer here (key.ts) -- not kept, so it's made properly once the model is in.
+ *  A picture neither can cut is kept as it is. */
 import { keyOut } from '../gif/key';
 
 const done = new Map<string, Promise<string>>();
@@ -18,7 +18,17 @@ export const pending = (by: number) => { const w = globalThis as { __cutting?: n
 export function cutOut(src: string): Promise<string> {
   if (!done.has(src)) {
     pending(1);
-    done.set(src, keyOut(src).then(store).catch(() => src).finally(() => pending(-1)));
+    done.set(src, make(src).catch(() => src).finally(() => pending(-1)));
   }
   return done.get(src)!;
+}
+
+const keyOf = async (src: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(src)))]
+  .slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function make(src: string): Promise<string> {
+  const r = await fetch('/api/cutout', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ src, key: await keyOf(src) }) }).catch(() => null);
+  if (r?.ok) return (await r.json() as { src: string }).src;
+  return keyOut(src).then(store);
 }

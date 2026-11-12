@@ -14,6 +14,7 @@
   button { border: 0; border-radius: 6px; background: #222; color: white; font: inherit; padding: 8px 12px; cursor: pointer; margin: 4px 7px 4px 0; }
   button.secondary { background: #e5e7e1; color: #242424; }
   small { color: #626262; }
+  progress { width: 100%; }
   #continue { background: #67a52d; font-weight: 700; margin-top: 12px; }
 </style>
 <main>
@@ -29,6 +30,10 @@
   <section><h2>3. Fonts and image export</h2>
     <p>Install your organisation’s licensed Quiet Sans and Sofia Pro faces for matching typography. A local Chrome or Edge installation is needed for screenshot/export features.</p>
     <small id="browser-status">Checking browser…</small></section>
+  <section><h2>4. Background remover <span id="model-status"></span></h2>
+    <p>Cuts products out of their photos on this computer. Its model (115 MB) is downloaded once and kept with your studio data; app updates don't download it again.</p>
+    <button id="model-get">Download (115 MB)</button>
+    <small id="model-progress"></small></section>
   <button id="continue">Open SAC Studio</button>
   <p><small>You can reopen this checklist from the SAC Studio menu.</small></p>
 </main>

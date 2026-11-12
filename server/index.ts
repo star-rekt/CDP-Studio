@@ -64,6 +64,8 @@ import * as photoAnalysis from './photoAnalysis.ts';
 import * as gallery from './figmaGallery.ts';
 import { modelImage } from './figmaModelImages.ts';
 import * as logos from './figmaLogos.ts';
+import * as cutoutModel from './cutoutModel.ts';
+import * as cutout from './cutout.ts';
 import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
 import { gifFor } from './gif/route.ts';
 import * as wrike from './wrike.ts';
@@ -270,6 +272,34 @@ const server = createServer(async (req, res) => {
     }
 
     // A picture a GIF is drawn from that is not in the photo library (a keyed cut-out): stored once by content.
+    // The background remover's model (cutoutModel.ts): its state, a download started once (setup), the file itself.
+    if (url.pathname === '/api/cutout-model' && req.method === 'GET') return send(200, cutoutModel.status());
+    if (url.pathname === '/api/cutout-model' && req.method === 'POST') return send(200, cutoutModel.download());
+    if (url.pathname === '/api/cutout-model/file' && req.method === 'GET') {
+      if (!cutoutModel.status().ready) return send(404, { error: 'the background remover is not downloaded yet' });
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=31536000, immutable' });
+      return res.end(await readFile(cutoutModel.MODEL));
+    }
+    // A product cut out of its picture (cutout.ts), kept by its source's key: made once, ever. 503: the model or its
+    // runtime isn't on this machine -- the page cuts by colour instead.
+    if (url.pathname === '/api/cutout' && req.method === 'POST') {
+      const { src, key } = JSON.parse(await body(req, 64_000_000)) as { src?: string; key?: string };
+      if (!src || !key || !/^[0-9a-f]{32,64}$/.test(key)) return send(400, { error: 'src and key' });
+      const hit = await cutoutModel.cached(key);
+      if (hit) return send(200, { src: hit });
+      if (!(await cutout.ready())) return send(503, { error: 'the background remover is not set up on this machine' });
+      // The picture's bytes: a data URL, a stored picture, or a file the studio serves.
+      const data = /^data:image\/[\w+.-]+;base64,(.+)$/.exec(src);
+      const stored = data ? null : storedName(src.split('?')[0]);
+      const file = data ? null : stored !== null ? storedFile(stored) : join(PUBLIC, decodeURIComponent(src.split('?')[0]).replace(/^\/+/, ''));
+      if (!data && (!file || !file.startsWith(PUBLIC) && stored === null)) return send(400, { error: 'not a picture the studio has' });
+      const bytes = data ? Buffer.from(data[1], 'base64') : await readFile(file!);
+      try {
+        const kept = storeFile(await cutout.cutOut(bytes));
+        await cutoutModel.remember(key, kept.src);
+        return send(200, kept);
+      } catch (e) { return send(422, { error: e instanceof Error ? e.message : String(e) }); }
+    }
     if (url.pathname === '/api/gif/file' && req.method === 'POST') {
       try { return send(200, storeFile(await readBytes(req))); }
       catch (e) { return send(e instanceof TypeError ? 415 : 500, { error: e instanceof Error ? e.message : String(e) }); }

@@ -205,6 +205,21 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), background remover: BiRefNet lite, on this machine.** The colour keyer
+  (gif/key.ts) flooded out whatever matched the backdrop -- the white of VALLON's white glasses -- and stepped its
+  edges. Products are now cut out by BiRefNet lite (MIT; half precision, 115 MB; ONNX Runtime and sharp in the
+  studio's server, `server/cutout.ts`): found by what the subject is, a soft real edge, worked at up to 2400 px,
+  cropped to the product with a margin. Checked on VALLON's Heron Glacier (side shield whole; the keyer speckled
+  it), the aviators (no pink fringe), the Vizion boot, and Rossignol's 5000 px Soul skis (the keyer couldn't cut them).
+  - Not bundled: the model is fetched once as a step of setting up (desktop/setup.html step 4, with progress; in
+    development `npm run model:cutout`), pinned to one revision and checked against its SHA-256, kept in the data
+    folder (`server/cutoutModel.ts`); app updates don't fetch it again.
+  - Each cut-out is kept by its source (`/api/cutout`, data/cutouts.json): made once, ever (8-12 s on the CPU the
+    first time, instant after). Until the model is in, the page cuts by colour as before, not kept.
+  - A product shot the fill puts in a photo slot is cut out too (it sat on its studio grey).
+  - Desktop: the two native modules ship in the app, unpacked from the archive (electron-builder `asarUnpack`), found
+    through SAC_STUDIO_NATIVE; missing, cut-outs fall back to colour. Not yet tried in a packaged build; a Windows
+    package needs sharp's Windows binaries installed when it's built.
 - **2026-11-12 (branch `cdp-email-sections`), intake: the brief decides the edits.** Creating a CDP campaign now
   reads the brief's copy once (`/ai/content`, cached per brief, `checkContent` keeps only the brief's own words; the
   label reader if Claude can't be reached), reads what each file is (`/ai/understand`, cached per file: lifestyle,
