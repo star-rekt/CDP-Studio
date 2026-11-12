@@ -14,6 +14,7 @@ import { useEdits } from '../edit/store';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
 import { FRAMINGS, MOTIONS, lookName, lookOf, shuffle, startGif, withLook } from './looks';
 import { cutOut as removeBackgroundOf } from '../edit/cutout';
+import { Thumb } from '../edit/Thumb';
 import { pauseOn, subjectOf, usePaused } from './focus';
 import { WHOLE, type GifBox, type GifImage, type GifRecipe } from './recipe';
 
@@ -177,7 +178,7 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
       <ul className="lib photos">
         {photos.map(i => <li key={i.id} className={gif.behind?.kind === 'image' && gif.behind.src === i.file ? 'on' : ''}>
           <button title={i.name} onClick={() => set({ ...gif, behind: { kind: 'image', src: i.file } })}>
-            <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
+            <Thumb file={i.file} kind={'kind' in i ? i.kind : undefined} /><span>{i.name}</span></button></li>)}
       </ul>
       <button onClick={() => behindFile.current?.click()}>Upload a picture…</button>
       <input ref={behindFile} type="file" accept="image/png,image/jpeg" hidden onChange={e => {
@@ -204,8 +205,12 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
     {asVideo && !gif.images.length && <p className="muted">Upload a video (MP4, MOV or WebM), or drop one on this panel.
       It plays muted, from its in point, for as long as you set.</p>}
     {asVideo && videos.length > 0 && <><h4>From the brief</h4>
-      {videos.map(v => <button key={v.id} className="secondary" disabled={busy}
-        onClick={() => { setBusy(true); void clipOf(v.file).then(c => add(c)).catch(e => setSaid(String(e?.message ?? e))).finally(() => setBusy(false)); }}>{v.name}</button>)}</>}
+      {/* Each a tile with its own frame, as the pictures are. */}
+      <ul className="lib photos">
+        {videos.map(v => <li key={v.id}><button title={v.name} disabled={busy}
+          onClick={() => { setBusy(true); void clipOf(v.file).then(c => add(c)).catch(e => setSaid(String(e?.message ?? e))).finally(() => setBusy(false)); }}>
+          <Thumb file={v.file} kind="video" /><span>{v.name}</span></button></li>)}
+      </ul></>}
     {!asVideo && <>
     <div className="st-row gif-look">
       <b>{lookName(gif.look) || 'Custom'}</b>
@@ -329,7 +334,7 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
       <h4>Add an image{video ? ' or clip' : ''}</h4>
       <ul className="lib photos">
         {photos.map(i => <li key={i.id}><button title={i.name} disabled={busy} onClick={() => void add({ src: i.file })}>
-          <img src={i.file} alt="" loading="lazy" /><span>{i.name}</span></button></li>)}
+          <Thumb file={i.file} kind={'kind' in i ? i.kind : undefined} /><span>{i.name}</span></button></li>)}
       </ul>
       <button disabled={busy} onClick={() => file.current?.click()}>{video ? 'Upload images or clips…' : 'Upload images…'}</button>
       <p className="muted">Pick several at once, or drop them anywhere on this panel.{video ? ' Clips play muted.' : ''}</p>

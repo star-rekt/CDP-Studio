@@ -14,6 +14,7 @@ import { ZONE_LIST, photoUrl, standIn, type Zone } from '../model/compose';
 import { PHOTOS } from '../model/media';
 import { galleryPhotos } from '../model/boardPhotos';
 import { cutOut, pending } from './cutout';
+import { Thumb } from './Thumb';
 import { FeedCtx } from './feed';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
@@ -394,7 +395,8 @@ export function PicturePanel({ id }: { id: string }) {
   const gif = api.edits.gif?.[id];
   // Image, GIF or (socials only: an asset's id starts with its format) Video. A GIF starts
   // from the photo the slot shows now; a Video from a clip uploaded or dropped.
-  const social = /^paid-social/.test(id);
+  // (A paid size's photo goes by its set's shared id, `paid/...`, cplpIds.ts.)
+  const social = /^paid(-social[\w-]*)?\//.test(id);
   const now = gif?.as === 'video' ? 'video' : gif ? 'gif' : 'image';
   const mode = <div className="st-row gif-mode" role="radiogroup" aria-label="Image, GIF or Video">
     <button className={now === 'image' ? 'on' : ''} aria-pressed={now === 'image'} onClick={() => gif && api.setGif(id, null)}>Image</button>
@@ -428,7 +430,7 @@ export function PicturePanel({ id }: { id: string }) {
                       // A product shot goes in whole, in the room the section's words leave; a photo fills the slot.
                       : { url: i.file, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale,
                           ...('kind' in i && (i.kind === 'product' || i.tags.includes('product')) ? { auto: false, autoFor: undefined, whole: true } : auto) })}>
-              <img src={i.file} alt="" loading="lazy" />
+              <Thumb file={i.file} kind={'kind' in i ? i.kind : undefined} />
               <span>{i.name}</span>
             </button>
           </li>

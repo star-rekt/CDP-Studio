@@ -65,7 +65,7 @@ body:has(.st) { background: var(--paper); }
 .st-state { margin-right: auto; font-size: 13px; color: var(--muted); }
 .st-state.is-done { color: var(--ok); }
 .st-state.is-changed { color: #b26a00; }
-.st-edit .lib img { max-height: 72px; }
+.st-edit .lib img, .st-edit .lib video { max-height: 72px; }
 .st-more { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .st-more summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 /* A line's fit, beside its copy: green fits, amber shrinks to fit, red too long. */

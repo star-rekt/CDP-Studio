@@ -7,6 +7,7 @@ import { useEdits } from '../edit/store';
 import { UserTags, asDataUrl } from '../edit/Media';
 import { byKind, find } from '../model/media';
 import { cutOut } from '../edit/cutout';
+import { Thumb } from '../edit/Thumb';
 import { tagsFromFilename, type UserMedia } from '../model/userMedia';
 import type { SheetAsset } from '../sheet/types';
 
@@ -82,7 +83,7 @@ export function AddPanel({ asset }: { asset: SheetAsset }) {
     <ul className="lib">
       {marks.map(i => <li key={i.id}>
         <button title={`Add ${i.name}`} onClick={() => api.addGraphic(asset.id, i, asset.size)}>
-          <img src={i.file} alt="" loading="lazy" />
+          <Thumb file={i.file} kind={'kind' in i ? i.kind : undefined} />
           {!('userAdded' in i && i.userAdded) && <span>{i.name}</span>}
         </button>
         {'userAdded' in i && i.userAdded === true && <UserTags item={i as UserMedia} />}

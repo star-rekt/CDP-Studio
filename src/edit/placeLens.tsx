@@ -4,10 +4,12 @@
  *  shared ids; position reads and writes go to the asset's own ids instead. The first render and the design choice
  *  stay in parity; moving a component on one size moves it there only. */
 import { useMemo, type ReactNode } from 'react';
-import { Ctx, useEdits, type Api, type Edits, type Pic } from './store';
+import { Ctx, FRESH_PIC, useEdits, type Api, type Edits, type Pic } from './store';
 
 /** A photo's placement, as opposed to which photo it is and how it looks. */
 const PLACE = ['x', 'y', 'scale', 'auto', 'autoFor', 'autoV', 'autoClean', 'autoTough', 'follow', 'autoSig'] as const;
+/** Where a photo sits before anyone places it on a size: centred, at the design's fit. */
+const UNPLACED = { x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale };
 
 export function lens(api: Api, shared: string, own: string): Api {
   const under = (id: string) => id === shared || id.startsWith(`${shared}/`);
@@ -28,13 +30,13 @@ export function lens(api: Api, shared: string, own: string): Api {
     const name = back(k), content = { ...(pic[name] ?? {}) } as Pic;
     for (const f of PLACE) delete (content as Record<string, unknown>)[f];
     const placement = Object.fromEntries(PLACE.filter(f => f in v).map(f => [f, (v as Record<string, unknown>)[f]]));
-    pic[name] = { ...content, ...placement } as Pic;
+    pic[name] = { ...FRESH_PIC, ...content, ...placement } as Pic;
   }
   // A shared photo nobody has placed on this size yet: its content, no other size's crop.
   for (const k of Object.keys(pic)) if (under(k) && !(map(k) in api.edits.pic)) {
     const content = { ...pic[k] } as Record<string, unknown>;
     for (const f of PLACE) delete content[f];
-    pic[k] = content as Pic;
+    pic[k] = { ...FRESH_PIC, ...content, ...UNPLACED } as Pic;
   }
   const edits: Edits = { ...api.edits, move: placed(api.edits.move), size: placed(api.edits.size), pic };
   return {

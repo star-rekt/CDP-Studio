@@ -13,6 +13,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useEdits, picOf, sizeOf, paintOf, moveOf, rotOf, isCutOutSlot } from './store';
 import { cutOut } from './cutout';
+import { Thumb } from './Thumb';
 import { FeedCtx } from './feed';
 import { Swatches, SizeRow, PositionRow, RotateRow } from './Controls';
 import { offeredFor, isMediaSlot, byKind, LIBRARY, PHOTOS,
@@ -333,7 +334,7 @@ export function LibraryPanel({ selected, assets }: { selected: string | null;
                       i.kind === 'photo' && PHOTOS.some(p => p.id === i.id)
                         ? { zone: i.id, url: undefined, hidden: false }
                         : { url: i.file, zone: undefined, hidden: false }))}>
-              <img src={i.file} alt="" loading="lazy" />
+              <Thumb file={i.file} kind={'kind' in i ? i.kind : undefined} />
               {!('userAdded' in i && i.userAdded === true) && <span>{i.name}</span>}
             </button>
             {(i.kind === 'mark' || target?.custom) && target && <button type="button" className="add-graphic"
