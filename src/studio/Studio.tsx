@@ -225,7 +225,7 @@ function Campaigns() {
         ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts, copy: old.get(a.id)!.copy } : a), edits: s.edits,
       confirmed: s.confirmed, id: s.id, createdAt: s.createdAt, ...(s.media ? { media: s.media } : {}),
       // What the fill read and placed stays: the brief's copy, its files, each slot's picture, the photo order.
-      ...(same ? { content: s.content, reads: s.reads, assign: s.assign, photoOrder: s.photoOrder } : {}) };
+      ...(same ? { content: s.content, reads: s.reads, assign: s.assign, photoOrder: s.photoOrder, aiFit: s.aiFit } : {}) };
     // An asset added to a CDP campaign is filled from the brief as Create filled the rest (the others as they are).
     const added = rebuilt.assets.filter(a => !old.has(a.id));
     if (!same || !s.content || !added.length || rebuilt.templateId !== 'cdp_campaigns') return rebuilt;
@@ -423,6 +423,36 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     }, 120);
     return () => clearTimeout(t);
   }, [fields, sheet.edits.text, a.variant]);
+  // Lines over their contract, fitted by Claude: once measured, every line that matters and runs past what its box
+  // holds (not an offer, price, code, date or legal line) goes to Claude in one call, its budget the contract's; what
+  // comes back goes in, marked, with the brief's original a click away. A line put back is never fitted again.
+  const asking = useRef(new Set<string>());
+  useEffect(() => {
+    if (sheet.templateId !== 'cdp_campaigns' || sheet.base) return;
+    // A line Claude fitted that still runs over as drawn (a character count is only an estimate of width): once more,
+    // to a tighter count. Never a third time, never one the brief's original was put back on.
+    const again = (f: Fld) => { const x = sheet.aiFit?.[f.id]; return !!x && !x.declined && (x.tries ?? 1) < 2 && (sheet.edits.text[f.id] ?? f.text) === x.text; };
+    const want = fields.filter(f => mainLine(f) && fits[f.id]?.status === 'wrap' && (!sheet.aiFit?.[f.id] || again(f)) && !asking.current.has(`${f.id}#${sheet.aiFit?.[f.id]?.tries ?? 0}`))
+      .map(f => ({ f, v: sheet.edits.text[f.id] ?? f.text, second: again(f) }))
+      .filter(({ v }) => v.trim() && !/[%$€£]|\b\d{1,2}\/\d{1,2}\b|\bcode\b|T&C|\bvalid\b|\boffer\b|\bterms\b/i.test(v));
+    if (!want.length) return;
+    for (const { f } of want) asking.current.add(`${f.id}#${sheet.aiFit?.[f.id]?.tries ?? 0}`);
+    const role = (f: Fld) => { const n = nameFor(f); return n === 'Button' ? 'button' : n === 'Title' ? 'title' : 'line'; };
+    void fetch('/ai/fit', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ lines: want.map(({ f, v, second }) => ({ id: f.id, role: role(f), text: v, max: second ? Math.floor(fits[f.id].max * 0.85) : fits[f.id].max, brand: sheet.content?.brand })) }) })
+      .then(r => r.json()).then((j: { lines?: { id: string; text: string; reworded: boolean }[] }) => setSheet(s => {
+        if (!s || !j.lines?.length) return s;
+        const text = { ...s.edits.text }, aiFit = { ...(s.aiFit ?? {}) };
+        for (const l of j.lines) {
+          const asked = want.find(w => w.f.id === l.id);
+          // Typed over while Claude was at it: the typing stands.
+          if (!asked || (s.edits.text[l.id] ?? asked.f.text) !== asked.v) continue;
+          const was = s.aiFit?.[l.id];
+          text[l.id] = l.text; aiFit[l.id] = { from: asked.second && was ? was.from : asked.v, text: l.text, reworded: l.reworded || !!was?.reworded, tries: (was?.tries ?? 0) + 1 };
+        }
+        return { ...s, edits: { ...s.edits, text }, aiFit, updatedAt: new Date().toISOString() };
+      })).catch(() => { for (const { f } of want) asking.current.delete(`${f.id}#${sheet.aiFit?.[f.id]?.tries ?? 0}`); });
+  }, [fits]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The side panels' widths, dragged by the bars between them, kept per browser.
   const [cols, setCols] = useState<[number, number]>(() => {
@@ -673,6 +703,10 @@ function Field({ f, fit, name, sheet, setSheet, on }: { f: Fld; fit?: FieldFit; 
   const at = useRef<HTMLLabelElement>(null);
   useEffect(() => { if (on) at.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [on]);
   const edited = f.id in sheet.edits.text, value = sheet.edits.text[f.id] ?? f.text;
+  // Fitted by Claude (and still as Claude left it): said, with the brief's original a click away.
+  const ai = sheet.aiFit?.[f.id], fitted = !!ai && !ai.declined && value === ai.text;
+  const original = () => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
+    edits: { ...s.edits, text: { ...s.edits.text, [f.id]: ai!.from } }, aiFit: { ...s.aiFit, [f.id]: { ...ai!, declined: true } } }));
   const set = (text?: string) => setSheet(s => {
     if (!s) return s;
     const next = { ...s.edits.text };
@@ -681,7 +715,9 @@ function Field({ f, fit, name, sheet, setSheet, on }: { f: Fld; fit?: FieldFit; 
   });
   return <label ref={at} className={`st-field is-${value.trim() ? fit?.status ?? 'ok' : 'empty'}${on ? ' is-picked' : ''}`}>
     <span className="st-field-head">{name}
-      {edited && <button type="button" className="st-link" onClick={() => set()}>Restore</button>}</span>
+      {fitted ? <button type="button" className="st-link" title={ai!.from} onClick={e => { e.preventDefault(); original(); }}>Brief’s original</button>
+        : edited && <button type="button" className="st-link" onClick={() => set()}>Restore</button>}</span>
+    {fitted && <span className="st-ai-fit">{ai!.reworded ? 'Reworded' : 'Fitted'} by Claude</span>}
     <textarea rows={Math.min(5, Math.max(1, value.split('\n').length, Math.ceil(value.length / 32)))} value={value}
       placeholder="Empty: this line shows nothing" onChange={e => set(e.target.value)} />
     {value.trim() ? fit && <small>{FIT_WORDS[fit.status]}{fit.ideal ? ` · ${fit.chars} of ${fit.ideal} characters` : ''}

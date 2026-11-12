@@ -263,3 +263,6 @@ select.st-addtype { font: inherit; padding: 9px 10px; border: 1px dashed var(--l
 .st-picked { display: block; margin: 0 0 12px; padding: 8px; border-radius: 6px; background: #fff4ef; }
 .st-picked > .st-quiet { display: block; margin: 0 0 4px; }
 .st-field.is-picked textarea { outline: 2px solid #f04e23; outline-offset: 0; }
+
+/* A line Claude fitted to its contract. */
+.st-ai-fit { display: inline-block; margin: 0 0 4px; font-size: 11px; color: #7a4bd6; }

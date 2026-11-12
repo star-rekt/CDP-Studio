@@ -71,6 +71,7 @@ import { gifFor } from './gif/route.ts';
 import * as wrike from './wrike.ts';
 import { intake } from './intake.ts';
 import { checkProducts, fetchProducts, type Wanted } from './catalogue.ts';
+import { fitLines, type FitLine } from './fitCopy.ts';
 import { readBytes, sendStored, storeFile, storedFile, storedName } from './gif/files.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5189);
@@ -581,6 +582,11 @@ const server = createServer(async (req, res) => {
       return send(200, { ok: true });
     }
     // A brief's content by role (content.ts): one small call, verbatim; the app checks it.
+    // Lines over their contract, fitted to their budgets by Claude (cached by line and budget).
+    if (url.pathname === '/ai/fit' && req.method === 'POST') {
+      const { lines } = JSON.parse(await body(req)) as { lines?: FitLine[] };
+      return send(200, await fitLines(Array.isArray(lines) ? lines : []));
+    }
     if (url.pathname === '/ai/content' && req.method === 'POST') {
       const { brief } = JSON.parse(await body(req)) as { brief?: string };
       if (!brief?.trim()) return send(400, { error: 'no brief' });
