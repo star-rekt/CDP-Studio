@@ -27,3 +27,6 @@ data/figma-logos/
 **/src/config/image-bytes.json
 .gstack/
 data/gif-cache/
+
+# What each brief file is, as Claude read it (server/understand.ts): a per-machine cache
+data/media-understanding.json

@@ -76,9 +76,10 @@ export function checkPlan(raw: RawPlan, sheet: Sheet, files: Record<string, File
       const bottom = Math.min(y + h, ...over.filter(s => s.box![1] + s.box![3] / 2 >= mid).map(s => s.box![1] - 16));
       if (bottom - top > h * 0.25 && (top > y || bottom < y + h)) clear[slot] = [(top - y) / h, (bottom - y) / h];
     }
-    assets[a.id] = { design: option?.id, pictures, texts, why: said.why, ...(Object.keys(clear).length ? { clear } : {}) };
+    const empty = [...slots.values()].filter(s => s.kind === 'picture' && s.wants === 'product' && !pictures[s.id]).map(s => s.id);
+    assets[a.id] = { design: option?.id, pictures, texts, why: said.why, ...(Object.keys(clear).length ? { clear } : {}), ...(empty.length ? { empty } : {}) };
   }
-  return { by: 'claude', at: new Date().toISOString(), files, assets, warnings, questions: raw.questions ?? [] };
+  return { by: 'claude', at: new Date().toISOString(), ...(brand ? { brand } : {}), files, assets, warnings, questions: raw.questions ?? [] };
 }
 
 /** The plan put on the sheet: each asset's design (an email's sections from its design again),

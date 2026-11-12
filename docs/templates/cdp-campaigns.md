@@ -205,6 +205,17 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the planned render: the VALLON golden run**. A second
+  brief (no logo file sent; 11 files, all read right) showed two leaks of the boards' own content:
+  - **No logo file: a wordmark.** A planned campaign's logo slot with no logo planned shows the brand's
+    name set as a wordmark (`wordmark()`, edit/feed.ts) -- not the board's own logo (Picture Organic,
+    Rossignol) nor Backcountry's. Its tone follows the slot's: drawn white, or, on a lab frame, white
+    when the board's own logo is.
+  - **Product slots the plan gives nothing are left empty** (`empty`, plan.ts) -- not the board's
+    products (another brand's hoodies under a sunglasses launch).
+  - The Rossignol board's desktop PLP card had no logo slot (its roles were hand-edited in the lab, so the
+    brand rule never ran): given one (lab `roles.json`), as its mobile card has.
+  - `data/media-understanding.json` (the file readings) is a per-machine cache: git-ignored.
 - **2026-11-12 (branch `cdp-email-sections`), the planned render, step 7: the golden run**. The
   Rossignol brief and its 35 files, built fresh, planned by Claude and drawn
   (`node scripts/vite-run.mjs scripts/golden-plan.mts <session> <origin> --new <id>`; `vite-run.mjs`

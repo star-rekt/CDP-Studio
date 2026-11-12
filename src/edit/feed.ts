@@ -26,6 +26,8 @@ export type Feed = {
   /** The slot's planned picture is a product shot: shown whole and cut out, not cropped to fill, in
    *  this band of the slot (top, bottom, as fractions); null when it isn't one. */
   whole?(slot: string): [number, number] | null;
+  /** A slot the plan leaves empty (a product slot it gave nothing). */
+  empty?(slot: string): boolean;
   /** The brand page's modules the campaign has (billboard, callout-1, card-2…), for its page preview. */
   modules?(root: string): string[];
   /** A brand page module's design (a callout's image side, a card on a photo). */
@@ -91,12 +93,22 @@ export function planFeed(plan: RenderPlan, library: UserMedia[], assetId: string
   const pic = (slot: string) => { const [p, r] = where(slot); return file(p?.pictures[r]); };
   return {
     photo: pic, product: pic,
-    logo: (_dark, slot) => { const [p, r] = where(slot ?? `${assetId}/brand/0`); return file(p?.pictures[r] ?? p?.pictures['brand/0']); },
+    // No logo planned (the brief sent none): the brand's name set as a wordmark, never another brand's logo.
+    logo: (dark, slot) => { const [p, r] = where(slot ?? `${assetId}/brand/0`); return file(p?.pictures[r] ?? p?.pictures['brand/0']) ?? wordmark(plan.brand, dark); },
+    empty: slot => { const [p, r] = where(slot); return !!p?.empty?.includes(r); },
     text: slot => { const [p, r] = where(slot); return p?.texts[r]; },
     whole: slot => { const [p, r] = where(slot), f = p?.pictures[r]; return f && plan.files[f]?.kind === 'product' ? p?.clear?.[r] ?? [0, 1] : null; },
     modules: r => [...new Set(ids.filter(id => cplpRoot(id) === r).map(cplpModule).filter((m): m is string => !!m && m !== 'page'))],
     moduleDesign: (r, module) => plan.assets[ids.find(id => cplpRoot(id) === r && cplpModule(id) === module) ?? '']?.design,
   };
+}
+
+/** A brand's name as a wordmark (an SVG): what a logo slot shows when the brief sent no logo file. */
+export function wordmark(name: string | undefined, white: boolean): string | undefined {
+  if (!name?.trim()) return undefined;
+  const text = name.trim().toUpperCase().replace(/[<&>"]/g, ''), w = Math.round(text.length * 62 + 20);
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 100">`
+    + `<text x="50%" y="74" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, sans-serif" font-weight="800" font-size="86" letter-spacing="2" fill="${white ? '#fff' : '#121212'}">${text}</text></svg>`);
 }
 
 /** A text slot's words: the plan's, else the design's own (`fallback`). */

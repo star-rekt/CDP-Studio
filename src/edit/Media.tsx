@@ -28,6 +28,23 @@ import MARK_SHAPES from '../data/mark-shapes.json';
  *  can build a vector from it); any other .svg still renders as a plain
  *  picture rather than guessing at a shape it has no path data for. */
 const MASKABLE = new Set(Object.keys(MARK_SHAPES));
+/** Whether an SVG logo is drawn in white (most of its fills), read once per file. */
+const WHITE_SVG = new Map<string, boolean>();
+function useWhiteSvg(src?: string) {
+  const [white, setWhite] = useState(() => src ? WHITE_SVG.get(src) : undefined);
+  useEffect(() => {
+    if (!src || !/\.svg(\?|$)/i.test(src) || WHITE_SVG.has(src)) { if (src) setWhite(WHITE_SVG.get(src)); return; }
+    let live = true;
+    void fetch(src).then(r => r.text()).then(t => {
+      const fills = [...t.matchAll(/fill="([^"]+)"/gi)].map(m => m[1].toLowerCase()).filter(f => f !== 'none');
+      const w = fills.length > 0 && fills.filter(f => /^(#fff(fff)?|white)$/.test(f)).length * 2 > fills.length;
+      WHITE_SVG.set(src, w); if (live) setWhite(w);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [src]);
+  return white;
+}
+
 const maskableUrl = (url: string) => MASKABLE.has(url.replace(/^.*\/|\.svg$/g, ''));
 
 export function Media({ id, src, alt, style, title, fill }: {
@@ -78,15 +95,18 @@ export function Media({ id, src, alt, style, title, fill }: {
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
     window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
   };
+  // A logo slot opens on the brief's own logo (edit/feed.ts), one made for the slot's ground:
+  // a slot drawn white is on a dark ground. Kept to its own shape in the slot's box.
+  const feed = useContext(FeedCtx);
+  // On a dark ground when the slot is drawn white -- or, with no colour given (a board's own logo), when
+  // the board's logo is white.
+  const boardWhite = useWhiteSvg(fill ? undefined : src);
+  const fedLogo = !pic.url && /\/brand\/\d+$/.test(id) ? feed?.logo(fill ? /^#?f{3}(f{3})?$/i.test(fill) : !!boardWhite, id) : undefined;
   if (pic.hidden) return on ? <span data-id={id}
     className={'pic media removed' + (api.selected === id ? ' picked' : '')
       + (api.selectedGroup.includes(id) ? ' in-group' : '')}
     style={{ pointerEvents: 'auto', ...sized }} title="Image removed · click to restore from the editor"
     onClick={e => { e.stopPropagation(); pick(api, id, e); }}>Image removed</span> : null;
-  // A logo slot opens on the brief's own logo (edit/feed.ts), one made for the slot's ground:
-  // a slot drawn white is on a dark ground. Kept to its own shape in the slot's box.
-  const feed = useContext(FeedCtx);
-  const fedLogo = !pic.url && /\/brand\/\d+$/.test(id) ? feed?.logo(!!fill && /^#?f{3}(f{3})?$/i.test(fill), id) : undefined;
   const url = pic.url || fedLogo || src;
   // A mark drawn as <img> can never be recoloured -- an external bitmap or
   // svg reference is opaque to CSS no matter what the file holds inside it.

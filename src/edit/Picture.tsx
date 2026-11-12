@@ -63,7 +63,10 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     void cutOut(chosenUrl).then(url => { KEYED.add(url); if (url !== chosenUrl) api.setPic(id, { url }); });
   }, [cutoutSlot, chosenUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestion = useContext(SuggestedImage);
-  const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
+  // A product slot the campaign's plan leaves empty shows nothing (not the board's own, another brand's, product).
+  const planned = useContext(FeedCtx);
+  const planEmpty = !api.edits.pic[id] && !!planned?.empty?.(id);
+  const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}), ...(planEmpty ? { hidden: true } : {}) };
   const box = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
