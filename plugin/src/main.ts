@@ -50,7 +50,16 @@ const SAME: Record<number, string[]> = {
   300: ['Light'],
 };
 
-function faceFor(family: string, weight: number, have: FontName[]): FontName | null {
+/** This build's face names (doc.faces), for every text layer and run. */
+let FACES: Record<string, string> = {};
+
+function faceFor(family: string, weight: number, have: FontName[], named = FACES[`${family} ${weight}`]): FontName | null {
+  // The face the studio draws it with, by its own name (Flama 550 is "Book", not a rounded 600's "SemiBold").
+  const norm = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, '');
+  if (named) {
+    const f = have.find(x => x.family === family && norm(x.style) === norm(named));
+    return f ?? null;
+  }
   const want = Math.round(weight / 100) * 100;
   for (const style of SAME[want] ?? SAME[400])
     for (const f of have) if (f.family === family && f.style === style) return f;
@@ -82,8 +91,9 @@ async function loadFaces(doc: Doc): Promise<FontName[]> {
   const found: FontName[] = [];
   const missing: string[] = [];
   for (const w of want.values()) {
-    const fn = faceFor(w.family, w.weight, have);
-    if (fn) found.push(fn); else missing.push(`${w.family} ${w.weight}`);
+    const named = doc.faces?.[`${w.family} ${w.weight}`];
+    const fn = faceFor(w.family, w.weight, have, named);
+    if (fn) found.push(fn); else missing.push(named ? `${w.family} ${named}` : `${w.family} ${w.weight}`);
   }
   if (missing.length) {
     // Purely informational -- lists what IS installed under a similar name,
@@ -438,6 +448,7 @@ async function build(doc: Doc, clips: Record<string, Uint8Array> = {}): Promise<
     throw Error(`${missingMedia.size} images are missing from this export. `
       + `Export the campaign from CDP Studio again. First missing: ${missingMedia.values().next().value}`);
 
+  FACES = doc.faces ?? {};
   const have = await loadFaces(doc);
 
   const images: Record<string, string> = {};

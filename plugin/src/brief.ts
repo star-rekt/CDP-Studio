@@ -84,4 +84,6 @@ export type Doc = {
   vectors: Record<string, string>;
   /** The video clips the zip carries beside this file, by name (videos/…). */
   videos?: string[];
+  /** The face each family and weight is drawn with in the studio, by name ("Flama 550" -> "Book"). */
+  faces?: Record<string, string>;
 };

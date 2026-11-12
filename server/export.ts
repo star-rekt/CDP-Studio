@@ -414,6 +414,33 @@ type BriefShape = {
   fontsNeeded?: string[];
 };
 
+/** The face the studio draws a family at a weight with, from its own @font-face list (public/fonts/fonts.css): the
+ *  file's style word ("Flama-Book.woff" -> "Book"). A weight with no face of its own takes the one the browser picks
+ *  (CSS's matching: above 500 the next heavier, else the next lighter; below 400 the reverse). */
+async function facesFor(used: { family: string; weight: number }[]): Promise<Record<string, string>> {
+  const css = await readFile(join(PUBLIC, 'fonts', 'fonts.css'), 'utf8').catch(() => '');
+  const table = new Map<string, Map<number, string>>();
+  for (const m of css.matchAll(/font-family:\s*"([^"]+)";\s*font-weight:\s*(\d+);\s*font-style:\s*normal;[^}]*url\("\/fonts\/([^"]+)"\)/g)) {
+    const words = m[3].replace(/\.[a-z0-9]+$/i, '').split('-').filter(w => !/^[A-Z0-9]{8,}$/i.test(w) || /[a-z]{3}/.test(w) && !/\d/.test(w));
+    const style = words[words.length - 1] ?? '';
+    if (!style) continue;
+    const byWeight = table.get(m[1]) ?? new Map<number, string>();
+    byWeight.set(Number(m[2]), style.charAt(0).toUpperCase() + style.slice(1));
+    table.set(m[1], byWeight);
+  }
+  const out: Record<string, string> = {};
+  for (const { family, weight } of used) {
+    const faces = table.get(family); if (!faces) continue;
+    const ws = [...faces.keys()].sort((a, b) => a - b);
+    const up = ws.filter(w => w >= weight), down = ws.filter(w => w <= weight).reverse();
+    const pick = faces.has(weight) ? weight
+      : weight > 500 ? (up[0] ?? down[0]) : weight < 400 ? (down[0] ?? up[0])
+      : (ws.filter(w => w >= weight && w <= 500)[0] ?? down[0] ?? up[0]);
+    if (pick !== undefined) out[`${family} ${weight}`] = faces.get(pick)!;
+  }
+  return out;
+}
+
 export async function figmaDocument(
   session: string, name: string, revision: string, assets: Asset[], origin: string,
   ready?: BriefShape,
@@ -494,10 +521,16 @@ export async function figmaDocument(
     else bytes[src] = raw.toString('base64');
   }
 
+  // The face each family and weight is drawn with, by name ("Flama 550" -> "Book"): the plugin finds that face, not a
+  // rounded weight's generic style (Flama's 550 is Book, 600 Basic, 650 Medium...).
+  const faces = await facesFor((brief.build ?? []).flatMap(f => f.layers)
+    .filter(l => l.type === 'text').map(l => ({ family: String(l.font), weight: Number(l.weight) })));
+
   return {
     schema: 'sac-studio/1',
     project: { id: session, name, revision, width: 0, height: 0 },
     fontsNeeded: brief.fontsNeeded ?? [],
+    faces,
     variants: (brief.build ?? []).map(f => ({
       id: f.assetId, name: f.frame, width: f.width, height: f.height, layers: f.layers,
     })),
