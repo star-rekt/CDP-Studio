@@ -15,11 +15,12 @@
  *  fractions of that safe area, so one layout reads at every size.
  *
  *  Starting pictures are the boards' own (Picture, Rossignol, Cardiff). */
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { SheetAsset } from '../../../sheet/types';
 import { Picture } from '../../../edit/Picture';
 import { Editable, Ground } from '../../../edit/Editable';
-import { Media } from '../../../edit/Media';
+import { Media, mediaSrc } from '../../../edit/Media';
+import { useEdits } from '../../../edit/store';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { CdpMove } from './Background';
@@ -47,6 +48,37 @@ const BC_LOGO = '/graphics/cdp-campaigns-backcountry-standard-white-1bf3ii.svg';
 const INK = '#121212', WHITE = '#FFFFFF', SANDSTONE = '#F4EDE1';
 
 type Box = { left: number; top: number; width: number; height: number };
+
+/** A logo's own width / height: an SVG's viewBox, a picture's natural size. Logos are
+ *  drawn stretched to their box (a mask, for recolouring), so the box is made to match. */
+const ASPECT = new Map<string, number>([[BC_LOGO, 543.83 / 98]]);
+function useAspect(url: string) {
+  const [r, setR] = useState(() => ASPECT.get(url));
+  useEffect(() => {
+    if (ASPECT.has(url)) { setR(ASPECT.get(url)); return; }
+    let live = true;
+    const done = (v: number) => { if (v > 0 && isFinite(v)) { ASPECT.set(url, v); if (live) setR(v); } };
+    if (/\.svg(\?|$)/i.test(url)) void fetch(url).then(x => x.text()).then(t => {
+      const vb = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(t);
+      const wh = /<svg[^>]*\swidth="([\d.]+)[^"]*"[^>]*\sheight="([\d.]+)/.exec(t);
+      const m = vb ?? wh; if (m) done(+m[1] / +m[2]);
+    }).catch(() => {});
+    else { const i = new Image(); i.onload = () => done(i.naturalWidth / i.naturalHeight); i.src = url; }
+    return () => { live = false; };
+  }, [url]);
+  return r;
+}
+/** The largest box of that shape inside b, centred in it. */
+const fit = (b: Box, r?: number): Box => {
+  if (!r) return b;
+  const w = Math.min(b.width, b.height * r), h = w / r;
+  return { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, width: w, height: h };
+};
+function Logo({ id, src, fill, alt, b }: { id: string; src: string; fill: string; alt: string; b: Box }) {
+  const { edits } = useEdits();
+  const r = useAspect(mediaSrc(edits, id, src) || src);
+  return <Media id={id} src={src} fill={fill} alt={alt} style={{ ...at(fit(b, r)), objectFit: 'contain' }} />;
+}
 const at = (b: Box): CSSProperties => ({ position: 'absolute', left: b.left, top: b.top, width: b.width, height: b.height });
 
 export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: string }) {
@@ -59,7 +91,7 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
   const id = asset.id, k = W / 1080, short = H < 1400;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
   const headline = asset.copy.title || 'Headline', line = asset.copy.body || '', cta = asset.copy.cta || 'Shop Now';
-  // The ground is light behind a product (layout 4): dark type and a dark logo there.
+  // The ground is light behind a product (layout 4, white paper until another picture): dark type and a dark logo there.
   const light = layout === 'layout-4';
   const ink = light ? INK : WHITE;
   const shadow = light ? undefined : '0 2px 12px rgba(0,0,0,.35)';
@@ -75,8 +107,8 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
     <Picture id={`${id}/background/photo`} zone={zone} initialSrc={src} slot style={at({ left: 0, top: 0, width: W, height: H })} />;
   // The logo: the brief's brand where the library has it, else Backcountry's (recoloured for the ground).
   const brand = asset.media.brands?.[0], item = brand ? find(brand) : undefined;
-  const logo = (b: Box) => <Media id={`${id}/brand/0`} src={item?.kind === 'brand' ? item.file : BC_LOGO}
-    fill={light ? INK : WHITE} alt={brand || 'Backcountry'} style={{ ...at(b), objectFit: 'contain' }} />;
+  const logo = (b: Box) => <Logo id={`${id}/brand/0`} src={item?.kind === 'brand' ? item.file : BC_LOGO}
+    fill={light ? INK : WHITE} alt={brand || 'Backcountry'} b={b} />;
   const text = (key: 'headline' | 'line', value: string, b: Box, style: CSSProperties) => value
     ? <Editable id={`${id}/${key}`} style={{ ...at(b), display: 'flex', flexDirection: 'column', justifyContent: 'center', ...style }}>{value}</Editable>
     : null;
@@ -102,11 +134,15 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
   switch (layout) {
     case 'layout-2': return sheet(<>
       {background(PHOTO.slope)}
+      {/* The framed photo covers the frame as Picture's Story_2 does (24:4115): 88 px in at each
+          side, 111 at the top, 904 x 1699 of 1080 x 1920 -- the background a margin round it. At
+          9:16 the board's own crop; at other sizes the same margins, the photo filling its box. */}
       <Picture id={`${id}/frame/photo`} zone={zone} initialSrc={PHOTO.framed} slot
-        style={{ ...at(box(0.04, 0.08, 0.92, tall ? 0.55 : 0.5)), border: `${12 * k}px solid ${WHITE}`, boxSizing: 'border-box' }} />
+        initialCrop={tall ? [[0.26613, -0.44127, 0.54985], [0.3195, 0.68062, -8e-05]] : undefined}
+        style={{ ...at({ left: W * 88 / 1080, top: H * 111 / 1920, width: W * 904 / 1080, height: H * 1699 / 1920 }), overflow: 'hidden' }} />
       {logo(logoTop)}
-      {text('headline', headline, box(0, tall ? 0.66 : 0.6, 1, 0.12), type(64, serif, 600, { textAlign: 'center' }))}
-      {text('line', line, box(0.05, tall ? 0.77 : 0.72, 0.9, 0.1), type(32, sans, 500, { textAlign: 'center' }))}
+      {text('headline', headline, box(0, tall ? 0.7 : 0.62, 1, 0.12), type(64, serif, 600, { textAlign: 'center' }))}
+      {text('line', line, box(0.05, tall ? 0.81 : 0.74, 0.9, 0.08), type(32, sans, 500, { textAlign: 'center' }))}
       {button(ctaBox)}
     </>);
     case 'layout-3': return sheet(<>
@@ -117,6 +153,7 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
       {button(ctaBox)}
     </>);
     case 'layout-4': return sheet(<>
+      {background(PHOTO.paper)}
       {text('headline', headline, box(0, 0, 0.9, 0.16), type(72, serif, 600, { textAlign: 'left' }))}
       {text('line', line, box(0, 0.16, 0.8, 0.1), type(32, sans, 500, { textAlign: 'left' }))}
       {product(box(0.05, 0.28, 0.9, tall ? 0.54 : 0.5))}

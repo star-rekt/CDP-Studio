@@ -6,6 +6,6 @@ export const SOCIAL_LAYOUTS = [
   { id: 'layout-1', name: 'Full-bleed photo, caption, link' },
   { id: 'layout-2', name: 'Framed photo' },
   { id: 'layout-3', name: 'Headline over a photo' },
-  { id: 'layout-4', name: 'Product on a plain ground' },
+  { id: 'layout-4', name: 'Product on a light photo' },
   { id: 'layout-5', name: 'Product on torn paper' },
 ] as const;

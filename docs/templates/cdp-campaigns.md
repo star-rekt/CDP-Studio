@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), social logos, layouts 2 and 4**:
+  - **Logos keep their shape:** a logo is drawn stretched to its box (a mask, so it can be
+    recoloured), and the boxes were wider and taller than the logos, so every logo was skewed. Each
+    logo's box now takes the logo's own proportions (an SVG's viewBox, a picture's natural size),
+    centred where the layout puts it -- a logo picked later too.
+  - **Layout 2** covers the frame as Picture's Story_2 (`24:4115`) does: the framed photo 88 px in at
+    the sides and 111 at the top, 904 x 1699 of 1080 x 1920 (the board's own crop at 9:16), no border;
+    the background photo is the margin round it.
+  - **Layout 4's ground** is an image slot (the board's white paper until another picture), not a
+    solid colour; renamed "Product on a light photo".
 - **2026-11-11 (branch `cdp-email-sections`), socials as five layouts**:
   - **Socials are coded layouts** (`Social.tsx`), not the boards' frames: five layouts, each drawn at
     every size (IG Story, paid 1x1, 4x5, 9x16) from one set of content. Layout 1 is a full-bleed photo
