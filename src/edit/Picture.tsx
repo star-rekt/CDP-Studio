@@ -76,9 +76,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const strip = sw > 0 && sh > 0 && Math.max(sw / sh, sh / sw) > 6;
   const fedProduct = !strip && (cutoutSlot || /\/product\//.test(id)) ? feed?.product(id) : undefined;
   const fedPhoto = !fedProduct && primary && !strip ? feed?.photo(id) : undefined;
-  // What's cut out of its background: a product in a cut-out slot, and a product shot the fill put in a photo slot
-  // (shown whole, it would otherwise sit on its studio grey).
-  const shot = fedProduct && cutoutSlot ? fedProduct : fedPhoto && feed?.whole?.(id) ? fedPhoto : undefined;
+  // Nothing is cut out of its background unless someone asks (the panel's Remove background): a fed product shows as
+  // shot, whole. (Kept for a slot that opts in; none does by default.)
+  const shot: string | undefined = undefined;
   const [fedCut, setFedCut] = useState<{ from: string; url: string } | null>(null);
   useEffect(() => {
     if (!shot) return;
@@ -91,7 +91,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // A product fed into a cut-out slot is shown whole, centred -- never cropped to fill its box like a photo
   // (glasses sliced at the slot's edge). A hand crop or swap takes over.
   // A product shot the fill chose for a photo slot (a product card's picture) is shown whole too.
-  const whole = (!!fedProduct && cutoutSlot || !!fedPhoto && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id];
+  const whole = (!!fedProduct && cutoutSlot && (feed?.isProduct?.(fedProduct) ?? true) || !!fedPhoto && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id];
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';

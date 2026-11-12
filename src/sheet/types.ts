@@ -89,6 +89,8 @@ export type Sheet = {
   /** What each of the campaign's files is (the file reader's), and the fill's picture for a slot (slot id -> file id). */
   reads?: Record<string, FileRead>;
   assign?: Record<string, string>;
+  /** The order the feed deals lifestyle photos in: those the fill didn't place first (so the email's hero isn't every social's). */
+  photoOrder?: string[];
   createdAt: string;
   updatedAt: string;
   name: string;

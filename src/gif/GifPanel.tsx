@@ -13,7 +13,7 @@ import { galleryPhotos } from '../model/boardPhotos';
 import { useEdits } from '../edit/store';
 import { TRANSITIONS } from '../../server/gif/transitions.mjs';
 import { FRAMINGS, MOTIONS, lookName, lookOf, shuffle, startGif, withLook } from './looks';
-import { keyOut } from './key';
+import { cutOut as removeBackgroundOf } from '../edit/cutout';
 import { pauseOn, subjectOf, usePaused } from './focus';
 import { WHOLE, type GifBox, type GifImage, type GifRecipe } from './recipe';
 
@@ -103,8 +103,9 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
       // A clip is kept as shot: keying every frame isn't built.
       if (im.source || im.kind) { out.push(im); continue; }
       // A new cut-out starts with the default shadow (a photo shown as shot has none).
-      try { out.push({ ...im, src: await store(await keyOut(im.src)), source: im.src, shadow: undefined }); }
-      catch { out.push(im); }
+      // The background remover (BiRefNet once set up, else the colour key): the picture back unchanged means it couldn't.
+      const cut = await removeBackgroundOf(im.src).catch(() => im.src);
+      out.push(cut !== im.src ? { ...im, src: cut, source: im.src, shadow: undefined } : im);
     }
     setBusy(false);
     return out;
@@ -146,7 +147,10 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
     b.x = Math.min(1 - b.w, Math.max(0, b.x)); b.y = Math.min(1 - b.h, Math.max(0, b.y));
     set({ ...gif, box: b });
   };
-  const photos = galleryPhotos(useEdits().library);
+  const library = useEdits().library;
+  // The brief's videos (intake keeps them), for a Video slot.
+  const videos = library.filter(m => m.kind === 'video');
+  const photos = galleryPhotos(library);
   const firstPhoto = photos[0]?.file ?? '';
   const motion = gif.motion ?? {};
   const timing = (k: 'hold' | 'move', lo: number, hi: number, name: string) => <label>
@@ -199,6 +203,9 @@ export function GifPanel({ slot, gif, onChange: set, inner, video }: { slot: str
     {layers}
     {asVideo && !gif.images.length && <p className="muted">Upload a video (MP4, MOV or WebM), or drop one on this panel.
       It plays muted, from its in point, for as long as you set.</p>}
+    {asVideo && videos.length > 0 && <><h4>From the brief</h4>
+      {videos.map(v => <button key={v.id} className="secondary" disabled={busy}
+        onClick={() => { setBusy(true); void clipOf(v.file).then(c => add(c)).catch(e => setSaid(String(e?.message ?? e))).finally(() => setBusy(false)); }}>{v.name}</button>)}</>}
     {!asVideo && <>
     <div className="st-row gif-look">
       <b>{lookName(gif.look) || 'Custom'}</b>

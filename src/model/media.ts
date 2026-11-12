@@ -14,7 +14,7 @@
 
 import { ZONE_LIST, photoUrl } from './compose';
 
-export type Kind = 'photo' | 'product' | 'brand' | 'wordmark' | 'social' | 'mark' | 'texture';
+export type Kind = 'photo' | 'product' | 'brand' | 'wordmark' | 'social' | 'mark' | 'texture' | 'video';
 
 export type Item = {
   id: string;

@@ -175,8 +175,14 @@ export async function intake(file: string, name: string, brand: string, campaign
         } else if (TEXT.test(f)) {
           result.documents.push({ name: path, text: (await readFile(f, 'utf8')).trim() });
         } else if (VIDEO.test(f)) {
-          const mb = Math.round((await stat(f)).size / 1024 / 1024);
-          result.skipped.push({ name: path, why: `video (${mb} MB): upload it on a social asset’s Video slot` });
+          // Kept as a video in the library (MP4, MOV, WebM): a social's Video slot picks it.
+          try {
+            result.media.push({ kind: 'video', name: leaf.replace(/\.[^.]+$/, ''), file: storeFile(await readFile(f)).src,
+              tags: [...tagsOf(path, brand, campaign, source), 'video'] });
+          } catch {
+            const mb = Math.round((await stat(f)).size / 1024 / 1024);
+            result.skipped.push({ name: path, why: `video (${mb} MB) in a format the studio doesn\u2019t play (MP4, MOV and WebM are kept)` });
+          }
         } else if (/\.pdf$/i.test(f)) {
           result.skipped.push({ name: path, why: 'a PDF document, not imported (a logo’s PDF is, when its name says logo)' });
         } else {

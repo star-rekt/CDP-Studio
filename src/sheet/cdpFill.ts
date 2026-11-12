@@ -31,7 +31,8 @@ function fit(v: string, board: string, said: string[]): string {
   return v;
 }
 
-const words = (s = '') => new Set(s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 2).map(w => w.replace(/s$/, '')));
+// Words and numbers ("Soul 92 W" is soul, 92, w: the numbers tell one product from its sibling).
+const words = (s = '') => new Set(s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 2 || /\d/.test(w)).map(w => w.length > 3 ? w.replace(/s$/, '') : w));
 const overlap = (a: string, b: string) => { const x = words(a), y = words(b); let k = 0; for (const w of x) if (y.has(w)) k++; return k / Math.max(1, x.size); };
 
 /** A lab frame's own slots, from its slot map (`<NAME>_FIGMA`: slot -> board layer) and its layout (each layer's words,
@@ -88,17 +89,39 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   const kind = (m: UserMedia) => reads[m.id]?.kind ?? (m.kind === 'photo' ? 'lifestyle' : m.kind === 'brand' ? 'logo' : m.kind);
   const lifestyle = files.filter(m => kind(m) === 'lifestyle' && !m.tags.includes('preview'));
   const shots = files.filter(m => kind(m) === 'product');
+  // Lifestyle photos spread: each placement takes one not yet used (its shape where it can), repeating only when
+  // they've run out; the rest go to the other assets first (photoOrder, the feed's deal).
+  const usedLife = new Set<string>();
+  const pickLife = (want: string) => {
+    const fresh = lifestyle.filter(m => !usedLife.has(m.id)), pool = fresh.length ? fresh : lifestyle;
+    const m = [...pool].sort((x, y) => +(reads[y.id]?.orientation === want) - +(reads[x.id]?.orientation === want))[0];
+    if (m) usedLife.add(m.id);
+    return m;
+  };
   // A product's own files: its SKU's style code in the file's name or tags, else its name in what the reader saw.
   const filesFor = (p: Content['products'][number]) => {
     const style = (p.sku ?? '').toUpperCase().split('-')[0];
+    const norm = (x = '') => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
     const score = (m: UserMedia) => {
       const hay = `${m.name} ${m.tags.join(' ')}`.toUpperCase();
       if (style.length >= 5 && hay.includes(style)) return 3;
-      return overlap(p.name, `${reads[m.id]?.product ?? ''} ${reads[m.id]?.about ?? ''}`) + overlap(p.name, m.name) * 0.5;
+      // What the reader saw it as: the product's very name, else how many of its words and numbers.
+      const named = reads[m.id]?.product ?? '';
+      if (named && norm(named) === norm(p.name)) return 2;
+      return overlap(p.name, named) + overlap(p.name, reads[m.id]?.about ?? '') * 0.25;
     };
-    const scored = [...shots, ...lifestyle].map(m => ({ m, s: score(m) })).filter(x => x.s >= 0.5);
-    // Product shots first (the boards' product slots are drawn for them), the main shot before its angles.
-    return scored.sort((a, b) => b.s - a.s || +(kind(a.m) !== 'product') - +(kind(b.m) !== 'product')
+    // Every word and number of the product's name must be there (Soul 92 W is not Soul 102).
+    // An angle that matches brings its main shot with it (a catalogue SKU's main view is named for the full model).
+    const mainOf = (m: UserMedia) => m.tags.includes('angle') ? shots.find(x => !x.tags.includes('angle') && x.name === m.name.replace(/ · angle \d+$/, '')) : undefined;
+    const all = [...shots, ...lifestyle].map(m => ({ m, s: score(m) }));
+    for (const x of [...all]) { const main = mainOf(x.m); const at = main && all.find(y => y.m === main); if (at && at.s < x.s) at.s = x.s; }
+    let scored = all.filter(x => x.s >= 1);
+    // None with every word: the best partial match (half its words at least), said.
+    if (!scored.length) { scored = all.filter(x => x.s >= 0.5); if (scored.length) notes.push(`${p.name}: no file named exactly for it; its closest pictures are used (check them)`); }
+    // Product shots before photos (a product section is drawn for its product); the brief's own files before the
+    // catalogue's; the best match, then the main shot before its angles.
+    return scored.sort((a, b) => +(kind(a.m) !== 'product') - +(kind(b.m) !== 'product') || +a.m.tags.includes('angle') - +b.m.tags.includes('angle') || b.s - a.s
+      || +a.m.tags.includes('from:catalogue') - +b.m.tags.includes('from:catalogue')
       || +a.m.tags.includes('angle') - +b.m.tags.includes('angle')).map(x => x.m);
   };
 
@@ -196,7 +219,7 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         const shape = (w: number, h: number) => w / h > 1.2 ? 'landscape' : w / h < 0.85 ? 'portrait' : 'square';
         slots.slice(0, 1).forEach(sl => {
           const want = shape(sl.box[2], sl.box[3]);
-          const m = [...lifestyle].sort((x, y) => +(reads[y.id]?.orientation === want) - +(reads[x.id]?.orientation === want))[0];
+          const m = pickLife(want);
           if (m) assign[`${id}/${sl.id}`] = m.id;
         });
       }
@@ -207,13 +230,14 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   // A desktop and its mobile (a PLP card, the LP) show one picture: the i-th of each, the same lifestyle photo in its
   // main picture slot (the largest).
   const mainSlot = (a: Sheet['assets'][number]) => heroSlot.get(a.id);
-  let used = 0;
   for (const [desk, mob] of [['plp-card-desktop', 'plp-card-mobile'], ['lp-desktop', 'lp-mobile']]) {
     const ds = assets.filter(a => a.format === desk), ms = assets.filter(a => a.format === mob);
     for (let i = 0; i < Math.max(ds.length, ms.length); i++) {
-      const m = lifestyle[(used++) % Math.max(1, lifestyle.length)]; if (!m) break;
+      const m = pickLife('landscape'); if (!m) break;
       for (const a of [ds[i], ms[i]]) { const slot = a && mainSlot(a); if (slot) assign[slot] = m.id; }
     }
   }
-  return { sheet: { ...sheet, assets, edits: { ...sheet.edits, text: texts }, reads, assign }, notes };
+  // Unplaced first; then, when they run out, the placed ones latest-first -- the email's hero last of all.
+  const photoOrder = [...lifestyle.filter(m => !usedLife.has(m.id)).map(m => m.id), ...[...usedLife].reverse()];
+  return { sheet: { ...sheet, assets, edits: { ...sheet.edits, text: texts }, reads, assign, photoOrder }, notes: [...new Set(notes)] };
 }

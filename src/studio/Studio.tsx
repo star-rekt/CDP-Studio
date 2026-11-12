@@ -290,7 +290,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const a = list[Math.min(i, list.length - 1)];
   const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
   // The brief's own files, fed into the slots (edit/feed.ts).
-  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id), reads: sheet.reads, assign: sheet.assign } : null,
+  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id), reads: sheet.reads, assign: sheet.assign, photoOrder: sheet.photoOrder } : null,
     [sheet.media, sheet.assets]);
   const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet), resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
     [sheet]);
@@ -643,7 +643,14 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     setFetching(false);
   };
 
+  // One create at a time: it now reads the brief and its files (a minute, with many), and a second press made a second campaign.
+  const creating = useRef(false);
   const create = async () => {
+    if (creating.current) return;
+    creating.current = true;
+    try { await createOnce(); } finally { creating.current = false; }
+  };
+  const createOnce = async () => {
     setBusy(true); setProblem('');
     const facts = cdp ? readCdpBrief(brief) : undefined;
     const brandTag = facts?.brand ?? '', campaignTag = (name.trim() || facts?.brand || 'campaign').slice(0, 60);
@@ -716,7 +723,8 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
         }
         // What each picture is (cached per file): which go in photo slots, which in product slots, which nowhere.
         const library = await listUserMedia().catch(() => [] as UserMedia[]);
-        const mine = library.filter(m => media.includes(m.id));
+        // (Videos aren't looked at: the reader reads pictures.)
+        const mine = library.filter(m => media.includes(m.id) && m.kind !== 'video');
         let reads: Record<string, FileRead> = {};
         if (mine.length) {
           setStep(`Looking at ${mine.length} picture${mine.length === 1 ? '' : 's'}…`);

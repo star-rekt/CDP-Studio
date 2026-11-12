@@ -205,6 +205,20 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), first real brief (Rossignol): fixes.**
+  - Product pictures: numbers count in a product's name ("Soul 92 W" isn't "Soul 102"; tokens under 3 letters were
+    dropped), every word must match (else the closest, said), a file the reader names exactly scores highest, and
+    product shots always come before photos, the brief's own before the catalogue's, a main shot before its angles
+    (an angle that matches brings its main view). Rossignol's Soul sections had both taken one action photo.
+  - Remove background is the user's call: nothing is cut out automatically (a lifestyle hero in a board's cut-out
+    slot was cut out of its photo). Picture's and the GIF panel's Remove background both use BiRefNet.
+  - Lifestyle photos spread: each placement the fill makes takes one not yet used; the feed deals the rest in an
+    order the fill gives (unplaced first, then the placed latest-first, the email's hero last), each shared set (a
+    paid set's three sizes) one turn, counted among the assets the fill didn't place. Rossignol: email hero, LP pair,
+    PLP pair, paid set and the stories on different photos until the six ran out; no social repeats the email hero.
+  - Video: intake keeps MP4, MOV and WebM (zipped too) in the media library as a `video` (the library dropped them:
+    it only took stored PNG/JPEG); a social's Video slot lists them under From the brief. Not looked at by the reader.
+  - Create runs once at a time (a second press while it works does nothing).
 - **2026-11-12 (branch `cdp-email-sections`), background remover: BiRefNet lite, on this machine.** The colour keyer
   (gif/key.ts) flooded out whatever matched the backdrop -- the white of VALLON's white glasses -- and stepped its
   edges. Products are now cut out by BiRefNet lite (MIT; half precision, 115 MB; ONNX Runtime and sharp in the
