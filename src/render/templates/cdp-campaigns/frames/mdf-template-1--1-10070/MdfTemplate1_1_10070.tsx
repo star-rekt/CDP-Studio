@@ -92,7 +92,7 @@ export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
     [MDF_TEMPLATE_1_1_10070_FIGMA["warm-by-nature-insulation-for-any-kind-of-cold-with-materials-built-to-last"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/warm-by-nature-insulation-for-any-kind-of-cold-with-materials-built-to-last`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["durable-down-hoodie"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/durable-down-hoodie`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["exceptional-warmth-and-abrasion-resistance-for-your-most-exposed-objectives"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/exceptional-warmth-and-abrasion-resistance-for-your-most-exposed-objectives`} contract="lab.text" layout={layout}

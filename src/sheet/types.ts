@@ -36,6 +36,8 @@ export type Copy = {
   qualifier?: string;   // 'on 3+ items, no code'
   code?: string;
   cta?: string;
+  /** A second button's words, where a design has two side by side (an LP hero). */
+  cta2?: string;
   body?: string;
   marquee?: string;
   /** A send's phase as a short urgency line: 'ENDS TODAY', 'ENDS TOMORROW',

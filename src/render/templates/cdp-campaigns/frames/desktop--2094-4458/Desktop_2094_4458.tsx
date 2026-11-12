@@ -281,7 +281,7 @@ export function Desktop_2094_4458({ asset }: { asset: SheetAsset }) {
     [DESKTOP_2094_4458_FIGMA["message"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/message`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [DESKTOP_2094_4458_FIGMA["men-s-rain-wind-ja"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-rain-wind-ja`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["header"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/header`} contract="lab.text" layout={layout}

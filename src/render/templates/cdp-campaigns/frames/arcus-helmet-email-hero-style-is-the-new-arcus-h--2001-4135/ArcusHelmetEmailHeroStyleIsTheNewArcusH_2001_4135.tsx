@@ -125,7 +125,7 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["start-your-safety-system-from-the-head-down-react-faster-and-control-your-ventilation-and-stay-safe-with-the-newest-arcus-helmet-from-poc"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/start-your-safety-system-from-the-head-down-react-faster-and-control-your-ventilation-and-stay-safe-with-the-newest-arcus-helmet-from-poc`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["email-buttons-v2/cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/email-buttons-v2/cta-up`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-up`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["goggle-chimneys"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/goggle-chimneys`} contract="lab.text" layout={layout}
@@ -167,7 +167,7 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["shop-new-arrivals"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/shop-new-arrivals`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}

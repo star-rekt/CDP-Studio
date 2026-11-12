@@ -262,7 +262,7 @@ function cdpCopy(format: string, i: number, c: CdpBrief): { copy: Copy; because:
   return {
     copy: said({
       title: slide?.headline ?? c.copy.headline, body: slide ? slide.body : c.copy.subheadline ?? c.copy.body,
-      cta: c.copy.cta,
+      cta: c.copy.cta, cta2: c.copy.cta2,
       ...(format === 'email-body' ? { subject: c.copy.subject, preview: c.copy.preview } : {}),
     }),
     because: slide ? `the brief scripts story slide ${i + 1}` : asked ? `the brief asks for it: ${asked}` : 'the brief asks for it',

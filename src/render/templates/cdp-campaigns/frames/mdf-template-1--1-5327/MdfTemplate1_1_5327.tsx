@@ -63,9 +63,9 @@ export function MdfTemplate1_1_5327({ asset }: { asset: SheetAsset }) {
     [MDF_TEMPLATE_1_1_5327_FIGMA["winter-is-better-shared-explore-organic-gear-for-shared-adventures-from-the-brand-that-knows-longevity-and-community"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/winter-is-better-shared-explore-organic-gear-for-shared-adventures-from-the-brand-that-knows-longevity-and-community`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["cta-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-2`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["cta-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-3`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["2607-south-3200-west-suite-a-salt-lake-city-ut-84119"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/2607-south-3200-west-suite-a-salt-lake-city-ut-84119`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_5327_FIGMA["bcakcountrycom-all-rights-reserved"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/bcakcountrycom-all-rights-reserved`} contract="lab.text" layout={layout}

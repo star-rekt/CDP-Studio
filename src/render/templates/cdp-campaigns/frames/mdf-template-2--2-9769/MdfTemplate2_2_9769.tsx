@@ -63,7 +63,7 @@ export function MdfTemplate2_2_9769({ asset }: { asset: SheetAsset }) {
     [MDF_TEMPLATE_2_2_9769_FIGMA["sl-rossignol-sets-a-new-standard-ph-level-up-with-the-latest-from-our-top-pick"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sl-rossignol-sets-a-new-standard-ph-level-up-with-the-latest-from-our-top-pick`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["men-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["women-s"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/women-s`} contract="lab.text" layout={layout}
@@ -83,21 +83,21 @@ export function MdfTemplate2_2_9769({ asset }: { asset: SheetAsset }) {
     [MDF_TEMPLATE_2_2_9769_FIGMA["find-your-flow-on-every-run-from-groomers-and-glades-to-open-bowls"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/find-your-flow-on-every-run-from-groomers-and-glades-to-open-bowls`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["cta-3"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-3`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["soul-92"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/soul-92`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["spirited-and-sporty-performance-that-sets-a-new-freeride-standard"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/spirited-and-sporty-performance-that-sets-a-new-freeride-standard`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["cta-4"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-4`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["vizion"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/vizion`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["effortless-precise-entry-for-control-down-every-descent"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/effortless-precise-entry-for-control-down-every-descent`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["cta-5"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-5`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["cta-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-6`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["2607-south-3200-west-suite-a-salt-lake-city-ut-84119"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/2607-south-3200-west-suite-a-salt-lake-city-ut-84119`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_2_9769_FIGMA["bcakcountrycom-all-rights-reserved"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/bcakcountrycom-all-rights-reserved`} contract="lab.text" layout={layout}

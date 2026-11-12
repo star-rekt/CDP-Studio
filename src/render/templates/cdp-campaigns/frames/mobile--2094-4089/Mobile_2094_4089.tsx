@@ -195,7 +195,7 @@ export function Mobile_2094_4089({ asset }: { asset: SheetAsset }) {
     [MOBILE_2094_4089_FIGMA["message"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/message`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
-      text={asset.copy.cta || l.text!.chars} />,
+      text={l.text!.chars} />,
     [MOBILE_2094_4089_FIGMA["men-s-rain-wind-ja"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/men-s-rain-wind-ja`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["the-hawk-has-landed"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-hawk-has-landed`} contract="lab.text" layout={layout}

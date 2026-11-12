@@ -15,7 +15,7 @@
  *  Same rules as brief.ts: keywords, never a required shape; anything missing
  *  is a gap to report, not a stop. */
 
-export type CdpCopy = { subject?: string; preview?: string; cta?: string; headline?: string; subheadline?: string; body?: string };
+export type CdpCopy = { subject?: string; preview?: string; cta?: string; cta2?: string; headline?: string; subheadline?: string; body?: string };
 
 export type CdpBrief = {
   brand: string;
@@ -181,7 +181,8 @@ function value(s: string): string | undefined {
 const COPY: [keyof CdpCopy, RegExp][] = [
   ['subject', /^(?:e-?mail\s+)?subject(?:\s+line)?\s*[:\-–]\s*(.+)$/i],
   ['preview', /^(?:preview|pre-?header)(?:\s+text)?\s*[:\-–]\s*(.+)$/i],
-  ['cta', /^(?:button(?:\s+copy)?|cta(?:\s+copy)?)\s*[:\-–]\s*(.+)$/i],
+  ['cta2', /^(?:secondary\s+(?:cta|button)(?:\s+copy)?|(?:button|cta)\s*2(?:\s+copy)?)\s*[:\-–]\s*(.+)$/i],
+  ['cta', /^(?:primary\s+)?(?:button(?:\s+copy)?|cta(?:\s+copy)?)\s*[:\-–]\s*(.+)$/i],
   ['subheadline', /^(?:hero\s+)?sub\s*-?\s*head(?:line|er)?(?:\s+text)?\s*[:\-–]\s*(.+)$/i],
   ['headline', /^(?:hero\s+headline|headline|below\s+hero\s+image)\s*[:\-–]\s*(.+)$/i],
   ['body', /^hero\s+body(?:\s+copy)?\s*[:\-–]\s*(.+)$/i],
