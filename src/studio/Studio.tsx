@@ -36,6 +36,7 @@ import { logosForBrand, wordmarkLogos } from '../model/brandLogos';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
 import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
+import { cdpHas } from '../render/templates/cdp-campaigns/Cdp';
 import { PlaceLens, lens } from '../edit/placeLens';
 import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
@@ -218,9 +219,20 @@ function Campaigns() {
     const t = templateId ?? s.templateId;
     const next = buildSheet(s.brief.text, t, s.name, s.brief.html, s.brief.ai, plan);
     const old = new Map(s.assets.map(a => [a.id, a]));
-    return { ...next, assets: next.assets.map(a => t === s.templateId && old.has(a.id)
-        ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a), edits: s.edits,
-      confirmed: s.confirmed, id: s.id, createdAt: s.createdAt, ...(s.media ? { media: s.media } : {}) };
+    const same = t === s.templateId;
+    const rebuilt: Sheet = { ...next, assets: next.assets.map(a => same && old.has(a.id)
+        // (Its copy too: the fill wrote the brief's into it.)
+        ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts, copy: old.get(a.id)!.copy } : a), edits: s.edits,
+      confirmed: s.confirmed, id: s.id, createdAt: s.createdAt, ...(s.media ? { media: s.media } : {}),
+      // What the fill read and placed stays: the brief's copy, its files, each slot's picture, the photo order.
+      ...(same ? { content: s.content, reads: s.reads, assign: s.assign, photoOrder: s.photoOrder } : {}) };
+    // An asset added to a CDP campaign is filled from the brief as Create filled the rest (the others as they are).
+    const added = rebuilt.assets.filter(a => !old.has(a.id));
+    if (!same || !s.content || !added.length || rebuilt.templateId !== 'cdp_campaigns') return rebuilt;
+    const filled = cdpFill({ ...rebuilt, assets: added }, s.content, s.reads ?? {}, library).sheet;
+    const fresh = new Map(filled.assets.map(a => [a.id, a]));
+    return { ...rebuilt, assets: rebuilt.assets.map(a => fresh.get(a.id) ?? a), edits: { ...rebuilt.edits, text: filled.edits.text },
+      assign: filled.assign, photoOrder: s.photoOrder };
   });
   // Fewer than one removes the type. An email and its header are one: a
   // send's header is its email's top, so their counts go together.
@@ -270,7 +282,9 @@ function Campaigns() {
         })}
       </ul>
       <div className="st-under">
-        <AddType have={formats} offered={template?.formats.map(f => f.format) ?? []} onAdd={addType} />
+        <AddType have={formats} onAdd={addType} offered={(template?.formats.map(f => f.format) ?? [])
+          // A CDP campaign offers CDP's own assets, not the sale templates' types.
+          .filter(f => sheet.templateId !== 'cdp_campaigns' || cdpHas(f) || f === 'email-hero')} />
         <button className="st-ghost st-fine-go" title="Every asset by type, side by side, with precise moves, alignment and backgrounds"
           onClick={() => { select(null); setFine(true);
             setOpen(formats.find(f => sheet.assets.some(a => a.format === f && statusOf(sheet, a) !== 'done')) ?? formats[0]); }}>Fine-tune</button>
