@@ -15,7 +15,9 @@
  *  Same rules as brief.ts: keywords, never a required shape; anything missing
  *  is a gap to report, not a stop. */
 
-export type CdpCopy = { subject?: string; preview?: string; cta?: string; cta2?: string; headline?: string; subheadline?: string; body?: string };
+export type CdpCopy = { subject?: string; preview?: string; cta?: string; cta2?: string; headline?: string; subheadline?: string; body?: string;
+  /** The brand page's introduction, and its heading ("Intro copy (ABOUT VALLON): …"). */
+  intro?: string; introTitle?: string };
 
 export type CdpBrief = {
   brand: string;
@@ -236,6 +238,9 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
       const v = m && value(m[1]);
       if (v) copy[key] = v;
     }
+    // "Intro copy (ABOUT VALLON): Original eyewear…": the brand page's introduction and its heading.
+    const intro = /^(?:brand\s+)?intro(?:duction)?(?:\s+copy)?\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.{40,})$/i.exec(line);
+    if (intro && value(intro[2]) && !copy.intro) { copy.intro = value(intro[2]); if (intro[1]) copy.introTitle = value(intro[1]); }
     // "Slide 1: "For Every Turn." / The all-new…", or several "Frame n:" on one line.
     for (const m of line.matchAll(/\b(?:slide|frame)\s*(\d+)\s*:\s*(.+?)(?=\b(?:slide|frame)\s*\d+\s*:|$)/gi)) {
       const at = Number(m[1]) - 1;

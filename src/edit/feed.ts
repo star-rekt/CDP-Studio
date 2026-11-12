@@ -38,12 +38,17 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
   const products = mine.filter(m => m.kind === 'product');
   const main = products.filter(m => !m.tags.includes('angle'));
   const logos = mine.filter(m => m.kind === 'brand');
-  // The asset's background takes the asset's photo; any other photo slot the next ones along.
+  // The asset's background takes the asset's photo, a framed photo the next, numbered tiles and
+  // products the ones after in turn; any other photo slot one by its name.
   const role = (slot: string) => {
-    const own = slot.slice(assetId.length);
-    return /\/background\//.test(own) ? 0 : /\/frame\//.test(own) ? 1 : hash(own);
+    const own = slot.startsWith(assetId) ? slot.slice(assetId.length) : slot;
+    const n = /\/(?:tile|product)-(\d+)\//.exec(own);
+    return /\/background\//.test(own) ? 0 : /\/frame\//.test(own) ? 1 : n ? Number(n[1]) + 1 : hash(own);
   };
-  const deal = (list: UserMedia[], slot: string) => list.length ? list[(at + role(slot)) % list.length].file : undefined;
+  // Content an asset shares with another (the brand page's desktop and mobile: `cplp/...`) is dealt
+  // the same on both.
+  const deal = (list: UserMedia[], slot: string) =>
+    list.length ? list[((slot.startsWith(`${assetId}/`) ? at : 0) + role(slot) - (/\/product-\d+\//.test(slot) ? 2 : 0)) % list.length].file : undefined;
   return {
     // A decorative panel, a layout's light ground or the box behind a block of copy keeps its own picture.
     photo: slot => /\/(panel|ground|product|collage|text-container)\//.test(slot) ? undefined : deal(photos, slot),

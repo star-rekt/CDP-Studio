@@ -487,6 +487,16 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         if (card.copy.title) briefTexts[`${id}/header`] = card.copy.title;
         if (card.copy.body) briefTexts[`${id}/subhead`] = card.copy.body;
       }
+      // The brand page (Cplp.tsx, one content for desktop and mobile): the brand's introduction and
+      // the products the brief names ("Ski Aviators Polarized - Backcountry Item #VAO000H - $168.95").
+      if (cdp?.deliverables.length && /^lp-(?:desktop|mobile)$/.test(f.format)) {
+        const cid = id.replace(/^lp-(?:desktop|mobile)/, 'cplp');
+        if (cdp.copy.intro) briefTexts[`${cid}/about/body`] = cdp.copy.intro;
+        if (cdp.copy.introTitle) briefTexts[`${cid}/about/title`] = cdp.copy.introTitle;
+        const names = cdp.blocks.map(b => (b.tagline ?? '').split(/\s+[-–]\s+/)[0].replace(/\s*\b(?:backcountry\s+)?item\s*#.*$/i, '').trim()
+          || (/^hero\s+product\b/i.test(b.title) ? '' : b.title)).filter(Boolean).slice(0, 4);
+        names.forEach((name, i) => { briefTexts[`${cid}/product-${i + 1}/name`] = name; });
+      }
     });
   }
 

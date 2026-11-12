@@ -9,3 +9,10 @@ export const SOCIAL_LAYOUTS = [
   { id: 'layout-4', name: 'Product on a light photo' },
   { id: 'layout-5', name: 'Product on torn paper' },
 ] as const;
+
+/** The brand page's module layouts (Cplp.tsx). */
+export const CPLP_LAYOUTS = [
+  { id: 'cplp-right', name: 'Brand page · Card Hero, image right' },
+  { id: 'cplp-left', name: 'Brand page · Card Hero, image left' },
+  { id: 'cplp-billboard', name: 'Brand page · Brand Billboard' },
+] as const;

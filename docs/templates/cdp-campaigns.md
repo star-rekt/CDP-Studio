@@ -205,6 +205,16 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the brand page (CPLP) as ContentStack modules**
+  (`Cplp.tsx`): one content, drawn at the page's width -- desktop and mobile share their slots
+  (`cplp/<scope>/...`), so a line or a picture changed on one changes on both. Top to bottom: the hero
+  (a Card Hero, copy panel beside the picture, image right or left -- 232:14663 / 232:14698 -- or the
+  Brand Billboard, picture full width with the logo centred); About (the brief's intro and its heading,
+  now read: "Intro copy (ABOUT VALLON): ..."); a Grid of Cards (three tiles); a Card Full Width (the
+  story); a Product Grid (the brief's SKUs, cut out, named from the brief's product lines). The brief's
+  photos are dealt to the hero, story and tiles, the same on both widths. The pickers list the three
+  layouts first; the boards' whole pages stay as "Board · ...". A new campaign's LP is the module page.
+  - **Brand Billboard** as its own asset (`brand-billboard`, 1440 x 480): picture full width, logo centred.
 - **2026-11-12 (branch `cdp-email-sections`), no brief photos in the LPs' decorative lines**: the LP
   boards' "Decorative Line" pictures (1232 x 55, above and below the copy) are photo slots, and as PNGs
   read as cut-out slots, so the feeder put the brief's products in them. A strip (longer than six

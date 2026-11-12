@@ -1,6 +1,6 @@
 import { DESIGNS as NAMED_SALE } from '../render/templates/named-sale/designs';
 import { DESIGNS as CDP } from '../render/templates/cdp-campaigns/designs';
-import { SOCIAL_FORMATS, SOCIAL_LAYOUTS } from '../render/templates/cdp-campaigns/socialLayouts';
+import { SOCIAL_FORMATS, SOCIAL_LAYOUTS, CPLP_LAYOUTS } from '../render/templates/cdp-campaigns/socialLayouts';
 
 /** Board-authored alternatives. Counts always come from the brief or manual plan;
  *  these are choices for each instance, never instructions to create instances. */
@@ -78,7 +78,10 @@ export const SITE_VARIANTS: Record<string, Record<string, { id: string; name: st
     .filter(f => f !== 'email-body' && CDP.filter(d => d.format === f).length > 1)
     .map(f => [f, CDP.filter(d => d.format === f).map(d => ({ id: d.id, name: d.name }))])),
     // Socials: the five coded layouts at every size, not the boards' frames.
-    ...Object.fromEntries([...SOCIAL_FORMATS].map(f => [f, SOCIAL_LAYOUTS.map(l => ({ id: l.id, name: l.name }))])) },
+    ...Object.fromEntries([...SOCIAL_FORMATS].map(f => [f, SOCIAL_LAYOUTS.map(l => ({ id: l.id, name: l.name }))])),
+    // The brand page: its module layouts first, then the boards' whole pages.
+    ...Object.fromEntries(['lp-desktop', 'lp-mobile'].map(f => [f, [...CPLP_LAYOUTS.map(l => ({ id: l.id, name: l.name })),
+      ...CDP.filter(d => d.format === f).map(d => ({ id: d.id, name: `Board · ${d.name}` }))]])) },
 };
 
 /** Designs saved under an earlier id, and the board design each now is: Bump
