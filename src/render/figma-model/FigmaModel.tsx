@@ -11,7 +11,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 type Color = { r: number; g: number; b: number; a: number };
 type Paint = { type: string; visible?: boolean; opacity?: number; blendMode?: string; color?: Color;
   scaleMode?: string; imageRef?: string; imageTransform?: number[][]; scalingFactor?: number;
-  gradientHandlePositions?: { x: number; y: number }[]; gradientStops?: { color: Color; position: number }[] };
+  gradientHandlePositions?: { x: number; y: number }[]; gradientStops?: { color: Color; position: number }[];
+  filters?: { exposure?: number; contrast?: number; saturation?: number } };
 type Effect = { type: string; visible?: boolean; radius: number; color?: Color; offset?: { x: number; y: number }; spread?: number };
 type TypeStyle = { fontFamily?: string; fontPostScriptName?: string; fontWeight?: number; fontSize?: number; italic?: boolean;
   textAlignHorizontal?: string; textAlignVertical?: string; letterSpacing?: number; lineHeightPx?: number; lineHeightPercentFontSize?: number;
@@ -35,13 +36,26 @@ export type Captured = { slug: string; images: Record<string, string>; svgs: Rec
 
 const VECTOR = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'LINE', 'REGULAR_POLYGON']);
 const rgba = (c?: Color, o = 1) => c ? `rgba(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)}, ${+(c.a * o).toFixed(4)})` : 'transparent';
-const blend = (m?: string) => !m || m === 'PASS_THROUGH' || m === 'NORMAL' ? undefined : m.toLowerCase().replace(/_/g, '-') as CSSProperties['mixBlendMode'];
+const blend = (m?: string) => !m || m === 'PASS_THROUGH' || m === 'NORMAL' ? undefined : m === 'LINEAR_DODGE' ? 'plus-lighter' : m.toLowerCase().replace(/_/g, '-') as CSSProperties['mixBlendMode'];
 const shown = (p: { visible?: boolean }) => p.visible !== false;
 const sizeOf = (n: FNode) => ({ w: n.size?.x ?? n.absoluteBoundingBox?.width ?? 0, h: n.size?.y ?? n.absoluteBoundingBox?.height ?? 0 });
 
 /** One fill as a layer of its own (its opacity and blend apply to it alone), the frame's shape. */
-function FillLayer({ p, w, h, ctx, radius }: { p: Paint; w: number; h: number; ctx: Captured; radius?: CSSProperties['borderRadius'] }) {
-  const base: CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, opacity: p.opacity ?? 1, mixBlendMode: blend(p.blendMode), pointerEvents: 'none' };
+function FillLayer(props: { p: Paint; w: number; h: number; ctx: Captured; radius?: CSSProperties['borderRadius'] }) {
+  const { p, radius } = props;
+  // Linear burn (b + s - 1, which CSS lacks) = invert(invert(b) + invert(s)): invert what is behind, add the
+  // inverted paint (any paint type, its opacity kept), invert back.
+  if (p.blendMode === 'LINEAR_BURN') {
+    const flip: CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', backdropFilter: 'invert(1)' };
+    return <><div style={flip} /><div style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', filter: 'invert(1)', mixBlendMode: 'plus-lighter' }}>
+      <FillLayerOne {...props} p={{ ...p, blendMode: undefined }} /></div><div style={flip} /></>;
+  }
+  return <FillLayerOne {...props} />;
+}
+function FillLayerOne({ p, w, h, ctx, radius }: { p: Paint; w: number; h: number; ctx: Captured; radius?: CSSProperties['borderRadius'] }) {
+  // An image paint's own adjustments (Figma's Basic image filters), as CSS filters.
+  const fl = p.filters, adj = fl ? [fl.exposure ? `brightness(${2 ** fl.exposure})` : '', fl.contrast ? `contrast(${1 + fl.contrast})` : '', fl.saturation ? `saturate(${1 + fl.saturation})` : ''].filter(Boolean).join(' ') : '';
+  const base: CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, opacity: p.opacity ?? 1, mixBlendMode: blend(p.blendMode), pointerEvents: 'none', ...(adj ? { filter: adj } : {}) };
   if (p.type === 'SOLID') return <div style={{ ...base, opacity: 1, background: rgba(p.color, p.opacity ?? 1) }} />;
   if (p.type === 'GRADIENT_LINEAR' && p.gradientHandlePositions && p.gradientStops) {
     // The gradient line from handle 0 to handle 1, in the box's own px: CSS's angle and its stops along it.
@@ -56,10 +70,16 @@ function FillLayer({ p, w, h, ctx, radius }: { p: Paint; w: number; h: number; c
     return <div style={{ ...base, background: `linear-gradient(${angle.toFixed(2)}deg, ${stops})` }} />;
   }
   if (p.type === 'GRADIENT_RADIAL' && p.gradientHandlePositions && p.gradientStops) {
-    const [c, e1, e2] = p.gradientHandlePositions;
-    const rx = Math.hypot((e1.x - c.x) * w, (e1.y - c.y) * h), ry = Math.hypot((e2.x - c.x) * w, (e2.y - c.y) * h);
+    // The handles are the circle's centre and the ends of two axes -- an ellipse, turned or skewed as the handles lie.
+    // A circle of N px drawn big enough to cover the box, mapped onto those axes (its last colour carries on past the rim).
+    const [c, e1, e2] = p.gradientHandlePositions, N = 40;
+    const ux = (e1.x - c.x) * w / N, uy = (e1.y - c.y) * h / N, vx = (e2.x - c.x) * w / N, vy = (e2.y - c.y) * h / N;
     const stops = p.gradientStops.map(s => `${rgba(s.color)} ${(s.position * 100).toFixed(2)}%`).join(', ');
-    return <div style={{ ...base, background: `radial-gradient(${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${(c.x * 100).toFixed(2)}% ${(c.y * 100).toFixed(2)}%, ${stops})` }} />;
+    return <div style={{ ...base, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: 2 * N, height: 2 * N, transformOrigin: '0 0',
+        transform: `matrix(${ux}, ${uy}, ${vx}, ${vy}, ${c.x * w - N * (ux + vx)}, ${c.y * h - N * (uy + vy)})`,
+        background: `radial-gradient(circle closest-side at 50% 50%, ${stops})` }} />
+    </div>;
   }
   if (p.type === 'IMAGE' && p.imageRef) {
     const src = ctx.images[p.imageRef];
@@ -90,6 +110,14 @@ function look(n: FNode, isText: boolean): CSSProperties {
   const shadows = fx.filter(e => e.type === 'DROP_SHADOW' || e.type === 'INNER_SHADOW')
     .map(e => `${e.type === 'INNER_SHADOW' ? 'inset ' : ''}${e.offset?.x ?? 0}px ${e.offset?.y ?? 0}px ${e.radius}px ${e.spread ?? 0}px ${rgba(e.color)}`);
   const blur = fx.find(e => e.type === 'LAYER_BLUR'), bg = fx.find(e => e.type === 'BACKGROUND_BLUR');
+  // A drop shadow follows the shape the picture paints (a cut-out product casts its own outline), not its box.
+  const cutout = !isText && !n.children?.length && (n.fills ?? []).some(p => shown(p) && p.type === 'IMAGE')
+    && fx.some(e => e.type === 'DROP_SHADOW') && fx.every(e => e.type !== 'DROP_SHADOW' || !e.spread);
+  if (cutout) {
+    const fxs = [...fx.filter(e => e.type === 'DROP_SHADOW').map(e => `drop-shadow(${e.offset?.x ?? 0}px ${e.offset?.y ?? 0}px ${e.radius / 2}px ${rgba(e.color)})`), ...(blur ? [`blur(${blur.radius / 2}px)`] : [])];
+    return { borderRadius: r, overflow: n.clipsContent ? 'hidden' : undefined, opacity: n.opacity ?? 1, mixBlendMode: blend(n.blendMode), filter: fxs.join(' '),
+      ...(bg ? { backdropFilter: `blur(${bg.radius / 2}px)` } : {}) };
+  }
   return { borderRadius: r, overflow: n.clipsContent ? 'hidden' : undefined, opacity: n.opacity ?? 1, mixBlendMode: blend(n.blendMode),
     ...(shadows.length && !isText ? { boxShadow: shadows.join(', ') } : {}),
     ...(shadows.length && isText ? { textShadow: fx.filter(e => e.type === 'DROP_SHADOW').map(e => `${e.offset?.x ?? 0}px ${e.offset?.y ?? 0}px ${e.radius}px ${rgba(e.color)}`).join(', ') } : {}),
@@ -112,8 +140,11 @@ function textStyle(t: TypeStyle): CSSProperties {
   const fill = (t.fills ?? []).filter(shown)[0];
   return { fontFamily: t.fontFamily ? `"${t.fontFamily}"` : undefined, fontWeight: t.fontWeight, fontStyle: t.italic ? 'italic' : undefined,
     fontSize: t.fontSize, letterSpacing: t.letterSpacing !== undefined ? `${t.letterSpacing}px` : undefined,
-    lineHeight: t.lineHeightUnit === 'PIXELS' && t.lineHeightPx ? `${t.lineHeightPx}px`
-      : t.lineHeightUnit === 'FONT_SIZE_%' && t.lineHeightPercentFontSize ? `${t.lineHeightPercentFontSize / 100}` : undefined,
+    // A line given as a percent of the font size is whole px as Figma sets it (115% of 50 is 57, 125% of 54 is 68: float arithmetic, then round);
+    // the font's own line (INTRINSIC_%) likewise; a px line is kept as given.
+    lineHeight: t.lineHeightUnit === 'INTRINSIC_%' && t.lineHeightPx ? `${Math.round(t.lineHeightPx)}px`
+      : t.lineHeightUnit === 'PIXELS' && t.lineHeightPx ? `${t.lineHeightPx}px`
+      : t.lineHeightUnit === 'FONT_SIZE_%' && t.lineHeightPercentFontSize && t.fontSize ? `${Math.round(t.lineHeightPercentFontSize / 100 * t.fontSize)}px` : undefined,
     textTransform: t.textCase === 'UPPER' ? 'uppercase' : t.textCase === 'LOWER' ? 'lowercase' : t.textCase === 'TITLE' ? 'capitalize' : undefined,
     textDecoration: t.textDecoration === 'UNDERLINE' ? 'underline' : t.textDecoration === 'STRIKETHROUGH' ? 'line-through' : undefined,
     color: fill?.type === 'SOLID' ? rgba(fill.color, fill.opacity ?? 1) : undefined };
@@ -122,13 +153,15 @@ function textStyle(t: TypeStyle): CSSProperties {
 /** A text node's characters, split into runs by their style overrides. */
 function TextRuns({ n, text }: { n: FNode; text: string }) {
   const o = n.characterStyleOverrides ?? [], table = n.styleOverrideTable ?? {};
-  if (!o.length || text !== n.characters) return <>{text}</>;
+  // Figma's forced line break (U+2028) is a break in the text; CSS only breaks on \n.
+  const nl = (v: string) => v.replace(/[\u2028\u2029]/g, '\n');
+  if (!o.length || text !== n.characters) return <>{nl(text)}</>;
   const runs: ReactNode[] = [];
   let from = 0;
   for (let i = 1; i <= text.length; i++) {
     if (i === text.length || (o[i] ?? 0) !== (o[from] ?? 0)) {
       const t = table[String(o[from] ?? 0)];
-      runs.push(<span key={from} style={t ? textStyle({ ...t, fills: t.fills ?? n.style?.fills ?? n.fills }) : undefined}>{text.slice(from, i)}</span>);
+      runs.push(<span key={from} style={t ? textStyle({ ...t, fills: t.fills ?? n.style?.fills ?? n.fills }) : undefined}>{nl(text.slice(from, i))}</span>);
       from = i;
     }
   }
@@ -138,7 +171,10 @@ function TextRuns({ n, text }: { n: FNode; text: string }) {
 /** What assembly changes: a text's words; a layer's picture -- its topmost image fill (its other fills,
  *  a gradient over it, stay), drawn to fill the layer (cover) or whole (contain) within a band of it;
  *  a layer hidden (out of its auto layout, which closes up). */
-export type ImageOverride = { src: string; fit: 'cover' | 'contain'; band?: [number, number] };
+export type ImageOverride = { src: string; fit: 'cover' | 'contain'; band?: [number, number];
+  /** The picture's own edit, inside its layer (which stays, and clips): its angle in degrees, its zoom (1 = fitted),
+   *  its offset as a fraction of the layer. `upright`: the layer's own Figma turn is cancelled, its centre kept. */
+  rotate?: number; zoom?: number; pan?: [number, number]; upright?: boolean };
 /** A logo layer swapped: for the brief's logo file, or the brand's name set as a wordmark (dark or white). */
 export type LogoOverride = { src?: string; wordmark?: string; dark?: boolean };
 export type Overrides = { text?: Record<string, string>; image?: Record<string, ImageOverride>; hidden?: Record<string, boolean>; logo?: Record<string, LogoOverride> };
@@ -151,6 +187,14 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
   const inFlow = !!parent?.layoutMode && parent.layoutMode !== 'NONE' && n.layoutPositioning !== 'ABSOLUTE';
   const isText = n.type === 'TEXT';
   const logo = over.logo?.[n.id];
+  // A turned layer in auto layout takes the room of its turned bounds (not its own w x h); it is drawn turned inside that room.
+  if (inFlow && n.relativeTransform && Math.abs(n.relativeTransform[0][1]) > 1e-6 && !over.image?.[n.id]?.upright) {
+    const [[a, b], [c, d]] = n.relativeTransform, bw = Math.abs(a) * w + Math.abs(b) * h, bh = Math.abs(c) * w + Math.abs(d) * h;
+    const minx = Math.min(0, a * w, b * h, a * w + b * h), miny = Math.min(0, c * w, d * h, c * w + d * h);
+    return <div style={{ position: 'relative', flexShrink: 0, width: bw, height: bh }}>
+      <Node n={{ ...n, layoutPositioning: 'ABSOLUTE', relativeTransform: [[a, b, -minx], [c, d, -miny]] }} ctx={ctx} parent={parent} over={over} depth={depth} />
+    </div>;
+  }
   const style: CSSProperties = { position: inFlow || !parent ? 'relative' : 'absolute', boxSizing: 'border-box', flexShrink: 0, ...look(n, isText) };
 
   // Where it sits.
@@ -169,7 +213,12 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
       if (H !== 'LEFT_RIGHT' && H !== 'SCALE') style.width = w;
       if (V !== 'TOP_BOTTOM' && V !== 'SCALE') style.height = h;
     } else {
-      Object.assign(style, { left: 0, top: 0, width: w, height: h, transformOrigin: '0 0', transform: `matrix(${a}, ${c}, ${b}, ${d}, ${tx}, ${ty})` });
+      if (VECTOR.has(n.type) && !plain) {
+        // Figma's SVG of a turned or flipped vector is already drawn in its rendered orientation: place its upright bounds, don't turn it again.
+        const bw = Math.abs(a) * w + Math.abs(b) * h, bh = Math.abs(c) * w + Math.abs(d) * h;
+        Object.assign(style, { left: tx + (a * w + b * h) / 2 - bw / 2, top: ty + (c * w + d * h) / 2 - bh / 2, width: bw, height: bh, transform: 'none' });
+      } else if (over.image?.[n.id]?.upright) Object.assign(style, { left: tx + (a * w + b * h) / 2 - w / 2, top: ty + (c * w + d * h) / 2 - h / 2, width: w, height: h, transform: 'none' });
+      else Object.assign(style, { left: 0, top: 0, width: w, height: h, transformOrigin: '0 0', transform: `matrix(${a}, ${c}, ${b}, ${d}, ${tx}, ${ty})` });
     }
   } else if (inFlow && parent) {
     // As a flex item: fixed, hug (its own content) or fill (the parent's room).
@@ -180,10 +229,16 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
     else if (along === 'FIXED') style[row ? 'width' : 'height'] = row ? w : h;
     if (across === 'FILL' || n.layoutAlign === 'STRETCH') style.alignSelf = 'stretch';
     else if (across === 'FIXED') style[row ? 'height' : 'width'] = row ? h : w;
+    // A flip (mirrored layer) is kept in flow too: the box takes its place in the flow, its content mirrored about its centre.
+    const [[fa, fb], [fc, fd]] = n.relativeTransform ?? [[1, 0], [0, 1]];
+    if (Math.abs(fb) < 1e-6 && Math.abs(fc) < 1e-6 && (fa < 0 || fd < 0)) style.transform = `scale(${fa < 0 ? -1 : 1}, ${fd < 0 ? -1 : 1})`;
     // A text that hugs in an axis sizes to its words there.
     if (isText && sh === 'FIXED') style.width = w;
+    // A text never shrinks below its own lines, even in a fixed-height row (it overflows, as in Figma).
+    if (isText && row && n.style?.textAutoResize !== 'NONE') style.minHeight = 'max-content';
   } else {
     style.width = w; // the frame itself
+    if (!n.layoutMode || n.layoutMode === 'NONE') style.height = h; // without auto layout a frame keeps its size
   }
 
   // Its own layout: an auto-layout frame lays its children out in flow.
@@ -203,6 +258,8 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
     if (hugW && !inFlow) style.width = 'max-content';
     if (hugW && inFlow) delete style.width;
     if (hugH) { delete style.height; if (!inFlow && style.transform) style.height = undefined; }
+    // An empty hugging frame has nothing to hug: it keeps its size.
+    if ((hugW || hugH) && !(n.children ?? []).some(c => shown(c) && !over.hidden?.[c.id])) { if (hugH) style.height = h; if (hugW) style.width = w; box.padding = 0; }
   }
 
   const fills = (n.fills ?? []).filter(shown);
@@ -271,9 +328,14 @@ function Replaced({ id, image, radius }: { id: string; image: ImageOverride; rad
     const f = requestAnimationFrame(measure); void document.fonts?.ready.then(() => requestAnimationFrame(measure));
     return () => cancelAnimationFrame(f);
   }, [image.src, image.fit]);
-  return <div ref={ref} data-override-image={id} data-fit={image.fit} style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', background: image.fit === 'contain' ? ground : undefined }}>
+  // The picture's own pan, turn and zoom, about the layer's centre; the layer clips it.
+  const [zm, rot, pan] = [image.zoom ?? 1, image.rotate ?? 0, image.pan ?? [0, 0]];
+  const edited = zm !== 1 || rot !== 0 || pan[0] !== 0 || pan[1] !== 0;
+  return <div ref={ref} data-override-image={id} data-fit={image.fit} style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none', background: image.fit === 'contain' ? ground : undefined, overflow: edited ? 'hidden' : undefined }}>
+    <div style={{ position: 'absolute', inset: 0, ...(edited ? { transform: `translate(${pan[0] * 100}%, ${pan[1] * 100}%) rotate(${rot}deg) scale(${zm})` } : {}) }}>
     <div style={{ position: 'absolute', left: '4%', right: '4%', top: `${band[0] * 100}%`, bottom: `${(1 - band[1]) * 100}%`,
       background: `url("${image.src}") center / ${image.fit} no-repeat`, ...(image.fit === 'cover' ? { left: 0, right: 0, top: 0, bottom: 0 } : {}) }} />
+    </div>
   </div>;
 }
 

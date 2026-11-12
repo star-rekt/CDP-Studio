@@ -54,6 +54,7 @@
 @font-face { font-family: "Flama"; font-weight: 800; font-style: normal; font-display: block; src: url("/fonts/Flama-Extrabold.woff"); }
 @font-face { font-family: "Flama"; font-weight: 900; font-style: normal; font-display: block; src: url("/fonts/Flama-Black.woff"); }
 @font-face { font-family: "Flama"; font-weight: 550; font-style: italic; font-display: block; src: url("/fonts/Flama-BookItalic.woff"); }
+@font-face { font-family: "Flama Condensed"; font-weight: 600; font-style: normal; font-display: block; src: url("/fonts/FlamaCondensed-Book.woff"); }
 @font-face { font-family: "Flama Condensed"; font-weight: 550; font-style: normal; font-display: block; src: url("/fonts/FlamaCondensed-Book.woff"); }
 @font-face { font-family: "Flama Condensed"; font-weight: 650; font-style: normal; font-display: block; src: url("/fonts/FlamaCondensed-Medium.woff"); }
 @font-face { font-family: "Flama Condensed"; font-weight: 700; font-style: normal; font-display: block; src: url("/fonts/FlamaCondensed-Semibold.woff"); }

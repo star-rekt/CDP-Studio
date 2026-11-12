@@ -30,3 +30,6 @@ data/gif-cache/
 
 # What each brief file is, as Claude read it (server/understand.ts): a per-machine cache
 data/media-understanding.json
+
+# Figma-model score outputs (scripts/figma-model-score.mjs)
+public/figma-model/*/score/

@@ -55,6 +55,7 @@ import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
 import { understand, correct, type FileIn } from './understand.ts';
 import { plan, type PlanIn } from './planner.ts';
+import { briefContent } from './content.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX, LOCATE } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
@@ -399,6 +400,15 @@ const server = createServer(async (req, res) => {
         return send(200, { ok: await media.remove(id) });
     }
 
+    // A Figma-model run's overrides, saved back from the editor (?model=<slug>&run=<run>&edit=1).
+    const fm = url.pathname.match(/^\/api\/figma-model\/([\w-]+)\/runs\/([\w-]+)$/);
+    if (fm && req.method === 'PUT') {
+      const j = JSON.parse(await body(req, 4_000_000)) as { over?: unknown };
+      if (!j || typeof j !== 'object' || !j.over || typeof j.over !== 'object') return send(400, { error: 'no overrides' });
+      await writeFile(join(PUBLIC, 'figma-model', fm[1], 'runs', `${fm[2]}.json`), JSON.stringify(j, null, 1) + '\n');
+      return send(200, { ok: true });
+    }
+
     if (url.pathname === '/api/figma-token') {
       if (req.method === 'GET') return send(200, gallery.tokenStatus());
       if (req.method === 'PUT') {
@@ -522,6 +532,13 @@ const server = createServer(async (req, res) => {
       if (!file || !['lifestyle', 'product', 'logo', 'finished', 'reference', 'texture'].includes(kind ?? '')) return send(400, { error: 'file and kind' });
       await correct(file, kind as 'logo');
       return send(200, { ok: true });
+    }
+    // A brief's content by role (content.ts): one small call, verbatim; the app checks it.
+    if (url.pathname === '/ai/content' && req.method === 'POST') {
+      const { brief } = JSON.parse(await body(req)) as { brief?: string };
+      if (!brief?.trim()) return send(400, { error: 'no brief' });
+      const r = await briefContent(brief);
+      return r.content ? send(200, r) : send(502, r);
     }
     if (url.pathname === '/ai/plan' && req.method === 'POST') {
       const input = JSON.parse(await body(req, 8_000_000)) as PlanIn;

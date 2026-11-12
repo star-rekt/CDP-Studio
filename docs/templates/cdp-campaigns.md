@@ -205,6 +205,23 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer on every CDP board.** All 35 lab
+  frames captured whole (`scripts/figma-capture.mjs`, node ids from each lab `source.json`) and scored
+  against Figma's own render (`scripts/figma-model-score.mjs`). 34 of 35 now score 96.75%-99.84% (lowest:
+  LP mobile 96.75, basic email 97.42, POC 97.90). Renderer rules added, each Figma semantics, none per board:
+  a frame without auto layout keeps its fixed height (the root had none, so plain frames drew 0 px tall);
+  linear burn (invert the backdrop, add the inverted paint, invert back) and linear dodge (`plus-lighter`);
+  radial gradients from all three handles (rotated/skewed ellipses); a flipped layer in auto layout keeps
+  its flip; a turned layer in auto layout takes its turned bounds; a turned or flipped vector is placed
+  upright (Figma's SVG is already turned); U+2028/2029 break lines; image-paint exposure, contrast and
+  saturation (highlights, shadows, temperature, tint not yet); percent and intrinsic line heights rounded
+  to whole px as Figma does; an empty hugging auto-layout frame keeps its stored size; text never shrinks
+  below its lines in a fixed row; a drop shadow on a cut-out image follows its alpha. Flama Condensed 600
+  maps to the Book cut (no Basic cut on hand). Image edits: an image override takes `rotate`, `zoom`,
+  `pan`, `upright` (cancels the layer's Figma turn, centre kept); `?model=<slug>&run=<run>&edit=1` edits
+  them and saves via `PUT /api/figma-model/:slug/runs/:run`. MDF_Template_2's frame moved to `167:4668`
+  (`1:898` is gone from the L.L.Bean file). Picture Story_3 (`24:4124`) scores 12.8%: Figma's render of it
+  is now 96.7% transparent (it scored 99.66% in the lab earlier), so the board changed in Figma.
 - **2026-11-12 (branch `cdp-email-sections`), the Figma-model renderer: gate 3, VALLON into the POC email**
   (captured whole: untouched 97.18% to Figma's render; the lab's copy 97.78%). The labeller, still with
   nothing per template: a product row is a later row with a product-name heading, copy and a sizeable
