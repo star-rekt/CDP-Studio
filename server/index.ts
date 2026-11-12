@@ -55,6 +55,7 @@ import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
 import { understand, correct, type FileIn } from './understand.ts';
 import { briefContent } from './content.ts';
+import { conceptsFor, type TemplateIn } from './concepts.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX, LOCATE } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
@@ -62,6 +63,7 @@ import * as sessions from './sessions.ts';
 import * as media from './media.ts';
 import * as photoAnalysis from './photoAnalysis.ts';
 import * as gallery from './figmaGallery.ts';
+import { modelImage } from './figmaModelImages.ts';
 import * as logos from './figmaLogos.ts';
 import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
 import { gifFor } from './gif/route.ts';
@@ -399,6 +401,16 @@ const server = createServer(async (req, res) => {
         return send(200, { ok: await media.remove(id) });
     }
 
+    // A Figma-model template's picture: from disk, or fetched from Figma the first time (figmaModelImages.ts).
+    const fi = url.pathname.match(/^\/api\/figma-model\/img\/([\w-]+)\/([0-9a-f]+)$/);
+    if (fi && req.method === 'GET') {
+      const file = await modelImage(fi[1], fi[2]);
+      if (!file) return send(404, { error: 'no such template picture' });
+      res.writeHead(200, { 'content-type': file.endsWith('.png') ? 'image/png' : file.endsWith('.gif') ? 'image/gif' : 'image/jpeg',
+        'cache-control': 'max-age=31536000, immutable', 'x-content-type-options': 'nosniff' });
+      return res.end(await readFile(file));
+    }
+
     // A Figma-model run's overrides, saved back from the editor (?model=<slug>&run=<run>&edit=1).
     const fm = url.pathname.match(/^\/api\/figma-model\/([\w-]+)\/runs\/([\w-]+)$/);
     if (fm && req.method === 'PUT') {
@@ -537,6 +549,13 @@ const server = createServer(async (req, res) => {
       if (!brief?.trim()) return send(400, { error: 'no brief' });
       const r = await briefContent(brief);
       return r.content ? send(200, r) : send(502, r);
+    }
+
+    // Concept tags for templates (concepts.ts): one call for those not yet read, kept by slug + facts hash.
+    if (url.pathname === '/ai/concepts' && req.method === 'POST') {
+      const { templates, images } = JSON.parse(await body(req)) as { templates?: TemplateIn[]; images?: boolean };
+      if (!Array.isArray(templates) || !templates.length) return send(400, { error: 'no templates' });
+      return send(200, await conceptsFor(templates, { images: !!images }));
     }
 
     if (url.pathname === '/ai/brief' && req.method === 'POST') {

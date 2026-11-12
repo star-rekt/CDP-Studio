@@ -14,6 +14,7 @@ import { checkContent, type Content } from '../src/model/briefContent.ts';
 import type { Captured } from '../src/render/figma-model/FigmaModel.tsx';
 import type { FileRead, Sheet } from '../src/sheet/types.ts';
 import { openPage, SETTLED } from '../server/shot.ts';
+import { reviewInPage, reviewFromAssembly, scoreOf, type Flag } from '../src/render/figma-model/review.ts';
 
 const [slug, session, run, origin = 'http://localhost:5188'] = process.argv.slice(2);
 const ROOT = process.cwd(), DIR = join(ROOT, 'public', 'figma-model', slug);
@@ -45,7 +46,7 @@ console.log('sections:', a.sections.map(s => `${s.name}=${s.kind}`).join(', '));
 const W = data.document.absoluteBoundingBox!.width;
 const page = await openPage(`${origin}/?model=${encodeURIComponent(slug)}&run=${encodeURIComponent(run)}`, W, 2000);
 const out = join(DIR, 'runs', `${run}.png`);
-let checks: { overlaps: string[]; overflows: string[] };
+let checks: { overlaps: string[]; overflows: string[] }, measured: Flag[];
 try {
   const m = await page.eval(SETTLED, { ms: 60_000, what: 'the run never finished rendering' }) as { w: number; h: number; failed?: string };
   if (m?.failed) throw new Error(m.failed);
@@ -61,10 +62,15 @@ try {
     const overflows = texts.filter(t => (t.dataset.figmaText === 'NONE' && t.scrollHeight > t.clientHeight + 2) || clipped(t)).map(t => t.textContent.trim().slice(0, 40));
     return { overlaps, overflows };
   })()`) as typeof checks;
+  measured = await page.eval(reviewInPage(Object.keys(a.over.text ?? {})), { ms: 60_000, what: 'the review never finished' }) as Flag[];
   writeFileSync(out, await page.screenshot({ clip: { x: 0, y: 0, width: m.w, height: m.h, scale: 1 }, ms: 60_000, what: 'no screenshot' }));
 } finally { await page.close(); }
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', out, '-i', join(DIR, 'figma.png'), '-filter_complex',
   '[0]scale=600:-2[a];[1]scale=600:-2[b];[a]pad=1200:max(ih\\,3200):0:0:white[p];[p][b]overlay=600:0', join(DIR, 'runs', `${run}-compare.png`)]);
 console.log(`checks: ${checks.overlaps.length} copy over a product picture${checks.overlaps.length ? ` (${checks.overlaps.join(' | ')})` : ''}; ${checks.overflows.length} text spilling out${checks.overflows.length ? ` (${checks.overflows.join(' | ')})` : ''}`);
 console.log('needs a look:', a.needs);
+const review = scoreOf([...measured, ...reviewFromAssembly(a.needs, a.over)]);
+writeFileSync(join(DIR, 'runs', `${run}.review.json`), JSON.stringify(review, null, 1));
+console.log(`review: ${review.score}/100${review.flags.length ? ' (needs review)' : ''}`);
+for (const f of review.flags) console.log(`  ${f.word}: ${f.detail}${f.node ? ` [${f.node}]` : ''}`);
 console.log(`files: ${join(DIR, 'runs', `${run}-compare.png`)} (the brief | the template), ${out}`);

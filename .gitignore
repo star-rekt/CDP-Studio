@@ -33,3 +33,8 @@ data/media-understanding.json
 
 # Figma-model score outputs (scripts/figma-model-score.mjs)
 public/figma-model/*/score/
+
+# Concept tags per Figma-model template, and per-brief content, as Claude read them (server/concepts.ts)
+data/figma-model-concepts.json
+# Figma-model template pictures: fetched from Figma on first use (server/figmaModelImages.ts)
+public/figma-model/*/img/

@@ -7,7 +7,7 @@ import { BcBasicEmailTemplate_2094_5656 } from './frames/bc-basic-email-template
 import { GogglesEmailSkusTbc_2015_14558 } from './frames/goggles-email-skus-tbc--2015-14558/GogglesEmailSkusTbc_2015_14558';
 import { ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135 } from './frames/arcus-helmet-email-hero-style-is-the-new-arcus-h--2001-4135/ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135';
 import { MdfTemplate2_2_9769 } from './frames/mdf-template-2--2-9769/MdfTemplate2_2_9769';
-import { MdfTemplate2_1_898 } from './frames/mdf-template-2--1-898/MdfTemplate2_1_898';
+import { MdfTemplate2_167_4668 } from './frames/mdf-template-2--167-4668/MdfTemplate2_167_4668';
 import { HeroNewarrivalsTextOnly_1_155 } from './frames/hero-newarrivals-text-only--1-155/HeroNewarrivalsTextOnly_1_155';
 import { HeroBestsellersTextOnly_1_172 } from './frames/hero-bestsellers-text-only--1-172/HeroBestsellersTextOnly_1_172';
 import { HeroGhpicksTextOnly_1_188 } from './frames/hero-ghpicks-text-only--1-188/HeroGhpicksTextOnly_1_188';
@@ -44,7 +44,7 @@ export const COMPONENTS: Record<string, ComponentType<{ asset: SheetAsset }>> = 
   GogglesEmailSkusTbc_2015_14558,
   ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135,
   MdfTemplate2_2_9769,
-  MdfTemplate2_1_898,
+  MdfTemplate2_167_4668,
   HeroNewarrivalsTextOnly_1_155,
   HeroBestsellersTextOnly_1_172,
   HeroGhpicksTextOnly_1_188,

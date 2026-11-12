@@ -84,7 +84,8 @@ function FillLayerOne({ p, w, h, ctx, radius }: { p: Paint; w: number; h: number
     </div>;
   }
   if (p.type === 'IMAGE' && p.imageRef) {
-    const src = ctx.images[p.imageRef];
+    // Through the server: from disk, or fetched from Figma the first time (server/figmaModelImages.ts).
+    const src = ctx.images[p.imageRef] ? `/api/figma-model/img/${ctx.slug}/${p.imageRef}` : undefined;
     if (!src) return null;
     // FILL: cover; FIT: contain; TILE: repeat at its scale; CROP / STRETCH: the image transform's window onto the image.
     if (p.scaleMode === 'FIT') return <div style={{ ...base, background: `url("${src}") center / contain no-repeat` }} />;
@@ -312,13 +313,20 @@ function Node({ n, ctx, parent, over, depth = 0 }: { n: FNode; ctx: Captured; pa
 /** A cover photo's framing that keeps its subject (each person or piece of gear) whole and clear of the
  *  words and buttons laid over its layer: every offset and a few zooms tried, the least covered kept.
  *  W x H the layer, iw x ih the photo, keep the subject's boxes (0-1 of the photo), avoid rects in the layer. */
-function frameAround(W: number, H: number, iw: number, ih: number, keep: Box[], avoid: [number, number, number, number][]) {
+function frameAround(W: number, H: number, iw: number, ih: number, keep: Box[], avoid: [number, number, number, number][], heads: Box[] = []) {
   let best = { cost: Infinity, dw: 0, dh: 0, ox: 0, oy: 0 };
   for (const z of [1, 1.1, 1.2, 1.35, 1.5]) {
     const s = Math.max(W / iw, H / ih) * z, dw = iw * s, dh = ih * s;
     for (let fx = 0; fx <= 10; fx++) for (let fy = 0; fy <= 10; fy++) {
       const ox = (W - dw) * fx / 10, oy = (H - dh) * fy / 10;
       let cost = (z - 1) + 0.2 * (Math.abs(fx - 5) + Math.abs(fy - 5)) / 10;
+      // A head: wholly in frame and clear of the words, far above anything else.
+      for (const [x, y, w, h] of heads) {
+        const r = [ox + x * dw, oy + y * dh, w * dw, h * dh], area = r[2] * r[3] || 1;
+        const inside = Math.max(0, Math.min(r[0] + r[2], W) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], H) - Math.max(r[1], 0));
+        cost += 40 * (1 - inside / area);
+        for (const a of avoid) cost += 40 * Math.max(0, Math.min(r[0] + r[2], a[0] + a[2]) - Math.max(r[0], a[0])) * Math.max(0, Math.min(r[1] + r[3], a[1] + a[3]) - Math.max(r[1], a[1])) / area;
+      }
       for (const [x, y, w, h] of keep) {
         const r = [ox + x * dw, oy + y * dh, w * dw, h * dh], area = r[2] * r[3] || 1;
         const inside = Math.max(0, Math.min(r[0] + r[2], W) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], H) - Math.max(r[1], 0));
@@ -375,7 +383,7 @@ function Replaced({ id, image, radius }: { id: string; image: ImageOverride; rad
         .filter(b => b.width > 0 && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom)
         .map(b => [(b.left - r.left) * k - PAD, (b.top - r.top) * k - PAD, b.width * k + 2 * PAD, b.height * k + 2 * PAD] as [number, number, number, number]);
       const keep = a.parts.length ? a.parts : [a.subject];
-      const f = frameAround(el.offsetWidth, el.offsetHeight, img.naturalWidth, img.naturalHeight, keep, avoid);
+      const f = frameAround(el.offsetWidth, el.offsetHeight, img.naturalWidth, img.naturalHeight, keep, avoid, a.regions.filter(g => g.kind === 'head').map(g => g.box));
       setCrop(`${f.ox}px ${f.oy}px / ${f.dw}px ${f.dh}px`);
     })().finally(() => pending(-1));
     return () => { live = false; };

@@ -205,6 +205,25 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), design pick, review score, template pictures on demand.**
+  - Design pick (`figma-model/facts.ts`, `pick.ts`, `server/concepts.ts`, `scripts/figma-model-pick.mts <session>`):
+    deterministic facts per captured template (family, product rows, picture slots and what each wants,
+    GIF slots, copy room, logos); a hard filter drops every design a brief can't fill without forcing (more
+    product rows than products, cut-out slots without product shots, photo slots without photos, copy past
+    whole-sentence cuts); the rest rank by concept tags (one batched Claude call for all templates, cached in
+    `data/figma-model-concepts.json`) and fit. LP desktop design 2 stays the default; design 1 is a
+    placeholder, never picked. Socials are out (the 5 coded layouts, decided).
+  - Review (`figma-model/review.ts`, printed by the brief script, `runs/<run>.review.json`): a score from
+    100 down by flag -- Missing 25, Cropped/Overlap/Spill 15, Rotated/Forced 10, Cut/Wordmark 5. Measured in
+    the page: copy over a picture or a face, text spilling, a picture drawn turned, a head not wholly in
+    frame or a subject under half in, an empty slot. Forced needs assembly to record weak matches.
+  - Cover photos are framed with heads wholly in and clear of the words, above everything else (VALLON: a
+    head 2% in frame is now 85%).
+  - Template pictures aren't in git: `/api/figma-model/img/<slug>/<ref>` serves them from disk or fetches
+    them from Figma with the app's token the first time (`server/figmaModelImages.ts`); `img/` is ignored.
+  - MDF_Template_2 (L.L.Bean) is `167:4668` (its frame moved; `1:898` is gone): compiled and integrated
+    from the new node, sections and hero (`heroes.json`) carried across. The lab's integrate now checks every
+    frame before deleting anything (it used to fail half-way with the frames and pictures already removed).
 - **2026-11-12 (branch `cdp-email-sections`), socials checked: all 5 layouts x story/1x1/4x5/9x16.** Socials stay
   on the coded layouts (decided: 5 for paid social, one design across its 3 sizes; 5 for story). All 20 drawn
   from the VALLON brief through the export page; the paid sizes share one photo and copy per layout. Two fixes:
