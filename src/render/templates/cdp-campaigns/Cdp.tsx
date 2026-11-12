@@ -10,11 +10,11 @@ import { COMPONENTS } from './components';
 import { cdpDesign, cdpOwnParts, cdpSectionOf, CDP_SECONDARY } from './sections';
 import { CdpSocial, SOCIAL_FORMATS } from './Social';
 import { CdpHpCard } from './HpCard';
-import { CdpCplp, CdpBillboard, isCplp } from './Cplp';
+import { CdpCplp, CdpCplpModule, CPLP_FORMATS } from './Cplp';
 import { CdpBanner, BANNER_FORMATS } from './Banners';
 
 /** Whether the boards have a design for this format. */
-export const cdpHas = (format: string) => format === 'hp-card' || format === 'brand-billboard' || format === 'secondary-email' || BANNER_FORMATS.has(format)
+export const cdpHas = (format: string) => format === 'hp-card' || CPLP_FORMATS.has(format) || format === 'secondary-email' || BANNER_FORMATS.has(format)
   || DESIGNS.some(d => d.format === format);
 
 export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
@@ -22,9 +22,10 @@ export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
   if (SOCIAL_FORMATS.has(asset.format)) return <CdpSocial asset={asset} design={design} />;
   // The homepage card is coded (HpCard.tsx): the board's card frame is a blank placeholder.
   if (asset.format === 'hp-card') return <CdpHpCard asset={asset} />;
-  // The brand page as ContentStack modules (Cplp.tsx); a board design (design-N) as it was.
-  if (/^lp-(?:desktop|mobile)$/.test(asset.format) && isCplp(design)) return <CdpCplp asset={asset} design={design} />;
-  if (asset.format === 'brand-billboard') return <CdpBillboard asset={asset} />;
+  // The brand page: its modules, each an asset (Cplp.tsx), and the page as their preview; a board's
+  // whole page (design-N) as it was.
+  if (CPLP_FORMATS.has(asset.format)) return <CdpCplpModule asset={asset} design={design} />;
+  if (/^lp-(?:desktop|mobile)$/.test(asset.format) && !/^design-\d+$/.test(design ?? '')) return <CdpCplp asset={asset} design={design} />;
   if (BANNER_FORMATS.has(asset.format)) return <CdpBanner asset={asset} />;
   // A secondary email: one of the secondary blocks, drawn whole.
   if (asset.format === 'secondary-email') {

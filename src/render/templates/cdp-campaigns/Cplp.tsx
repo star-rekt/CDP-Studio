@@ -1,148 +1,136 @@
-/** CDP's brand page (CPLP) as ContentStack modules, from the ContentStack Component Library
- *  (Card Hero 232:14663 desktop, 232:14698 mobile; Card Full Width 34:85048): one set of
- *  content drawn at the page's width -- the desktop and mobile assets share their slots
- *  (`cplp/...`), so a line or a picture changed on one is changed on both.
+/** The brand page (CPLP) as its ContentStack modules, each an asset of its own, and the page as a
+ *  preview of them in place (the user, 2026-11-12: "each module as an asset").
  *
- *  The modules, top to bottom:
- *   - the hero: a Card Hero (copy panel beside the picture, image right or left) or the Brand
- *     Billboard (a full-width picture, the brand's logo centred);
- *   - About: the brand's introduction (Expanding Text);
- *   - Shop by: a Grid of Cards, a picture and a label each;
- *   - the story: a Card Full Width (picture, header, line, button);
- *   - the products: a Product Grid of the brief's SKUs, cut out.
- *  Every picture is a photo slot (the brief's photos and products are fed into them), every line
- *  of copy editable, the logo a logo slot. */
-import type { CSSProperties, ReactNode } from 'react';
+ *  Modules (one content each; a module's desktop and mobile share it):
+ *   - Brand Billboard (`brand-billboard`, 3x1, 1440 x 480): a lifestyle photo, the brand's wordmark
+ *     centred, an optional line (the Rossignol board's CPLP hero).
+ *   - Callout (`cplp-callout` 1400 x 700, `cplp-callout-mobile` 360 x 568): the Card Hero (232:14663,
+ *     232:14698) -- a copy panel (eyebrow, headline, line, one or two buttons) beside the picture,
+ *     image right or left.
+ *   - Category card (`cplp-card`, 1440 x 480): a label on Sandstone (the board's "Men's Skis"), or on a
+ *     photo.
+ *   - Brand logo (`brand-logo`, 320 x 150): the wordmark, white or black.
+ *  The page (`lp-desktop` 1280, `lp-mobile` 360) is the preview: Backcountry's page chrome, the
+ *  billboard, About (the brief's intro), the category cards, the callouts, the site's own product
+ *  grid -- drawn from the same content as the module assets, so it is what they'll look like together.
+ *
+ *  Content ids: `cplp/<scope>/<module>/<slot>` (module: billboard, callout-N, card-N, page); the
+ *  render plan of whichever asset is that module says what's in them (edit/feed.ts). */
+import { useContext, type CSSProperties, type ReactNode } from 'react';
 import type { SheetAsset } from '../../../sheet/types';
 import { Picture } from '../../../edit/Picture';
 import { Editable, Ground } from '../../../edit/Editable';
+import { FeedCtx } from '../../../edit/feed';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { Logo, BC_LOGO } from './Social';
-import { CPLP_LAYOUTS } from './socialLayouts';
+import { cplpRoot, cplpIndex } from './cplpIds';
 
-/** The board designs (design-N) stay as they were; anything else is the module page. */
-export const isCplp = (variant?: string) => !/^design-\d+$/.test(variant ?? '');
+export { cplpRoot, cplpIndex, cplpModule, CPLP_FORMATS } from './cplpIds';
 
 const S = '/cdp-social/';
-const PH = { hero: `${S}f875b2944ef55451292f9e313280942bbbfb81a9.jpg`, a: `${S}82e0db47355d6dcb7949d9ce84a276e4775333ba.jpg`,
-  b: `${S}33928d3549c0e9a91d591b55c6700de532f165f6.jpg`, c: `${S}170f805e308c00e8816b6888512e052d06f2dea9.jpg`,
-  product: `${S}26bc97bdccf1f66a2eba29f307cb91745a031b33.png` };
-const INK = '#000000', PANEL = '#F3F3F3', WHITE = '#FFFFFF';
+const PH = { hero: `${S}f875b2944ef55451292f9e313280942bbbfb81a9.jpg`, callout: `${S}82e0db47355d6dcb7949d9ce84a276e4775333ba.jpg`,
+  card: `${S}33928d3549c0e9a91d591b55c6700de532f165f6.jpg` };
+const INK = '#000000', PANEL = '#F3F3F3', WHITE = '#FFFFFF', SANDSTONE = '#F4EDE1';
 const serif = '"Tiempos Headline", Georgia, serif', sans = 'Flama, "Aktiv Grotesk", system-ui, sans-serif';
 const condensed = '"Flama Condensed", Flama, system-ui, sans-serif';
+const t = (size: number, family: string, weight: number, extra: CSSProperties = {}): CSSProperties =>
+  ({ fontFamily: family, fontWeight: weight, fontSize: size, lineHeight: 1.2, color: INK, margin: 0, ...extra });
 
-/** The content id both the desktop and the mobile page draw from. */
-export const cplpId = (assetId: string) => assetId.replace(/^lp-(?:desktop|mobile)/, 'cplp');
-
-export function CdpCplp({ asset, design }: { asset: SheetAsset; design?: string }) {
-  const W = asset.size[0], mobile = W < 700, id = cplpId(asset.id);
-  const layout = CPLP_LAYOUTS.find(l => l.id === design)?.id ?? 'cplp-right';
-  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
+type Ctx = { asset: SheetAsset; root: string; brand: string; logoSrc: string; zone: ReturnType<typeof photoFor> };
+const ctxOf = (asset: SheetAsset): Ctx => {
   const brand = asset.media.brands?.[0] || '', item = brand ? find(brand) : undefined;
-  const logoSrc = item?.kind === 'brand' ? item.file : BC_LOGO;
-  const pad = mobile ? 24 : 64, inner = W - 2 * pad;
-  const t = (size: number, family: string, weight: number, extra: CSSProperties = {}): CSSProperties =>
-    ({ fontFamily: family, fontWeight: weight, fontSize: size, lineHeight: 1.2, color: INK, margin: 0, ...extra });
-  const line = (key: string, value: string, style: CSSProperties) => <Editable id={`${id}/${key}`} style={style}>{value}</Editable>;
-  // A button: its shape, its label (editable) on it.
-  const button = (key: string, label: string, dark = true) => <div style={{ background: dark ? INK : WHITE, borderRadius: 3,
-    padding: mobile ? '10px 24px' : '13px 32px', display: 'inline-block' }}>
-    <Editable id={`${id}/${key}`} style={{ ...t(mobile ? 16 : 18, sans, 650, { color: dark ? WHITE : INK }), whiteSpace: 'nowrap' }}>{label}</Editable>
+  return { asset, root: cplpRoot(asset.id), brand, logoSrc: item?.kind === 'brand' ? item.file : BC_LOGO,
+    zone: ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0) };
+};
+const photo = (c: Ctx, id: string, w: number, h: number, src: string, style: CSSProperties = {}) =>
+  <Picture id={id} zone={c.zone} initialSrc={src} slot style={{ position: 'relative', width: w, height: h, overflow: 'hidden', flex: 'none', ...style }} />;
+const line = (id: string, value: string, style: CSSProperties) => <Editable id={id} style={style}>{value}</Editable>;
+const button = (id: string, label: string, k: number) => <div style={{ background: INK, borderRadius: 3, padding: `${13 * k}px ${32 * k}px`, display: 'inline-block' }}>
+  <Editable id={id} style={t(18 * k, sans, 650, { color: WHITE, whiteSpace: 'nowrap' })}>{label}</Editable></div>;
+
+/** The Brand Billboard, at any width (3x1). */
+function Billboard({ c, W, H }: { c: Ctx; W: number; H: number }) {
+  const id = `${c.root}/billboard`;
+  return <div style={{ position: 'relative', width: W, height: H, overflow: 'hidden', background: INK, flex: 'none' }}>
+    {photo(c, `${id}/background/photo`, W, H, PH.hero, { position: 'absolute', left: 0, top: 0 })}
+    <Logo id={`${id}/brand/0`} src={c.logoSrc} fill={WHITE} alt={c.brand || 'Backcountry'} b={{ left: W * 0.25, top: H * 0.3, width: W * 0.5, height: H * 0.34 }} />
+    <Editable id={`${id}/line`} style={{ position: 'absolute', left: W * 0.1, top: H * 0.72, width: W * 0.8, textAlign: 'center',
+      ...t(H * 0.065, sans, 600, { color: WHITE, textShadow: '0 2px 12px rgba(0,0,0,.35)' }) }}>{''}</Editable>
   </div>;
-  const photo = (key: string, w: number, h: number, src: string, extra: CSSProperties = {}) =>
-    <Picture id={`${id}/${key}`} zone={zone} initialSrc={src} slot style={{ position: 'relative', width: w, height: h, overflow: 'hidden', flex: 'none', ...extra }} />;
-  const section = (children: ReactNode, style: CSSProperties = {}) =>
-    <div style={{ position: 'relative', width: W, boxSizing: 'border-box', ...style }}>{children}</div>;
-
-  const headline = asset.copy.title || `Introducing ${brand || 'the brand'}`, sub = asset.copy.body || '';
-  const cta = asset.copy.cta || 'Shop Now', cta2 = asset.copy.cta2;
-  // The Card Hero's copy panel: eyebrow, headline, line, one or two buttons (the module's own type).
-  const copyPanel = (w: number, h: number) => <div style={{ width: w, height: h, background: PANEL, boxSizing: 'border-box', flex: 'none',
-    padding: mobile ? '24px' : '0 64px', display: 'flex', flexDirection: 'column', justifyContent: mobile ? 'flex-start' : 'center', gap: mobile ? 12 : 16 }}>
-    {line('hero/eyebrow', (brand || 'Brand').toUpperCase(), t(mobile ? 28 : 34, condensed, 650, { letterSpacing: '0.02em' }))}
-    {line('hero/headline', headline, t(mobile ? 40 : 60, serif, 400, { lineHeight: 1.05 }))}
-    {sub && line('hero/line', sub, t(mobile ? 18 : 22, sans, 600, { lineHeight: 1.45 }))}
-    <div style={{ display: 'flex', gap: 16, marginTop: mobile ? 8 : 16 }}>{button('hero/cta', cta)}{cta2 && button('hero/cta-2', cta2)}</div>
-  </div>;
-
-  const heroH = mobile ? 568 : Math.round(W / 2);
-  const hero = layout === 'cplp-billboard'
-    // The Brand Billboard: the picture full width (3:1 on desktop, 4:3 on mobile), the logo on it, centred.
-    ? section(<>
-        {photo('hero/background/photo', W, mobile ? 270 : Math.round(W / 3), PH.hero)}
-        <Logo id={`${id}/hero/brand/0`} src={logoSrc} fill={WHITE} alt={brand || 'Backcountry'}
-          b={{ left: W * 0.3, top: (mobile ? 270 : W / 3) * 0.3, width: W * 0.4, height: (mobile ? 270 : W / 3) * 0.4 }} />
-        <div style={{ padding: `${mobile ? 24 : 40}px ${pad}px`, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
-          {line('hero/headline', headline, t(mobile ? 34 : 52, serif, 400))}
-          {sub && line('hero/line', sub, t(mobile ? 18 : 22, sans, 600))}
-          <div style={{ display: 'flex', gap: 16, marginTop: 8 }}>{button('hero/cta', cta)}{cta2 && button('hero/cta-2', cta2)}</div>
-        </div>
-      </>)
-    : mobile
-      ? section(<>{photo('hero/background/photo', W, 270, PH.hero)}{copyPanel(W, heroH - 270)}</>)
-      : section(<div style={{ display: 'flex', flexDirection: layout === 'cplp-left' ? 'row-reverse' : 'row' }}>
-          {copyPanel(Math.round(W * 3 / 7), heroH)}{photo('hero/background/photo', W - Math.round(W * 3 / 7), heroH, PH.hero)}
-        </div>);
-
-  const about = section(<div style={{ padding: `${mobile ? 40 : 72}px ${pad}px`, display: 'flex', flexDirection: 'column', gap: 16,
-    maxWidth: mobile ? undefined : 960, margin: '0 auto', textAlign: mobile ? 'left' : 'center', boxSizing: 'border-box' }}>
-    {line('about/title', `About ${brand || 'the brand'}`, t(mobile ? 28 : 34, condensed, 650, { letterSpacing: '0.02em', textTransform: 'uppercase' }))}
-    {line('about/body', 'The brand’s introduction.', t(mobile ? 16 : 20, sans, 400, { lineHeight: 1.6 }))}
-  </div>);
-
-  // A Grid of Cards: square tiles, three across on desktop, two on mobile.
-  const n = 3, cols = mobile ? 2 : 3, gap = mobile ? 12 : 24, tile = Math.floor((inner - gap * (cols - 1)) / cols);
-  const tiles = section(<div style={{ padding: `0 ${pad}px ${mobile ? 40 : 72}px` }}>
-    {line('tiles/title', `Shop ${brand || 'the brand'}`, t(mobile ? 28 : 34, condensed, 650, { letterSpacing: '0.02em', textTransform: 'uppercase', marginBottom: 24 }))}
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${tile}px)`, gap }}>
-      {Array.from({ length: n }, (_, i) => <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {photo(`tile-${i + 1}/photo`, tile, tile, [PH.a, PH.b, PH.c][i])}
-        {line(`tile-${i + 1}/label`, ['New Arrivals', 'Best Sellers', 'Shop All'][i], t(mobile ? 16 : 20, sans, 650))}
-      </div>)}
-    </div>
-  </div>);
-
-  // A Card Full Width: the picture, then its header, a line and a button.
-  const storyH = mobile ? Math.round(inner * 0.75) : Math.round(inner * 0.45);
-  const story = section(<div style={{ padding: `0 ${pad}px ${mobile ? 40 : 72}px`, display: 'flex', flexDirection: 'column', gap: 12 }}>
-    {photo('story/frame/photo', inner, storyH, PH.c)}
-    {line('story/header', headline, t(mobile ? 22 : 26, sans, 700, { marginTop: 12 }))}
-    {line('story/line', sub || 'A line about the story.', t(mobile ? 16 : 20, sans, 400))}
-    <div style={{ marginTop: 8 }}>{button('story/cta', cta)}</div>
-  </div>);
-
-  // A Product Grid: the brief's SKUs, cut out on light cards, a name under each.
-  const pc = mobile ? 2 : 4, pw = Math.floor((inner - gap * (pc - 1)) / pc);
-  const products = section(<div style={{ padding: `0 ${pad}px ${mobile ? 48 : 80}px` }}>
-    {line('products/title', 'Featured products', t(mobile ? 28 : 34, condensed, 650, { letterSpacing: '0.02em', textTransform: 'uppercase', marginBottom: 24 }))}
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${pc}, ${pw}px)`, gap }}>
-      {Array.from({ length: 4 }, (_, i) => <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ background: PANEL, width: pw, height: pw, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {photo(`product-${i + 1}/product/photo`, Math.round(pw * 0.86), Math.round(pw * 0.86), PH.product, { background: 'transparent' })}
-        </div>
-        {line(`product-${i + 1}/name`, 'Product name', t(mobile ? 15 : 17, sans, 600))}
-      </div>)}
-    </div>
-  </div>);
-
-  return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, position: 'relative', background: WHITE }}>
-    {hero}{about}{tiles}{story}{products}
-  </Ground>;
 }
 
-/** The Brand Billboard on its own (the brief's "Brand Billboard"): a full-width picture, the logo centred. */
-export function CdpBillboard({ asset }: { asset: SheetAsset }) {
-  const [W, H] = asset.size, id = asset.id;
-  const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
-  const brand = asset.media.brands?.[0] || '', item = brand ? find(brand) : undefined;
-  return <Ground id={`${id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: INK }}>
-    <Picture id={`${id}/background/photo`} zone={zone} initialSrc={PH.hero} slot style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
-    <Logo id={`${id}/brand/0`} src={item?.kind === 'brand' ? item.file : BC_LOGO} fill={WHITE} alt={brand || 'Backcountry'}
-      b={{ left: W * 0.3, top: H * 0.24, width: W * 0.4, height: H * 0.36 }} />
-    {/* A line under the logo: the brief's subheadline (editable; empty it to leave the logo alone). */}
-    <Editable id={`${id}/line`} style={{ position: 'absolute', left: W * 0.1, top: H * 0.68, width: W * 0.8, textAlign: 'center',
-      fontFamily: sans, fontWeight: 600, fontSize: H * 0.07, color: WHITE, textShadow: '0 2px 12px rgba(0,0,0,.35)' }}>
-      {asset.copy.body || asset.copy.title || brand || 'Backcountry'}</Editable>
+/** A Callout: the Card Hero, desktop (copy panel beside the picture) or mobile (picture over the panel). */
+function Callout({ c, n, W, mobile, left }: { c: Ctx; n: number; W: number; mobile: boolean; left: boolean }) {
+  const id = `${c.root}/callout-${n}`, k = mobile ? 1 : W / 1400;
+  const headline = c.asset.copy.title || `Introducing ${c.brand || 'the brand'}`, sub = c.asset.copy.body || '';
+  const panel = (w: number, h: number) => <div style={{ width: w, height: h, background: PANEL, boxSizing: 'border-box', flex: 'none',
+    padding: mobile ? 24 : `0 ${64 * k}px`, display: 'flex', flexDirection: 'column', justifyContent: mobile ? 'flex-start' : 'center', gap: (mobile ? 12 : 16) * k }}>
+    {line(`${id}/eyebrow`, (c.brand || 'Brand').toUpperCase(), t((mobile ? 28 : 34) * k, condensed, 650, { letterSpacing: '0.02em' }))}
+    {line(`${id}/headline`, headline, t((mobile ? 40 : 60) * k, serif, 400, { lineHeight: 1.05 }))}
+    {line(`${id}/line`, sub, t((mobile ? 18 : 22) * k, sans, 600, { lineHeight: 1.45 }))}
+    <div style={{ display: 'flex', gap: 16 * k, marginTop: (mobile ? 8 : 16) * k }}>
+      {button(`${id}/cta`, c.asset.copy.cta || 'Shop Now', k)}{c.asset.copy.cta2 && button(`${id}/cta-2`, c.asset.copy.cta2, k)}</div>
+  </div>;
+  if (mobile) return <div style={{ width: W, flex: 'none' }}>{photo(c, `${id}/image/photo`, W, 270, PH.callout)}{panel(W, 298)}</div>;
+  const pw = Math.round(W * 3 / 7), H = Math.round(W / 2);
+  return <div style={{ display: 'flex', flexDirection: left ? 'row-reverse' : 'row', width: W, flex: 'none' }}>
+    {panel(pw, H)}{photo(c, `${id}/image/photo`, W - pw, H, PH.callout)}</div>;
+}
+
+/** A category card (3x1): a label on Sandstone, or on a photo. */
+function Card({ c, n, W, onPhoto }: { c: Ctx; n: number; W: number; onPhoto: boolean }) {
+  const id = `${c.root}/card-${n}`, H = Math.round(W / 3);
+  return <div style={{ position: 'relative', width: W, height: H, overflow: 'hidden', background: SANDSTONE, flex: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    {onPhoto && photo(c, `${id}/background/photo`, W, H, PH.card, { position: 'absolute', left: 0, top: 0 })}
+    {onPhoto && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.28)', pointerEvents: 'none' }} />}
+    {line(`${id}/label`, ['Shop All', 'New Arrivals', 'Best Sellers'][(n - 1) % 3], t(H * 0.2, sans, 700, { position: 'relative', color: onPhoto ? WHITE : INK, textAlign: 'center' }))}
+  </div>;
+}
+
+/** The module asset, drawn on its own at its size. */
+export function CdpCplpModule({ asset, design }: { asset: SheetAsset; design?: string }) {
+  const c = ctxOf(asset), [W, H] = asset.size;
+  const body = asset.format === 'brand-billboard' ? <Billboard c={c} W={W} H={H} />
+    : asset.format === 'cplp-callout' ? <Callout c={c} n={cplpIndex(asset.id)} W={W} mobile={false} left={design === 'image-left'} />
+    : asset.format === 'cplp-callout-mobile' ? <Callout c={c} n={cplpIndex(asset.id)} W={W} mobile left={false} />
+    : asset.format === 'cplp-card' ? <Card c={c} n={cplpIndex(asset.id)} W={W} onPhoto={design === 'photo'} />
+    // The brand logo: the wordmark fitted, white (shown on dark grey) or black.
+    : <div style={{ position: 'relative', width: W, height: H, background: design === 'black' ? WHITE : '#333' }}>
+        <Logo id={`${asset.id}/brand/0`} src={c.logoSrc} fill={design === 'black' ? INK : WHITE} alt={c.brand || 'Backcountry'}
+          b={{ left: W * 0.06, top: H * 0.1, width: W * 0.88, height: H * 0.8 }} /></div>;
+  return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: WHITE }}>
+    {body}</Ground>;
+}
+
+/** The page: a preview of the modules in Backcountry's brand page. */
+export function CdpCplp({ asset }: { asset: SheetAsset; design?: string }) {
+  const c = ctxOf(asset), W = asset.size[0], mobile = W < 700, pad = mobile ? 16 : 40;
+  const feed = useContext(FeedCtx);
+  // Which modules the campaign has, and their designs (the plan's); without a plan, a billboard, a callout and three cards.
+  const has = feed?.modules?.(c.root) ?? ['billboard', 'callout-1', 'card-1', 'card-2', 'card-3'];
+  const callouts = has.filter(m => m.startsWith('callout-')).map(m => Number(m.split('-')[1])).sort();
+  const cards = has.filter(m => m.startsWith('card-')).map(m => Number(m.split('-')[1])).sort();
+  const chrome = (children: ReactNode, style: CSSProperties) => <div style={{ width: W, boxSizing: 'border-box', ...style }}>{children}</div>;
+  return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, position: 'relative', background: WHITE }}>
+    {/* Backcountry's page chrome (not part of the deliverable). */}
+    {chrome(<div style={{ position: 'relative', height: 36, width: 180 }}>
+      <Logo id={`${asset.id}/chrome/brand/0`} src={BC_LOGO} fill={WHITE} alt="Backcountry" b={{ left: 0, top: 0, width: 180, height: 36 }} /></div>,
+      { background: INK, padding: `14px ${pad}px`, display: 'flex', alignItems: 'center' })}
+    {has.includes('billboard') && <Billboard c={c} W={W} H={Math.round(mobile ? W * 0.75 : W / 3)} />}
+    {chrome(<>
+      {line(`${c.root}/page/about/title`, `About ${c.brand || 'the brand'}`, t(mobile ? 18 : 20, sans, 700))}
+      {line(`${c.root}/page/about/body`, 'The brand’s introduction.', t(mobile ? 14 : 15, sans, 400, { lineHeight: 1.6 }))}
+    </>, { padding: `${mobile ? 20 : 28}px ${pad}px`, display: 'flex', flexDirection: 'column', gap: 8 })}
+    {cards.length > 0 && chrome(<div style={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : '1fr 1fr', gap: 16 }}>
+      {cards.map(n => <Card key={n} c={c} n={n} W={mobile ? W - 2 * pad : Math.floor((W - 2 * pad - 16) / 2)} onPhoto={feed?.moduleDesign?.(c.root, `card-${n}`) === 'photo'} />)}
+    </div>, { padding: `0 ${pad}px 28px` })}
+    {callouts.map(n => <div key={n} style={{ marginBottom: 28 }}>
+      <Callout c={c} n={n} W={W} mobile={mobile} left={feed?.moduleDesign?.(c.root, `callout-${n}`) === 'image-left'} /></div>)}
+    {/* The site's own product grid (not designed here). */}
+    {chrome(<div style={{ display: 'grid', gridTemplateColumns: `repeat(${mobile ? 2 : 4}, 1fr)`, gap: 16 }}>
+      {Array.from({ length: mobile ? 4 : 8 }, (_, i) => <div key={i} style={{ aspectRatio: '1', background: '#E8E5E5' }} />)}
+    </div>, { padding: `0 ${pad}px 40px` })}
   </Ground>;
 }

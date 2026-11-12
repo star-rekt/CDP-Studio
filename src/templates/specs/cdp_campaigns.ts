@@ -31,7 +31,10 @@ const spec: TemplateSpec = {
     .map(format => ({ format, size: DESIGNS.find(d => d.format === format)!.size.map(Math.round) as [number, number] }))
     // The homepage card: coded (HpCard.tsx), at the board's 2x1 card frame size.
     .concat([{ format: 'hp-card', size: [2628, 1314] }, { format: 'brand-billboard', size: [1440, 480] },
-      { format: 'secondary-email', size: [1200, 665] }]),
+      { format: 'secondary-email', size: [1200, 665] },
+      // The brand page's modules (Cplp.tsx), at ContentStack's sizes.
+      { format: 'cplp-callout', size: [1400, 700] }, { format: 'cplp-callout-mobile', size: [360, 568] },
+      { format: 'cplp-card', size: [1440, 480] }, { format: 'brand-logo', size: [320, 150] }]),
 };
 
 export default spec;

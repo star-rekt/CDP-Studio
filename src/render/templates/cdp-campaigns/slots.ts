@@ -36,8 +36,21 @@ const SOCIAL: Record<string, PlanOption> = {
 const CODED: Record<string, PlanOption[]> = {
   'hp-card': [{ id: 'base', name: 'HP card (2x1)', about: 'A full-bleed lifestyle photo; logo, headline, line and button on the left over a shade.',
     slots: [pic('background/photo', 'lifestyle'), logo, ...copy] }],
-  'brand-billboard': [{ id: 'base', name: 'Brand Billboard', about: 'A full-width lifestyle photo with the brand logo centred and one short line under it.',
+  'brand-billboard': [{ id: 'base', name: 'Brand Billboard (CPLP hero, 3x1)', about: "The brand page's hero: a full-width lifestyle photo, the brand's wordmark centred (a white logo), an optional short line under it (leave it empty for none).",
     slots: [pic('background/photo', 'lifestyle'), logo, txt('line', 'line', 60)] }],
+  // The brand page's modules (Cplp.tsx): one content; a callout's desktop and mobile share it.
+  'cplp-callout': ['image-right', 'image-left'].map(id => ({ id, name: `Callout (Card Hero), ${id.replace('-', ' ')}`,
+    about: `A Card Hero: a light copy panel (eyebrow, headline, line, one or two buttons) beside a lifestyle or product photo on the ${id === 'image-left' ? 'left' : 'right'}. "Callout Full-width Left" is image-left.`,
+    slots: [pic('image/photo', 'any'), txt('eyebrow', 'eyebrow', 24), txt('headline', 'headline', 36), txt('line', 'line', 110), txt('cta', 'cta', 22), txt('cta-2', 'cta', 22)] })),
+  'cplp-callout-mobile': [{ id: 'image-top', name: 'Callout (Card Hero), mobile', about: "The callout on mobile: the photo over the copy panel. Shares its words and photo with the desktop callout of the same number -- plan it the same.",
+    slots: [pic('image/photo', 'any'), txt('eyebrow', 'eyebrow', 20), txt('headline', 'headline', 30), txt('line', 'line', 90), txt('cta', 'cta', 18), txt('cta-2', 'cta', 18)] }],
+  'cplp-card': [
+    { id: 'text', name: 'Category card on Sandstone', about: "A 3x1 category card: the category's name (e.g. a viz nav category: \"Women's Skis\") in big type on Sandstone.", slots: [txt('label', 'label', 24)] },
+    { id: 'photo', name: 'Category card on a photo', about: 'A 3x1 category card: the category name over a lifestyle photo.', slots: [pic('background/photo', 'lifestyle'), txt('label', 'label', 24)] }],
+  'brand-logo': ['white', 'black'].map(id => ({ id, name: `Brand logo, ${id}`, about: `The brand's wordmark, ${id}, 320 x 150 (the brief's logo PNGs).`, slots: [logo] })),
+  'lp-desktop': [{ id: 'page', name: 'Brand page (preview of its modules)', about: "The brand page with its modules in place. Its own words: About <brand> (the brief's boilerplate or intro, verbatim).",
+    slots: [txt('about/title', 'title', 40), txt('about/body', 'body', 700)] }],
+  'lp-mobile': [{ id: 'page', name: 'Brand page, mobile (preview)', about: 'The brand page on mobile: the same content as desktop.', slots: [txt('about/title', 'title', 40), txt('about/body', 'body', 700)] }],
   'text-banner': [{ id: 'base', name: 'Text banner', about: 'A light strip: one line and an underlined link.', slots: [txt('headline', 'headline', 60), txt('cta', 'cta', 20)] }],
   'text-banner-mobile': [{ id: 'base', name: 'Text banner (mobile)', about: 'A light strip: one short line and a link.', slots: [txt('headline', 'headline', 28), txt('cta', 'cta', 14)] }],
   'gt': [{ id: 'base', name: 'GT banner', about: 'The logo, a headline and a link on one row.', slots: [logo, txt('headline', 'headline', 40), txt('cta', 'cta', 20)] }],

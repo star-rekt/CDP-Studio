@@ -24,6 +24,7 @@ import type { AiParse, AiSend } from '../ai/types';
 import { readCdpBrief, type CdpBrief } from '../model/cdpBrief';
 import { DESIGNS as CDP_DESIGNS } from '../render/templates/cdp-campaigns/designs';
 import { cdpNotes, cdpBriefEmail, cdpEmailFor, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
+import { cplpRoot } from '../render/templates/cdp-campaigns/cplpIds';
 
 const PURSUIT_WORDS: [string, RegExp][] = [
   ['hike', /\bhiking\b|\bhike\b|\btrail\b/i], ['camp', /\bcamping\b|\bcamp\b/i],
@@ -489,15 +490,11 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
       }
       // A secondary email: the brief's copy in its block's lines and button.
       if (cdp?.deliverables.length && f.format === 'secondary-email') Object.assign(briefTexts, cdpSecondaryTexts(undefined, id, card.copy));
-      // The brand page (Cplp.tsx, one content for desktop and mobile): the brand's introduction and
-      // the products the brief names ("Ski Aviators Polarized - Backcountry Item #VAO000H - $168.95").
+      // The brand page's About (Cplp.tsx, the page's own words; one content for desktop and mobile).
       if (cdp?.deliverables.length && /^lp-(?:desktop|mobile)$/.test(f.format)) {
-        const cid = id.replace(/^lp-(?:desktop|mobile)/, 'cplp');
-        if (cdp.copy.intro) briefTexts[`${cid}/about/body`] = cdp.copy.intro;
-        if (cdp.copy.introTitle) briefTexts[`${cid}/about/title`] = cdp.copy.introTitle;
-        const names = cdp.blocks.map(b => (b.tagline ?? '').split(/\s+[-–]\s+/)[0].replace(/\s*\b(?:backcountry\s+)?item\s*#.*$/i, '').trim()
-          || (/^hero\s+product\b/i.test(b.title) ? '' : b.title)).filter(Boolean).slice(0, 4);
-        names.forEach((name, i) => { briefTexts[`${cid}/product-${i + 1}/name`] = name; });
+        const root = cplpRoot(id);
+        if (cdp.copy.intro) briefTexts[`${root}/page/about/body`] = cdp.copy.intro;
+        if (cdp.copy.introTitle) briefTexts[`${root}/page/about/title`] = cdp.copy.introTitle;
       }
     });
   }

@@ -8,6 +8,7 @@
 import type { FileRead, RenderPlan, Sheet } from './types';
 import type { UserMedia } from '../model/userMedia';
 import { planOptions, planOptionOf, type PlanSlot } from '../render/templates/cdp-campaigns/slots';
+import { cplpRoot, cplpModule } from '../render/templates/cdp-campaigns/cplpIds';
 
 export type RawPlan = { assets?: Record<string, { design?: string; pictures?: Record<string, string>; texts?: Record<string, string>; why?: string }>;
   warnings?: string[]; questions?: string[] };
@@ -84,7 +85,7 @@ export function checkPlan(raw: RawPlan, sheet: Sheet, files: Record<string, File
 export function applyPlan(sheet: Sheet, plan: RenderPlan): Sheet {
   const planned = new Set(Object.keys(plan.assets));
   const text = Object.fromEntries(Object.entries(sheet.edits.text ?? {}).filter(([k]) =>
-    ![...planned].some(id => k.startsWith(`${id}/`) || k.startsWith(`${id}~`) || k.startsWith(id.replace(/^lp-(?:desktop|mobile)/, 'cplp') + '/'))));
+    ![...planned].some(id => k.startsWith(`${id}/`) || k.startsWith(`${id}~`) || (cplpModule(id) && k.startsWith(`${cplpRoot(id)}/${cplpModule(id)}/`)))));
   return { ...sheet, renderPlan: plan, edits: { ...sheet.edits, text },
     assets: sheet.assets.map(a => plan.assets[a.id]?.design ? { ...a, variant: plan.assets[a.id].design!, parts: undefined } : a) };
 }

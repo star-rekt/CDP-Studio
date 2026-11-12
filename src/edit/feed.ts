@@ -12,6 +12,7 @@
 import { createContext, useContext } from 'react';
 import type { UserMedia } from '../model/userMedia';
 import type { RenderPlan } from '../sheet/types';
+import { cplpRoot, cplpModule } from '../render/templates/cdp-campaigns/cplpIds';
 
 export type Feed = {
   /** A photo for a photo slot, or nothing (a decorative panel, a product slot). */
@@ -25,6 +26,10 @@ export type Feed = {
   /** The slot's planned picture is a product shot: shown whole and cut out, not cropped to fill, in
    *  this band of the slot (top, bottom, as fractions); null when it isn't one. */
   whole?(slot: string): [number, number] | null;
+  /** The brand page's modules the campaign has (billboard, callout-1, card-2…), for its page preview. */
+  modules?(root: string): string[];
+  /** A brand page module's design (a callout's image side, a card on a photo). */
+  moduleDesign?(root: string, module: string): string | undefined;
 };
 
 /** The campaign's own files and its assets' order, given by whoever draws the campaign. */
@@ -70,17 +75,27 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
  *  plan leaves out keeps the design's own. The brand page's shared slots (`cplp/...`) read the plan
  *  of whichever page asset is drawn. */
 export function planFeed(plan: RenderPlan, library: UserMedia[], assetId: string): Feed {
-  const own = plan.assets[assetId];
-  const shared = assetId.replace(/^lp-(?:desktop|mobile)/, 'cplp');
-  const rel = (slot: string) => slot.startsWith(`${assetId}/`) ? slot.slice(assetId.length + 1)
-    : slot.startsWith(`${shared}/`) ? slot.slice(shared.length + 1) : slot;
+  const root = cplpRoot(assetId), ids = Object.keys(plan.assets);
+  /** The plan entry a slot belongs to, and the slot's id within it: the asset's own, or -- for the
+   *  brand page's shared content -- whichever asset is that module (the drawn one first). */
+  const where = (slot: string): [RenderPlan['assets'][string] | undefined, string] => {
+    if (slot.startsWith(`${assetId}/`)) return [plan.assets[assetId], slot.slice(assetId.length + 1)];
+    if (slot.startsWith(`${root}/`)) {
+      const [module, ...rest] = slot.slice(root.length + 1).split('/');
+      const owner = [assetId, ...ids].find(id => plan.assets[id] && cplpRoot(id) === root && cplpModule(id) === module);
+      return [owner ? plan.assets[owner] : undefined, rest.join('/')];
+    }
+    return [plan.assets[assetId], slot];
+  };
   const file = (id?: string) => id ? library.find(m => m.id === id)?.file : undefined;
+  const pic = (slot: string) => { const [p, r] = where(slot); return file(p?.pictures[r]); };
   return {
-    photo: slot => file(own?.pictures[rel(slot)]),
-    product: slot => file(own?.pictures[rel(slot)]),
-    logo: (_dark, slot) => file(own?.pictures[slot ? rel(slot) : 'brand/0'] ?? own?.pictures['brand/0']),
-    text: slot => own?.texts[rel(slot)],
-    whole: slot => { const r = rel(slot), f = own?.pictures[r]; return f && plan.files[f]?.kind === 'product' ? own?.clear?.[r] ?? [0, 1] : null; },
+    photo: pic, product: pic,
+    logo: (_dark, slot) => { const [p, r] = where(slot ?? `${assetId}/brand/0`); return file(p?.pictures[r] ?? p?.pictures['brand/0']); },
+    text: slot => { const [p, r] = where(slot); return p?.texts[r]; },
+    whole: slot => { const [p, r] = where(slot), f = p?.pictures[r]; return f && plan.files[f]?.kind === 'product' ? p?.clear?.[r] ?? [0, 1] : null; },
+    modules: r => [...new Set(ids.filter(id => cplpRoot(id) === r).map(cplpModule).filter((m): m is string => !!m && m !== 'page'))],
+    moduleDesign: (r, module) => plan.assets[ids.find(id => cplpRoot(id) === r && cplpModule(id) === module) ?? '']?.design,
   };
 }
 

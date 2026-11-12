@@ -1,6 +1,6 @@
 import { DESIGNS as NAMED_SALE } from '../render/templates/named-sale/designs';
 import { DESIGNS as CDP } from '../render/templates/cdp-campaigns/designs';
-import { SOCIAL_FORMATS, SOCIAL_LAYOUTS, CPLP_LAYOUTS } from '../render/templates/cdp-campaigns/socialLayouts';
+import { SOCIAL_FORMATS, SOCIAL_LAYOUTS, CPLP_LAYOUTS, CPLP_MODULE_DESIGNS } from '../render/templates/cdp-campaigns/socialLayouts';
 
 /** Board-authored alternatives. Counts always come from the brief or manual plan;
  *  these are choices for each instance, never instructions to create instances. */
@@ -79,6 +79,8 @@ export const SITE_VARIANTS: Record<string, Record<string, { id: string; name: st
     .map(f => [f, CDP.filter(d => d.format === f).map(d => ({ id: d.id, name: d.name }))])),
     // Socials: the five coded layouts at every size, not the boards' frames.
     ...Object.fromEntries([...SOCIAL_FORMATS].map(f => [f, SOCIAL_LAYOUTS.map(l => ({ id: l.id, name: l.name }))])),
+    // The brand page's modules: their designs.
+    ...CPLP_MODULE_DESIGNS,
     // A secondary email: the secondary blocks.
     'secondary-email': CDP.filter(d => d.format === 'email-section' && d.sections?.[0]?.kind === 'secondary').map(d => ({ id: d.id, name: d.name })),
     // The brand page: its module layouts first, then the boards' whole pages.

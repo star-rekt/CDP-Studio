@@ -205,6 +205,18 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the planned render, step 6: the CPLP as its modules**
+  (`Cplp.tsx`), each an asset: Brand Billboard (`brand-billboard`, 1440 x 480: lifestyle photo, wordmark
+  centred, optional line), Callouts (`cplp-callout` 1400 x 700 and `cplp-callout-mobile` 360 x 568: the
+  Card Hero, image right or left), category cards (`cplp-card`, 1440 x 480: a label on Sandstone, as the
+  Rossignol board, or on a photo), the brand logo (`brand-logo`, 320 x 150, white and black). The page
+  (`lp-desktop`/`lp-mobile`) is their **preview** in Backcountry's page: chrome, billboard, About, cards,
+  callouts, the site's product grid. Modules and page draw one content (`cplp/<scope>/<module>/…`,
+  `cplpIds.ts`); the plan of whichever asset is that module fills it (`planFeed`). A brief's CPLP brings
+  the modules it names: the billboard; a callout per side ("Callout Full-width Left / Right"), desktop
+  and mobile; a card per viz nav category; the logo PNGs when asked. The PNG of a brand logo is on a
+  ground (white logo on dark grey); a transparent PNG is still to do. Note: the brief's spec says CPLP
+  cards are 1x1 (1440 x 1440); the Rossignol board drew them 3x1 (1440 x 480) -- built as the board.
 - **2026-11-12 (branch `cdp-email-sections`), the planned render, step 5: the Plan screen**. A new
   CDP campaign is planned as it's created (`src/sheet/planCampaign.ts`: files read, plan asked, checked,
   applied; if Claude can't be reached the brief's files are dealt as before, and the report says so).
