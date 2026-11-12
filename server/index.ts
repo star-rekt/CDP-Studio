@@ -54,8 +54,7 @@ import { execFile } from 'node:child_process';
 import { UI, PUBLIC } from './paths.ts';
 import { ask, firstJson } from './claude.ts';
 import { understand, correct, type FileIn } from './understand.ts';
-import { briefContent } from './content.ts';
-import { conceptsFor, type TemplateIn } from './concepts.ts';
+import { conceptsFor, contentCached, type TemplateIn } from './concepts.ts';
 import { shoot, chrome, EXPORTS } from './shot.ts';
 import { PARSE, JUDGE, CLASSIFY, FIX, LOCATE } from './prompts.ts';
 import { rules, count, names, digest, geometry } from './rules.ts';
@@ -550,7 +549,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/ai/content' && req.method === 'POST') {
       const { brief } = JSON.parse(await body(req)) as { brief?: string };
       if (!brief?.trim()) return send(400, { error: 'no brief' });
-      const r = await briefContent(brief);
+      // Once per brief: the same brief read again (a campaign made over) costs no call.
+      const r = await contentCached(brief);
       return r.content ? send(200, r) : send(502, r);
     }
 

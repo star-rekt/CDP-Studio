@@ -29,7 +29,10 @@ import { AiCheck } from './AiCheck';
 import { AddPanel, FrameSize } from './AddPanel';
 import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
-import { readBriefWithAi } from '../ai/client';
+import { readBriefWithAi, readContent, understandFiles } from '../ai/client';
+import { checkContent, contentFromReader, type Content } from '../model/briefContent';
+import { cdpFill } from '../sheet/cdpFill';
+import { logosForBrand, wordmarkLogos } from '../model/brandLogos';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
 import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
@@ -42,7 +45,7 @@ import { templateLabel } from '../templates/labels';
 import { migrateSheet } from '../sheet/build';
 import { listUserMedia, type UserMedia } from '../model/userMedia';
 import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from '../templates/variants';
-import type { EmailPart, Sheet, SheetAsset } from '../sheet/types';
+import type { EmailPart, FileRead, Sheet, SheetAsset } from '../sheet/types';
 import { Sections } from './Sections';
 import { hasSections } from '../render/emailSections';
 import { ORDER, nameOf, statusOf, confirming, editIds } from './assets';
@@ -287,7 +290,7 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const a = list[Math.min(i, list.length - 1)];
   const toTab = (f: string) => { setFormat(f); setI(firstOpen(f)); api.select(null); api.clearGroup(); };
   // The brief's own files, fed into the slots (edit/feed.ts).
-  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id) } : null,
+  const briefFiles = useMemo(() => sheet.media?.length ? { files: sheet.media, order: sheet.assets.map(x => x.id), reads: sheet.reads, assign: sheet.assign } : null,
     [sheet.media, sheet.assets]);
   const doc = useMemo(() => compose(sheet.brief.text, sendsOf(sheet), resolveBrief(sheet.brief.text, sheet.brief.html, sheet.brief.ai)),
     [sheet]);
@@ -697,7 +700,52 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     }
     try {
       const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
-      const sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
+      let sheet: Sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
+      if (cdp) {
+        // The brief's copy, by role: one call per brief (cached), kept only where its words are the brief's own.
+        setStep('Reading the brief\u2019s copy…');
+        let content: Content;
+        try {
+          const raw = (await readContent(text)).content;
+          const checked = checkContent({ ...raw, products: (raw.products ?? []).filter(p => p?.name), motion: !!raw.motion }, text);
+          content = checked.content;
+          if (checked.dropped.length) lines.push(`Not used (not the brief\u2019s own words): ${checked.dropped.join(' | ')}`);
+        } catch {
+          content = contentFromReader(text, name.trim());
+          lines.push('The copy was read from the brief\u2019s labels (Claude couldn\u2019t be reached).');
+        }
+        // What each picture is (cached per file): which go in photo slots, which in product slots, which nowhere.
+        const library = await listUserMedia().catch(() => [] as UserMedia[]);
+        const mine = library.filter(m => media.includes(m.id));
+        let reads: Record<string, FileRead> = {};
+        if (mine.length) {
+          setStep(`Looking at ${mine.length} picture${mine.length === 1 ? '' : 's'}…`);
+          try { reads = Object.fromEntries((await understandFiles(mine.map(m => ({ id: m.id, file: m.file, name: m.name })),
+            content.products.map(p => p.name))).reads.map(r => [r.id, r])); }
+          catch { lines.push('The pictures were sorted by their file names (Claude couldn\u2019t look at them).'); }
+          const skip = Object.values(reads).filter(r => ['finished', 'reference', 'texture'].includes(r.kind)).length;
+          if (skip) lines.push(`${skip} file${skip === 1 ? ' is' : 's are'} a finished creative, a reference or a texture: kept in the library, placed in no slot.`);
+        }
+        // No logo among the brief's files: the brand's own from the Figma logo library, white and dark.
+        const hasLogo = mine.some(m => (reads[m.id]?.kind ?? (m.kind === 'brand' ? 'logo' : '')) === 'logo');
+        if (!hasLogo && content.brand) {
+          setStep(`Finding ${content.brand}\u2019s logo…`);
+          try {
+            const got = await logosForBrand(content.brand, [brandTag, campaignTag].filter(Boolean));
+            // Not in the Figma library either: its name as a wordmark, said, rather than another brand's logo.
+            if (!got.added.length) {
+              got.added = await wordmarkLogos(content.brand, [brandTag, campaignTag].filter(Boolean));
+              got.said += ` ${content.brand}'s name is set as a wordmark in the logo slots until the real logo is added.`;
+            }
+            for (const m of got.added) { media.push(m.id); library.push(m); reads[m.id] = { id: m.id, kind: 'logo', tone: m.tags.includes('reversed') ? 'white' : 'black' }; }
+            sheet = { ...sheet, media: [...media] };
+            if (got.said) lines.push(got.said);
+          } catch (e) { lines.push(`The Figma logo library couldn\u2019t be searched: ${e instanceof Error ? e.message : String(e)}`); }
+        }
+        const filled = cdpFill(sheet, content, reads, library);
+        sheet = filled.sheet;
+        lines.push(...filled.notes);
+      }
       await saveSession(sheet);
       if (cdp) {
         const asked = readCdpBrief(text).deliverables;

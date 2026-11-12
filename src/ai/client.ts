@@ -67,3 +67,8 @@ export async function pool<T>(items: T[], n: number, each: (x: T) => Promise<voi
 export const understandFiles = (files: { id: string; file: string; name: string }[], products: string[]) =>
   post<{ reads: import('../sheet/types').FileRead[]; failed?: string }>('/ai/understand', { files, products });
 export const setFileKind = (file: string, kind: string) => post<{ ok: true }>('/ai/understand/kind', { file, kind });
+
+/** A brief's content by role (server/content.ts), once per brief: verbatim, checked against the brief by the caller. */
+export const readContent = (brief: string) =>
+  post<{ content: import('../model/briefContent').Content }>('/ai/content', { brief });
+

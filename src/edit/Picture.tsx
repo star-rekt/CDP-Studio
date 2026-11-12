@@ -85,7 +85,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary && !strip ? feed?.photo(id) : undefined;
   // A product fed into a cut-out slot is shown whole, centred -- never cropped to fill its box like a photo
   // (glasses sliced at the slot's edge). A hand crop or swap takes over.
-  const whole = !!fedProduct && cutoutSlot && !p.url && !p.zone && !api.edits.pic[id];
+  // A product shot the fill chose for a photo slot (a product card's picture) is shown whole too.
+  const whole = (!!fedProduct && cutoutSlot || !!fed && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id];
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
@@ -114,8 +115,36 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // both axes, every time.
   const bw = box.current?.clientWidth, bh = box.current?.clientHeight;
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
+  // A whole product's room: the slot's height clear of the words over it (a card's name and copy above, its button
+  // below) -- measured on the page once they're laid out, words overlapping the slot by a quarter of their width or more.
+  const [room, setRoom] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    if (!whole) { setRoom(null); return; }
+    let live = true;
+    const measure = () => {
+      const el = box.current; if (!el || !live) return;
+      const r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const scope = el.closest('.band, .sheet') ?? document.body;
+      const over = [...scope.querySelectorAll<HTMLElement>('.ed')].map(e => e.getBoundingClientRect())
+        .filter(t => t.width > 0 && t.height > 0 && t.top < r.bottom && t.bottom > r.top
+          && Math.min(t.right, r.right) - Math.max(t.left, r.left) > t.width * 0.25);
+      const top = Math.max(r.top, ...over.filter(t => (t.top + t.bottom) / 2 < mid).map(t => t.bottom + r.height * 0.03));
+      const bottom = Math.min(r.bottom, ...over.filter(t => (t.top + t.bottom) / 2 >= mid).map(t => t.top - r.height * 0.03));
+      const next: [number, number] = bottom - top > r.height * 0.2 ? [(top - r.top) / r.height, (bottom - r.top) / r.height] : [0, 1];
+      setRoom(m => m && Math.abs(m[0] - next[0]) < 0.005 && Math.abs(m[1] - next[1]) < 0.005 ? m : next);
+    };
+    const frame = requestAnimationFrame(measure);
+    void document.fonts?.ready.then(() => requestAnimationFrame(measure));
+    return () => { live = false; cancelAnimationFrame(frame); };
+  }, [whole, bw, bh, src]); // eslint-disable-line react-hooks/exhaustive-deps
   const geometry = cover && bw && bh && natural ? (() => {
-    const scale = whole ? Math.min(bw / natural.w, bh / natural.h) * 0.94 : cover * initialScale * p.scale;
+    if (whole) {
+      // Whole, in its room, centred there.
+      const [r0, r1] = room ?? [0, 1], top = r0 * bh, bottom = r1 * bh;
+      const scale = Math.min(bw / natural.w, (bottom - top) / natural.h) * 0.94;
+      return { renderW: natural.w * scale, renderH: natural.h * scale, overflowX: 0, overflowY: 0, tx: 0, ty: (top + bottom) / 2 - bh / 2 };
+    }
+    const scale = cover * initialScale * p.scale;
     const renderW = natural.w * scale, renderH = natural.h * scale;
     const overflowX = Math.max(0, renderW - bw), overflowY = Math.max(0, renderH - bh);
     return { renderW, renderH, overflowX, overflowY,

@@ -86,6 +86,9 @@ export type Sheet = {
    *  makes a new campaign from it (forkOf: the base it came from). */
   base?: true;
   forkOf?: string;
+  /** What each of the campaign's files is (the file reader's), and the fill's picture for a slot (slot id -> file id). */
+  reads?: Record<string, FileRead>;
+  assign?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
   name: string;

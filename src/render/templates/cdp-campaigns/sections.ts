@@ -71,13 +71,17 @@ type BriefEmail = { blocks: { title: string; tagline?: string; body?: string }[]
  *  section, the board's distinct lines, largest type first, take the
  *  headline (or a block's title), then its next line, then its paragraph --
  *  every copy of a line (a GIF's frames) the same words. */
+/** A text inside a button group (email-buttons/..., cta, cta-up): a button's label. */
+export const isButtonField = (field: string) => /(^|\/)(email-)?buttons?(-v\d+)?\/|(^|\/)cta(-[\w]+)?$/i.test(field);
+
 export function cdpBriefEmail(design: string, assetId: string, b: BriefEmail): { parts?: EmailPart[]; texts: Record<string, string> } {
   const own = cdpOwnParts(design), kindOf = (p: EmailPart) => cdpSectionOf(p)?.kind;
   const texts: Record<string, string> = {};
   const write = (p: EmailPart | undefined, values: (string | undefined)[]) => {
     const s = p && cdpSectionOf(p);
     if (!p || !s?.texts) return;
-    const lines = s.texts.filter(t => t.role === 'text');
+    // A button's label is a button's, whatever its role says ("email-buttons/cta-up" is listed as text): never a product's copy.
+    const lines = s.texts.filter(t => t.role === 'text' && !isButtonField(t.field));
     const groups = [...new Map(lines.map(t => [t.chars, t])).values()].sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
     const id = p.key ? `${assetId}~${p.key}` : assetId;
     groups.forEach((g, i) => { const v = values[i]; if (v) for (const t of lines) if (t.chars === g.chars) texts[`${id}/${t.field}`] = v; });

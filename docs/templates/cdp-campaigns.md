@@ -205,6 +205,26 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), intake: the brief decides the edits.** Creating a CDP campaign now
+  reads the brief's copy once (`/ai/content`, cached per brief, `checkContent` keeps only the brief's own words; the
+  label reader if Claude can't be reached), reads what each file is (`/ai/understand`, cached per file: lifestyle,
+  product and which, logo, finished, reference, texture), finds the brand's logo when the brief has none (the Figma
+  vendor logo library, white and dark; else the brand's name as a wordmark, said), then fills the campaign by rules
+  (`src/sheet/cdpFill.ts`), written as its own copy, section texts and picture choices (`Sheet.reads`, `Sheet.assign`):
+  - email: the design whose product sections ask for no more pictures than each product has shots (VALLON's one shot
+    each -> design 6, not POC's three-picture sections); products into product sections by place, a button's label a
+    button's (never a product's copy: `isButtonField`), the product's CTA or Shop Now; Shop All <brand>; another
+    brand's name in campaign copy replaced; the email's copy line takes the brief's intro, keeps the brand's own board
+    words, or is turned off;
+  - PLP cards and LPs from the frame's own slot map and layout (drawn layers only): an LP's hero block (its large
+    pictures' band) takes the headline and line, a PLP card all its words; a line that is only another brand's name
+    becomes the brief's, another brand's product line is emptied, a paragraph about it takes the brief's About; a
+    desktop and its mobile show one lifestyle photo in their hero picture (largest, topmost);
+  - buttons take the brief's call to action only when it fits one (18 characters), else Shop Now, said;
+  - pictures: a product section's own product shots (SKU, else name), a hero or banner a lifestyle photo; finished
+    creatives, references and textures go in no slot (the feed skips them); a product shot is shown whole in the room
+    its words leave (the measured band, back in Picture), in any slot the fill puts it.
+  Checked on VALLON and Rossignol (scripts/fill-test.mts, saved readings, sessions filltest-vallon / filltest-rossignol).
 - **2026-11-12 (branch `cdp-email-sections`), the CDP base file: read-only, a change makes a campaign.** Every CDP
   design in one campaign (`scripts/review-session.mts` -> `data/sessions/cdp-base.json`, `base: true`). The server
   refuses to save over or delete a base file (409). In the studio the first change made by hand -- a click or key just
