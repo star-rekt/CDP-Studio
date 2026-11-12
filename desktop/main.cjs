@@ -36,41 +36,65 @@ const setupFile = () => join(app.getPath('userData'), 'setup-complete.json');
 const envFile = () => join(app.getPath('userData'), '.env');
 const exists = path => access(path).then(() => true, () => false);
 
-// Seeds the content directory by cloning the mirror repo, which gives us a
-// real git repo with origin configured so applyContentUpdate() can fetch later.
-// Falls back to the bundled content-seed (no .git) when offline so the app
-// still launches — updates won't work until the next launch with connectivity.
-// Seeds the content directory by cloning the mirror repo, which gives us a
-// real git repo with origin configured so applyContentUpdate() can fetch later.
-// Falls back to the bundled content-seed (no .git) when offline so the app
-// still launches — updates won't work until the next launch with connectivity.
+// The release mirror is private to the org: the computer's own git, with whatever GitHub access the designer already
+// has (gh, a credential helper, an SSH key), reaches it -- no token in the app. Never a prompt nobody can see
+// (GIT_TERMINAL_PROMPT=0); never Apple's /usr/bin/git stub without the developer tools (it would offer to install
+// them). Without a usable git, the bundled library (isomorphic-git), which reaches only a public mirror.
+const { execFile } = require('node:child_process');
+let systemGit;
+async function gitBinary() {
+  if (systemGit !== undefined) return systemGit;
+  const candidates = process.platform === 'win32' ? ['git']
+    : ['/opt/homebrew/bin/git', '/usr/local/bin/git', ...(fs.existsSync('/Library/Developer/CommandLineTools') || fs.existsSync('/Applications/Xcode.app') ? ['/usr/bin/git'] : [])];
+  for (const bin of candidates) {
+    if (bin !== 'git' && !fs.existsSync(bin)) continue;
+    const ok = await new Promise(done => execFile(bin, ['--version'], { timeout: 10000 }, e => done(!e)));
+    if (ok) return (systemGit = bin);
+  }
+  return (systemGit = null);
+}
+const runGit = (bin, args) => new Promise((ok, bad) => execFile(bin, args,
+  { timeout: 180000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } },
+  (e, out, err) => e ? bad(Object.assign(e, { stderr: String(err || '') })) : ok(String(out).trim())));
+// A refusal from GitHub (no access to the private repo) said in words a designer can act on.
+const noAccess = e => /authentication|could not read username|repository not found|403|permission denied|terminal prompts disabled/i.test(`${e?.message} ${e?.stderr}`);
+
+// Seeds the content directory by cloning the mirror repo, which gives us a real git repo with origin configured so
+// applyContentUpdate() can fetch later. Falls back to the bundled content-seed (no .git) when the mirror can't be
+// reached (offline, or no access) so the app still launches -- updates wait until it can be.
 async function seedContentIfMissing() {
   const dir = contentRoot();
   if (await exists(join(dir, '.git'))) return;
-  // Remove any partial/stale content so git.clone gets an empty target.
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
   try {
-    await git.clone({ fs, http, dir, url: MIRROR_URL, ref: CONTENT_BRANCH,
-      singleBranch: true, depth: 1 });
+    const bin = await gitBinary();
+    if (bin) await runGit(bin, ['clone', '--depth', '1', '--single-branch', '--branch', CONTENT_BRANCH, MIRROR_URL, dir]);
+    else await git.clone({ fs, http, dir, url: MIRROR_URL, ref: CONTENT_BRANCH, singleBranch: true, depth: 1 });
   } catch (_cloneErr) {
-    // Offline or mirror unreachable — copy bundled files as fallback.
-    // Next launch with connectivity will retry the clone.
+    await rm(dir, { recursive: true, force: true });
     const { cp } = await import('node:fs/promises');
     await cp(join(process.resourcesPath, 'content-seed'), dir, { recursive: true });
   }
 }
 
-// Fetches and fast-forwards the content clone against the mirror repo.
-// Never rebases/merges -- a diverged local clone (shouldn't happen; nothing
-// writes to it besides this function) is left alone rather than risk
-// clobbering it. Network/auth failures are swallowed by the caller so a
-// designer without connectivity can still launch on whatever is on disk.
+// Brings the content clone to the mirror's latest. Nothing else writes to this clone, so it's set to what was fetched
+// (a shallow clone can't always fast-forward). Network and access failures are left to the caller: a designer who
+// can't reach the mirror still launches on what's on disk.
 async function applyContentUpdate() {
   const dir = contentRoot();
-  const before = await git.resolveRef({ fs, dir, ref: 'HEAD' }).catch(() => null);
-  await git.fastForward({ fs, http, dir, ref: CONTENT_BRANCH, remote: 'origin', singleBranch: true });
-  const after = await git.resolveRef({ fs, dir, ref: 'HEAD' });
+  const bin = await gitBinary();
+  let before, after;
+  if (bin) {
+    before = await runGit(bin, ['-C', dir, 'rev-parse', 'HEAD']).catch(() => null);
+    await runGit(bin, ['-C', dir, 'fetch', '--depth', '1', 'origin', CONTENT_BRANCH]);
+    await runGit(bin, ['-C', dir, 'reset', '--hard', 'FETCH_HEAD']);
+    after = await runGit(bin, ['-C', dir, 'rev-parse', 'HEAD']);
+  } else {
+    before = await git.resolveRef({ fs, dir, ref: 'HEAD' }).catch(() => null);
+    await git.fastForward({ fs, http, dir, ref: CONTENT_BRANCH, remote: 'origin', singleBranch: true });
+    after = await git.resolveRef({ fs, dir, ref: 'HEAD' });
+  }
   if (before === after) return { updated: false };
   const pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'));
   const required = pkg.minShellVersion ?? 1;
@@ -171,7 +195,9 @@ async function checkForUpdates() {
       message: 'An update was applied. Restart CDP Studio to use it?' });
     if (response === 0) { app.relaunch(); app.exit(); }
   } catch (error) {
-    dialog.showMessageBox({ type: 'error', message: `Could not check for updates: ${error.message}` });
+    dialog.showMessageBox({ type: 'error', message: noAccess(error)
+      ? 'This computer can\u2019t reach CDP Studio\u2019s update repo, which is private to the org. Sign in to GitHub on this computer with your org account (for example, run `gh auth login` in Terminal), then check again. Until then CDP Studio keeps working on the version you have.'
+      : `Could not check for updates: ${error.message}` });
   }
 }
 
