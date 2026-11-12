@@ -86,3 +86,42 @@ function setDelays(buf, delays) {
     } else break;
   }
 }
+
+/** PNG frames in, an MP4 out: H.264, yuv420p, CRF 18, no audio, `+faststart` (it plays while it
+ *  downloads). Every frame lasts 1/fps. yuv420p needs even dimensions, so an odd width or height is
+ *  padded by one pixel on the right or bottom (a copy of the edge, never a scale): a 333 x 77 slot
+ *  comes out 334 x 78. */
+export function encodeMp4(frames, { fps = 30, ffmpeg = 'ffmpeg' } = {}) {
+  if (!frames.length) throw new Error('encodeMp4: no frames');
+  const { w, h } = sizeOf(frames[0].png);
+  frames.forEach((f, i) => {
+    const s = sizeOf(f.png);
+    if (s.w !== w || s.h !== h) throw new Error(`encodeMp4: frame ${i} is ${s.w}x${s.h}, expected ${w}x${h}`);
+  });
+  const dir = mkdtempSync(join(tmpdir(), 'mp4-'));
+  try {
+    frames.forEach((f, i) => writeFileSync(join(dir, `f${String(i).padStart(5, '0')}.png`), f.png));
+    // Odd sides: one pixel more, at the right or bottom, filled with a copy of the edge beside it.
+    const vf = w % 2 || h % 2 ? `pad=${w + (w % 2)}:${h + (h % 2)}:0:0,fillborders=right=${w % 2}:bottom=${h % 2}:mode=smear` : 'null';
+    const r = spawnSync(ffmpeg, ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(dir, 'f%05d.png'), '-vf', vf,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-r', String(fps),
+      '-movflags', '+faststart', '-an', join(dir, 'out.mp4')], { encoding: 'utf8' });
+    if (r.error) throw new Error(`cannot run ffmpeg (${ffmpeg}): ${r.error.message}`);
+    if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr.trim().split('\n').slice(-1)[0]}`);
+    return readFileSync(join(dir, 'out.mp4'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** An MP4 read back through ffprobe (for tests and the report): its size, rate, frames and length. */
+export function inspectMp4(buf, { ffprobe = 'ffprobe' } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'mp4-'));
+  try {
+    writeFileSync(join(dir, 'in.mp4'), buf);
+    const r = spawnSync(ffprobe, ['-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries',
+      'stream=width,height,r_frame_rate,nb_read_frames,codec_name,pix_fmt:format=duration', '-of', 'json', join(dir, 'in.mp4')], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`ffprobe failed: ${r.stderr.trim()}`);
+    const j = JSON.parse(r.stdout), s = j.streams[0], [n, d] = s.r_frame_rate.split('/').map(Number);
+    return { width: s.width, height: s.height, fps: n / d, frames: Number(s.nb_read_frames), duration: Number(j.format.duration),
+      codec: s.codec_name, pixFmt: s.pix_fmt, bytes: buf.length };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}

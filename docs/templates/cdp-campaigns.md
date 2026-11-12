@@ -205,6 +205,20 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), MP4 output (G12, built in the main session)**:
+  - **`encodeMp4` / `inspectMp4`** (`server/gif/encode.mjs`): H.264, yuv420p, CRF 18, 30 fps, no audio,
+    `+faststart`; an odd side padded by one pixel (a copy of the edge), never scaled.
+  - **A slot with a clip** (a Video, or a GIF with a clip in it) is photographed every 1/30 s over the
+    same length rule and comes out as an `.mp4` (`gifOfSlot` returns `mp4` in place of `gif`). A slot of
+    stills is the same `.gif` as before; asked for `as: 'mp4'` it is an `.mp4` too.
+  - **PNG zip:** a slot with a clip is `<stem>.mp4`; on a social (`paid-social-*`) a GIF of stills gets
+    an `.mp4` beside its `.gif`; an email's GIF stays a `.gif` only. The slot is captured as the page
+    shows it, so a full-bleed background's MP4 carries the copy, logo and button over it.
+  - Checked: 5 new tests (`server/gif/tests/mp4.test.mjs`, a real Chrome page with a `<video>` among them;
+    102 in all), and a real export through the studio (a 2 s clip: 1080 x 1920, 60 frames; a 2-still
+    GIF on a 1x1: its `.gif` and a 2.4 s `.mp4`).
+  - **The studio's server doesn't reload on change:** restart `npm run dev` after a server change (the
+    catalogue's angles weren't live until this restart).
 - **2026-11-12 (branch `cdp-email-sections`), text banners, GT, secondary email**:
   - **Text Banner** in the CDP look (`Banners.tsx`, replacing Bump 2's): a light strip, a line and an
     underlined link, desktop 1378 x 78 and mobile 388 x 72; a brief's Text Banner brings both.

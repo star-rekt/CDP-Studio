@@ -329,21 +329,26 @@ ONE WAY ONLY
  *  `<asset file>-<slot>.gif`. It is the slot as the page shows it, a GIF behind
  *  it and the design behind both included (server/gif/slot.ts), at the slot's
  *  full size. The GIFs are made one at a time once the PNGs are done; a slot
- *  of one picture (and no moving GIF behind it) is a still and gets none. */
-export type ZipDeps = { shoot: typeof shoot; gif: (asset: Asset, slot: string) => Promise<{ gif: Buffer }> };
+ *  of one picture (and no moving GIF behind it) is a still and gets none.
+ *
+ *  A slot with a clip (a Video, or a GIF with a clip in it) is an `.mp4` instead. On a social
+ *  (paid-social-*, which take video, not GIFs) a GIF of stills gets an `.mp4` beside its `.gif`. */
+export type ZipDeps = { shoot: typeof shoot; gif: (asset: Asset, slot: string, as?: 'mp4') => Promise<{ gif?: Buffer; mp4?: Buffer }> };
 
+const clip = (g: GifRecipe): boolean => g.as === 'video' || g.images.some(i => i.kind === 'video')
+  || (g.behind?.kind === 'gif' && clip(g.behind.gif));
 const moves = (g: GifRecipe): boolean =>
-  g.images.length > 1 || (g.behind?.kind === 'gif' && moves(g.behind.gif));
+  g.images.length > 1 || clip(g) || (g.behind?.kind === 'gif' && moves(g.behind.gif));
 
 export async function pngZip(session: string, name: string, assets: Asset[], origin: string,
-                             deps: ZipDeps = { shoot, gif: (asset, slot) => gifOfSlot(session, asset.id, slot, { origin, size: asset.size }) }): Promise<Buffer> {
+                             deps: ZipDeps = { shoot, gif: (asset, slot, as) => gifOfSlot(session, asset.id, slot, { origin, size: asset.size, as }) }): Promise<Buffer> {
   const scratch = await mkdtemp(join(tmpdir(), 'sac-png-'));
   const dir = join(scratch, slug(name) || session);
   try {
     await mkdir(dir);
     if (assets[0]) await warmUp(session, origin, assets[0], join(scratch, 'warmup.png'), deps.shoot);
     const gifs = ((await getSession(session))?.edits?.gif ?? {}) as Record<string, GifRecipe>;
-    const slides: { stem: string; asset: Asset; slot: string }[] = [];
+    const slides: { stem: string; asset: Asset; slot: string; also?: 'mp4' }[] = [];
     const queue = assets.map((asset, index) => ({ asset, index }));
     const failed: string[] = [];
     await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
@@ -355,12 +360,18 @@ export async function pngZip(session: string, name: string, assets: Asset[], ori
         if (!shot.ok) shot = await deps.shoot(url, asset.size[0], asset.size[1], file, { small: false });
         if (!shot.ok) { failed.push(`${asset.label}: ${shot.error}`); continue; }
         for (const [slot, recipe] of Object.entries(gifs).filter(([id]) => id.startsWith(`${asset.id}/`)))
-          if (moves(recipe)) slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(asset.id.length + 1))}`, asset, slot });
+          if (moves(recipe)) slides.push({ stem: `${nameFor(asset, index)}-${slug(slot.slice(asset.id.length + 1))}`, asset, slot,
+            ...(!clip(recipe) && /^paid-social-/.test(asset.format) ? { also: 'mp4' as const } : {}) });
       }
     }));
     for (const s of slides) {
-      try { await writeFile(join(dir, `${s.stem}.gif`), (await deps.gif(s.asset, s.slot)).gif); }
-      catch (e) { failed.push(`${s.slot}: ${e instanceof Error ? e.message : String(e)}`); }
+      try {
+        const out = await deps.gif(s.asset, s.slot);
+        if (out.mp4) await writeFile(join(dir, `${s.stem}.mp4`), out.mp4);
+        if (out.gif) await writeFile(join(dir, `${s.stem}.gif`), out.gif);
+        // A social's GIF of stills: its video too.
+        if (s.also && out.gif) { const v = await deps.gif(s.asset, s.slot, 'mp4'); if (v.mp4) await writeFile(join(dir, `${s.stem}.mp4`), v.mp4); }
+      } catch (e) { failed.push(`${s.slot}: ${e instanceof Error ? e.message : String(e)}`); }
     }
     if (failed.length) throw Error(`${failed.length} asset${failed.length === 1 ? '' : 's'} did not render -- ${failed.join('; ')}`);
     return await readFile(await zipUp(dir));
