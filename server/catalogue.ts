@@ -31,6 +31,20 @@ async function picture(style: string, colour: string): Promise<Buffer | null> {
   return Buffer.from(await r.arrayBuffer());
 }
 
+/** Whether each SKU is in the catalogue -- its main picture asked for, nothing kept: what the brief screen lists before
+ *  Create (found, with the picture's address to show; or why not). */
+export async function checkProducts(wanted: Wanted[]) {
+  return Promise.all(wanted.slice(0, 60).map(async ({ sku, label }) => {
+    const p = parts(sku);
+    if (!p) return { sku, label, found: false, why: 'not a Backcountry style code' };
+    const colour = p.colour ?? 'ONECOL';
+    const src = `https://content.backcountry.com/images/items/1200/${p.style.slice(0, 3)}/${p.style}/${colour}.jpg`;
+    const r = await fetch(src, { method: 'HEAD', headers: { 'user-agent': 'Mozilla/5.0 (CDP Studio)' } }).catch(() => null);
+    return r?.ok ? { sku, label, found: true, src }
+      : { sku, label, found: false, why: p.colour ? 'not in the catalogue (a vendor code, or a colour not on the site yet)' : 'no colour given: add it (STYLE-COLOUR)' };
+  }));
+}
+
 /** Each SKU's picture into the store, or why not. */
 export async function fetchProducts(wanted: Wanted[], brand: string, campaign: string) {
   const found: Stored[] = [], missing: { sku: string; why: string }[] = [];

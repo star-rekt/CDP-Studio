@@ -689,6 +689,26 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   const [useDocs, setUseDocs] = useState(true);
   // Products asked for by hand: SKUs, or product page links with the SKU in them.
   const [products, setProducts] = useState('');
+  // The brief's products, listed as soon as there's a brief: each SKU it names, and any typed in the Products box, each
+  // checked against the catalogue (nothing downloaded yet) -- found, or why not -- and any left out by hand.
+  const listed = useMemo(() => {
+    const all = new Map<string, { sku: string; label?: string; typed?: boolean }>();
+    for (const x of skusIn(brief)) all.set(x.sku, x);
+    for (const x of skusIn(products.toUpperCase().split(/[\s,;]+/).join('\n'))) if (!all.has(x.sku)) all.set(x.sku, { ...x, typed: true });
+    return [...all.values()];
+  }, [brief, products]);
+  const [checked, setChecked] = useState<Record<string, { found: boolean; src?: string; why?: string }>>({});
+  const [left, setLeft] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const want = listed.filter(x => !(x.sku in checked));
+    if (!want.length) return;
+    const t = setTimeout(() => {
+      void fetch('/api/catalogue/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ skus: want }) })
+        .then(r => r.json()).then((j: { items: { sku: string; found: boolean; src?: string; why?: string }[] }) =>
+          setChecked(c => ({ ...c, ...Object.fromEntries(j.items.map(i => [i.sku, i])) }))).catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, [listed]); // eslint-disable-line react-hooks/exhaustive-deps
   const [step, setStep] = useState('');
   const [report, setReport] = useState<{ sheet: Sheet; lines: string[] } | null>(null);
   const fromWrike = async () => {
@@ -746,7 +766,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
       // The catalogue: every SKU the brief, its documents and its style lists name.
       // A link or a typed SKU in the Products box is read upper-cased: a page address writes its SKU in lower case.
       const typed = skusIn(products.toUpperCase().split(/[\s,;]+/).join('\n')).map(({ sku }) => ({ sku }));
-      const skus = [...skusIn([brief, ...documents.map(d => d.text)].join('\n')), ...typed];
+      const skus = [...skusIn([brief, ...documents.map(d => d.text)].join('\n')), ...typed].filter(x => !left.has(x.sku));
       const linked = products.split(/\s+/).filter(w => /^https?:\/\//i.test(w) && !skusIn(w.toUpperCase()).length);
       if (linked.length) lines.push(`No SKU in ${linked.length === 1 ? 'this link' : 'these links'} (product pages can't be read; a link needs its SKU in it, e.g. ?skid=ROSZ8HR-ONECOL): ${linked.join(' ')}`);
       if (skus.length) {
@@ -872,7 +892,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
           <input value={name} onChange={e => setName(e.target.value)} placeholder="From the brief if left empty" /></label>
         <div className="st-in"><span>From Wrike</span>
           <div className="st-row">
-            <input value={link} onChange={e => setLink(e.target.value)} placeholder="The project\u2019s Wrike link" />
+            <input value={link} onChange={e => setLink(e.target.value)} placeholder="The project’s Wrike link" />
             <button className="st-ghost" disabled={!link.trim() || fetching} onClick={fromWrike}>{fetching ? 'Fetching…' : 'Fetch'}</button>
           </div>{wrike && <p className="st-quiet">Fetched: {wrike.title} · {wrike.attachments.length} file{wrike.attachments.length === 1 ? '' : 's'}</p>}</div>
         <label className="st-in"><span>Brief</span>
@@ -893,7 +913,20 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
           {cdpRun && <label className="st-in"><span>Products</span>
             <textarea className="st-products" rows={3} value={products} onChange={e => setProducts(e.target.value)}
               placeholder="SKUs or product page links, any separator: PATZAY9-BLA-M, ROSZ8HR-ONECOL, https://www.backcountry.com/…?skid=POCZ1RB-…" />
-            <span className="st-quiet">Each one's catalogue pictures (the main shot and every angle) go in the media library, with the brief's own SKUs.</span></label>}
+            <span className="st-quiet">Each one's catalogue pictures (the main shot and every angle) go in the media library, with the brief's own SKUs.</span>
+            {listed.length > 0 && <>
+              <span className="st-quiet"><b>{listed.filter(x => !left.has(x.sku)).length} product{listed.length === 1 ? '' : 's'}</b> from the brief and the box
+                ({listed.filter(x => checked[x.sku]?.found && !left.has(x.sku)).length} in the catalogue). SKUs in the Word documents are added at Create.</span>
+              <ul className="st-skus">
+                {listed.map(x => { const c = checked[x.sku], off = left.has(x.sku);
+                  return <li key={x.sku} className={off ? 'is-off' : ''}>
+                    {c?.src ? <img src={c.src} alt="" loading="lazy" /> : <span className="st-sku-none" />}
+                    <span><b>{x.sku}</b>{x.label ? ` · ${x.label}` : ''}<br />
+                      <span className="st-quiet">{!c ? 'Checking the catalogue…' : c.found ? 'In the catalogue' : c.why} · {x.typed ? 'typed' : 'from the brief'}</span></span>
+                    <button type="button" className="st-link" onClick={e => { e.preventDefault(); setLeft(s => { const n = new Set(s); if (n.has(x.sku)) n.delete(x.sku); else n.add(x.sku); return n; }); }}>
+                      {off ? 'Use' : 'Leave out'}</button>
+                  </li>; })}
+              </ul></>}</label>}
           <label className="st-check"><input type="checkbox" checked={useDocs} onChange={e => setUseDocs(e.target.checked)} /> Read the Word documents into the brief (the brief itself still has the last word)</label>
         </div> : null}
         <label className="st-in"><span>Template</span>

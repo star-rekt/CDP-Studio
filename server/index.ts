@@ -70,7 +70,7 @@ import { exportCampaign, briefOnly, figmaDocument, pngZip } from './export.ts';
 import { gifFor } from './gif/route.ts';
 import * as wrike from './wrike.ts';
 import { intake } from './intake.ts';
-import { fetchProducts, type Wanted } from './catalogue.ts';
+import { checkProducts, fetchProducts, type Wanted } from './catalogue.ts';
 import { readBytes, sendStored, storeFile, storedFile, storedName } from './gif/files.ts';
 
 const PORT = Number(process.env.SAC_AI_PORT ?? 5189);
@@ -406,6 +406,11 @@ const server = createServer(async (req, res) => {
       }
     }
 
+    // Which of a brief's SKUs the catalogue has (nothing downloaded): the brief screen's product list.
+    if (url.pathname === '/api/catalogue/check' && req.method === 'POST') {
+      const ask = JSON.parse(await body(req)) as { skus?: Wanted[] };
+      return send(200, { items: await checkProducts(Array.isArray(ask.skus) ? ask.skus : []) });
+    }
     // Catalogue pictures for a brief's SKUs.
     if (url.pathname === '/api/catalogue' && req.method === 'POST') {
       const ask = JSON.parse(await body(req)) as { skus?: Wanted[]; brand?: string; campaign?: string };
