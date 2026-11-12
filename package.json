@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.1.1",
+    "fflate": "^0.8.2",
     "isomorphic-git": "^1.44.5",
     "onnxruntime-node": "1.20.1",
     "react": "^18.3.1",

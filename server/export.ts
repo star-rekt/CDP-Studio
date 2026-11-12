@@ -44,7 +44,7 @@ export function bundledImage(layer: Record<string, unknown>, want?: Map<string, 
   // A GIF's pictures are its frames'.
   if (layer.type === 'motion' && Array.isArray(layer.frames))
     return { ...layer, frames: (layer.frames as { src: string }[]).map(f => ({ ...f, src: bundled(f.src, want) })) };
-  if (layer.type !== 'image' || typeof layer.src !== 'string') return layer;
+  if ((layer.type !== 'image' && layer.type !== 'video') || typeof layer.src !== 'string') return layer;
   return { ...layer, src: bundled(layer.src, want) };
 }
 
@@ -417,6 +417,8 @@ type BriefShape = {
 export async function figmaDocument(
   session: string, name: string, revision: string, assets: Asset[], origin: string,
   ready?: BriefShape,
+  /** Where video clips go: their files travel beside the JSON (the export's zip), never in it as base64. */
+  videos?: Map<string, Buffer>,
 ): Promise<Record<string, unknown>> {
   // An export already has the brief in hand. Re-rendering twenty-two assets a
   // second time to produce the same numbers would be a minute of browsers for
@@ -447,11 +449,21 @@ export async function figmaDocument(
   // out so the bundle holds it once and the layer points at it, rather than
   // carrying a megabyte of base64 twice over.
   const named = new Map<string, string>();
-  // Every picture a layer holds: an image's, and each of a GIF's frames.
+  // Every picture a layer holds: an image's, a video's, and each of a GIF's frames.
   const pictures = (brief.build ?? []).flatMap(f => f.layers.flatMap(l =>
-    l.type === 'image' ? [l] : l.type === 'motion' && Array.isArray(l.frames) ? l.frames as Record<string, unknown>[] : []));
+    l.type === 'image' || l.type === 'video' ? [l] : l.type === 'motion' && Array.isArray(l.frames) ? l.frames as Record<string, unknown>[] : []));
   for (const l of pictures) {
     if (typeof l.src !== 'string') continue;
+    // A video clip: its file, by its name, into the zip beside the JSON.
+    if (l.type === 'video' || l.video) {
+      const raw = l.src.startsWith('data:') ? null : await read(l.src);
+      if (!raw) throw Error(`Export video not found: ${l.src}`);
+      if (!videos) throw Error('This campaign has video: export it as the Figma zip.');
+      const file = `videos/${l.src.split('/').pop()}`;
+      videos.set(file, raw);
+      (l as { src: string }).src = file;
+      continue;
+    }
     if (l.src.startsWith('data:')) {
       const was = l.src;
       let name = named.get(was);
@@ -491,5 +503,7 @@ export async function figmaDocument(
     })),
     assets: bytes,
     vectors,
+    // The clips the zip carries beside this file (the plugin reads them from there).
+    videos: videos ? [...videos.keys()] : [],
   };
 }

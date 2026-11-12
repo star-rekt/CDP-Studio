@@ -11,5 +11,8 @@
     "@figma/plugin-typings": "^1.142.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
   }
 }

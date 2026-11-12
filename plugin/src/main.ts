@@ -186,11 +186,30 @@ function makeNode(l: Layer, images: Record<string, string>, vectors: Record<stri
       art.resize(fr.draw.width, fr.draw.height);
       art.x = fr.draw.x - l.x; art.y = fr.draw.y - l.y;
       const hash = images[fr.src];
-      art.fills = hash ? [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }]
+      art.fills = hash ? [fr.video ? { type: 'VIDEO', videoHash: hash, scaleMode: 'FILL' } : { type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }]
         : [{ type: 'SOLID', color: { r: 0.85, g: 0.85, b: 0.85 } }];
       f.appendChild(art);
     });
     return f;
+  }
+
+  if (l.type === 'video') {
+    // As a photograph is: a frame cut to the slot, the clip inside it where the studio draws it, a video fill that
+    // plays in Figma (and can be swapped for another clip like any fill).
+    const box = figma.createFrame();
+    box.name = 'Video';
+    box.resize(Math.max(1, l.width), Math.max(1, l.height));
+    box.fills = [];
+    box.clipsContent = true;
+    if (l.radius) box.cornerRadius = Math.min(l.radius, Math.min(l.width, l.height) / 2);
+    const art = figma.createRectangle();
+    art.name = 'Replace this video';
+    art.resize(Math.max(1, l.draw.width), Math.max(1, l.draw.height));
+    art.x = l.draw.x - l.x; art.y = l.draw.y - l.y;
+    const hash = images[l.src];
+    art.fills = hash ? [{ type: 'VIDEO', videoHash: hash, scaleMode: 'FILL' }] : [{ type: 'SOLID', color: { r: 0.85, g: 0.85, b: 0.85 } }];
+    box.appendChild(art);
+    return box;
   }
 
   if (l.type === 'image') {
@@ -371,7 +390,7 @@ function place(node: SceneNode, at: { cx: number; cy: number; rot: number }, w: 
   node.relativeTransform = [[c, -sn, x - c * w / 2 + sn * h / 2], [sn, c, y - sn * w / 2 - c * h / 2]];
 }
 
-async function build(doc: Doc): Promise<{ frames: number; page: string }> {
+async function build(doc: Doc, clips: Record<string, Uint8Array> = {}): Promise<{ frames: number; page: string }> {
   if (!doc || doc.schema !== 'sac-studio/1' || !Array.isArray(doc.variants) || !doc.variants.length)
     throw Error('That is not a SAC Email Studio export.');
   for (const v of doc.variants) {
@@ -397,6 +416,12 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
   const images: Record<string, string> = {};
   for (const src of Object.keys(doc.assets || {}))
     images[src] = figma.createImage(figma.base64Decode(doc.assets[src])).hash;
+  // The zip's video clips, made Figma videos (a paid plan's video fill), kept by their names beside the images'.
+  for (const name of doc.videos ?? []) {
+    const bytes = clips[name];
+    if (!bytes) throw Error(`The zip is missing a video: ${name}. Download the Figma zip again.`);
+    images[name] = (await figma.createVideoAsync(bytes)).hash;
+  }
 
   const page = figma.createPage();
   page.name = `${doc.project.name} · #${doc.project.revision}`;
@@ -491,10 +516,10 @@ async function build(doc: Doc): Promise<{ frames: number; page: string }> {
   return { frames: made.length, page: page.name };
 }
 
-figma.ui.onmessage = async (msg: { type: string; document?: Doc }) => {
+figma.ui.onmessage = async (msg: { type: string; document?: Doc; videos?: Record<string, Uint8Array> }) => {
   if (msg.type !== 'build' || !msg.document) return;
   try {
-    const out = await build(msg.document);
+    const out = await build(msg.document, msg.videos ?? {});
     figma.ui.postMessage({ ok: true,
       message: `${out.frames} frames built on “${out.page}”. Text is text; `
              + `photographs can be swapped without rebuilding the asset.` });

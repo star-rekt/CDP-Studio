@@ -241,7 +241,7 @@ function Campaigns() {
     try {
       if (!sheet.base) await saveSession({ ...sheet, updatedAt: new Date().toISOString() });
       await (how === 'figma' ? downloadFigmaFile : downloadPngs)(sheet.id, sheet.name);
-      setExportSaid(how === 'figma' ? 'Downloaded. In Figma: Plugins → SAC Email Studio, then choose the file.'
+      setExportSaid(how === 'figma' ? 'Downloaded the Figma zip. In Figma: Plugins → CDP Studio Importer, then choose the zip.'
         : `Downloaded ${sheet.assets.length} PNGs in one zip.`);
     } catch (e) { setExportSaid(e instanceof Error ? e.message : String(e)); }
     setExporting(null);

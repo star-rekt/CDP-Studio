@@ -72,6 +72,7 @@ import * as wrike from './wrike.ts';
 import { intake } from './intake.ts';
 import { checkProducts, fetchProducts, type Wanted } from './catalogue.ts';
 import { fitLines, type FitLine } from './fitCopy.ts';
+import { strToU8, zipSync } from 'fflate';
 import { planCampaign, type PlanIn } from './planCampaign.ts';
 import { readBytes, sendStored, storeFile, storedFile, storedName } from './gif/files.ts';
 
@@ -244,14 +245,20 @@ const server = createServer(async (req, res) => {
       const reqOrigin = url.searchParams.get('origin');
       const shotOrigin = reqOrigin && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(reqOrigin)
         ? reqOrigin : studioOrigin();
+      // One zip: the campaign file, and every video clip as its own file beside it (as it would be dropped on a page).
+      const videos = new Map<string, Buffer>();
       const doc = await figmaDocument(id, sheet.name ?? id, sheetHashOf(sheet),
-        sheet.assets, shotOrigin);
+        sheet.assets, shotOrigin, undefined, videos);
+      const zipped = zipSync({
+        'campaign.figma.json': strToU8(JSON.stringify(doc)),
+        ...Object.fromEntries([...videos].map(([file, raw]) => [file, [new Uint8Array(raw), { level: 0 }]])),
+      });
       res.writeHead(200, {
-        'content-type': 'application/json',
-        'content-disposition': `attachment; filename="${safeName(sheet.name ?? id)}.figma.json"`,
+        'content-type': 'application/zip',
+        'content-disposition': `attachment; filename="${safeName(sheet.name ?? id)}.figma.zip"`,
         'x-sac-media-complete': '1',
       });
-      return res.end(JSON.stringify(doc));
+      return res.end(Buffer.from(zipped));
     }
 
     // Every asset as a PNG, in one zip. Same origin rule as the Figma file.

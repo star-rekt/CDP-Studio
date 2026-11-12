@@ -56,8 +56,13 @@ export type Layer = ({ parent?: number } & Look & (
        *  bottom, each drawn where the GIF draws it and moved by its keyframe
        *  tracks (src/gif/motion.ts); `duration` is the loop's. */
       x: number; y: number; width: number; height: number;
-      frames: { src: string; draw: { x: number; y: number; width: number; height: number } }[];
+      frames: { src: string; draw: { x: number; y: number; width: number; height: number }; video?: { start: number } }[];
       duration: number; tracks: Motion['frames'] }
+  | { n: number; name: string; type: 'video';
+      /** A slot playing a video clip: the clip itself (its file goes in the export's zip, not this JSON), drawn
+       *  where the studio draws it and cut to the box, from its in-point. */
+      x: number; y: number; width: number; height: number; src: string; start: number;
+      draw: { x: number; y: number; width: number; height: number } }
   | { n: number; name: string; type: 'rect'; fill: string; opacity?: number;
       radius?: number; rotation?: number;
       /** A mark from the graphics library, cut to its own path rather than
@@ -165,7 +170,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
  *  campaign rather than a file on disk -- so it is kept whole. Parsed as a URL
  *  it becomes a 'pathname' of base64, which resolves to no file, and the
  *  exporter drops the image without saying so. */
-const srcOf = (el: HTMLImageElement) => {
+const srcOf = (el: HTMLImageElement | HTMLVideoElement) => {
   const raw = el.currentSrc || el.src;
   // Decoded: a URL's path spells a space as %20, and the exporter looks the
   // file up on disk by this name ("…/SC26_0021 Flash Sale Apr 4/…").
@@ -424,11 +429,21 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
     // them and how they move, so Figma's timeline plays what Build plays.
     const recipe = el instanceof HTMLElement ? el.dataset.recipe : undefined;
     if (recipe) {
-      const motion = motionTracks(JSON.parse(recipe) as Recipe);
+      const parsed = JSON.parse(recipe) as Recipe;
       const at = (r: DOMRect) => ({ x: r1(r.left - base.left), y: r1(r.top - base.top), width: r1(r.width), height: r1(r.height) });
+      // A slot playing a video: the clip, once, where it plays.
+      const clip = el.querySelector('video');
+      const onlyClip = !!clip && (parsed.images?.length ?? 0) === 1 && !el.querySelector('img');
+      if (clip && ((parsed as { as?: string }).as === 'video' || onlyClip)) {
+        layers.push({ n: ++n, parent, ...look, name: name(el.closest('[data-id]') ?? el, 'video'), type: 'video', ...at(b),
+          src: srcOf(clip), start: (parsed.images?.[0] as { start?: number } | undefined)?.start ?? 0, draw: at(clip.getBoundingClientRect()) });
+        return;
+      }
+      const motion = motionTracks(parsed);
       layers.push({ n: ++n, parent, ...look, name: name(el.closest('[data-id]') ?? el, 'gif'), type: 'motion', ...at(b),
         // Every picture, the hidden ones too: each lies where it's drawn when it shows.
-        frames: Array.from(el.querySelectorAll('img')).map(img => ({ src: srcOf(img), draw: at(img.getBoundingClientRect()) })),
+        frames: Array.from(el.querySelectorAll<HTMLImageElement | HTMLVideoElement>('img, video')).map((m, i) => ({ src: srcOf(m), draw: at(m.getBoundingClientRect()),
+          ...(m instanceof HTMLVideoElement ? { video: { start: (parsed.images?.[i] as { start?: number } | undefined)?.start ?? 0 } } : {}) })),
         duration: motion.duration, tracks: motion.frames });
       return;
     }

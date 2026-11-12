@@ -89,7 +89,8 @@ export async function downloadFigmaFile(session: string, name: string): Promise<
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || session}.figma.json`;
+  // One zip: the campaign file and its video clips, chosen as one in the plugin.
+  link.download = `${name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || session}.figma.zip`;
   document.body.appendChild(link);
   link.click();
   link.remove();

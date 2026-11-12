@@ -38,8 +38,12 @@ export type Layer = ({ parent?: number } & Look & (
       /** A GIF: one clipped frame holding the pictures stacked, first at the bottom, each
        *  animated on the timeline by `tracks` (src/gif/motion.ts). `duration` is the loop's. */
       x: number; y: number; width: number; height: number; radius?: number; rotation?: number;
-      frames: { src: string; draw: { x: number; y: number; width: number; height: number } }[];
+      frames: { src: string; draw: { x: number; y: number; width: number; height: number }; video?: { start: number } }[];
       duration: number; tracks: MotionFrameTracks[] }
+  | { n: number; name: string; group?: string; type: 'video';
+      /** A slot playing a video clip: the clip (a file in the zip) drawn where the studio draws it, cut to the box. */
+      x: number; y: number; width: number; height: number; radius?: number; rotation?: number; src: string; start: number;
+      draw: { x: number; y: number; width: number; height: number } }
   | { n: number; name: string; group?: string; type: 'rect'; fill: string;
       opacity?: number; radius?: number; rotation?: number;
       /** A mark from the graphics library, cut to its own path rather than
@@ -76,4 +80,6 @@ export type Doc = {
   assets: Record<string, string>;
   /** src -> svg source, for marks that should arrive as editable paths. */
   vectors: Record<string, string>;
+  /** The video clips the zip carries beside this file, by name (videos/…). */
+  videos?: string[];
 };
