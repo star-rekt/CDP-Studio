@@ -647,6 +647,11 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
   // The brief from Wrike: its description into the field, its files listed to take.
   const [link, setLink] = useState(''), [wrike, setWrike] = useState<WrikeBrief | null>(null);
   const [fetching, setFetching] = useState(false);
+  // The link the brief was fetched from: one pasted since, not fetched, is not what Create takes.
+  const [fetched, setFetched] = useState('');
+  const codeOf = (s: string) => /BC\d{2}_\d{4}/i.exec(s)?.[0].toUpperCase();
+  const mismatch = !wrike ? '' : link.trim() && link.trim() !== fetched ? `The Wrike link changed since the brief was fetched: press Fetch, or Create takes ${wrike.title}.`
+    : codeOf(name) && codeOf(wrike.title) && codeOf(name) !== codeOf(wrike.title) ? `The name is ${codeOf(name)}'s, but the brief fetched is ${wrike.title}.` : '';
   const [take, setTake] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<File[]>([]);
   const [useDocs, setUseDocs] = useState(true);
@@ -659,8 +664,9 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     try {
       const got = await fetchWrikeBrief(link);
       if (field.current) { field.current.innerHTML = briefMarkup(got.html); setBrief(field.current.innerText); }
-      if (!name.trim()) setName(got.title);
-      setWrike(got);
+      // The campaign is the brief's: named for it (a name typed for another brief is how a run took the wrong one).
+      setName(got.title);
+      setWrike(got); setFetched(link.trim());
       // Everything but the agency-wide naming guide, which comes with every project.
       setTake(new Set(got.attachments.filter(a => !/naming\s+convention/i.test(a.name)).map(a => a.id)));
     } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); }
@@ -836,7 +842,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
           <div className="st-row">
             <input value={link} onChange={e => setLink(e.target.value)} placeholder="The project\u2019s Wrike link" />
             <button className="st-ghost" disabled={!link.trim() || fetching} onClick={fromWrike}>{fetching ? 'Fetching…' : 'Fetch'}</button>
-          </div></div>
+          </div>{wrike && <p className="st-quiet">Fetched: {wrike.title} · {wrike.attachments.length} file{wrike.attachments.length === 1 ? '' : 's'}</p>}</div>
         <label className="st-in"><span>Brief</span>
           <div ref={field} className="st-paste" contentEditable suppressContentEditableWarning
             data-empty="Paste the brief here, or fetch it from Wrike" onInput={e => setBrief(e.currentTarget.innerText)} /></label>
@@ -863,6 +869,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
             {[...fits, ...shown.filter(t => !fits.includes(t))].map(t => <option key={t.id} value={t.id}>{templateLabel(t.id, t.name)}</option>)}
           </select></label>
         {problem && <p className="st-note">{problem}</p>}
+        {mismatch && <p className="st-note">{mismatch}</p>}
         <button className="st-primary" disabled={brief.trim().length < 40 || busy} onClick={create}>
           {busy ? step || 'Reading the brief…' : 'Create campaign'}</button>
         {report && <div className="st-report">
