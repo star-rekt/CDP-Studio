@@ -16,7 +16,7 @@ import { BriefFiles } from '../edit/feed';
 import { templateById } from '../templates/registry';
 import { specById } from '../templates/spec';
 import { One } from '../render/One';
-import { Ctx, EMPTY, useEdits } from '../edit/store';
+import { Ctx, EMPTY, FRESH_PIC, useEdits, type Edits } from '../edit/store';
 import { PicturePanel } from '../edit/Picture';
 import { Swatches, SizeRow, PositionRow, GroupRow } from '../edit/Controls';
 import { Marquee } from '../edit/Marquee';
@@ -31,7 +31,7 @@ import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi, readContent, understandFiles } from '../ai/client';
 import { checkContent, contentFromReader, type Content } from '../model/briefContent';
-import { cdpFill } from '../sheet/cdpFill';
+import { cdpFill, cdpTwins } from '../sheet/cdpFill';
 import { logosForBrand, wordmarkLogos } from '../model/brandLogos';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts, isButtonField } from '../render/templates/cdp-campaigns/sections';
@@ -149,6 +149,45 @@ function Campaigns() {
   useEffect(() => { listUserMedia().then(setLibrary, noop); }, [sheet?.id]);
   // The base file is never saved over (the server refuses it too): changes to it make a new campaign (below).
   const save = useAutosave(sheet as Sheet, !!sheet && !sheet.base);
+  // A desktop and its mobile (LP, PLP card) say and show the same: a change to one's headline, subhead, paragraph,
+  // button or hero picture (typed, Claude's fit, a swap) goes to the other -- its words, its picture, not its crop.
+  const twins = useMemo(() => sheet?.templateId === 'cdp_campaigns' ? cdpTwins(sheet) : {},
+    [sheet?.id, sheet?.assets.map(a => `${a.id}:${a.variant}`).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastEdits = useRef<{ id: string; edits: Edits } | null>(null);
+  // What the last pass wrote to twins: not passed on again (a desktop's second picture goes to mobile's hero, and that
+  // must not come back to the desktop's hero).
+  const echoed = useRef(new Set<string>());
+  useEffect(() => {
+    if (!sheet) return;
+    const prev = lastEdits.current?.id === sheet.id ? lastEdits.current.edits : null;
+    lastEdits.current = { id: sheet.id, edits: sheet.edits };
+    if (!Object.keys(twins).length) return;
+    const skip = echoed.current; echoed.current = new Set();
+    const text: Record<string, string> = {}, pic: Edits['pic'] = {}, aiFit: NonNullable<Sheet['aiFit']> = {};
+    for (const [k, t] of Object.entries(twins)) {
+      if (skip.has(k)) continue;
+      const now = sheet.edits.text[k], fit = sheet.aiFit?.[k];
+      // Opened: a line Claude fitted whose twin still says the words before -- or was fitted on its own to other words:
+      // both take the shorter, which fits both boxes.
+      const other = sheet.aiFit?.[t], twin = sheet.edits.text[t];
+      const opened = !prev && fit && !fit.declined && now === fit.text && (twin === fit.from
+        || (!!other && !other.declined && twin === other.text && twin !== now && now.length < twin.length));
+      if (opened || (prev && now !== prev.text[k] && now !== undefined && sheet.edits.text[t] !== now)) {
+        text[t] = now!;
+        if (fit?.text === now) aiFit[t] = { ...fit, from: sheet.aiFit?.[t]?.from ?? fit.from };
+      }
+      const a = sheet.edits.pic[k], b = prev?.pic[k];
+      if (prev && a && (a.url !== b?.url || a.zone !== b?.zone || a.hidden !== b?.hidden)) {
+        const was = sheet.edits.pic[t] ?? FRESH_PIC;
+        if (was.url !== a.url || was.zone !== a.zone || was.hidden !== a.hidden)
+          pic[t] = { ...was, url: a.url, zone: a.zone, hidden: a.hidden, whole: a.whole, auto: true, autoFor: undefined };
+      }
+    }
+    if (!Object.keys(text).length && !Object.keys(pic).length) return;
+    for (const t of [...Object.keys(text), ...Object.keys(pic)]) echoed.current.add(t);
+    setSheet(s => s && s.id === sheet.id ? { ...s, updatedAt: new Date().toISOString(),
+      edits: { ...s.edits, text: { ...s.edits.text, ...text }, pic: { ...s.edits.pic, ...pic } }, aiFit: { ...s.aiFit, ...aiFit } } : s);
+  }, [sheet?.edits]); // eslint-disable-line react-hooks/exhaustive-deps
   // Cmd+Z / Cmd+Shift+Z: the campaign a step back or forward.
   useUndo(sheet, setSheet);
   // The campaign's own media: its brief's files and what's added in it -- not every campaign's (the org's graphics stay

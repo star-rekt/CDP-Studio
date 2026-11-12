@@ -64,6 +64,53 @@ function frameOf(a: Sheet['assets'][number]): { w: number; slots: FrameSlot[] } 
   return { w: layout.size[0], slots };
 }
 
+/** A PLP card's or an LP's own slots by what they are, read from its frame (slot map and layout): its hero is the band of
+ *  its large pictures (an LP's; a PLP card is all hero); there its largest line the headline, the line under it the
+ *  subhead (not a bare brand name), a paragraph its body, a button; its hero picture the large picture drawn on top. */
+function heroRoles(a: Sheet['assets'][number]) {
+  const f = frameOf(a); if (!f) return undefined;
+  const pics = f.slots.filter(x => x.kind === 'picture' && x.w * x.h >= f.w * f.w * 0.1);
+  const top = Math.min(...pics.map(x => x.y)), bottom = Math.max(...pics.map(x => x.y + x.h));
+  const inHero = (x: FrameSlot) => !/^lp-/.test(a.format) || !pics.length || x.y >= top - 120 && x.y < bottom;
+  const lines = f.slots.filter(x => x.kind === 'text');
+  const heroLines = lines.filter(x => inHero(x) && !x.button).sort((x, y) => y.size - x.size);
+  const head = heroLines[0];
+  const under = heroLines.slice(1).filter(x => head && x.y > head.y && x.words.replace(BRANDS, '').trim().length > 2);
+  const sub = heroLines.find(x => /subhead/.test(x.key)) ?? under.find(x => x.words.length <= 80);
+  // Its paragraph: the first long one below the headline, in the hero or just under it (an LP desktop's sits below
+  // its picture band).
+  const para = lines.filter(x => !x.button && head && x.y > head.y && x.words.length > 80).sort((x, y) => x.y - y.y)[0];
+  const button = lines.find(x => x.button && inHero(x));
+  // (Among pictures at least a quarter the biggest's size: a strip of texture isn't a hero.)
+  const biggest = Math.max(0, ...pics.map(x => x.w * x.h));
+  const hero = pics.filter(x => x.w * x.h >= biggest * 0.25).sort((x, y) => y.order - x.order)[0];
+  // Its large pictures, largest first (a hero and the picture behind or beside it), paired by rank with its twin's.
+  const large = pics.filter(x => x.w * x.h >= biggest * 0.25).sort((x, y) => y.w * y.h - x.w * x.h);
+  return { inHero, lines, head, sub, para, button, hero, large };
+}
+
+/** A desktop and its mobile (an LP, a PLP card) are one piece of content: each one's headline, subhead, paragraph,
+ *  button and hero picture, keyed to the other's (both ways). Read from the frames, so any campaign has them. */
+export function cdpTwins(sheet: Sheet): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [desk, mob] of [['plp-card-desktop', 'plp-card-mobile'], ['lp-desktop', 'lp-mobile']]) {
+    const ds = sheet.assets.filter(a => a.format === desk), ms = sheet.assets.filter(a => a.format === mob);
+    ds.forEach((d, i) => {
+      const m = ms[i]; if (!m) return;
+      const x = heroRoles(d), y = heroRoles(m); if (!x || !y) return;
+      const pair = (a?: FrameSlot, b?: FrameSlot) => { if (!a || !b) return; out[`${d.id}/${a.key}`] = `${m.id}/${b.key}`; out[`${m.id}/${b.key}`] = `${d.id}/${a.key}`; };
+      for (const k of ['head', 'sub', 'para', 'button'] as const) pair(x[k], y[k]);
+      pair(x.hero, y.hero);
+      // The other large pictures by rank; one with no counterpart (a desktop's second large picture, its mobile having
+      // one) goes to the other's hero, one way.
+      const restX = x.large.filter(a => a !== x.hero), restY = y.large.filter(b => b !== y.hero);
+      restX.forEach((a, n) => { if (restY[n]) pair(a, restY[n]); else if (y.hero) out[`${d.id}/${a.key}`] = `${m.id}/${y.hero.key}`; });
+      restY.forEach((b, n) => { if (!restX[n] && x.hero) out[`${m.id}/${b.key}`] = `${d.id}/${x.hero.key}`; });
+    });
+  }
+  return out;
+}
+
 /** The email design a brief's products suit: one whose product sections ask for no more pictures than every product
  *  has shots for (design never takes a hit: no section half-filled with photos it wasn't drawn for), its section count
  *  nearest the products'; else the one asking for fewest, said. `shots`: each product's own product shots. */
@@ -150,19 +197,8 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
    *  line, a button the call to action; a line naming another brand, anywhere, is the brief's brand when it's only the
    *  name, else emptied (another brand's product) -- a paragraph about another brand takes the brief's About. */
   const frameTexts = (a: Sheet['assets'][number]) => {
-    const f = frameOf(a); if (!f) return;
-    const pics = f.slots.filter(x => x.kind === 'picture' && x.w * x.h >= f.w * f.w * 0.1);
-    const top = Math.min(...pics.map(x => x.y)), bottom = Math.max(...pics.map(x => x.y + x.h));
-    // An LP's campaign is its hero block (the rest is the store's page); a PLP card is all campaign.
-    const inHero = (x: FrameSlot) => !/^lp-/.test(a.format) || !pics.length || x.y >= top - 120 && x.y < bottom;
-    const lines = f.slots.filter(x => x.kind === 'text');
-    const heroLines = lines.filter(x => inHero(x) && !x.button).sort((x, y) => y.size - x.size);
-    const head = heroLines[0];
-    // Under the headline, by what they are: the next line is its subhead, a paragraph its body (Design 2's "Cardiff
-    // Snowcraft HAWK" and its paragraph were emptied as another brand's, with nothing of the brief's put in).
-    const under = heroLines.slice(1).filter(x => head && x.y > head.y && x.words.replace(BRANDS, '').trim().length > 2);
-    const sub = heroLines.find(x => /subhead/.test(x.key)) ?? under.find(x => x.words.length <= 80);
-    const para = under.find(x => x.words.length > 80);
+    const r = heroRoles(a); if (!r) return;
+    const { inHero, lines, head, sub, para } = r;
     const paraCopy = content.about ?? content.intro ?? content.products[0]?.body;
     for (const sl of lines) {
       const key = `${a.id}/${sl.key}`, words = sl.words;
@@ -177,11 +213,7 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         else { texts[key] = ''; notes.push(`${a.format}: "${words}" (another brand's) was emptied`); }
       }
     }
-    // Its hero picture: the large picture slot drawn on top.
-    // (Among pictures at least a quarter the biggest's size: a strip of texture isn't a hero.)
-    const biggest = Math.max(0, ...pics.map(x => x.w * x.h));
-    const hero = pics.filter(x => x.w * x.h >= biggest * 0.25).sort((x, y) => y.order - x.order)[0];
-    if (hero) heroSlot.set(a.id, `${a.id}/${hero.key}`);
+    if (r.hero) heroSlot.set(a.id, `${a.id}/${r.hero.key}`);
   };
   const assign: Record<string, string> = { ...(sheet.assign ?? {}) };
   if (only) for (const k of Object.keys(assign)) if (k.startsWith(`${only.asset}/`) || k.startsWith(`${only.asset}~`)) delete assign[k];
