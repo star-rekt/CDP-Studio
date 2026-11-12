@@ -12,6 +12,8 @@
 import type { TemplateSpec } from '../schema';
 
 const spec: TemplateSpec = {
+  // CDP Studio: a SAC template, kept for the formats CDP borrows from it, never offered.
+  exposed: false,
   id: 'sc26_0060', name: 'Bump — orange ticket', type: 'bump',
   aliases: ['CHILLY20'],
   groundedIn: 'SC26_0060 Wk35-36 Bump',

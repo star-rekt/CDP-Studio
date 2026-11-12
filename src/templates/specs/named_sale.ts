@@ -16,6 +16,8 @@ import type { TemplateSpec } from '../schema';
 import bump2 from './sc26_bump2';
 
 const spec: TemplateSpec = {
+  // CDP Studio: a SAC template, kept for the formats CDP borrows from it, never offered.
+  exposed: false,
   id: 'named_sale', name: 'Named Sale', type: 'named-sale',
   // Sessions made in the proxy trial (dropped) open as this template.
   aliases: ['proxy_test'],

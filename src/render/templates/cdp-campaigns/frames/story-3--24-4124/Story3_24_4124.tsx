@@ -11,7 +11,8 @@ import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
-import { FigmaLayers, useBand, FigmaText, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
+import { FigmaLayers, useBand, FigmaText, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
@@ -20,7 +21,7 @@ import { NUDGE } from './nudges';
 export const STORY_3_24_4124_FIGMA = {
   "explore-the-latest-from-picture-organic": "24:4126", // text: Explore the latest from Picture Organic
   "cta": "24:4133", // cta: Shop NOw
-  "ig-link/ig-link": "24:4127", // pill: IG Link
+  "ig-link/button": "24:4127", // button: IG Link
 } as const;
 
 export function Story3_24_4124({ asset }: { asset: SheetAsset }) {
@@ -31,10 +32,7 @@ export function Story3_24_4124({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_3_24_4124_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
-    [STORY_3_24_4124_FIGMA["ig-link/ig-link"]]: (l, box, _n, board) => <>
-      <FigmaMark l={l} box={box} id={`${id}/ig-link/ig-link/mark`} src="/graphics/cdp-campaigns-pill-518-31x112-98-66i7a5.svg" fill="#FFFFFF" layout={layout} />
-      {board({ bare: true })}
-    </>,
+    [STORY_3_24_4124_FIGMA["ig-link/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/ig-link/button`}>{board()}</CdpMove>,
   };
   const [w, h] = layout.size;
   // The frame's own photo, swappable, under every layer (and not drawn again by FigmaLayers).

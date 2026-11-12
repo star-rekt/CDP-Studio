@@ -413,7 +413,9 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
   const picked = selected && (fine || !/\/fill$/.test(selected)) ? selected : null;
   const kind = !picked ? null : picked.endsWith('/photo') || /\/pic$|\/el\//.test(picked)
     || document.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.matches('.pic:not(.media)') ? 'photo'
-    : /\/fill$/.test(picked) ? 'shape' : isMediaSlot(picked) ? 'media' : 'text';
+    : /\/fill$/.test(picked) ? 'shape' : isMediaSlot(picked) ? 'media'
+    // A button moved as one (CdpMove): its size and place, its words edited on their own.
+    : document.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.matches('.mv') ? 'group' : 'text';
   const confirmAll = () => setSheet(s => s && confirming(s, list.filter(x => statusOf(s, x) !== 'done')));
   const doneOf = (f: string) => sheet.assets.filter(x => x.format === f && statusOf(sheet, x) === 'done').length;
   const countOf = (f: string) => sheet.assets.filter(x => x.format === f).length;
@@ -512,7 +514,9 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             plan: { ...s.plan, customSizes: { ...s.plan?.customSizes, [a.id]: size } },
             assets: s.assets.map(x => x.id === a.id ? { ...x, size } : x) }))} />}
           <AddPanel asset={a} /></>}
-        {picked && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'shape' ? 'Background' : 'Text'}</h3>}
+        {picked && kind !== 'photo' && <h3>{kind === 'media' ? 'Logo or graphic' : kind === 'shape' ? 'Background' : kind === 'group' ? 'Button' : 'Text'}</h3>}
+        {kind === 'group' && <><p className="st-quiet">Drag it on the asset to move it; click its words to retype them.</p>
+          <h4>Size</h4><SizeRow id={picked!} /><h4>Position</h4><PositionRow id={picked!} /></>}
         {kind === 'photo' && <PicturePanel id={picked!} />}
         {kind === 'media' && <><MediaControls id={picked!} />
           <LibraryPanel selected={picked} assets={[{ id: a.id, label: a.label, size: a.size }]} /></>}

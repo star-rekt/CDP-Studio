@@ -12,6 +12,7 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -24,6 +25,7 @@ export const BC_PLP_CARD_DESKTOP_2_277_FIGMA = {
   "button/button-text": "I2:11341;1:906", // cta: Button Text
   "image/photo": "24:17105", // photo: BC_PLP Card Image
   "brand/0": "2:11338", // brand: Rossignol
+  "button/button": "2:11341", // button: Button
 } as const;
 
 export function BcPlpCardDesktop_2_277({ asset }: { asset: SheetAsset }) {
@@ -51,6 +53,7 @@ export function BcPlpCardDesktop_2_277({ asset }: { asset: SheetAsset }) {
     // The board's own logo, swappable; the brief's brand where the library has it.
     [BC_PLP_CARD_DESKTOP_2_277_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2-11338.svg"
       style={{ ...box, objectFit: 'contain' }} />,
+    [BC_PLP_CARD_DESKTOP_2_277_FIGMA["button/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button`}>{board()}</CdpMove>,
   };
   const [w, h] = layout.size;
   // data-figma-compiled: the studio's Figma export reads a compiled board's way (toLayers).

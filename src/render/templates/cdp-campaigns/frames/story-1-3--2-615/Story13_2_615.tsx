@@ -11,7 +11,8 @@ import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
-import { FigmaLayers, useBand, FigmaText, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
+import { FigmaLayers, useBand, FigmaText, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
@@ -20,7 +21,7 @@ import { NUDGE } from './nudges';
 export const STORY_1_3_2_615_FIGMA = {
   "copy": "2:618", // text: Copy
   "cta": "2:629", // cta: SHOP NOw
-  "ig-link/ig-link": "2:620", // pill: IG Link
+  "ig-link/button": "2:620", // button: IG Link
 } as const;
 
 export function Story13_2_615({ asset }: { asset: SheetAsset }) {
@@ -31,10 +32,7 @@ export function Story13_2_615({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_3_2_615_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
-    [STORY_1_3_2_615_FIGMA["ig-link/ig-link"]]: (l, box, _n, board) => <>
-      <FigmaMark l={l} box={box} id={`${id}/ig-link/ig-link/mark`} src="/graphics/cdp-campaigns-pill-469x100-28-xij9y7.svg" fill="#121212" layout={layout} />
-      {board({ bare: true })}
-    </>,
+    [STORY_1_3_2_615_FIGMA["ig-link/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/ig-link/button`}>{board()}</CdpMove>,
   };
   const [w, h] = layout.size;
   // The frame's own photo, swappable, under every layer (and not drawn again by FigmaLayers).

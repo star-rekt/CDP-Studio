@@ -11,6 +11,7 @@ import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
@@ -21,6 +22,7 @@ export const SECONDARY_BIKE_SALE_1_16179_FIGMA = {
   "bike-on-sale": "1:16182", // text: Bike On Sale
   "cta": "1:16184", // cta: SHOP NOW
   "bikes-gear-apparel-more": "1:16187", // text: Bikes, gear,\u2028apparel & more
+  "frame-4265/button": "1:16183", // button: Frame 4265
   "image/photo": "1:16180", // photo: Rectangle 1551
 } as const;
 
@@ -34,6 +36,7 @@ export function SecondaryBikeSale_1_16179({ asset }: { asset: SheetAsset }) {
       text={asset.copy.cta || l.text!.chars} />,
     [SECONDARY_BIKE_SALE_1_16179_FIGMA["bikes-gear-apparel-more"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/bikes-gear-apparel-more`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [SECONDARY_BIKE_SALE_1_16179_FIGMA["frame-4265/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-4265/button`}>{board()}</CdpMove>,
     [SECONDARY_BIKE_SALE_1_16179_FIGMA["image/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

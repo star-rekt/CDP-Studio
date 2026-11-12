@@ -17,6 +17,7 @@ import type { CSSProperties } from 'react';
 import type { SheetAsset } from '../../../sheet/types';
 import { Picture } from '../../../edit/Picture';
 import { Editable, Ground } from '../../../edit/Editable';
+import { CdpButton } from './Background';
 import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { Logo, BC_LOGO } from './Social';
@@ -42,8 +43,8 @@ const ctxOf = (asset: SheetAsset): Ctx => {
 const photo = (c: Ctx, id: string, w: number, h: number, src: string, style: CSSProperties = {}) =>
   <Picture id={id} zone={c.zone} initialSrc={src} slot style={{ position: 'relative', width: w, height: h, overflow: 'hidden', flex: 'none', ...style }} />;
 const line = (id: string, value: string, style: CSSProperties) => <Editable id={id} style={style}>{value}</Editable>;
-const button = (id: string, label: string, k: number) => <div style={{ background: INK, borderRadius: 3, padding: `${13 * k}px ${32 * k}px`, display: 'inline-block' }}>
-  <Editable id={id} style={t(18 * k, sans, 650, { color: WHITE, whiteSpace: 'nowrap' })}>{label}</Editable></div>;
+const button = (id: string, label: string, k: number) => <CdpButton id={`${id}/button`}><div style={{ background: INK, borderRadius: 3, padding: `${13 * k}px ${32 * k}px`, display: 'inline-block' }}>
+  <Editable id={id} style={t(18 * k, sans, 650, { color: WHITE, whiteSpace: 'nowrap' })}>{label}</Editable></div></CdpButton>;
 
 /** The Brand Billboard, at any width (3x1). */
 function Billboard({ c, W, H }: { c: Ctx; W: number; H: number }) {
@@ -81,7 +82,7 @@ function Card({ c, n, W, onPhoto }: { c: Ctx; n: number; W: number; onPhoto: boo
     display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
     {onPhoto && photo(c, `${id}/background/photo`, W, H, PH.card, { position: 'absolute', left: 0, top: 0 })}
     {onPhoto && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.28)', pointerEvents: 'none' }} />}
-    {line(`${id}/label`, ['Shop All', 'New Arrivals', 'Best Sellers'][(n - 1) % 3], t(H * 0.2, sans, 700, { position: 'relative', color: onPhoto ? WHITE : INK, textAlign: 'center' }))}
+    <CdpButton id={`${id}/label/button`}>{line(`${id}/label`, ['Shop All', 'New Arrivals', 'Best Sellers'][(n - 1) % 3], t(H * 0.2, sans, 700, { position: 'relative', color: onPhoto ? WHITE : INK, textAlign: 'center' }))}</CdpButton>
   </div>;
 }
 

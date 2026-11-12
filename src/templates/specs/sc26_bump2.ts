@@ -11,6 +11,8 @@
 import type { TemplateSpec } from '../schema';
 
 const spec: TemplateSpec = {
+  // CDP Studio: a SAC template, kept for the formats CDP borrows from it, never offered.
+  exposed: false,
   id: 'sc26_bump2', name: 'Bump 2 — cream and collage', type: 'bump',
   groundedIn: 'SC26_0060 Wk35-36 Bump',
   figma: { fileKey: 'ioB3sP8LwBiTUPQN7jlF81', nodeId: '538:15528' },

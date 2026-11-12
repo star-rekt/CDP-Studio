@@ -228,6 +228,7 @@ export const DESKTOP_2094_4458_FIGMA = {
   "button/button-3": "I2094:5595;2667:133878;2651:158563", // button: Button
   "button/button-4": "I2094:5595;2667:133878;2651:158564", // button: Button
   "button/button-5": "I2094:5595;2667:133878;2651:158565", // button: Button
+  "frame-851/button": "I2094:4459;3544:154080;5745:82781", // button: Frame 851
   "logo-search/search": "I2094:4459;4152:150798;1084:18827;1084:18858", // pill: Search
   "text-container/vector": "2094:4508", // graphic: Vector
   "text-container/vector-2": "2094:4509", // graphic: Vector
@@ -651,6 +652,7 @@ export function Desktop_2094_4458({ asset }: { asset: SheetAsset }) {
     [DESKTOP_2094_4458_FIGMA["button/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-3`}>{board()}</CdpMove>,
     [DESKTOP_2094_4458_FIGMA["button/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-4`}>{board()}</CdpMove>,
     [DESKTOP_2094_4458_FIGMA["button/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/button/button-5`}>{board()}</CdpMove>,
+    [DESKTOP_2094_4458_FIGMA["frame-851/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-851/button`}>{board()}</CdpMove>,
     [DESKTOP_2094_4458_FIGMA["logo-search/search"]]: (l, box, _n, board) => <>
       <FigmaMark l={l} box={box} id={`${id}/logo-search/search/mark`} src="/graphics/cdp-campaigns-pill-522-22x35-dod08z.svg" fill="#000000" layout={layout} />
       {board({ bare: true })}

@@ -4,13 +4,14 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2, cta-3, cta-4, email-buttons/cta-up, cta-5, offer, cta-6, cta-7;
  *    board copy, editable -- sender-name-backcountry-sl-the-hawk-has-landed-preview-the-cardiff-snowcraft-hawk-now-available, men-s, women-s, ski, sale, earn-10-cash-back-on-all-purchases-join-summit-club, new-arrival, the-cardiff-snowcraft-hawk, new-arrival-2, the-cardiff-snowcraft-hawk-2, new-arrival-3, the-cardiff-snowcraft-hawk-3, new-arrival-4, the-cardiff-snowcraft-hawk-4, the-cardiff-snowcraft-hawk-pairs-hard-charging-precision-with-a-playful-streak-it-s-stable-at-speed-and-nimble-through-turns-with-plenty-of-float-in-powder-and-a-forgiving-feel-for-butters-and-switch-laps-designed-in-utah-and-made-in-canada-using-renewable-energy-and-regionally-sourced-wood, tapered-directional-twin, enduroedge-2-2mm-48-rockwell-steel-edges, americore-50-cedar-50-eastern-aspen, half-camber-61-profile, up, to, snowboard, earn-10-cash-back-on-all-purchases, plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more, join-summit-club, 15-off-your-next-order, cta/sign-up-for-texts, ask-the-experts, cta/talk-to-a-gearhead, gear-up-in-person, cta/find-your-store, shop-men-s, shop-women-s, shop-bike, shop-hike-camp, shop-new-arrivals, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved, unsubscribe;
- *    photos -- hero-full-price-5/photo, hero-full-price-5/photo-2, hero-full-price-3/photo, hero-full-price-3/photo-2, hero-full-price-2/photo, hero-full-price-2/photo-2, hero-full-price-1/photo, hero-full-price-1/photo-2, image/photo; brand slots -- none.
+ *    photos -- hero-full-price-1/photo, hero-full-price-1/photo-2, image/photo; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
+import { BrandMark } from '../../../../../render/templates/BrandMark';
 import { CdpBackground, CdpHeroClick, CdpCopyBlock, CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
 import { FigmaLayers, useBand, FigmaText, FigmaStroke, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
@@ -66,6 +67,10 @@ export const BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA = {
   "cta-7": "2094:5895", // cta: Shop Sale
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2094:5917", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2094:5919", // text: Unsubscribe
+  "removed": "2094:5683", // remove: Hero_Full Price - 5
+  "removed-2": "2094:5706", // remove: Hero_Full Price - 3
+  "removed-3": "2094:5729", // remove: Hero_Full Price - 2
+  "brand/0": "2094:5759", // brand: Group
   "hero/background/photo": "2094:5682", // background: BG
   "hero/click": "2094:5680", // heroclick: Hero
   "group-3418/copy": "2094:5793", // copyblock: Group 3418
@@ -85,14 +90,6 @@ export const BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA = {
   "a-bc-cta/button-4": "2094:5890", // button: a.bc-cta
   "a-bc-cta/button-5": "2094:5892", // button: a.bc-cta
   "a-bc-cta-sale/button": "2094:5894", // button: a.bc-cta-sale
-  "hero-full-price-5/vector": "2094:5693", // graphic: Vector
-  "hero-full-price-5/vector-2": "2094:5694", // graphic: Vector
-  "hero-full-price-3/vector": "2094:5716", // graphic: Vector
-  "hero-full-price-3/vector-2": "2094:5717", // graphic: Vector
-  "hero-full-price-2/vector": "2094:5739", // graphic: Vector
-  "hero-full-price-2/vector-2": "2094:5740", // graphic: Vector
-  "hero-full-price-1/vector": "2094:5762", // graphic: Vector
-  "hero-full-price-1/vector-2": "2094:5763", // graphic: Vector
   "art/vector": "2094:5779", // graphic: Vector
   "art/vector-2": "2094:5782", // graphic: Vector
   "art/vector-3": "2094:5783", // graphic: Vector
@@ -103,12 +100,6 @@ export const BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA = {
   "div/vector": "2094:5806", // graphic: Vector
   "div/a-bc-pill": "2094:5824", // pill: a.bc-pill
   "a/vector": "2094:5834", // graphic: Vector
-  "hero-full-price-5/photo": "2094:5685", // photo: image 1
-  "hero-full-price-5/photo-2": "2094:5701", // photo: HAWK-intro-PHOTOS-6 1
-  "hero-full-price-3/photo": "2094:5708", // photo: image 1
-  "hero-full-price-3/photo-2": "2094:5724", // photo: HAWK-intro-PHOTOS-6 1
-  "hero-full-price-2/photo": "2094:5731", // photo: image 1
-  "hero-full-price-2/photo-2": "2094:5747", // photo: HAWK-intro-PHOTOS-6 1
   "hero-full-price-1/photo": "2094:5754", // photo: image 1
   "hero-full-price-1/photo-2": "2094:5770", // photo: HAWK-intro-PHOTOS-6 1
   "image/photo": "2094:5780", // photo: image 1
@@ -213,6 +204,12 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["removed"]]: () => null,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["removed-2"]]: () => null,
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["removed-3"]]: () => null,
+    // The board's own logo, swappable; the brief's brand where the library has it.
+    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2094-5759.svg"
+      style={{ ...box, objectFit: 'contain' }} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/background/photo"]]: (l, box) => <Picture id={`${id}/hero/background/photo`} zone={zone} initialSrc="/figma-assets/cdp-campaigns/background-2094-5682.png" slot
       style={{ ...box, overflow: 'hidden', borderRadius: l.radius }} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero/click"]]: (_l, _box, _n, board) => <CdpHeroClick background={`${id}/hero/background/photo`}>{board()}</CdpHeroClick>,
@@ -233,22 +230,6 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-4`}>{board()}</CdpMove>,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta/button-5`}>{board()}</CdpMove>,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a-bc-cta-sale/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/a-bc-cta-sale/button`}>{board()}</CdpMove>,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-5/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-5/vector/mark`} src="/graphics/cdp-campaigns-vector-x9k5qy.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-5/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-5/vector-2/mark`} src="/graphics/cdp-campaigns-vector-kd4wpq.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-3/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-3/vector/mark`} src="/graphics/cdp-campaigns-vector-x9k5qy.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-3/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-3/vector-2/mark`} src="/graphics/cdp-campaigns-vector-kd4wpq.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-2/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-2/vector/mark`} src="/graphics/cdp-campaigns-vector-x9k5qy.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-2/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-2/vector-2/mark`} src="/graphics/cdp-campaigns-vector-kd4wpq.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-1/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-1/vector/mark`} src="/graphics/cdp-campaigns-vector-x9k5qy.svg"
-      fill="#9E9470" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-1/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/hero-full-price-1/vector-2/mark`} src="/graphics/cdp-campaigns-vector-kd4wpq.svg"
-      fill="#9E9470" layout={layout} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector/mark`} src="/graphics/cdp-campaigns-vector-sgeqo5.svg"
       fill="#171717" layout={layout} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["art/vector-2"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-2/mark`} src="/graphics/cdp-campaigns-vector-9d1glo.svg"
@@ -271,78 +252,6 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
     </>,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["a/vector"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/a/vector/mark`} src="/graphics/cdp-campaigns-vector-yh2i92.svg"
       fill="#000000" layout={layout} />,
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-5/photo"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/hero-full-price-5/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-5/photo-2"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/hero-full-price-5/photo-2`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-3/photo"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/hero-full-price-3/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-3/photo-2"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/hero-full-price-3/photo-2`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-2/photo"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/hero-full-price-2/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
-    [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-2/photo-2"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/hero-full-price-2/photo-2`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["hero-full-price-1/photo"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

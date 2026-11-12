@@ -50,6 +50,11 @@ export const MDF_TEMPLATE_2_167_4668_FIGMA = {
   "unsubscribe": "I167:4747;1:384", // text: Unsubscribe
   "email-buttons/button": "167:4680", // button: Email Buttons
   "email-buttons/button-2": "167:4746", // button: Email Buttons
+  "frame-2056/button": "167:4829", // button: Frame 2056
+  "frame-2056/button-2": "167:4839", // button: Frame 2056
+  "frame-2056/button-3": "167:4849", // button: Frame 2056
+  "frame-2056/button-4": "167:4859", // button: Frame 2056
+  "frame-2056/button-5": "167:4869", // button: Frame 2056
   "bc-logos/wordmark": "I167:4747;1:380;1082:731", // graphic: Wordmark
   "primary-hero/primary-hero/photo": "167:4679", // backdrop: Primary Hero
   "brand/0": "167:4681~wordmark", // brand: Wordmark
@@ -128,6 +133,11 @@ export function MdfTemplate2_167_4668({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_2_167_4668_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_2_167_4668_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_2_167_4668_FIGMA["frame-2056/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-2056/button`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_2_167_4668_FIGMA["frame-2056/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-2056/button-2`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_2_167_4668_FIGMA["frame-2056/button-3"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-2056/button-3`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_2_167_4668_FIGMA["frame-2056/button-4"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-2056/button-4`}>{board()}</CdpMove>,
+    [MDF_TEMPLATE_2_167_4668_FIGMA["frame-2056/button-5"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/frame-2056/button-5`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_2_167_4668_FIGMA["bc-logos/wordmark"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/bc-logos/wordmark/mark`} src="/graphics/cdp-campaigns-wordmark-1qprwpn.svg"
       fill="#FFFFFF" layout={layout} />,
     [MDF_TEMPLATE_2_167_4668_FIGMA["primary-hero/primary-hero/photo"]]: (l, box, _n, board) => {

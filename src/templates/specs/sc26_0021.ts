@@ -10,6 +10,8 @@
 import type { TemplateSpec } from '../schema';
 
 const spec: TemplateSpec = {
+  // CDP Studio: a SAC template, kept for the formats CDP borrows from it, never offered.
+  exposed: false,
   id: 'sc26_0021',
   aliases: ['sc26_0047'],
   name: 'Flash Sale — full-bleed photography',

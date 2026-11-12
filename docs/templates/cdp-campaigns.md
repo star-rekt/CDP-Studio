@@ -205,6 +205,23 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), buttons movable everywhere, email 3's hero, SAC templates hidden.**
+  - Start screen offers CDP Campaigns only: the four SAC templates stay registered (CDP borrows their formats) with
+    `exposed: false`.
+  - Buttons: `CdpMove` (a button's pill, label and arrow as one) was a zero-size wrapper over layers that take no
+    clicks, so nothing but its label could be pressed. It now measures what it draws (not its frame's empty box or
+    ground) and lays a hit area under the words: a press on the pill or arrow selects the button (panel: Button --
+    Size, Position), drags it, scales it about its centre; the words stay editable. In-flow buttons of the coded
+    formats (CPLP callouts and cards, text banners, GT) use `CdpButton`, the same in flow. The lab's codegen makes
+    a call to action drawn as words with shapes ("SHOP NOW" + underline + arrow) a button (Rossignol 3, L.L.Bean 5,
+    LP desktop, a secondary); PLP card design 2's hand-edited roles gain its Button. Checked on all 51 review
+    assets: every campaign call to action is a movable button but one text-only link ("Shop Tahoe Sun Hoodie",
+    editable as text); the store's own links (Summit Club, Gearhead, LP site header) stay fixed. In Studio: a
+    press on design 6's SHOP NOW arrow selected the button and a drag saved its move.
+  - Email 3 (basic template): its hero is drawn four times stacked ("Hero_Full Price - 1..5"); codegen keeps the top
+    one and takes out the alternates (every pick landed on a hidden copy). Its Cardiff tree mark, seven loose
+    vectors, is one logo slot (Figma's SVG of the group, swappable). Render unchanged (0.43% of pixels: text edges
+    no longer drawn four times).
 - **2026-11-12 (branch `cdp-email-sections`), review fixes: HP card copy, swatches, Arcus hero, editability.**
   One review campaign replaces every old session (`scripts/review-session.mts` -> `data/sessions/review.json`: each CDP
   format once per design choice, 51 assets; all render).

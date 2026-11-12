@@ -4,6 +4,7 @@
  *  ground a fill, the logo a logo slot. */
 import type { SheetAsset } from '../../../sheet/types';
 import { Editable, Ground } from '../../../edit/Editable';
+import { CdpButton } from './Background';
 import { find } from '../../../model/media';
 import { Logo, BC_LOGO } from './Social';
 
@@ -23,7 +24,7 @@ export function CdpBanner({ asset }: { asset: SheetAsset }) {
         b={{ left: 0, top: 0, width: 280, height: H * 0.5 }} /></div>}
     <Editable id={`${id}/headline`} style={{ fontFamily: gt ? serif : sans, fontWeight: gt ? 400 : 600, fontSize: size, color: INK,
       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{headline}</Editable>
-    <Editable id={`${id}/cta`} style={{ fontFamily: sans, fontWeight: 650, fontSize: gt ? 22 : size * 0.8, color: INK,
-      textDecoration: 'underline', textUnderlineOffset: 4, whiteSpace: 'nowrap', flex: 'none' }}>{cta}</Editable>
+    <CdpButton id={`${id}/cta/button`}><Editable id={`${id}/cta`} style={{ fontFamily: sans, fontWeight: 650, fontSize: gt ? 22 : size * 0.8, color: INK,
+      textDecoration: 'underline', textUnderlineOffset: 4, whiteSpace: 'nowrap', flex: 'none' }}>{cta}</Editable></CdpButton>
   </Ground>;
 }

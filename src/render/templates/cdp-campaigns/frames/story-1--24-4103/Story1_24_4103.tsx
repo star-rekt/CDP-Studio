@@ -12,7 +12,8 @@ import { Ground } from '../../../../../edit/Editable';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
-import { FigmaLayers, useBand, FigmaText, FigmaMark, type Slot } from '../../../../../render/figma/FigmaLayers';
+import { CdpMove } from '../../../../../render/templates/cdp-campaigns/Background';
+import { FigmaLayers, useBand, FigmaText, type Slot } from '../../../../../render/figma/FigmaLayers';
 import { cropOf, type FigmaLayout } from '../../../../../render/figma/layout';
 import board from './layout.json';
 import { NUDGE } from './nudges';
@@ -22,7 +23,7 @@ export const STORY_1_24_4103_FIGMA = {
   "all-new-from": "24:4110", // text: All-new from
   "winter-is-better-shared": "24:4175", // text: Winter is better shared
   "cta": "24:4183", // cta: Shop NOw
-  "ig-link/ig-link": "24:4177", // pill: IG Link
+  "ig-link/button": "24:4177", // button: IG Link
   "brand/0": "24:4136", // brand: Picture Organic
 } as const;
 
@@ -36,10 +37,7 @@ export function Story1_24_4103({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [STORY_1_24_4103_FIGMA["cta"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta`} contract="lab.cta" layout={layout}
       text={asset.copy.cta || l.text!.chars} />,
-    [STORY_1_24_4103_FIGMA["ig-link/ig-link"]]: (l, box, _n, board) => <>
-      <FigmaMark l={l} box={box} id={`${id}/ig-link/ig-link/mark`} src="/graphics/cdp-campaigns-pill-518-31x112-98-66i7a5.svg" fill="#FFFFFF" layout={layout} />
-      {board({ bare: true })}
-    </>,
+    [STORY_1_24_4103_FIGMA["ig-link/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/ig-link/button`}>{board()}</CdpMove>,
     // The board's own logo, swappable; the brief's brand where the library has it.
     [STORY_1_24_4103_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-24-4136.svg"
       style={{ ...box, objectFit: 'contain' }} />,
