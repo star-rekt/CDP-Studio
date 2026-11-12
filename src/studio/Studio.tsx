@@ -178,7 +178,7 @@ function Campaigns() {
     const old = new Map(s.assets.map(a => [a.id, a]));
     return { ...next, assets: next.assets.map(a => t === s.templateId && old.has(a.id)
         ? { ...a, variant: old.get(a.id)!.variant, parts: old.get(a.id)!.parts } : a), edits: s.edits,
-      confirmed: s.confirmed, id: s.id, createdAt: s.createdAt };
+      confirmed: s.confirmed, id: s.id, createdAt: s.createdAt, ...(s.media ? { media: s.media } : {}) };
   });
   // Fewer than one removes the type. An email and its header are one: a
   // send's header is its email's top, so their counts go together.

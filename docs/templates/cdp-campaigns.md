@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-11 (branch `cdp-email-sections`), first brief run (VALLON) fixes**:
+  - **The brief's files survive a change of plan:** adding a type or changing a count rebuilds the
+    campaign from the brief, and that dropped `Sheet.media`, so nothing was fed. Kept now; the VALLON
+    session's eleven files were put back on it.
+  - **A GIF slot moves:** once selected, the GIF's own placement box took every press, Alt-drag too, so
+    the slot couldn't be moved. Alt-drag now moves the slot; a plain drag still places the GIF in it.
 - **2026-11-11 (branch `cdp-email-sections`), the brief feeds the slots; every catalogue angle**:
   - **Auto image feeder** (`src/edit/feed.ts`): a campaign records the brief's own files in the media
     library (`Sheet.media`: its Wrike attachments, zips, dropped files and catalogue SKUs), and its slots

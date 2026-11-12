@@ -93,11 +93,12 @@ export function GifStack({ slot, gif, editing, onChange }: { slot: string; gif: 
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
     {gif.behind?.kind === 'gif' && <div style={{ position: 'absolute', inset: 0 }}
       className={editing && back !== undefined ? 'gif-framing' : undefined}
-      onMouseDown={editing && back !== undefined ? e => frame(e, true) : undefined}
+      onMouseDown={editing && back !== undefined ? e => { if (!e.altKey) frame(e, true); } : undefined}
       onWheel={editing && back !== undefined ? e => zoom(e, true) : undefined}>
       <GifSlot gif={gif.behind.gif} held={back} /></div>}
     <div className={'gif-box' + (editing ? front !== undefined ? ' editing gif-framing' : ' editing' : '')}
-      onMouseDown={editing ? e => front !== undefined ? frame(e, false) : drag(e) : undefined}
+      // Alt-drag is the slot's own move (Picture.tsx): let it through, framing or not.
+      onMouseDown={editing ? e => { if (e.altKey) return; if (front !== undefined) frame(e, false); else drag(e); } : undefined}
       onWheel={editing && front !== undefined ? e => zoom(e, false) : undefined}
       style={{ position: 'absolute', left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h),
         // A picture behind being framed takes the pointer through the GIF in front.
