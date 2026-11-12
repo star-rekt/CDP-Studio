@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up SAC Studio</title>
+<title>Set up CDP Studio</title>
 <style>
   body { font: 15px/1.5 system-ui, sans-serif; color: #242424; background: #f7f7f4; margin: 0; }
   main { max-width: 570px; margin: 36px auto; padding: 0 24px; }
@@ -18,8 +18,8 @@
   #continue { background: #67a52d; font-weight: 700; margin-top: 12px; }
 </style>
 <main>
-  <h1>SAC Studio setup</h1>
-  <p>Your campaigns stay in your own computer account. Claude and Figma use your own sign-ins; no credentials are included in this installer.</p>
+  <h1>CDP Studio setup</h1>
+  <p>Your campaigns stay in your own computer account (Documents → CDP_Studio). Claude, Figma and Wrike use your own sign-ins; no credentials are included in this installer.</p>
   <section><h2>1. Claude Code <span id="claude-status"></span></h2>
     <p>Install Claude Code, open a terminal, run <code>claude</code>, and sign in with your own account.</p>
     <button id="claude-guide" class="secondary">Claude setup guide</button></section>
@@ -27,15 +27,18 @@
     <p>In Figma Desktop, choose Plugins → Development → Import plugin from manifest and select the included manifest. Figma sign-in remains yours.</p>
     <button id="plugin-folder" class="secondary">Show plugin manifest</button>
     <button id="figma-guide" class="secondary">Figma instructions</button></section>
-  <section><h2>3. Fonts and image export</h2>
-    <p>Install your organisation’s licensed Quiet Sans and Sofia Pro faces for matching typography. A local Chrome or Edge installation is needed for screenshot/export features.</p>
+  <section><h2>3. Figma and Wrike tokens <span id="token-status"></span></h2>
+    <p>Figma: the image gallery and the brand logo search. Wrike: fetching a brief and its files from its link. Both optional; saved only on this computer.</p>
+    <button id="tokens" class="secondary">Add or change tokens</button></section>
+  <section><h2>4. Image export</h2>
+    <p>The brand fonts come with the studio. A local Chrome or Edge installation is needed for PNG export and the review screenshots.</p>
     <small id="browser-status">Checking browser…</small></section>
-  <section><h2>4. Background remover <span id="model-status"></span></h2>
+  <section><h2>5. Background remover <span id="model-status"></span></h2>
     <p>Cuts products out of their photos on this computer. Its model (115 MB) is downloaded once and kept with your studio data; app updates don't download it again.</p>
     <button id="model-get">Download (115 MB)</button>
     <small id="model-progress"></small></section>
-  <button id="continue">Open SAC Studio</button>
-  <p><small>You can reopen this checklist from the SAC Studio menu.</small></p>
+  <button id="continue">Open CDP Studio</button>
+  <p><small>You can reopen this checklist from the CDP Studio menu.</small></p>
 </main>
 <script src="setup.js"></script>
 </html>

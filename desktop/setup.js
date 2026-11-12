@@ -10,6 +10,15 @@ byId('figma-guide').onclick = () => window.setup.figma();
 byId('plugin-folder').onclick = () => window.setup.plugin();
 byId('continue').onclick = () => window.setup.continue();
 
+// 3. Which tokens are saved (never the tokens themselves); the Tokens window adds or changes them.
+const tokens = () => window.setup.tokenStatus().then(s => {
+  const said = [s.figma.saved && 'Figma', s.wrike.saved && 'Wrike'].filter(Boolean);
+  byId('token-status').textContent = said.length ? `— ${said.join(' and ')} saved` : '— none saved';
+});
+tokens();
+byId('tokens').onclick = () => window.setup.tokens();
+window.addEventListener('focus', tokens);
+
 // 4. The background remover's model: fetched by the studio's server (server/cutoutModel.ts), followed here.
 const mb = n => `${Math.round(n / 1e6)} MB`;
 const model = state => {

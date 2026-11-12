@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.2.0",
   "minShellVersion": 1,
-  "description": "Internal campaign design studio for Steep & Cheap",
+  "description": "Internal campaign design studio for Backcountry CDP campaigns",
   "author": "Steep & Cheap",
   "type": "module",
   "main": "desktop/main.cjs",

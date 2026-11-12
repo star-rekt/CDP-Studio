@@ -8,4 +8,6 @@ contextBridge.exposeInMainWorld('setup', Object.freeze({
   continue: () => ipcRenderer.invoke('setup:continue'),
   modelStatus: () => ipcRenderer.invoke('setup:model-status'),
   modelGet: () => ipcRenderer.invoke('setup:model-get'),
+  tokens: () => ipcRenderer.invoke('setup:tokens'),
+  tokenStatus: () => ipcRenderer.invoke('token:status'),
 }));

@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const git = require('isomorphic-git');
 const http = require('isomorphic-git/http/node');
 
-app.setName('SAC Studio');
-app.setPath('userData', join(app.getPath('appData'), 'SAC Studio'));
+app.setName('CDP Studio');
+app.setPath('userData', join(app.getPath('appData'), 'CDP Studio'));
 
 let studio;
 let setup;
@@ -18,7 +18,8 @@ let stopServer;
 // run (new IPC, new native resource) -- see applyContentUpdate().
 const SHELL_VERSION = 1;
 const CONTENT_BRANCH = 'main';
-const MIRROR_URL = 'https://github.com/star-rekt/SAC-Studio.git';
+// The public release mirror: built content only, pushed when a release is approved (the source repo stays private).
+const MIRROR_URL = 'https://github.com/star-rekt/CDP-Studio-Release.git';
 
 const root = () => app.getAppPath();
 // Packaged builds read templates/server/plugin code from a writable git
@@ -28,7 +29,7 @@ const root = () => app.getAppPath();
 const contentRoot = () => app.isPackaged ? join(app.getPath('userData'), 'content') : root();
 const manifest = () => join(contentRoot(), 'plugin', 'manifest.json');
 const setupFile = () => join(app.getPath('userData'), 'setup-complete.json');
-// The designer's own Figma token, in SAC Studio's settings folder: outside
+// The designer's own Figma and Wrike tokens, in CDP Studio's settings folder: outside
 // the content clone (which updates replace) and never in any repo. The
 // server reads it from here (SAC_STUDIO_ENV); without it the studio still
 // runs on the default library and local uploads.
@@ -93,7 +94,7 @@ function secureWindow(options) {
 function openStudio() {
   if (studio && !studio.isDestroyed()) return studio.focus();
   studio = secureWindow({ width: 1440, height: 950, minWidth: 960, minHeight: 700,
-    title: 'SAC Studio', backgroundColor: '#f6f5f1' });
+    title: 'CDP Studio', backgroundColor: '#f6f5f1' });
   studio.webContents.on('will-navigate', (event, target) => {
     if (!target.startsWith(origin + '/')) event.preventDefault();
   });
@@ -102,34 +103,49 @@ function openStudio() {
 
 function openToken() {
   if (tokenWindow && !tokenWindow.isDestroyed()) return tokenWindow.focus();
-  tokenWindow = secureWindow({ width: 560, height: 430, minWidth: 460, minHeight: 400,
-    title: 'Figma Token', backgroundColor: '#f7f7f4',
+  tokenWindow = secureWindow({ width: 580, height: 640, minWidth: 460, minHeight: 560,
+    title: 'Tokens', backgroundColor: '#f7f7f4',
     webPreferences: { preload: join(__dirname, 'token-preload.cjs') } });
   tokenWindow.webContents.on('will-navigate', event => event.preventDefault());
   tokenWindow.loadFile(join(__dirname, 'token.html'));
 }
 
-// Saves the token to the .env (FIGMA_TOKEN=…, owner-only), puts it in this
-// process's environment so the gallery uses it at once (the server runs in
-// this process), and asks Figma whose it is -- a wrong token is still saved,
-// but the designer is told.
-async function saveToken(value) {
-  const token = value.trim();
-  if (!/^[\w-]{20,}$/.test(token)) return { saved: false, message: 'That doesn\u2019t look like a Figma token (figd_…).' };
+// The two tokens, each its own line in the .env (owner-only): saving or removing one keeps the other.
+const TOKENS = {
+  figma: { key: 'FIGMA_TOKEN', name: 'Figma', shape: /^[\w-]{20,}$/,
+    check: t => fetch('https://api.figma.com/v1/me', { headers: { 'X-Figma-Token': t } }).then(r => r.ok ? r.json() : null, () => undefined),
+    who: me => me.handle || me.email,
+    help: 'https://help.figma.com/hc/en-us/articles/8085703771159-Manage-personal-access-tokens' },
+  wrike: { key: 'WRIKE_TOKEN', name: 'Wrike', shape: /^[\w.-]{20,}$/,
+    check: t => fetch('https://www.wrike.com/api/v4/contacts?me=true', { headers: { Authorization: `Bearer ${t}` } }).then(r => r.ok ? r.json() : null, () => undefined),
+    who: me => { const c = me.data?.[0]; return c ? `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || c.id : 'your account'; },
+    help: 'https://help.wrike.com/hc/en-us/articles/210409445-Wrike-API' },
+};
+async function writeEnvKey(key, value) {
   await mkdir(app.getPath('userData'), { recursive: true });
-  await writeFile(envFile(), `FIGMA_TOKEN=${token}\n`, { mode: 0o600 });
-  process.env.FIGMA_TOKEN = token;
-  const me = await fetch('https://api.figma.com/v1/me', { headers: { 'X-Figma-Token': token } })
-    .then(r => r.ok ? r.json() : null, () => undefined);
-  if (me === undefined) return { saved: true, valid: null, message: 'Saved. Figma couldn\u2019t be reached to check it; it\u2019ll be used when you\u2019re online.' };
-  if (!me) return { saved: true, valid: false, message: 'Saved, but Figma rejected it. Check the token and save again.' };
-  return { saved: true, valid: true, message: `Saved: connected to Figma as ${me.handle || me.email}. The gallery is ready.` };
+  const lines = (await readFile(envFile(), 'utf8').catch(() => '')).split(/\r?\n/)
+    .filter(l => l.trim() && !l.startsWith(`${key}=`) && !(key === 'FIGMA_TOKEN' && /^figd_/.test(l.trim())));
+  if (value) lines.push(`${key}=${value}`);
+  await writeFile(envFile(), lines.length ? `${lines.join('\n')}\n` : '', { mode: 0o600 });
+  if (value) process.env[key] = value; else delete process.env[key];
+}
+
+// Saves a token, puts it in this process's environment so the studio uses it at once (the server runs in this
+// process), and asks the service whose it is -- a wrong token is still saved, but the designer is told.
+async function saveToken(kind, value) {
+  const t = TOKENS[kind], token = value.trim();
+  if (!t.shape.test(token)) return { saved: false, message: `That doesn\u2019t look like a ${t.name} token.` };
+  await writeEnvKey(t.key, token);
+  const me = await t.check(token);
+  if (me === undefined) return { saved: true, valid: null, message: `Saved. ${t.name} couldn\u2019t be reached to check it; it\u2019ll be used when you\u2019re online.` };
+  if (!me) return { saved: true, valid: false, message: `Saved, but ${t.name} rejected it. Check the token and save again.` };
+  return { saved: true, valid: true, message: `Saved: connected to ${t.name} as ${t.who(me)}.` };
 }
 
 function openSetup() {
   if (setup && !setup.isDestroyed()) return setup.focus();
   setup = secureWindow({ width: 680, height: 680, minWidth: 560, minHeight: 600,
-    title: 'Set up SAC Studio', backgroundColor: '#f7f7f4',
+    title: 'Set up CDP Studio', backgroundColor: '#f7f7f4',
     webPreferences: { preload: join(__dirname, 'preload.cjs') } });
   setup.webContents.on('will-navigate', event => event.preventDefault());
   setup.loadFile(join(__dirname, 'setup.html'));
@@ -143,16 +159,16 @@ async function checkForUpdates() {
   try {
     const result = await applyContentUpdate();
     if (!result.updated) {
-      dialog.showMessageBox({ message: 'SAC Studio is already up to date.' });
+      dialog.showMessageBox({ message: 'CDP Studio is already up to date.' });
       return;
     }
     if (result.incompatible) {
       dialog.showMessageBox({ type: 'warning', message: 'An update was applied, but it '
-        + 'needs a newer version of SAC Studio itself. Please reinstall from the latest package.' });
+        + 'needs a newer version of CDP Studio itself. Please reinstall from the latest package.' });
       return;
     }
     const { response } = await dialog.showMessageBox({ type: 'info', buttons: ['Restart Now', 'Later'],
-      message: 'An update was applied. Restart SAC Studio to use it?' });
+      message: 'An update was applied. Restart CDP Studio to use it?' });
     if (response === 0) { app.relaunch(); app.exit(); }
   } catch (error) {
     dialog.showMessageBox({ type: 'error', message: `Could not check for updates: ${error.message}` });
@@ -169,7 +185,7 @@ app.whenReady().then(async () => {
   // a campaign is a thing a designer copies, backs up or mails to someone,
   // not app-internal state. app.getPath('documents') resolves the real,
   // localized Documents folder on whatever OS and account this runs under.
-  process.env.SAC_STUDIO_DATA_DIR = join(app.getPath('documents'), 'SAC_Studio');
+  process.env.SAC_STUDIO_DATA_DIR = join(app.getPath('documents'), 'CDP_Studio');
   process.env.SAC_AI_PORT = '0';
   process.env.SAC_STUDIO_ENV = envFile();
 
@@ -186,10 +202,10 @@ app.whenReady().then(async () => {
   stopServer = backend.close;
 
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'SAC Studio', submenu: [
+    { label: 'CDP Studio', submenu: [
       { label: 'Open Studio', click: openStudio },
       { label: 'Setup and Figma Plugin', click: openSetup },
-      { label: 'Figma Token\u2026', click: openToken },
+      { label: 'Tokens (Figma, Wrike)\u2026', click: openToken },
       { label: 'Open Campaign Data', click: () => shell.openPath(process.env.SAC_STUDIO_DATA_DIR) },
       { label: 'Check for Updates', click: checkForUpdates },
       { role: 'quit' },
@@ -206,20 +222,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('setup:model-status', () => fetch(`${origin}/api/cutout-model`).then(r => r.json()).catch(e => ({ ready: false, error: String(e) })));
   ipcMain.handle('setup:model-get', () => fetch(`${origin}/api/cutout-model`, { method: 'POST' }).then(r => r.json()).catch(e => ({ ready: false, error: String(e) })));
   ipcMain.handle('setup:plugin', () => shell.showItemInFolder(manifest()));
+  ipcMain.handle('setup:tokens', () => openToken());
   ipcMain.handle('setup:claude', () => shell.openExternal('https://code.claude.com/docs/en/setup'));
   ipcMain.handle('setup:figma', () => shell.openExternal(
     'https://help.figma.com/hc/en-us/articles/360042786733-Create-a-plugin-for-development'));
-  ipcMain.handle('token:status', () => {
-    const token = process.env.FIGMA_TOKEN?.trim();
-    return { saved: !!token, tail: token ? token.slice(-4) : '' };
-  });
-  ipcMain.handle('token:save', (_event, value) => saveToken(String(value)));
-  ipcMain.handle('token:remove', async () => {
-    await rm(envFile(), { force: true });
-    delete process.env.FIGMA_TOKEN;
-  });
-  ipcMain.handle('token:help', () => shell.openExternal(
-    'https://help.figma.com/hc/en-us/articles/8085703771159-Manage-personal-access-tokens'));
+  ipcMain.handle('token:status', () => Object.fromEntries(Object.entries(TOKENS).map(([kind, t]) => {
+    const token = process.env[t.key]?.trim();
+    return [kind, { saved: !!token, tail: token ? token.slice(-4) : '' }];
+  })));
+  ipcMain.handle('token:save', (_event, kind, value) => saveToken(TOKENS[kind] ? kind : 'figma', String(value)));
+  ipcMain.handle('token:remove', (_event, kind) => writeEnvKey(TOKENS[kind]?.key ?? 'FIGMA_TOKEN', ''));
+  ipcMain.handle('token:help', (_event, kind) => shell.openExternal((TOKENS[kind] ?? TOKENS.figma).help));
   ipcMain.handle('setup:continue', async () => {
     await mkdir(app.getPath('userData'), { recursive: true });
     await writeFile(setupFile(), JSON.stringify({ completedAt: new Date().toISOString() }));

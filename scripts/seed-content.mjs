@@ -7,7 +7,7 @@
 import { rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 
-const REMOTE = process.env.SAC_STUDIO_MIRROR_URL ?? 'https://github.com/star-rekt/SAC-Studio.git';
+const REMOTE = process.env.SAC_STUDIO_MIRROR_URL ?? 'https://github.com/star-rekt/CDP-Studio-Release.git';
 const BRANCH = 'main';
 const SEED_DIR = 'content-seed';
 

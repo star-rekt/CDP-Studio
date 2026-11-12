@@ -23,14 +23,14 @@ import { DATA, ROOT } from './paths.ts';
 
 /** Where the token is saved: in the desktop app, its settings folder (the
  *  shell names it in SAC_STUDIO_ENV; an older shell doesn't, but its
- *  settings folder is always <app data>/SAC Studio) -- outside the content
+ *  settings folder is always <app data>/CDP Studio) -- outside the content
  *  clone that updates replace, and never in a repo. In development,
  *  sac-email-studio/.env. */
 const appData = () => process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support')
   : process.platform === 'win32' ? process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming')
   : process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
 const envFile = () => process.env.SAC_STUDIO_ENV
-  ?? (process.env.SAC_STUDIO_DESKTOP === '1' ? join(appData(), 'SAC Studio', '.env') : join(ROOT, '.env'));
+  ?? (process.env.SAC_STUDIO_DESKTOP === '1' ? join(appData(), 'CDP Studio', '.env') : join(ROOT, '.env'));
 
 // The saved .env, then sac-email-studio/.env, then the workspace's own .env
 // one level up. Any may hold FIGMA_TOKEN=…, or just the bare figd_… token on

@@ -1,5 +1,5 @@
-appId: com.steepandcheap.sac-studio
-productName: SAC Studio
+appId: com.backcountry.cdp-studio
+productName: CDP Studio
 asar: true
 # The background remover's runtime (server/cutout.ts): native binaries load from outside the archive.
 asarUnpack:

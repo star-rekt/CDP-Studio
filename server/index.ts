@@ -748,7 +748,7 @@ export const ready = new Promise<number>((resolve, reject) => {
   });
   server.listen(PORT, '127.0.0.1', () => {
     const port = (server.address() as { port: number }).port;
-    console.log(`SAC Studio → http://127.0.0.1:${port}/`);
+    console.log(`CDP Studio → http://127.0.0.1:${port}/`);
     resolve(port);
   });
 });
