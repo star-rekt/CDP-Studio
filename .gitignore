@@ -41,3 +41,7 @@ public/figma-model/*/img/
 # The background remover: its model (fetched at setup) and the cut-outs it made
 data/models/
 data/cutouts.json
+
+# Claude caches (server/fitCopy.ts, server/planCampaign.ts): per machine, never in a repo
+data/fit-cache.json
+data/plan-cache.json

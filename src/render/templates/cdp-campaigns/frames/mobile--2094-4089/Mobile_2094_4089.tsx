@@ -395,7 +395,7 @@ export function Mobile_2094_4089({ asset }: { asset: SheetAsset }) {
     [MOBILE_2094_4089_FIGMA["subheadline-2"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/subheadline-2`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["urgency"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/urgency`} contract="lab.urgency" layout={layout}
-      text={asset.copy.urgency || asset.copy.marquee || asset.copy.eyebrow || l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-2-bold-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MOBILE_2094_4089_FIGMA["body-1-regular-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center`} contract="lab.text" layout={layout}

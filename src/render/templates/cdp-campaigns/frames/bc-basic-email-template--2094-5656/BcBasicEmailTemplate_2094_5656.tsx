@@ -165,7 +165,7 @@ export function BcBasicEmailTemplate_2094_5656({ asset }: { asset: SheetAsset })
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["to"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/to`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["offer"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/offer`} contract="lab.offer" layout={layout}
-      text={asset.copy.offer ? [asset.copy.lead, asset.copy.offer].filter(Boolean).join(l.text!.chars.includes('\u2028') ? '\n' : ' ') : l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["snowboard"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/snowboard`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC_BASIC_EMAIL_TEMPLATE_2094_5656_FIGMA["cta-6"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-6`} contract="lab.cta" layout={layout}

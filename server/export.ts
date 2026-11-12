@@ -24,7 +24,8 @@ import { gifOfSlot } from './gif/slot.ts';
 import { sharedRootOf } from '../src/render/templates/cdp-campaigns/cplpIds.ts';
 import { fileFor } from './gif/files.ts';
 import type { GifRecipe } from '../src/gif/recipe.ts';
-import { PUBLIC } from './paths.ts';
+import { PUBLIC, ROOT } from './paths.ts';
+import { createRequire } from 'node:module';
 
 export type Asset = {
   id: string; format: string; label: string; size: [number, number];
@@ -414,6 +415,27 @@ type BriefShape = {
   fontsNeeded?: string[];
 };
 
+/** Figma refuses a picture over 4096 px on either side (createImage: "Image is too large"). Only those are scaled down
+ *  -- to 4096 on the long side, in their own format; every other picture goes at full resolution. sharp comes from
+ *  the desktop app's native modules (SAC_STUDIO_NATIVE), else the project's, as the background remover's does. */
+const FIGMA_MAX = 4096;
+let sharpLib: typeof import('sharp') | null | undefined;
+const sharpOf = () => {
+  if (sharpLib !== undefined) return sharpLib;
+  try { sharpLib = createRequire(join(process.env.SAC_STUDIO_NATIVE ?? join(ROOT, 'node_modules'), 'noop.js'))('sharp'); }
+  catch { sharpLib = null; }
+  return sharpLib;
+};
+async function figmaSized(raw: Buffer, src: string): Promise<Buffer> {
+  const sharp = sharpOf();
+  if (!sharp) return raw;
+  const meta = await sharp(raw).metadata().catch(() => null);
+  if (!meta?.width || !meta.height || Math.max(meta.width, meta.height) <= FIGMA_MAX) return raw;
+  const img = sharp(raw).rotate().resize({ width: FIGMA_MAX, height: FIGMA_MAX, fit: 'inside' });
+  return /\.jpe?g$/i.test(src) || meta.format === 'jpeg' ? img.jpeg({ quality: 92 }).toBuffer()
+    : meta.format === 'webp' ? img.webp({ quality: 92 }).toBuffer() : img.png().toBuffer();
+}
+
 /** The face the studio draws a family at a weight with, from its own @font-face list (public/fonts/fonts.css): the
  *  file's style word ("Flama-Book.woff" -> "Book"). A weight with no face of its own takes the one the browser picks
  *  (CSS's matching: above 500 the next heavier, else the next lighter; below 400 the reverse). */
@@ -504,8 +526,7 @@ export async function figmaDocument(
         const b64 = /;base64/i.test(meta);
         if (ext === 'svg') vectors[name] = b64
           ? Buffer.from(body, 'base64').toString('utf8') : decodeURIComponent(body);
-        else bytes[name] = b64
-          ? body : Buffer.from(decodeURIComponent(body), 'binary').toString('base64');
+        else bytes[name] = (await figmaSized(b64 ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body), 'binary'), name)).toString('base64');
       }
       (l as { src: string }).src = name;
       continue;
@@ -518,7 +539,7 @@ export async function figmaDocument(
     // shape, which is the difference between a mark a designer can recolour
     // and one they have to replace.
     if (/\.svg$/i.test(src)) vectors[src] = raw.toString('utf8');
-    else bytes[src] = raw.toString('base64');
+    else bytes[src] = (await figmaSized(raw, src)).toString('base64');
   }
 
   // The face each family and weight is drawn with, by name ("Flama 550" -> "Book"): the plugin finds that face, not a

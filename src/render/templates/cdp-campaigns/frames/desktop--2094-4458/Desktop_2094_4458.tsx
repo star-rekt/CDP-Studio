@@ -540,9 +540,9 @@ export function Desktop_2094_4458({ asset }: { asset: SheetAsset }) {
     [DESKTOP_2094_4458_FIGMA["cta-up"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/cta-up`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["offer"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/offer`} contract="lab.offer" layout={layout}
-      text={asset.copy.offer ? [asset.copy.lead, asset.copy.offer].filter(Boolean).join(l.text!.chars.includes('\u2028') ? '\n' : ' ') : l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["urgency"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/urgency`} contract="lab.urgency" layout={layout}
-      text={asset.copy.urgency || asset.copy.marquee || asset.copy.eyebrow || l.text!.chars} />,
+      text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["body-2-bold-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-2-bold-center`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [DESKTOP_2094_4458_FIGMA["body-1-regular-center"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/body-1-regular-center`} contract="lab.text" layout={layout}

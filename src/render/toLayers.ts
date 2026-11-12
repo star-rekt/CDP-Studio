@@ -575,12 +575,18 @@ export function toLayers(root: HTMLElement): { layers: Layer[]; fonts: string[] 
         // Trimmed to the capitals (text-box-trim): Figma's own cap-height trim,
         // or its taller line box is centred on the cap box and the type drops.
         const trim = compiled && /trim/.test(cs.getPropertyValue('text-box-trim')) || undefined;
+        // Where the words sit across the box: text-align, or -- for a box laid out as flex (a social's CTA label,
+        // centred by justify-content) -- the flex placement, else the label arrives pinned to the pill's left edge.
+        const said = cs.textAlign === 'start' ? 'left' : cs.textAlign === 'end' ? 'right' : cs.textAlign;
+        const flexed = /flex/.test(cs.display) ? (/column/.test(cs.flexDirection) ? cs.alignItems : cs.justifyContent) : '';
+        const align = said === 'center' || said === 'right' ? said
+          : /center|space-around|space-evenly/.test(flexed) ? 'center' : /^(flex-end|end|right)$/.test(flexed) ? 'right' : said;
         layers.push({ n: ++n, parent, ...look, shadows: typeShadows?.length ? typeShadows : undefined,
           name: name(el, 'text'), type: 'text', text,
           font, weight: Number(cs.fontWeight) || 400, size: r1(parseFloat(cs.fontSize) * k * unNudge),
           lineHeight: r1((lead - (nudge.lh ?? 0) * k) * unNudge), trim,
           letterSpacing: cs.letterSpacing === 'normal' ? 0 : r1((parseFloat(cs.letterSpacing) - (nudge.ls ?? 0)) * k * unNudge),
-          colour: colour.fill, align: cs.textAlign === 'start' ? 'left' : cs.textAlign,
+          colour: colour.fill, align,
           rotation: spin || undefined,
           // `text-decoration` was never read at all -- every underlined
           // link (Unsubscribe, Talk to a Gearhead, GT/CB/text-link copy)
