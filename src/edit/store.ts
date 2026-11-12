@@ -14,6 +14,8 @@ export type Move = { dx: number; dy: number };
 export type Pic = { zone?: string; url?: string; x: number; y: number;
                     scale: number; brightness: number; contrast: number; saturate: number;
                     hidden?: boolean;
+                    /** Shown whole in its slot (a cut-out the designer made): fitted, not cropped to fill. */
+                    whole?: boolean;
                     /** Crop chosen by smart placement (autoPlace.tsx), not by hand;
                      *  `autoFor` is the src it was solved for, `autoClean` whether
                      *  the subject ended up fully clear of the copy. */

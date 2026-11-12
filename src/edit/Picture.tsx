@@ -5,8 +5,8 @@
  *  that means what is seen here is what the exported asset is, rather than a
  *  preview that has to be reproduced somewhere else. */
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useEdits, picOf, moveOf, sizeOf, FRESH_PIC, type Pic } from './store';
-import { SizeRow, PositionRow } from './Controls';
+import { useEdits, picOf, moveOf, sizeOf, rotOf, FRESH_PIC, type Pic } from './store';
+import { SizeRow, PositionRow, RotateRow } from './Controls';
 import { asDataUrl } from './Media';
 import { FigmaGallery } from './FigmaGallery';
 import { GalleryTabs } from './GalleryTabs';
@@ -91,7 +91,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // A product fed into a cut-out slot is shown whole, centred -- never cropped to fill its box like a photo
   // (glasses sliced at the slot's edge). A hand crop or swap takes over.
   // A product shot the fill chose for a photo slot (a product card's picture) is shown whole too.
-  const whole = (!!fedProduct && cutoutSlot && (feed?.isProduct?.(fedProduct) ?? true) || !!fedPhoto && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id];
+  const whole = (!!fedProduct && cutoutSlot && (feed?.isProduct?.(fedProduct) ?? true) || !!fedPhoto && !!feed?.whole?.(id)) && !p.url && !p.zone && !api.edits.pic[id]
+    // ... or a cut-out the designer made (Remove background): whole, still zoomed and panned by hand.
+    || !!p.whole;
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
@@ -119,6 +121,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // pannable range is the actual pixel overflow at the current zoom, in
   // both axes, every time.
   const bw = box.current?.clientWidth, bh = box.current?.clientHeight;
+  // The designer's own turn of the picture inside its frame (the panel's Rotate).
+  const turn = rotOf(api.edits, id);
   const cover = natural && bw && bh ? Math.max(bw / natural.w, bh / natural.h) : null;
   // A whole product's room: the slot's height clear of the words over it (a card's name and copy above, its button
   // below) -- measured on the page once they're laid out, words overlapping the slot by a quarter of their width or more.
@@ -146,8 +150,9 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     if (whole) {
       // Whole, in its room, centred there.
       const [r0, r1] = room ?? [0, 1], top = r0 * bh, bottom = r1 * bh;
-      const scale = Math.min(bw / natural.w, (bottom - top) / natural.h) * 0.94;
-      return { renderW: natural.w * scale, renderH: natural.h * scale, overflowX: 0, overflowY: 0, tx: 0, ty: (top + bottom) / 2 - bh / 2 };
+      const scale = Math.min(bw / natural.w, (bottom - top) / natural.h) * 0.94 * (p.whole ? p.scale : 1);
+      const dx = p.whole ? (50 - p.x) / 100 * bw : 0, dy = p.whole ? (50 - p.y) / 100 * bh : 0;
+      return { renderW: natural.w * scale, renderH: natural.h * scale, overflowX: 0, overflowY: 0, tx: dx, ty: (top + bottom) / 2 - bh / 2 + dy };
     }
     const scale = cover * initialScale * p.scale;
     const renderW = natural.w * scale, renderH = natural.h * scale;
@@ -237,6 +242,8 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
       // Selecting a photograph must not silently create a crop edit.
       if (Math.hypot(m.clientX - x0, m.clientY - y0) < 3) return;
       const [dx, dy] = local((m.clientX - x0) / screenZoom, (m.clientY - y0) / screenZoom);
+      // A whole picture (a cut-out) moves within its frame, by the frame's size; a photo by what overflows it.
+      if (p.whole && bw && bh) return api.setPic(id, { x: Math.max(0, Math.min(100, px - dx / bw * 100)), y: Math.max(0, Math.min(100, py - dy / bh * 100)), auto: false });
       api.setPic(id, {
         x: !overflowX ? px : Math.max(0, Math.min(100, px - (dx / overflowX) * 100)),
         y: !overflowY ? py : Math.max(0, Math.min(100, py - (dy / overflowY) * 100)), auto: false });
@@ -318,13 +325,13 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
              // An anchor-pinned crop (e.g. a social format zoomed from its
              // bottom edge) is a deliberately different, non-pannable zoom:
              // left as object-position + a fixed transform-origin.
-             objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${initialScale * p.scale})`,
+             objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${initialScale * p.scale})${turn ? ` rotate(${turn}deg)` : ''}`,
              transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`, filter, opacity: missing ? 0 : 1,
            } : geometry ? {
              position: 'absolute', left: '50%', top: '50%', objectFit: 'cover',
              width: geometry.renderW, height: geometry.renderH,
              transform: `translate(calc(-50% + ${geometry.tx}px), calc(-50% + ${geometry.ty}px))`
-               + (initialRotate && src === initialSrc ? ` rotate(${initialRotate}deg)` : ''),
+               + (initialRotate && src === initialSrc ? ` rotate(${initialRotate}deg)` : '') + (turn ? ` rotate(${turn}deg)` : ''),
              filter, opacity: missing ? 0 : 1,
            } : { filter, opacity: 0 } /* first paint, before natural size is known */} />}
       {p.hidden && on && <span className="removed-label">Image removed</span>}
@@ -347,6 +354,10 @@ const AUTO: Partial<Pic> = SMART_PLACEMENT ? { auto: true, autoFor: undefined } 
 export function PicturePanel({ id }: { id: string }) {
   const api = useEdits();
   const p = picOf(api.edits, id);
+  // Smart placement is for a photo with copy over it (its section's copy block): a swap elsewhere (a product section's
+  // picture) opens centred for placing by hand, never re-framed under the designer's hand.
+  const copied = typeof document !== 'undefined' && !!document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.closest('.band, .sheet')?.querySelector('[data-copy-id]');
+  const auto = { ...(copied ? AUTO : { auto: false, autoFor: undefined }), whole: false };
   const file = useRef<HTMLInputElement>(null);
   const [cutting, setCutting] = useState(false);
   const row = (k: keyof Pic, lo: number, hi: number, step: number, name: string) => (
@@ -390,8 +401,10 @@ export function PicturePanel({ id }: { id: string }) {
                 x/y/scale reset alongside the swap, same as a fresh upload. */}
             <button title={`${i.name} · ${i.note ?? ''}`}
                     onClick={() => api.setPic(id, PHOTOS.some(p => p.id === i.id)
-                      ? { zone: i.id, url: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO }
-                      : { url: i.file, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO })}>
+                      ? { zone: i.id, url: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...auto }
+                      // A product shot goes in whole, in the room the section's words leave; a photo fills the slot.
+                      : { url: i.file, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale,
+                          ...('kind' in i && (i.kind === 'product' || i.tags.includes('product')) ? { auto: false, autoFor: undefined, whole: true } : auto) })}>
               <img src={i.file} alt="" loading="lazy" />
               <span>{i.name}</span>
             </button>
@@ -400,7 +413,7 @@ export function PicturePanel({ id }: { id: string }) {
       </ul>
       <button onClick={() => file.current?.click()}>Upload an image…</button>
       </>} figma={<FigmaGallery onPick={url => api.setPic(id,
-        { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO })} />} />
+        { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...auto })} />} />
       <button onClick={() => api.setPic(id, { hidden: !p.hidden })}>
         {p.hidden ? 'Restore image on this asset' : 'Remove image from this asset'}
       </button>
@@ -412,14 +425,16 @@ export function PicturePanel({ id }: { id: string }) {
         const src = document.querySelector(`[data-id="${CSS.escape(id)}"] img`)?.getAttribute('src');
         if (!src) return;
         setCutting(true);
-        void cutOut(src).then(url => { if (url !== src) api.setPic(id, { url, zone: undefined, hidden: false }); setCutting(false); });
+        // The whole cut-out, fitted in its slot -- not the crop the photo had (it showed mostly the emptied background).
+        void cutOut(src).then(url => { if (url !== src) api.setPic(id, { url, zone: undefined, hidden: false, whole: true,
+          x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, auto: false, autoFor: undefined }); setCutting(false); });
       }}>{cutting ? 'Cutting out…' : 'Remove background'}</button>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => {
         const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
         // Not createObjectURL: that blob: reference dies with the document, so
         // the upload was lost on reload and silently dropped from the export.
         void asDataUrl(f).then(url => api.setPic(id,
-          { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...AUTO }));
+          { url, zone: undefined, hidden: false, x: FRESH_PIC.x, y: FRESH_PIC.y, scale: FRESH_PIC.scale, ...auto }));
       }} />
       {SMART_PLACEMENT && <>
         <button onClick={() => api.setPic(id, { auto: true, autoFor: undefined, hidden: false, follow: true, autoSig: undefined })}>
@@ -438,6 +453,7 @@ export function PicturePanel({ id }: { id: string }) {
           turns this off)</label>}
       </>}
       {row('scale', 1, 3, 0.01, 'Zoom')}
+      <RotateRow id={id} />
       {row('x', 0, 100, 1, 'Pan X')}
       {row('y', 0, 100, 1, 'Pan Y')}
       {row('brightness', 0.4, 1.6, 0.01, 'Brightness')}

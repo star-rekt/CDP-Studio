@@ -205,6 +205,17 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), picture editing: swaps, Remove background, rotation.**
+  - A product shot swapped into a picture (library kind product, or tagged `product` -- Create tags what the reader
+    saw as a packshot) goes in whole, in the room the section's words leave (the measured band), so tall skis under a
+    centred name stand clear of it; a photo fills the slot, smart placement only where its section has a copy block
+    (it re-framed a product section's picture under the designer's hand).
+  - Remove background shows the whole cut-out fitted in its slot (`Pic.whole`), crop reset -- it kept the photo's
+    zoomed crop and showed mostly emptied background. A whole picture still zooms, pans (and drags) by hand.
+  - Rotate in the picture panel, beside Zoom and Pan (the `/rot` edit logos already had); the picture turns in its
+    frame. (Asked for on the Figma-model editor, lost when that was reverted.)
+  Checked in Studio on Rossignol's Soul 102: a ski shot swapped in sits whole between the name and Shop Now (0 lines
+  over it), Rotate present, Remove background keeps it whole and clear.
 - **2026-11-12 (branch `cdp-email-sections`), first real brief (Rossignol): fixes.**
   - Product pictures: numbers count in a product's name ("Soul 92 W" isn't "Soul 102"; tokens under 3 letters were
     dropped), every word must match (else the closest, said), a file the reader names exactly scores highest, and

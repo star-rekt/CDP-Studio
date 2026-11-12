@@ -43,7 +43,7 @@ import type { AiParse } from '../ai/types';
 import { SPECS } from '../templates/spec';
 import { templateLabel } from '../templates/labels';
 import { migrateSheet } from '../sheet/build';
-import { listUserMedia, type UserMedia } from '../model/userMedia';
+import { listUserMedia, retagUserMedia, type UserMedia } from '../model/userMedia';
 import { EMAIL_VARIANTS, SITE_VARIANTS, emailVariant } from '../templates/variants';
 import type { EmailPart, FileRead, Sheet, SheetAsset } from '../sheet/types';
 import { Sections } from './Sections';
@@ -731,6 +731,10 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
           try { reads = Object.fromEntries((await understandFiles(mine.map(m => ({ id: m.id, file: m.file, name: m.name })),
             content.products.map(p => p.name))).reads.map(r => [r.id, r])); }
           catch { lines.push('The pictures were sorted by their file names (Claude couldn\u2019t look at them).'); }
+          // What the reader saw, kept on the library item: a packshot named like a photo is tagged a product, so a swap
+          // in the editor fits it whole (Picture's panel reads the tag).
+          await Promise.all(mine.filter(m => reads[m.id]?.kind === 'product' && !m.tags.includes('product'))
+            .map(m => retagUserMedia(m.id, [...m.tags, 'product']).catch(() => null)));
           const skip = Object.values(reads).filter(r => ['finished', 'reference', 'texture'].includes(r.kind)).length;
           if (skip) lines.push(`${skip} file${skip === 1 ? ' is' : 's are'} a finished creative, a reference or a texture: kept in the library, placed in no slot.`);
         }
