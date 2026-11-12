@@ -76,7 +76,8 @@ const LABELS: [string, RegExp][] = [
   ['revenue', /^expected\s+revenue\b/i],
   ['description', /^(brief|request)\s+description\b/i],
   ['figma', /^figma(\s+board)?(\s+link)?\b\s*:?\s*$/i],
-  ['brand', /^cdp\s+brand\b/i],
+  // (An MDF vendor form is the same form, its labels MDF's.)
+  ['brand', /^(cdp|mdf)\s+brand\b/i],
   ['where', /^where\s*\?/i],
   ['hp', /^homepage\s+placement\b/i],
   ['plp', /^plp\s+cards\s+targeted\b/i],
@@ -85,7 +86,7 @@ const LABELS: [string, RegExp][] = [
   ['skus', /^featured\s+skus\b/i],
   ['insight', /^campaign\s+insight\b/i],
   ['search', /^targeted\s+search\s+terms\b/i],
-  ['obligations', /^cdp\s+contractual\s+obligations\b/i],
+  ['obligations', /^(cdp|mdf)\s+contractual\s+obligations\b/i],
   ['site-experience', /^site\s+experience\b/i],
   ['channels', /^channel\s+deliverables\b/i],
   ['where-brand', /^where\s+on\s+brand\s+page\b/i],
@@ -240,7 +241,9 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
     const nav = /viz(?:ual)?\s+nav[^:\n]*:\s*([^\n]+)/i.exec(text)?.[1].split(/\s*[\/,|]\s*/).filter(Boolean) ?? [];
     add('brand-billboard', 1, 'CPLP: the brand billboard (hero)');
     if (/callout/i.test(text)) { add('cplp-callout', Math.max(1, sides), 'CPLP: callouts'); add('cplp-callout-mobile', Math.max(1, sides), 'CPLP: callouts, mobile'); }
-    if (/collection|categor|viz(?:ual)?\s+nav|cplp\s+cards?|tiles?/i.test(text)) add('cplp-card', Math.min(8, nav.length || 3), 'CPLP: category cards');
+    // "No tiles" is none (Columbia's "custom rules page with just amazepuff styles, no tiles").
+    const noCards = /\bno\s+(?:category\s+)?(?:tiles|cards)\b/i.test(text);
+    if (!noCards && /collection|categor|viz(?:ual)?\s+nav|cplp\s+cards?|tiles?/i.test(text)) add('cplp-card', Math.min(8, nav.length || 3), 'CPLP: category cards');
   }
 
   // Later lines win: the dated updates sit below the fields they correct.

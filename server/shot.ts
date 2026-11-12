@@ -216,6 +216,19 @@ const quiet = (e: unknown) => { if (e instanceof PageError) return undefined; th
 const chromeSaid = (stderr: string) =>
   stderr.trim() ? ` — ${stderr.trim().split('\n').slice(-1)[0]}` : '';
 
+/** Every Chrome this process has open: killed when the process ends however it ends -- a script stopped by a timeout
+ *  or a signal never reached its `close`, and left its browser running (a hundred of them, once). */
+const OPEN = new Set<ReturnType<typeof spawn>>();
+let reaping = false;
+const reap = () => { for (const c of OPEN) try { c.kill('SIGKILL'); } catch { /* gone */ } OPEN.clear(); };
+const watchExit = () => {
+  if (reaping) return;
+  reaping = true;
+  process.on('exit', reap);
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+    process.on(sig, () => { reap(); process.exit(128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1 })[sig]); });
+};
+
 export async function openPage(url: string, w: number, h: number): Promise<Page> {
   const bin = chrome();
   if (!bin) throw new Error('no Chrome on this machine');
@@ -236,6 +249,7 @@ export async function openPage(url: string, w: number, h: number): Promise<Page>
     `--window-size=${Math.round(w)},${Math.max(600, Math.min(Math.round(h), 2000))}`,
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  watchExit(); OPEN.add(p); p.once('exit', () => OPEN.delete(p));
 
   let stderr = '';
   p.stderr.on('data', d => { stderr += d; });
