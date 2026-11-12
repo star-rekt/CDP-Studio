@@ -18,6 +18,7 @@
 import { useContext, useEffect, useState, type CSSProperties } from 'react';
 import type { SheetAsset } from '../../../sheet/types';
 import { Picture } from '../../../edit/Picture';
+import { PlaceLens } from '../../../edit/placeLens';
 import { Editable, Ground } from '../../../edit/Editable';
 import { Media, mediaSrc } from '../../../edit/Media';
 import { useEdits } from '../../../edit/store';
@@ -128,9 +129,11 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
   const product = (b: Box) => <Picture id={`${id}/product/photo`} zone={zone} initialSrc={PHOTO.boards} slot style={at(b)} />;
 
   const sheet = (children: React.ReactNode, ground = INK) =>
+    // The paid sizes share their content (id); each places it on its own (PlaceLens): moving one size's button moves it there only.
+    <PlaceLens shared={PAID_SIZES.has(asset.format) ? id : undefined} own={asset.id}>
     <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: ground }}>
       {children}
-    </Ground>;
+    </Ground></PlaceLens>;
 
   const ctaBox = box(0.22, 0.9, 0.56, 0.1 * (tall ? 0.8 : 1));
   const logoTop = box(0.3, 0, 0.4, 0.07);

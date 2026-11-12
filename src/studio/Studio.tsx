@@ -33,6 +33,7 @@ import { readBriefWithAi } from '../ai/client';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
 import { PAID_SIZES, paidRoot } from '../render/templates/cdp-campaigns/cplpIds';
+import { PlaceLens, lens } from '../edit/placeLens';
 import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
 import type { AiParse } from '../ai/types';
@@ -497,6 +498,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
       <div className="st-split" onMouseDown={drag(1)} role="separator" aria-orientation="vertical" title="Drag to resize" />
       {/* The studio's panel styles (thumbnail grids, swatches), in place. */}
       <aside className="st-edit panel">
+        {/* A paid size's panel: its content shared with the set, its placement its own (PlaceLens). */}
+        <PlaceLens shared={PAID_SIZES.has(a.format) ? paidRoot(a.id) : undefined} own={a.id}>
         {designs.length > 1 && <><h3>Design</h3>
           <select value={design} onChange={e => setDesign(e.target.value)}>
             {designs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -527,12 +530,13 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
           <h4>Size</h4><SizeRow id={picked!} />
           {fine && <><h4>Position</h4><PositionRow id={picked!} /></>}</>}
         {picked && <div className="st-picked">
-          <button onClick={() => api.reset(picked)}>Reset</button>
+          <button onClick={() => (PAID_SIZES.has(a.format) ? lens(api, paidRoot(a.id), a.id) : api).reset(picked)}>Reset</button>
           {added && <button onClick={() => added[0] === 'graphic'
             ? api.removeGraphic(added[1], added[2]) : api.removeCustomText(added[1], added[2])}>Remove</button>}
           <button onClick={() => api.select(null)}>Done</button>
         </div>}
         </>}
+        </PlaceLens>
       </aside>
     </div>
     <AiCheck sheet={sheet} asset={a} />

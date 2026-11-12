@@ -205,6 +205,11 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), paid social: one content, placed per size.** The set's three sizes share
+  their first render and design choice (layout, words, picture and logo chosen, look) under `paid/...`, but a move, a
+  size, a turn, a photo's crop and smart placement's own are each size's (`src/edit/placeLens.tsx`, over each paid
+  size in Social.tsx and over Studio's panel when a paid size is edited). Moving the 1x1's button moved it there only:
+  the 4x5 and 9x16 stayed put.
 - **2026-11-12 (branch `cdp-email-sections`), copy follows the photo in email sections, LP logos, social buttons.**
   - Follow (copy re-placed round the subject as a photo is cropped by hand) did nothing in an email's sections: each
     line's edges are measured from the whole email (`alignShifts` edges, its `.sheet`), but autoPlace placed them from
