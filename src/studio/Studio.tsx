@@ -32,6 +32,8 @@ import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
 import { cdpBriefEmail, cdpSecondaryTexts } from '../render/templates/cdp-campaigns/sections';
+import { planCampaign } from '../sheet/planCampaign';
+import { PlanReview } from './PlanReview';
 import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
 import type { AiParse } from '../ai/types';
@@ -211,6 +213,7 @@ function Campaigns() {
         </ol>
         <span className="st-quiet">{save.state === 'saving' ? 'Saving…' : save.state === 'failed' ? 'Not saved' : 'Saved'}</span>
       </header>
+      <PlanReview sheet={sheet} setSheet={setSheet} library={library} />
       {!sheet.brief.ai && sheet.templateId !== 'cdp_campaigns' && <p className="st-note">The brief was read without AI. Check each asset's copy as you build it.</p>}
       <ul className="st-plan">
         {formats.map(f => {
@@ -663,7 +666,14 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
     }
     try {
       const html = useDocs && words.length ? '' : field.current?.innerHTML ?? '';
-      const sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
+      let sheet: Sheet = { ...buildSheet(text, templateId, name.trim(), html, ai), ...(media.length ? { media } : {}) };
+      // A CDP campaign is planned (Claude): what each of the brief's files is, then every asset's
+      // design, pictures and words. Without it the brief's files are dealt as before.
+      if (cdp) {
+        try { sheet = await planCampaign(sheet, await listUserMedia(), setStep);
+          lines.push(`Planned by Claude: ${Object.keys(sheet.renderPlan?.assets ?? {}).length} assets. Review the plan before building.`); }
+        catch (e) { lines.push(`Not planned (${e instanceof Error ? e.message : String(e)}): the brief's files are dealt into the slots instead.`); }
+      }
       await saveSession(sheet);
       if (cdp) {
         const asked = readCdpBrief(text).deliverables;

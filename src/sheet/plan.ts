@@ -28,7 +28,7 @@ export function fromBrief(words: string, brief: string, slot?: PlanSlot, brand?:
 }
 
 /** What a picture slot can take, by what the file is. */
-const fits = (wants: PlanSlot['wants'], kind: FileRead['kind']) =>
+export const fits = (wants: PlanSlot['wants'], kind: FileRead['kind']) =>
   wants === 'logo' ? kind === 'logo'
     : wants === 'product' ? kind === 'product'
     : wants === 'texture' ? kind === 'texture' || kind === 'lifestyle'

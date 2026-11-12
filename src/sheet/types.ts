@@ -148,4 +148,6 @@ export type RenderPlan = {
     /** A product shot's clear band in its slot (top, bottom, as fractions): below the copy over it, above its button. */
     clear?: Record<string, [number, number]> }>;
   warnings: string[]; questions: string[];
+  /** The designer has looked it over (the Plan screen folds away). */
+  reviewed?: boolean;
 };

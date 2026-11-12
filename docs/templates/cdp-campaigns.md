@@ -205,6 +205,14 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the planned render, step 5: the Plan screen**. A new
+  CDP campaign is planned as it's created (`src/sheet/planCampaign.ts`: files read, plan asked, checked,
+  applied; if Claude can't be reached the brief's files are dealt as before, and the report says so).
+  The campaign opens on the **Plan screen** (`PlanReview.tsx`): Claude's warnings and the brief's open
+  questions; the brief's files with their kinds (a wrong kind corrected here is kept for next time);
+  and every asset -- its design (changeable), each picture slot (a thumbnail; any of the brief's files of
+  a fitting kind, or the design's own), each text slot (editable; red when the words aren't in the
+  brief), Claude's reason. Re-plan asks again; "Looks right" folds it away.
 - **2026-11-12 (branch `cdp-email-sections`), the planned render, steps 2-4: understand, plan, draw**:
   - **Understanding the brief's files** (`server/understand.ts`, `/ai/understand`): one `claude -p` call
     (Read, on 512 px thumbnails) says what each file is -- lifestyle, product (and which product, men's or
