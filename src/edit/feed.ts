@@ -45,8 +45,8 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
   };
   const deal = (list: UserMedia[], slot: string) => list.length ? list[(at + role(slot)) % list.length].file : undefined;
   return {
-    // A decorative panel or a layout's light ground keeps its own picture.
-    photo: slot => /\/(panel|ground|product|collage)\//.test(slot) ? undefined : deal(photos, slot),
+    // A decorative panel, a layout's light ground or the box behind a block of copy keeps its own picture.
+    photo: slot => /\/(panel|ground|product|collage|text-container)\//.test(slot) ? undefined : deal(photos, slot),
     product: slot => deal(main.length ? main : products, slot),
     // An uploaded logo can't be recoloured, so one made for the ground comes first, then a vector.
     logo: dark => [...logos].sort((a, b) =>

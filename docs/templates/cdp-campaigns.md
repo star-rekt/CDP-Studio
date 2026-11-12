@@ -205,6 +205,10 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), no brief photos in the LPs' decorative lines**: the LP
+  boards' "Decorative Line" pictures (1232 x 55, above and below the copy) are photo slots, and as PNGs
+  read as cut-out slots, so the feeder put the brief's products in them. A strip (longer than six
+  times its width) and the box behind a block of copy (`/text-container/`) keep their own picture.
 - **2026-11-12 (branch `cdp-email-sections`), the VALLON run's gaps closed**:
   - **Changing an email's design keeps its copy and pictures:** the brief's copy is written into the
     new design's text slots (`cdpBriefEmail`), and each picture or GIF placed by hand moves, top to

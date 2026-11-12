@@ -71,7 +71,10 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const primary = /\/photo$/.test(id) && !/\/(product|collage)\//.test(id);
   // The brief's own files (edit/feed.ts): its product, cut out, in a cut-out slot; its photo in a photo slot.
   const feed = useContext(FeedCtx);
-  const fedProduct = cutoutSlot || /\/product\//.test(id) ? feed?.product(id) : undefined;
+  // A strip (a board's decorative line, 1232 x 55) is no place for a photo or a product: it keeps its own picture.
+  const sw = typeof style?.width === 'number' ? style.width : 0, sh = typeof style?.height === 'number' ? style.height : 0;
+  const strip = sw > 0 && sh > 0 && Math.max(sw / sh, sh / sw) > 6;
+  const fedProduct = !strip && (cutoutSlot || /\/product\//.test(id)) ? feed?.product(id) : undefined;
   const [fedCut, setFedCut] = useState<{ from: string; url: string } | null>(null);
   useEffect(() => {
     if (!fedProduct || !cutoutSlot) return;
@@ -79,7 +82,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     void cutOut(fedProduct).then(url => { if (live) setFedCut({ from: fedProduct, url }); });
     return () => { live = false; };
   }, [fedProduct, cutoutSlot]);
-  const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary ? feed?.photo(id) : undefined;
+  const fed = fedProduct ? (fedCut?.from === fedProduct ? fedCut.url : fedProduct) : primary && !strip ? feed?.photo(id) : undefined;
   const src = p.url || (p.zone ? photoUrl(z.id)
     : fed ?? (primary && suggestion ? suggestion : initialSrc || photoUrl(z.id)));
   const on = api.mode === 'edit';
