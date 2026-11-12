@@ -122,7 +122,11 @@ export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: strin
   const button = (b: Box) => <CdpMove id={`${id}/cta/button`}>
     <div style={{ ...at(b), borderRadius: story ? b.height / 2 : 6 * k, background: story ? WHITE : light ? INK : WHITE,
       boxShadow: '0 2px 10px rgba(0,0,0,.18)' }} />
-    <Editable id={`${id}/cta`} style={{ ...at(b), display: 'flex', alignItems: 'center', justifyContent: 'center',
+    {/* Its words measured against the pill itself (one line, its own font, room for its letter spacing): a button holds
+        a few words, not a sentence. */}
+    <Editable id={`${id}/cta`} fit={{ key: 'social.cta', budget: b.width * 0.84 / 1.04, designSize: (story ? 40 : 44) * k * (short ? 0.82 : 1),
+      minSize: (story ? 40 : 44) * k * (short ? 0.82 : 1) * 0.9, font: { family: condensed, weight: 600 } }}
+      style={{ ...at(b), display: 'flex', alignItems: 'center', justifyContent: 'center',
       ...type(story ? 40 : 44, condensed, 600, { color: story ? '#2A6BD1' : light ? WHITE : INK, textShadow: undefined, letterSpacing: '0.04em',
         textTransform: 'uppercase' }) }}>{story ? `🔗 ${cta}` : cta}</Editable>
   </CdpMove>;

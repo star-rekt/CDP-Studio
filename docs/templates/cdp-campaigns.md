@@ -205,6 +205,12 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), buttons hold a few words.** Rossignol's brief gives "Button copy:
+  Discover Rossignol's new range." (the email's). The fill's 18-character button guard only kept it from writing the
+  line; the brief reader had already put it on every asset, so story pills read "🔗 DISCOVER ROSSIGNOL'S NEW RANGE.".
+  Now a button line over 18 characters is replaced by Shop Now on every asset (the note says why). The social and
+  story button had no text contract -- the Copy panel measured it as a wrapping block (about 64 characters) against its
+  own long default -- and now carries one measured against the pill (one line, its font, its width).
 - **2026-11-12 (branch `cdp-email-sections`), a design change refills the email from the brief.** Switching an email's
   design re-ran the old size-ranked copy (`cdpBriefEmail` alone), so design 2 kept Patagonia's three product rows and
   borrowed product rows from another design. Now the Design menu refills that one email through the brief's own fill

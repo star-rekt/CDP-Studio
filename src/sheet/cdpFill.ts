@@ -169,7 +169,9 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
     if (only && a.id !== only.asset) return a;
     // Every format's own copy: the brief's headline, line and call to action where it has them.
     const copy = { ...a.copy, ...(content.headline ? { title: content.headline } : {}),
-      ...(content.subheadline || content.intro ? { body: content.subheadline ?? content.intro } : {}), ...(cta ? { cta } : {}) };
+      ...(content.subheadline || content.intro ? { body: content.subheadline ?? content.intro } : {}),
+      // (The brief's button line too long for a button: Shop Now -- not left as the brief reader had it.)
+      ...(cta ? { cta } : a.copy.cta && a.copy.cta.length > 18 ? { cta: 'Shop Now' } : {}) };
     // A lab-made PLP card or LP: its own text slots by what they are.
     if (/^(plp-card|lp)-/.test(a.format)) frameTexts(a);
     if (a.format !== 'email-body') return { ...a, copy };
