@@ -35,7 +35,8 @@ type LayoutId = (typeof SOCIAL_LAYOUTS)[number]['id'];
 export const socialLayout = (design?: string): LayoutId =>
   SOCIAL_LAYOUTS.find(l => l.id === design)?.id ?? 'layout-1';
 
-const A = '/figma-assets/cdp-campaigns/';
+// The boards' pictures, kept apart from the lab's figma-assets (an integrate clears what no frame uses).
+const A = '/cdp-social/';
 const PHOTO = {
   couple: `${A}82e0db47355d6dcb7949d9ce84a276e4775333ba.jpg`,
   slope: `${A}33928d3549c0e9a91d591b55c6700de532f165f6.jpg`,
@@ -45,10 +46,10 @@ const PHOTO = {
   paper: `${A}94df9c5c768a147a8b1076e272887128e6c94f33.jpg`,
   boards: `${A}26bc97bdccf1f66a2eba29f307cb91745a031b33.png`,
 };
-const BC_LOGO = '/graphics/cdp-campaigns-backcountry-standard-white-1bf3ii.svg';
+export const BC_LOGO = '/graphics/cdp-campaigns-backcountry-standard-white-1bf3ii.svg';
 const INK = '#121212', WHITE = '#FFFFFF', SANDSTONE = '#F4EDE1';
 
-type Box = { left: number; top: number; width: number; height: number };
+export type Box = { left: number; top: number; width: number; height: number };
 
 /** A logo's own width / height: an SVG's viewBox, a picture's natural size. Logos are
  *  drawn stretched to their box (a mask, for recolouring), so the box is made to match. */
@@ -75,13 +76,13 @@ const fit = (b: Box, r?: number): Box => {
   const w = Math.min(b.width, b.height * r), h = w / r;
   return { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, width: w, height: h };
 };
-function Logo({ id, src, fill, alt, b }: { id: string; src: string; fill: string; alt: string; b: Box }) {
+export function Logo({ id, src, fill, alt, b }: { id: string; src: string; fill: string; alt: string; b: Box }) {
   const { edits } = useEdits();
   const fed = useContext(FeedCtx)?.logo(fill === WHITE);
   const r = useAspect(mediaSrc(edits, id, fed ?? src) || src);
   return <Media id={id} src={src} fill={fill} alt={alt} style={{ ...at(fit(b, r)), objectFit: 'contain' }} />;
 }
-const at = (b: Box): CSSProperties => ({ position: 'absolute', left: b.left, top: b.top, width: b.width, height: b.height });
+export const at = (b: Box): CSSProperties => ({ position: 'absolute', left: b.left, top: b.top, width: b.width, height: b.height });
 
 export function CdpSocial({ asset, design }: { asset: SheetAsset; design?: string }) {
   const layout = socialLayout(design ?? asset.variant);

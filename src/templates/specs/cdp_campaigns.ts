@@ -28,7 +28,9 @@ const spec: TemplateSpec = {
   // The boards' own deliverables, at the size of their first design.
   // (Not the section sources: an email takes those as sections, they're no asset of their own.)
   own: [...new Set(DESIGNS.map(d => d.format))].filter(f => !(f in CLASS_OF) && f !== 'email-section')
-    .map(format => ({ format, size: DESIGNS.find(d => d.format === format)!.size.map(Math.round) as [number, number] })),
+    .map(format => ({ format, size: DESIGNS.find(d => d.format === format)!.size.map(Math.round) as [number, number] }))
+    // The homepage card: coded (HpCard.tsx), at the board's 2x1 card frame size.
+    .concat([{ format: 'hp-card', size: [2628, 1314] }]),
 };
 
 export default spec;

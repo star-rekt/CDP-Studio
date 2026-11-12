@@ -9,13 +9,16 @@ import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
 import { cdpDesign, cdpOwnParts, cdpSectionOf } from './sections';
 import { CdpSocial, SOCIAL_FORMATS } from './Social';
+import { CdpHpCard } from './HpCard';
 
 /** Whether the boards have a design for this format. */
-export const cdpHas = (format: string) => DESIGNS.some(d => d.format === format);
+export const cdpHas = (format: string) => format === 'hp-card' || DESIGNS.some(d => d.format === format);
 
 export function Cdp({ asset, design }: { asset: SheetAsset; design?: string }) {
   // Socials are the five coded layouts (Social.tsx), not the boards' frames.
   if (SOCIAL_FORMATS.has(asset.format)) return <CdpSocial asset={asset} design={design} />;
+  // The homepage card is coded (HpCard.tsx): the board's card frame is a blank placeholder.
+  if (asset.format === 'hp-card') return <CdpHpCard asset={asset} />;
   const list = DESIGNS.filter(d => d.format === asset.format);
   const d = list.find(x => x.id === design) ?? list[0];
   const Design = d && COMPONENTS[d.component];

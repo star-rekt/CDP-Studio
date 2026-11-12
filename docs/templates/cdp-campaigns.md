@@ -205,6 +205,23 @@ CDP Studio holds **unique building blocks**, not one frame per campaign: the lab
 
 ## History
 Newest first.
+- **2026-11-12 (branch `cdp-email-sections`), the VALLON run's gaps closed**:
+  - **Changing an email's design keeps its copy and pictures:** the brief's copy is written into the
+    new design's text slots (`cdpBriefEmail`), and each picture or GIF placed by hand moves, top to
+    bottom, to the new design's photo slots. Nothing else carries over (the user, 2026-11-12).
+  - **Stacked photos are one slot** (lab `codegen.mjs`, CDP rule): a board's GIF frames laid one over
+    another (Design 2's hero: image 5, image 6, the cardigan) were three slots, the lower two showing
+    round whatever the top one was given. The top one is the slot now; those under it aren't drawn.
+    Five frames changed (emails 2 and 5, the Cardiff story 2 and paid 1x1 and 9x16). Named Sale
+    regenerates byte-identical.
+  - **An IG Story (or Organic Social) brings the paid set:** one each of 1x1, 4x5 and 9x16 beside the
+    story's frames.
+  - **PLP cards take the brief's copy:** the headline in the header, the line in the subhead.
+  - **HP card** (`HpCard.tsx`): coded, 2628 x 1314 (the Template for Brands card frame, a blank
+    placeholder on the board): a full-bleed photo slot (fed from the brief), the logo, headline, line
+    and a button, over a shade on the left. It was a blank custom board.
+  - **The social layouts' pictures** live in `public/cdp-social/`: an integrate clears figma-assets of
+    what no frame uses, and took layout 3's.
 - **2026-11-11 (branch `cdp-email-sections`), first brief run (VALLON) fixes**:
   - **The brief's files survive a change of plan:** adding a type or changing a count rebuilds the
     campaign from the brief, and that dropped `Sheet.media`, so nothing was fed. Kept now; the VALLON

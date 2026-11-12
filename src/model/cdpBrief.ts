@@ -119,7 +119,7 @@ function sections(text: string): Record<string, string> {
 /** What a deliverable's name is, in CDP Studio's formats. Custom slugs are
  *  asked-for types with no CDP design yet: the plan lists them to size. */
 const KINDS: { re: RegExp; formats: string[]; name: string }[] = [
-  { re: /^(?:organic\s+social\b[^:]*|(?:ig|instagram)\s+stor(?:y|ies)|stor(?:y|ies)\b)/i, formats: ['paid-social-story'], name: 'IG Story' },
+  { re: /^(?:organic\s+social\b[^:]*|(?:ig|instagram)\s+stor(?:y|ies)|stor(?:y|ies)\b)/i, formats: ['paid-social-story', 'paid-social-1x1', 'paid-social-4x5', 'paid-social-9x16'], name: 'IG Story' },
   { re: /^secondary\s+e-?mails?\b/i, formats: ['secondary-email'], name: 'Secondary email' },
   { re: /^(?:primary\s+|paid\s+dedicated\s+|dedicated\s+)?e-?mails?\b/i, formats: ['email-body'], name: 'Email' },
   { re: /^(?:cplp|brand\s+(?:landing\s+)?page|(?:campaign\s+)?landing\s+page)\b/i, formats: ['lp-desktop', 'lp-mobile'], name: 'CPLP' },
@@ -160,11 +160,13 @@ function deliverablesIn(block: string) {
       else if (segments.length) segments[segments.length - 1].text += `, ${piece}`;
     }
     for (const { kind, text } of segments) {
-      const count = countOf(text, kind.formats[0] === 'paid-social-story');
+      const story = kind.formats[0] === 'paid-social-story', count = countOf(text, story);
+      // A story brings the paid set with it (the user, 2026-11-11): one of each size beside its frames.
       for (const format of kind.formats) {
+        const n = story && format !== 'paid-social-story' ? 1 : count;
         const had = found.get(format);
         // The same thing named twice (the list, then its details) is one ask.
-        found.set(format, { format, count: Math.max(had?.count ?? 0, count), evidence: had?.evidence ?? text.slice(0, 160) });
+        found.set(format, { format, count: Math.max(had?.count ?? 0, n), evidence: had?.evidence ?? text.slice(0, 160) });
       }
     }
   }

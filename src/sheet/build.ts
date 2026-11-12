@@ -481,6 +481,12 @@ export function buildSheet(briefText: string, templateId: string, name?: string,
         parts: t.id === 'named_sale' && f.format === 'email-body' ? briefParts(variant, send?.sections) : built?.parts,
         because: because + note,
       });
+      // A CDP PLP card's header and subhead (every board's names them so): the brief's headline and line.
+      const card = assets[assets.length - 1];
+      if (cdp?.deliverables.length && /^plp-card-/.test(f.format)) {
+        if (card.copy.title) briefTexts[`${id}/header`] = card.copy.title;
+        if (card.copy.body) briefTexts[`${id}/subhead`] = card.copy.body;
+      }
     });
   }
 

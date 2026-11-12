@@ -4,7 +4,7 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, email-buttons-v2/cta-up, cta-2;
  *    board copy, editable -- sender-name-backcountry-sl-drop-alert-poc-s-latest-helmet-preview-the-arcus-helmet-is-here-for-winter, men-s, women-s, ski, sale, earn-10-cash-back-on-all-purchases-join-summit-club, all-new-from, arcus-helmet, all-new-features-safety-more-for-the-mountain, tk, build-the-foundation, start-your-safety-system-from-the-head-down-react-faster-and-control-your-ventilation-and-stay-safe-with-the-newest-arcus-helmet-from-poc, cta-up, goggle-chimneys, hybrid-shell-construction, boa-fit-system, fidlock-hook, adjustable-ventilation, earn-10-cash-back-on-all-purchases, plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more, join-summit-club, 15-off-your-next-order, cta/sign-up-for-texts, ask-the-experts, cta/talk-to-a-gearhead, gear-up-in-person, cta/find-your-store, shop-men-s, shop-women-s, shop-bike, shop-hike-camp, shop-new-arrivals, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved, unsubscribe;
- *    photos -- image/photo, hero/photo, hero/photo-2, shop-the-look/photo, shop-the-look/photo-2, shop-the-look/photo-3, shop-the-look/photo-4, image/photo-2; brand slots -- brand/0.
+ *    photos -- image/photo, hero/photo, hero/photo-2, shop-the-look/photo-2, shop-the-look/photo-3, shop-the-look/photo-4, image/photo-2; brand slots -- brand/0.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
@@ -85,7 +85,7 @@ export const ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA = 
   "hero/photo": "2218:2045", // photo: Hero
   "hero/photo-2": "2218:2046", // photo: image 19
   "brand/0": "2218:2049", // brand: POC
-  "shop-the-look/photo": "2016:2946", // photo: Saunders_Backcountry_Fall23_5136 (1) 2
+  "shop-the-look/photo": "2016:2946", // remove: Saunders_Backcountry_Fall23_5136 (1) 2
   "shop-the-look/photo-2": "2016:2949", // photo: Saunders_Backcountry_Fall23_5155
   "shop-the-look/photo-3": "2016:3003", // photo: Saunders_Backcountry_Fall23_5136 (1) 4
   "shop-the-look/photo-4": "2016:3004", // photo: Saunders_Backcountry_Fall23_7438 3
@@ -248,18 +248,7 @@ export function ArcusHelmetEmailHeroStyleIsTheNewArcusH_2001_4135({ asset }: { a
     // The board's own logo, swappable; the brief's brand where the library has it.
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["brand/0"]]: (_l, box) => <BrandMark id={`${id}/brand/0`} name={asset.media.brands?.[0]} fallback="/figma-assets/cdp-campaigns/logo-2218-2049.svg"
       style={{ ...box, objectFit: 'contain' }} />,
-    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["shop-the-look/photo"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/shop-the-look/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
+    [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["shop-the-look/photo"]]: () => null,
     [ARCUS_HELMET_EMAIL_HERO_STYLE_IS_THE_NEW_ARCUS_H_2001_4135_FIGMA["shop-the-look/photo-2"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

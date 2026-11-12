@@ -4,7 +4,7 @@
  *  board place and stacking order:
  *    copy tied to the brief -- none;
  *    board copy, editable -- header, the-cardiff-snowcraft-hawk;
- *    photos -- photo, image/photo, image/photo-2, image/photo-3; brand slots -- none.
+ *    photos -- photo, image/photo-3; brand slots -- none.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
@@ -20,8 +20,8 @@ import { NUDGE } from './nudges';
 export const BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA = {
   "header": "2094:6011", // text: Header
   "the-cardiff-snowcraft-hawk": "2094:6012", // text: The Cardiff Snowcraft HAWK
-  "image/photo": "2094:5990", // photo: Vector
-  "image/photo-2": "2094:5991", // photo: image 1
+  "image/photo": "2094:5990", // remove: Vector
+  "image/photo-2": "2094:5991", // remove: image 1
   "image/photo-3": "2094:5992", // photo: image 2
 } as const;
 
@@ -33,30 +33,8 @@ export function Bc260345PaidSocial9x16_2094_5988({ asset }: { asset: SheetAsset 
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA["the-cardiff-snowcraft-hawk"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/the-cardiff-snowcraft-hawk`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
-    [BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA["image/photo"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/image/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
-    [BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA["image/photo-2"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/image/photo-2`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
+    [BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA["image/photo"]]: () => null,
+    [BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA["image/photo-2"]]: () => null,
     [BC26_0345_PAID_SOCIAL_9X16_2094_5988_FIGMA["image/photo-3"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;

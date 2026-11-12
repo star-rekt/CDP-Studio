@@ -31,6 +31,8 @@ import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi } from '../ai/client';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
+import { cdpBriefEmail } from '../render/templates/cdp-campaigns/sections';
+import type { GifRecipe } from '../gif/recipe';
 import { fetchWrikeBrief, takeWrikeFile, takeLocalFile, fetchCatalogue, briefMarkup, megabytes, type WrikeBrief } from '../model/intake';
 import type { AiParse } from '../ai/types';
 import { SPECS } from '../templates/spec';
@@ -360,9 +362,38 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     const next = list.findIndex((x, j) => j > i && statusOf(sheet, x) !== 'done');
     if (next >= 0) setI(next);
   };
-  const setDesign = (variant: string) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
-    assets: s.assets.map(x => (/^email-/.test(a.format) ? x.scope.send === a.scope.send && /^email-/.test(x.format) : x.id === a.id)
-      ? { ...x, variant, parts: undefined } : x) }));
+  // A CDP email changing design keeps its copy and pictures (the user, 2026-11-11): the brief's
+  // copy is written into the new design's text slots (cdpBriefEmail), and each picture or GIF
+  // placed by hand moves, top to bottom, to the new design's photo slots in the same order.
+  const carry = useRef<{ asset: string; variant: string; pics: (string | GifRecipe)[] } | null>(null);
+  const photoSlots = (assetId: string) => [...document.querySelectorAll<HTMLElement>(`[data-slot][data-id^="${assetId}/"], [data-slot][data-id^="${assetId}~"]`)]
+    .map(el => el.dataset.id!).filter((id, n, all) => all.indexOf(id) === n && !/\/(brand|panel|ground)\//.test(id));
+  const setDesign = (variant: string) => {
+    const cdpEmail = sheet.templateId === 'cdp_campaigns' && a.format === 'email-body';
+    if (cdpEmail) carry.current = { asset: a.id, variant, pics: photoSlots(a.id)
+      .map(id => sheet.edits.gif?.[id] ?? sheet.edits.pic[id]?.url).filter((x): x is string | GifRecipe => !!x) };
+    setSheet(s => {
+      if (!s) return s;
+      const facts = cdpEmail ? readCdpBrief(s.brief.text, s.name) : undefined;
+      const designId = emailVariant(s.templateId, variant, sendIndex)?.id ?? variant;
+      const built = facts?.deliverables.length ? cdpBriefEmail(designId, a.id, { blocks: facts.blocks, theme: facts.theme, copy: facts.copy }) : undefined;
+      return { ...s, updatedAt: new Date().toISOString(),
+        ...(built ? { edits: { ...s.edits, text: { ...s.edits.text, ...built.texts } } } : {}),
+        assets: s.assets.map(x => (/^email-/.test(a.format) ? x.scope.send === a.scope.send && /^email-/.test(x.format) : x.id === a.id)
+          ? { ...x, variant, parts: x.id === a.id ? built?.parts : undefined } : x) };
+    });
+  };
+  // Once the new design is drawn: its photo slots, top to bottom, take the pictures carried over.
+  useEffect(() => {
+    const c = carry.current;
+    if (!c || c.asset !== a.id || c.variant !== a.variant) return;
+    carry.current = null;
+    const frame = requestAnimationFrame(() => {
+      const free = photoSlots(c.asset).filter(id => !api.edits.pic[id]?.url && !api.edits.gif?.[id]);
+      c.pics.forEach((p, n) => { const id = free[n]; if (id) typeof p === 'string' ? api.setPic(id, { url: p }) : api.setGif(id, p); });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [a.id, a.variant]); // eslint-disable-line react-hooks/exhaustive-deps
   const setParts = (parts: EmailPart[] | undefined) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
     assets: s.assets.map(x => x.id === a.id ? { ...x, parts } : x) }));
   const emailDesigns = /^email-/.test(format) && sendIndex >= 0 ? EMAIL_VARIANTS[sheet.templateId] ?? [] : [];

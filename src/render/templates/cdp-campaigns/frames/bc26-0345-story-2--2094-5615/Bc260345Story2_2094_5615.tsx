@@ -4,7 +4,7 @@
  *  board place and stacking order:
  *    copy tied to the brief -- none;
  *    board copy, editable -- copy, tapered-directional-twin, enduroedge-2-2mm-48-rockwell-steel-edges, americore-50-cedar-50-eastern-aspen, half-camber-61-profile;
- *    photos -- photo, image/photo, image/photo-2; brand slots -- none.
+ *    photos -- photo, image/photo-2; brand slots -- none.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
@@ -28,7 +28,7 @@ export const BC26_0345_STORY_2_2094_5615_FIGMA = {
   "art/vector-3": "2094:5641", // graphic: Vector
   "art/vector-4": "2094:5642", // graphic: Vector
   "art/vector-5": "2094:5643", // graphic: Vector
-  "image/photo": "2094:5633", // photo: Vector
+  "image/photo": "2094:5633", // remove: Vector
   "image/photo-2": "2094:5634", // photo: image 1
 } as const;
 
@@ -56,18 +56,7 @@ export function Bc260345Story2_2094_5615({ asset }: { asset: SheetAsset }) {
       fill="#121212" layout={layout} />,
     [BC26_0345_STORY_2_2094_5615_FIGMA["art/vector-5"]]: (l, box) => <FigmaMark l={l} box={box} id={`${id}/art/vector-5/mark`} src="/graphics/cdp-campaigns-vector-h3xc8r.svg"
       fill="#121212" layout={layout} />,
-    [BC26_0345_STORY_2_2094_5615_FIGMA["image/photo"]]: (l, box) => {
-      const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
-      const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
-      // The board's fade, kept for whatever photo fills the slot.
-      const fade = l.images?.[0]?.opacity;
-      return <>
-        <Picture id={`${id}/image/photo`} zone={zone} initialSrc={img?.src} slot
-          focus={crop?.focus} initialScale={crop?.initialScale} initialRotate={crop?.rotate} initialCrop={l.crop}
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined, opacity: fade ?? box.opacity }} />
-        <FigmaStroke l={l} box={box} />
-      </>;
-    },
+    [BC26_0345_STORY_2_2094_5615_FIGMA["image/photo"]]: () => null,
     [BC26_0345_STORY_2_2094_5615_FIGMA["image/photo-2"]]: (l, box) => {
       const img = l.images?.[0] && layout.assets?.[l.images[0].ref];
       const crop = img && l.crop ? cropOf(l.crop, [l.w, l.h], [img.w, img.h]) : undefined;
