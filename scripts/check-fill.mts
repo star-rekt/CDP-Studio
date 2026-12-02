@@ -22,7 +22,7 @@ const files = existsSync(DIR) ? readdirSync(DIR).filter(f => f.endsWith('.json')
 if (!files.length) { console.log('check:fill: no fixtures in data/fill-fixtures -- skipped'); process.exit(0); }
 
 const norm = (x?: string) => (x ?? '').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&')
-  .replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[\u2028\n\r\t]+/g, ' ').replace(/\s+\/\s+/g, ' ').replace(/\s+/g, ' ')
+  .replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[®™©]/g, '').replace(/[\u2028\n\r\t]+/g, ' ').replace(/\s+\/\s+/g, ' ').replace(/\s+/g, ' ')
   .toLowerCase().trim().replace(/^["']+|["'.!:,;]+$/g, '').trim();
 const words = (x: string) => x.split(/[^a-z0-9%$']+/).filter(Boolean);
 
@@ -37,6 +37,8 @@ function labelled(text: string) {
     let v = m[3].trim();
     if (!v && lines[i + 1] && /^["“]/.test(lines[i + 1])) v = lines[i + 1];
     if (/\b(not specified|not supplied|not provided|was not sourced|has been removed|n\/a)\b/i.test(v)) return;
+    // A second label on the same line ("Start With Comfort.   Optional line: Save 20%…") starts another item.
+    v = v.split(/\s{2,}|\s+(?=(?:optional\s+line|call\s+to\s+action|cta|subhead(?:line)?|body)\s*:)/i)[0].trim();
     const quoted = [...v.matchAll(/["“]([^"”]{3,})["”]?/g)].map(x => x[1]);
     for (const x of quoted.length ? quoted : [v.replace(/\s*\((?:corrected|added|updated|see)[^)]*\)\s*$/i, '')]) {
       const n = norm(x);
@@ -82,8 +84,11 @@ for (const f of files) {
     const want = slides[i]?.headline;
     if (want && norm(a.copy.title) !== norm(want)) say(`story frame ${i + 1} shows "${a.copy.title}", the brief scripts "${want}"`);
   });
-  // 4. The campaign's headline goes in whole wherever it's used.
-  if (fx.content.headline && !shown.some(x => x.includes(norm(fx.content.headline)))) say(`the headline "${fx.content.headline}" is in no asset whole`);
+  // 4. The campaign's headline is never set cut short ("Layer Smarter." for "Layer Smarter. Ride Longer."): an asset
+  // showing only its opening words fails.
+  const head = norm(fx.content.headline);
+  if (head) for (const x of shown) if (x.length >= 4 && x.length < head.length && head.startsWith(x) && !shown.some(y => y.includes(head)))
+    say(`the headline "${fx.content.headline}" is cut to "${x}"`);
   // 5. The brand page's category cards carry the brief's categories.
   const nav = readCdpBrief(fx.brief.text).nav;
   if (nav.length && filled.assets.some(a => a.format === 'cplp-card'))

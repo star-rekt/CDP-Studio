@@ -9,13 +9,13 @@ import { ask, firstJson } from './claude.ts';
 import { serial, writeJson } from './jsonStore.ts';
 import { DATA } from './paths.ts';
 
-const VERSION = 1;
+const VERSION = 2;
 const CACHE = join(DATA, 'paid-copy.json');
 
 const PROMPT = (brief: string, given: { headline?: string; subheadline?: string; brand?: string }) => `Write the copy for a paid social post (feed and story sizes) for the campaign in the marketing brief below. The brief gives no copy of its own for paid social; the post must carry the campaign's message.
 
 Rules:
-- A headline of at most 6 words (40 characters), and a supporting line of at most 90 characters.
+- A headline of at most 5 words (32 characters), and a supporting line of at most 60 characters -- the smallest paid layout's room; never longer.
 - Use the brief's own words and phrases wherever they fit; never add a claim, a number, a price, a discount, a date or a product detail the brief doesn't state.
 - The brand's name as the brief writes it${given.brand ? ` (${given.brand})` : ''}.
 - Not the campaign's email headline word for word${given.headline ? ` ("${given.headline}")` : ''}: a paid post is read in a feed, in a second.

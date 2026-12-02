@@ -93,7 +93,8 @@ export async function contentCached(brief: string): Promise<{ content?: Record<s
   // Once more on a failure (a run that ends without the form happens now and then, more with several at once): only
   // after two does Create fall back to reading the brief by its labels.
   let r = await briefContent(brief), calls = 1;
-  if (!r.content) { r = await briefContent(brief); calls = 2; }
+  if (!r.content) { console.error(`Brief reading failed (${r.error}); trying once more`); r = await briefContent(brief); calls = 2; }
+  if (!r.content) console.error(`Brief reading failed again (${r.error}): the brief is read by its labels`);
   if (!r.content) return { error: r.error, calls };
   cache.briefs[key] = r.content;
   await save(cache);
