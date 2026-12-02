@@ -294,13 +294,24 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   };
   const assign: Record<string, string> = { ...(sheet.assign ?? {}) };
   if (only) for (const k of Object.keys(assign)) if (k.startsWith(`${only.asset}/`) || k.startsWith(`${only.asset}~`)) delete assign[k];
+  // The story's frames, in order, each with the lines the brief scripts for it ("Frame 1: …").
+  const slides = readCdpBrief(sheet.brief.text).slides;
+  const stories = sheet.assets.filter(a => a.format === 'paid-social-story').map(a => a.id);
   const assets = sheet.assets.map(a => {
     if (only && a.id !== only.asset) return a;
     // Every format's own copy: the brief's headline, line and call to action where it has them.
-    const copy = { ...a.copy, ...(content.headline ? { title: content.headline } : {}),
+    let copy = { ...a.copy, ...(content.headline ? { title: content.headline } : {}),
       ...(content.subheadline || content.intro ? { body: content.subheadline ?? content.intro } : {}),
       // (The brief's button line too long for a button: Shop Now -- not left as the brief reader had it.)
       ...(cta ? { cta } : a.copy.cta && a.copy.cta.length > 18 ? { cta: 'Shop Now' } : {}) };
+    // A story frame the brief scripts: its own lines, never the email's. No line of its own (a list): the campaign's
+    // headline above it; no second line: none.
+    const slide = a.format === 'paid-social-story' ? slides[stories.indexOf(a.id)] : undefined;
+    if (slide) {
+      const { body: _, ...rest } = copy;
+      copy = { ...rest, title: slide.headline || content.headline || a.copy.title, ...(slide.body ? { body: slide.body } : {}),
+        ...(slide.cta && slide.cta.length <= 18 ? { cta: slide.cta } : {}) };
+    }
     // A lab-made PLP card or LP: its own text slots by what they are.
     if (/^(plp-card|lp)-/.test(a.format)) frameTexts(a);
     if (a.format !== 'email-body') return { ...a, copy };
