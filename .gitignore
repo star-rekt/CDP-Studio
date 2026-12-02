@@ -48,3 +48,6 @@ data/plan-cache.json
 
 # The installer's offline copy of the release mirror (scripts/seed-content.mjs)
 content-seed
+# The fill check's briefs (the company's own: never committed) and Claude's paid-post copy, kept per brief
+data/fill-fixtures/
+data/paid-copy.json
