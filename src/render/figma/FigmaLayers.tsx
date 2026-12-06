@@ -35,9 +35,7 @@ export const NudgeOverride = createContext<Record<string, Nudge> | null>(null);
  *  only its top-level blocks are drawn, from its top, at its height. */
 export type Band = { top: number; height: number; blocks: string[]; name?: string;
   /** The layer saying the section's title, and words to say there instead (a brief's header). */
-  title?: string; heading?: string;
-  /** An email's subject band (its designer's "SL: … / Preview: …" lines): the board's words told the campaign's way. */
-  retell?: (board: string) => string };
+  title?: string; heading?: string };
 export const FigmaBand = createContext<Band | null>(null);
 
 /** A frame drawn mirrored left to right at one level (the user, 2026-11-12: "image left or right"): the
@@ -133,7 +131,6 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout }: { l: Fi
   const { edits } = useEdits();
   const band = useBand();
   if (band?.heading && band.title && layout.layers[band.title] === l) text = band.heading;
-  if (band?.retell) text = band.retell(text);
   const t = l.text!, board = t.chars.replace(/\u2028/g, '\n');
   text = text.replace(/\u2028/g, '\n');
   // Runs only while the copy is the board's own: another line has no runs to keep.

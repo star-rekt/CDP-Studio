@@ -178,7 +178,8 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
         <div className="st-sec-row">
           <span className="st-grip" aria-hidden style={{ visibility: 'hidden' }}>⋮⋮</span>
           <input type="checkbox" checked={!asset.subjectOff} title={asset.subjectOff ? 'Show' : 'Hide'} onChange={() => setSubjectOff(!asset.subjectOff)} />
-          <span className="st-sec-name">Subject line · {asset.copy.subject || 'none in the brief'}</span>
+          <span className="st-sec-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            title={asset.copy.subject}>Subject line · {asset.copy.subject || 'none in the brief'}</span>
         </div>
       </li>}
       {parts.map((p, i) => {
