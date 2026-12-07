@@ -303,3 +303,5 @@ body.shot #root{display:inline-block}
 /* A flowing layer's cell (FigmaLayers, auto layout): what the layer draws is laid over the cell, all in its one grid area. */
 .fl-cell{align-items:start;justify-items:start}
 .fl-cell>*{grid-area:1/1}
+/* A backdrop slot's own drawings (its photo, its outline) fill the height its frame's content gives the cell. */
+.fl-fill>:not([data-layer]){height:100%!important}

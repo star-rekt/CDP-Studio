@@ -55,17 +55,24 @@ mkdirSync(join(data, 'sessions'), { recursive: true });
 writeFileSync(join(data, 'sessions', 'flow-gate.json'), JSON.stringify(session));
 
 // Every drawn layer (data-layer) and every editable slot (data-id), by its id and its turn among same ids.
-const BOXES = `(() => { const root = document.querySelector('.sheet')?.getBoundingClientRect(); if (!root) return null;
+// Every drawn layer (data-layer) and every editable slot (data-id), by its id and its turn among same ids, placed from
+// the top of its own section (a band of an email; the sheet itself for a page): a section that closes up where the
+// template takes a block out (a layer that draws nothing: another product's swatches) must not count against the
+// sections after it.
+const BOXES = `(() => { const sheet = document.querySelector('.sheet'); if (!sheet) return null;
+  const bands = [...document.querySelectorAll('.band')]; if (!bands.length) bands.push(sheet);
   const seen = {}, out = {};
   for (const e of document.querySelectorAll('[data-layer], [data-id]')) {
-    if (e.classList.contains('fl-cell')) continue;
+    if (e.classList.contains('fl-cell') || e.dataset.takenOut !== undefined) continue;
     const k = e.dataset.layer ? 'L' + e.dataset.layer : 'I' + e.dataset.id; seen[k] = (seen[k] ?? 0) + 1;
     const b = e.getBoundingClientRect();
     // A zero-size anchor (a button's mover: what it holds is measured on its own) has no place to compare.
     if (!b.width && !b.height) continue;
-    out[k + '#' + seen[k]] = [b.left - root.left, b.top - root.top, b.width, b.height];
+    const band = Math.max(0, bands.indexOf(e.closest('.band') ?? sheet)), o = bands[band].getBoundingClientRect();
+    out[k + '#' + seen[k]] = [b.left - o.left, b.top - o.top, b.width, b.height, band];
   }
-  return { boxes: out, h: root.height }; })()`;
+  return { boxes: out, h: sheet.getBoundingClientRect().height,
+    bands: bands.map(b => ({ h: b.getBoundingClientRect().height, takenOut: !!b.querySelector('[data-taken-out]') })) }; })()`;
 const shoot = async (a, flow) => {
   const page = await openPage(`${origin}/?shot=${encodeURIComponent(a.id)}&s=flow-gate${flow ? '&flow=1' : ''}`, a.size[0], 1000);
   try {
@@ -90,20 +97,26 @@ const report = [], faults = [];
 for (const a of assets) {
   const off = await shoot(a, false), on = await shoot(a, true);
   if (!off || !on) { faults.push(`${a.id}: no sheet drawn`); continue; }
-  let n = 0, worst = 0; const bad = [];
+  let n = 0, worst = 0; const bad = [], closed = [];
+  // A section where a taken-out block gave up its room: how far it closed up (reported, not a fault).
+  on.bands.forEach((b, i) => { if (b.takenOut && off.bands[i]) closed.push({ section: i, by: +(off.bands[i].h - b.h).toFixed(1) }); });
+  const open = i => !on.bands[i]?.takenOut;
   for (const [k, b] of Object.entries(off.boxes)) {
+    if (!open(b[4])) continue;
     const c = on.boxes[k];
     if (!c) { bad.push({ k, err: 'missing with flow on' }); continue; }
     n++;
-    const err = Math.max(...b.map((v, i) => Math.abs(v - c[i])));
+    const err = Math.max(...b.slice(0, 4).map((v, i) => Math.abs(v - c[i])));
     worst = Math.max(worst, err);
-    if (err > 1) bad.push({ k, err: +err.toFixed(1), off: b.map(v => +v.toFixed(1)), on: c.map(v => +v.toFixed(1)) });
+    if (err > 1) bad.push({ k, err: +err.toFixed(1), off: b.slice(0, 4).map(v => +v.toFixed(1)), on: c.slice(0, 4).map(v => +v.toFixed(1)) });
   }
-  const dh = +(on.h - off.h).toFixed(1);
-  report.push({ asset: a.id, compared: n, worst: +worst.toFixed(2), heightChange: dh, bad });
-  console.log(`${a.id.padEnd(44)} ${String(n).padStart(5)} boxes  worst ${worst.toFixed(1).padStart(6)} px  ${bad.length ? `✗ ${bad.length} off` : '✓'}${dh ? `  sheet height ${dh > 0 ? '+' : ''}${dh}` : ''}`);
+  // Each section's height, apart from those that closed up; the sheet's, less what they closed up by.
+  off.bands.forEach((b, i) => { if (open(i) && on.bands[i] && Math.abs(b.h - on.bands[i].h) > 1) bad.push({ k: `section ${i} height`, err: +Math.abs(b.h - on.bands[i].h).toFixed(1), off: [b.h], on: [on.bands[i].h] }); });
+  const dh = +(on.h - off.h + closed.reduce((t, c) => t + c.by, 0)).toFixed(1);
+  report.push({ asset: a.id, compared: n, worst: +worst.toFixed(2), heightChange: dh, closed, bad });
+  console.log(`${a.id.padEnd(44)} ${String(n).padStart(5)} boxes  worst ${worst.toFixed(1).padStart(6)} px  ${bad.length ? `✗ ${bad.length} off` : '✓'}${dh ? `  sheet height ${dh > 0 ? '+' : ''}${dh}` : ''}${closed.length ? `  (closed up where a block is taken out: ${closed.map(c => `section ${c.section} by ${c.by} px`).join(', ')})` : ''}`);
   for (const b of bad) faults.push(`${a.id}: ${b.k} ${typeof b.err === 'number' ? `${b.err} px off (off ${b.off} → on ${b.on})` : b.err}`);
-  if (dh) faults.push(`${a.id}: sheet height changed by ${dh} px`);
+  if (Math.abs(dh) > 1) faults.push(`${a.id}: sheet height changed by ${dh} px`);
 }
 if (outFile) writeFileSync(outFile, JSON.stringify(report, null, 1));
 console.log(`check:flow: ${assets.length} designs, ${report.reduce((s, r) => s + r.compared, 0)} boxes compared, ${faults.length} faults`);

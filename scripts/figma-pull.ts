@@ -254,7 +254,7 @@ function compile(frame: Node, file: string): FigmaLayout {
   walk(frame, null, true);
   return { source: { file, node: frame.id, name: frame.name }, size: [r2(origin.width), r2(origin.height)],
     frame: { ...(hex(frame.fills?.find(f => f.type === 'SOLID')) ? { fill: hex(frame.fills!.find(f => f.type === 'SOLID')) } : null), ...imageOf(frame),
-      ...paintsOf(frame) },
+      ...paintsOf(frame), ...(flowOf(frame) ? { flow: flowOf(frame) } : null) },
     layers };
 }
 

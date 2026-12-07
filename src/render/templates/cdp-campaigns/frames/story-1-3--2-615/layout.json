@@ -803,6 +803,9 @@
     }
    ],
    "radius": 17.83,
+   "item": {
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -813,10 +816,9 @@
     ],
     "gap": 15.6,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "2:621": {

@@ -77,6 +77,10 @@
    "y": 824,
    "w": 879,
    "h": 320.67,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -86,11 +90,9 @@
      0
     ],
     "gap": 50,
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "2:11309": {
@@ -102,6 +104,10 @@
    "y": 824,
    "w": 879,
    "h": 320.67,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -111,11 +117,9 @@
      0
     ],
     "gap": 50,
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "2:11310": {
@@ -127,6 +131,10 @@
    "y": 824,
    "w": 879,
    "h": 187,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -136,11 +144,9 @@
      0
     ],
     "gap": 20,
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "2:11322": {
@@ -159,7 +165,23 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     9
+    ],
+    "tail": 8.22,
+    "grows": true,
+    "exact": true
+   }
   },
   "2:11323": {
    "name": "Rossignol",

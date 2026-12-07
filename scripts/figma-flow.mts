@@ -58,16 +58,71 @@ for (const dir of readdirSync(FRAMES)) {
       return ok;
     });
   };
-  let matched = 0, withFlow = 0;
-  const differs: string[] = [];
+  // A column whose auto layout doesn't reproduce the template (the board edited since): laid out by the template's own
+  // spacing instead -- each child's room before it, and what's left after the last, as the template draws them -- so
+  // its words can still grow and push what follows, in the designer's spacing. Only a column whose children follow one
+  // another down it; anything else keeps its fixed places.
+  const measured = (id: string, f: FigmaFlow): FigmaFlow | undefined => {
+    const l = layout.layers[id];
+    if (f.dir !== 'V' || f.wrap !== undefined || l.turn || !l.visible) return undefined;
+    const flowing = (kids.get(id) ?? []).filter(k => !absolute(k)).map(k => layout.layers[k]);
+    if (!flowing.length || flowing.some(k => k.turn)) return undefined;
+    const gaps: number[] = [];
+    let at = l.y;
+    for (const k of flowing) { if (k.y < at - 1) return undefined; gaps.push(Math.round((k.y - at) * 100) / 100); at = k.y + k.h; }
+    return { dir: 'V', pad: [0, 0, 0, 0], gap: 0, gaps, tail: Math.round((l.y + l.h - at) * 100) / 100 };
+  };
+  // A frame without auto layout whose children the designer set one under another (a product block: its words, then
+  // its photo, then its button) is a column all the same: laid out by its own spacing, so longer words push the photo
+  // down instead of running under it. Only where every child starts below the one before it (in layer order) and
+  // overlaps it across -- children set side by side, staggered or over one another keep their places.
+  const column = (id: string): FigmaFlow | undefined => {
+    const l = layout.layers[id];
+    if (!l.visible || l.turn || l.type === 'TEXT' || l.type === 'BOOLEAN_OPERATION' || !['FRAME', 'GROUP', 'INSTANCE', 'COMPONENT'].includes(l.type)) return undefined;
+    const ks = (kids.get(id) ?? []).map(k => layout.layers[k]);
+    if (!ks.length || ks.some(k => k.turn)) return undefined;
+    const gaps: number[] = [];
+    let at = l.y, prev: typeof ks[number] | null = null;
+    for (const k of ks) {
+      if (k.y < at - 1) return undefined;
+      if (prev && Math.min(prev.x + prev.w, k.x + k.w) - Math.max(prev.x, k.x) <= 0) return undefined;
+      gaps.push(Math.round((k.y - at) * 100) / 100); at = k.y + k.h; prev = k;
+    }
+    return { dir: 'V', pad: [0, 0, 0, 0], gap: 0, gaps, tail: Math.round((l.y + l.h - at) * 100) / 100 };
+  };
+  // Whether a frame's board content fits its height: what it holds, laid out, no taller than the frame (within 1 px).
+  const fits = (id: string, f: FigmaFlow) => {
+    const l = layout.layers[id];
+    if (f.gaps) return 'exact';                       // its own spacing: fits exactly, by construction
+    const ks = (kids.get(id) ?? []).filter(k => !absolute(k)).map(k => layout.layers[k]);
+    if (!ks.length) return false;
+    const need = f.dir === 'V' ? f.pad[0] + f.pad[2] + ks.reduce((t, k) => t + k.h, 0) + f.gap * (ks.length - 1)
+      : f.pad[0] + f.pad[2] + Math.max(...ks.map(k => k.h));
+    return need <= l.h + 1 ? (need >= l.h - 1 ? 'exact' : 'room') : false;
+  };
+  const sized = (id: string, f: FigmaFlow): FigmaFlow => { const how = fits(id, f); return { ...f, ...(how ? { grows: true } : null), ...(how === 'exact' ? { exact: true } : null) }; };
+  // The frame's own auto layout: its sections stacked (drawn in flow by their measured gaps, so only the direction counts).
+  delete layout.frame.flow;
+  const root = nodes.get(layout.source.node)?.n, rootFlow = root && flowOf(root);
+  if (rootFlow) layout.frame.flow = rootFlow;
+  let matched = 0, withFlow = 0, inferred = 0;
+  const differs: string[] = [], byTemplate: string[] = [];
   for (const [id, l] of Object.entries(layout.layers)) {
     delete l.flow; delete l.item;
     const hit = nodes.get(id); if (!hit) continue;
     matched++;
     const flow = flowOf(hit.n), item = itemOf(hit.n, hit.up);
-    if (flow && !reproduces(id, flow)) { differs.push(`${id} "${l.name.slice(0, 30)}"`); continue; }
-    if (flow) { l.flow = flow; withFlow++; }
     if (item) l.item = item;
+    if (!flow) {
+      // (A top-level block too: the frame's own stack places the block, this lays out what's in it.)
+      const col = column(id);
+      if (col) { l.flow = sized(id, col); inferred++; }
+      continue;
+    }
+    if (reproduces(id, flow)) { l.flow = sized(id, flow); withFlow++; continue; }
+    const spaced = measured(id, flow);
+    if (spaced) { l.flow = sized(id, spaced); byTemplate.push(`${id} "${l.name.slice(0, 30)}"`); }
+    else differs.push(`${id} "${l.name.slice(0, 30)}"`);
   }
   const indent = /^\{\n( +)"/.exec(raw)?.[1].length ?? 1;
   const text = `${JSON.stringify(layout, null, indent)}\n`;
@@ -75,7 +130,8 @@ for (const dir of readdirSync(FRAMES)) {
     if (check) { stale++; console.log(`${dir}: out of date`); }
     else writeFileSync(file, text);
   }
-  console.log(`${dir}: ${matched}/${Object.keys(layout.layers).length} layers matched, ${withFlow} with auto layout`
-    + (differs.length ? `; ${differs.length} kept fixed (its auto layout doesn't reproduce the template): ${differs.slice(0, 4).join(', ')}${differs.length > 4 ? ', …' : ''}` : ''));
+  console.log(`${dir}: ${matched}/${Object.keys(layout.layers).length} layers matched, ${withFlow} with auto layout, ${inferred} columns set by hand`
+    + (byTemplate.length ? `; ${byTemplate.length} by the template's own spacing (its auto layout doesn't reproduce it): ${byTemplate.slice(0, 4).join(', ')}${byTemplate.length > 4 ? ', …' : ''}` : '')
+    + (differs.length ? `; ${differs.length} kept fixed: ${differs.slice(0, 4).join(', ')}${differs.length > 4 ? ', …' : ''}` : ''));
 }
 if (check && stale) process.exit(1);

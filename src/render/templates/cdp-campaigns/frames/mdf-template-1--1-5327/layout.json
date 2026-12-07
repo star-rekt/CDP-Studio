@@ -15,7 +15,18 @@
     "type": "SOLID",
     "color": "#FFFFFF"
    }
-  ]
+  ],
+  "flow": {
+   "dir": "V",
+   "pad": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "gap": 0,
+   "cross": "CENTER"
+  }
  },
  "layers": {
   "1:5328": {
@@ -34,6 +45,9 @@
      "color": "#CACACA"
     }
    ],
+   "item": {
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -42,10 +56,9 @@
      0,
      0
     ],
-    "gap": 0
-   },
-   "item": {
-    "h": "HUG"
+    "gap": 0,
+    "grows": true,
+    "exact": true
    }
   },
   "1:5329": {
@@ -56,7 +69,23 @@
    "x": 0,
    "y": 0,
    "w": 1200,
-   "h": 235
+   "h": 235,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0
+    ],
+    "tail": 0,
+    "grows": true,
+    "exact": true
+   }
   },
   "1:5330": {
    "name": "Frame 2416",
@@ -67,6 +96,9 @@
    "y": 0,
    "w": 1200,
    "h": 235,
+   "item": {
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -77,10 +109,9 @@
     ],
     "gap": 10,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "1:5331": {
@@ -151,6 +182,10 @@
    "y": 263,
    "w": 1133,
    "h": 64,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -162,10 +197,6 @@
     "gap": 100,
     "main": "CENTER",
     "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
    }
   },
   "I1:5332;1:4420": {
@@ -821,7 +852,24 @@
      "mode": "FILL"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     683,
+     17
+    ],
+    "tail": 87,
+    "grows": true,
+    "exact": true
+   }
   },
   "24:4144": {
    "name": "Copy",
@@ -832,6 +880,10 @@
    "y": 691,
    "w": 1048,
    "h": 199,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -842,10 +894,6 @@
     ],
     "gap": 15,
     "cross": "MAX"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
    }
   },
   "24:4145": {
@@ -926,6 +974,9 @@
      "color": "#FFFFFF"
     }
    ],
+   "item": {
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -935,10 +986,9 @@
      75
     ],
     "gap": 10,
-    "cross": "CENTER"
-   },
-   "item": {
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "1:5342": {
@@ -950,6 +1000,11 @@
    "y": 1402,
    "w": 1050,
    "h": 392.62,
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -958,12 +1013,9 @@
      0,
      0
     ],
-    "gap": 35
-   },
-   "item": {
-    "w": "FILL",
-    "h": "HUG",
-    "stretch": true
+    "gap": 35,
+    "grows": true,
+    "exact": true
    }
   },
   "1:5343": {
@@ -1004,6 +1056,11 @@
    "y": 1402,
    "w": 1050,
    "h": 392.62,
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -1014,12 +1071,9 @@
     ],
     "gap": 75,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "FILL",
-    "h": "HUG",
-    "stretch": true
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "1:5345": {
@@ -1031,6 +1085,11 @@
    "y": 1402,
    "w": 1050,
    "h": 204,
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -1041,12 +1100,9 @@
     ],
     "gap": 50,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "FILL",
-    "h": "HUG",
-    "stretch": true
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "1:5346": {
@@ -1159,6 +1215,9 @@
    ],
    "clips": true,
    "radius": 174.72,
+   "item": {
+    "w": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -1170,9 +1229,6 @@
     "gap": 17.47,
     "main": "CENTER",
     "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG"
    }
   },
   "I1:5349;40:192": {
@@ -1184,6 +1240,9 @@
    "y": 2044.92,
    "w": 436.72,
    "h": 34.94,
+   "item": {
+    "w": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -1193,9 +1252,6 @@
      87.36
     ],
     "gap": 17.47
-   },
-   "item": {
-    "w": "HUG"
    }
   },
   "I1:5349;40:193": {
@@ -1286,7 +1342,23 @@
      "opacity": 0.7,
      "blend": "LIGHTEN"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     32
+    ],
+    "tail": 31.62,
+    "grows": true,
+    "exact": true
+   }
   },
   "I1:5350;12939:25706": {
    "name": "CTA UP ",
@@ -1338,6 +1410,9 @@
      "color": "#FFFFFF"
     }
    ],
+   "item": {
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -1348,10 +1423,9 @@
     ],
     "gap": 40,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "27:4311": {
@@ -1363,6 +1437,10 @@
    "y": 1926.62,
    "w": 673.33,
    "h": 1116,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "V",
     "pad": [
@@ -1373,11 +1451,9 @@
     ],
     "gap": 40,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "27:4312": {
@@ -1389,6 +1465,10 @@
    "y": 1961.62,
    "w": 673.33,
    "h": 322,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -1397,11 +1477,9 @@
      0,
      0
     ],
-    "gap": 40
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "gap": 40,
+    "grows": true,
+    "exact": true
    }
   },
   "27:4313": {
@@ -1462,7 +1540,23 @@
    "x": 263.33,
    "y": 2323.62,
    "w": 673.33,
-   "h": 322
+   "h": 322,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0
+    ],
+    "tail": 0,
+    "grows": true,
+    "exact": true
+   }
   },
   "27:4316": {
    "name": "Frame 2415",
@@ -1473,6 +1567,10 @@
    "y": 2323.62,
    "w": 673.33,
    "h": 322,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -1481,11 +1579,9 @@
      0,
      0
     ],
-    "gap": 40
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "gap": 40,
+    "grows": true,
+    "exact": true
    }
   },
   "27:4317": {
@@ -1546,7 +1642,23 @@
    "x": 263.33,
    "y": 2685.62,
    "w": 673.33,
-   "h": 322
+   "h": 322,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0
+    ],
+    "tail": 0,
+    "grows": true,
+    "exact": true
+   }
   },
   "27:4320": {
    "name": "Frame 2415",
@@ -1557,6 +1669,10 @@
    "y": 2685.62,
    "w": 673.33,
    "h": 322,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -1565,11 +1681,9 @@
      0,
      0
     ],
-    "gap": 40
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "gap": 40,
+    "grows": true,
+    "exact": true
    }
   },
   "27:4321": {
@@ -1638,6 +1752,11 @@
      "color": "#FFFFFF"
     }
    ],
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -1647,12 +1766,9 @@
      0
     ],
     "gap": 103,
-    "main": "CENTER"
-   },
-   "item": {
-    "w": "FILL",
-    "h": "HUG",
-    "stretch": true
+    "main": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "27:4324": {
@@ -1711,7 +1827,23 @@
      "opacity": 0.7,
      "blend": "LIGHTEN"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     32
+    ],
+    "tail": 32,
+    "grows": true,
+    "exact": true
+   }
   },
   "I27:4324;14169:7748": {
    "name": "CTA UP ",
@@ -1782,7 +1914,23 @@
    "x": 79,
    "y": 3468.62,
    "w": 394,
-   "h": 71
+   "h": 71,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0.42
+    ],
+    "tail": -0.42,
+    "grows": true,
+    "exact": true
+   }
   },
   "I1:5507;5256:8039": {
    "name": "Backcountry_Horizontal_White",
@@ -2278,7 +2426,23 @@
    "y": 3478.62,
    "w": 50,
    "h": 50,
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0
+    ],
+    "tail": 0,
+    "grows": true,
+    "exact": true
+   }
   },
   "I1:5507;5256:7983": {
    "name": "Vector",
@@ -2307,7 +2471,23 @@
    "y": 3478.62,
    "w": 50,
    "h": 50,
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0
+    ],
+    "tail": 0,
+    "grows": true,
+    "exact": true
+   }
   },
   "I1:5507;5256:7985": {
    "name": "Vector",

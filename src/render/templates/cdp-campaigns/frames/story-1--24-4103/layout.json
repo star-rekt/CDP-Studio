@@ -203,7 +203,23 @@
    "x": 368,
    "y": 272,
    "w": 345,
-   "h": 143
+   "h": 143,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "gaps": [
+     0
+    ],
+    "tail": 0,
+    "grows": true,
+    "exact": true
+   }
   },
   "I24:4136;4322:37759": {
    "name": "Picture Organic/Black",
@@ -269,6 +285,10 @@
     }
    ],
    "radius": 19.98,
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   },
    "flow": {
     "dir": "H",
     "pad": [
@@ -279,11 +299,9 @@
     ],
     "gap": 17.49,
     "main": "CENTER",
-    "cross": "CENTER"
-   },
-   "item": {
-    "w": "HUG",
-    "h": "HUG"
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "24:4178": {
