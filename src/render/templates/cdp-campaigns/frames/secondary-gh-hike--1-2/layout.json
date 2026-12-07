@@ -31465,6 +31465,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:3792": {
@@ -32455,6 +32458,10 @@
       }
      }
     ]
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "1:3846": {
@@ -32543,6 +32550,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   }
  },

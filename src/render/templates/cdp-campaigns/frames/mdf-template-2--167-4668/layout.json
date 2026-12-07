@@ -111,6 +111,9 @@
     "valign": "CENTER",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4673": {
@@ -172,7 +175,22 @@
    "x": 0,
    "y": 0,
    "w": 1200,
-   "h": 300.43
+   "h": 300.43,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "167:4675": {
    "name": "Frame 2054",
@@ -189,7 +207,22 @@
      "type": "SOLID",
      "color": "#C4C4C4"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "167:4676": {
    "name": "Frame 2055",
@@ -199,7 +232,23 @@
    "x": 30,
    "y": 30,
    "w": 1140,
-   "h": 110
+   "h": 110,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "167:4677": {
    "name": "SL: Fall lives here: new arrivals with L.L.Bean PH: Classic fall-favorites for the whole family",
@@ -228,6 +277,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4678": {
@@ -265,7 +317,23 @@
    "x": 39,
    "y": 200.43,
    "w": 1133,
-   "h": 69.56
+   "h": 69.56,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 99.92,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "I167:4678;5256:8091": {
    "name": "Group 755",
@@ -803,6 +871,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4681": {
@@ -848,6 +919,10 @@
     "valign": "TOP",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4681~wordmark": {
@@ -1012,7 +1087,22 @@
    "x": 0,
    "y": 5561.43,
    "w": 1200,
-   "h": 97
+   "h": 97,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     75,
+     0
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4737": {
    "name": "*Promotion subject to change",
@@ -1041,6 +1131,10 @@
     "valign": "CENTER",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4823": {
@@ -1077,7 +1171,22 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     130,
+     30,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4825": {
    "name": "Men’s Cotton-Lined Field Coat",
@@ -1135,6 +1244,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4827": {
@@ -1203,7 +1315,23 @@
    "x": 470,
    "y": 2985.04,
    "w": 260,
-   "h": 81
+   "h": 81,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "167:4830": {
    "name": "shop now",
@@ -1233,6 +1361,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4831": {
@@ -1304,7 +1436,22 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     130,
+     30,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4835": {
    "name": "Women’s Adirondack Barn Coat",
@@ -1362,6 +1509,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4837": {
@@ -1430,7 +1580,23 @@
    "x": 470,
    "y": 4365.72,
    "w": 260,
-   "h": 81
+   "h": 81,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "167:4840": {
    "name": "shop now",
@@ -1460,6 +1626,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4841": {
@@ -1531,7 +1701,22 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     130,
+     30,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4845": {
    "name": "Men’s Classic Raggwool Crew Sweater",
@@ -1589,6 +1774,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4847": {
@@ -1657,7 +1845,23 @@
    "x": 470,
    "y": 5772.35,
    "w": 260,
-   "h": 81
+   "h": 81,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "167:4850": {
    "name": "shop now",
@@ -1687,6 +1891,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4851": {
@@ -1758,7 +1966,22 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     130,
+     30,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4855": {
    "name": "Original Double L Rollneck Sweater",
@@ -1816,6 +2039,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4857": {
@@ -1884,7 +2110,23 @@
    "x": 470,
    "y": 7191.41,
    "w": 260,
-   "h": 81
+   "h": 81,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "167:4860": {
    "name": "shop now",
@@ -1914,6 +2156,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4861": {
@@ -1985,7 +2231,22 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     130,
+     30,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4865": {
    "name": "Infants’ Hi-Pile Fleece Jacket",
@@ -2043,6 +2304,11 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "167:4867": {
@@ -2111,7 +2377,23 @@
    "x": 470,
    "y": 8655.28,
    "w": 260,
-   "h": 81
+   "h": 81,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     10,
+     10,
+     10,
+     10
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "167:4870": {
    "name": "shop now",
@@ -2141,6 +2423,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "167:4871": {
@@ -2194,7 +2480,24 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     130,
+     30,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "167:4739": {
    "name": "More New Arrivals",
@@ -2223,6 +2526,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4740": {
@@ -2250,7 +2556,22 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     0,
+     69,
+     0
+    ],
+    "gap": 40,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4742": {
    "name": "Email SKUs",
@@ -2461,7 +2782,22 @@
    "x": 0,
    "y": 10606.43,
    "w": 1200,
-   "h": 188.62
+   "h": 188.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     75,
+     0
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "167:4746": {
    "name": "Email Buttons",
@@ -2550,6 +2886,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "167:4747": {

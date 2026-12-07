@@ -649,6 +649,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2094:6012": {
@@ -678,6 +681,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   }
  },

@@ -76,7 +76,22 @@
    "x": 0,
    "y": 824,
    "w": 879,
-   "h": 320.67
+   "h": 320.67,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 50,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2:11309": {
    "name": "Logo + Text + CTA",
@@ -86,7 +101,22 @@
    "x": 0,
    "y": 824,
    "w": 879,
-   "h": 320.67
+   "h": 320.67,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 50,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2:11310": {
    "name": "Logo + Text",
@@ -96,7 +126,22 @@
    "x": 0,
    "y": 824,
    "w": 879,
-   "h": 187
+   "h": 187,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2:11322": {
    "name": "PLP Card_Logo_Black",
@@ -316,6 +361,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2:11313": {
@@ -345,6 +393,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2:11314": {
@@ -402,6 +453,10 @@
     "valign": "TOP",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   }
  },

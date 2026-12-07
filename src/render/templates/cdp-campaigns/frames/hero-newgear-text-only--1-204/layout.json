@@ -26,7 +26,22 @@
    "x": 75,
    "y": 75,
    "w": 1050,
-   "h": 454.62
+   "h": 454.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 35,
+    "main": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:206": {
    "name": "Jorem Ipsum Dolor Dit  Amet Consetur.",
@@ -65,7 +80,22 @@
    "x": 75,
    "y": 75,
    "w": 1050,
-   "h": 454.62
+   "h": 454.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 65,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:208": {
    "name": "Email Headlines",
@@ -75,7 +105,24 @@
    "x": 75,
    "y": 75,
    "w": 1050,
-   "h": 75
+   "h": 75,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 14.99,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "I1:208;159:1969": {
    "name": "Headline",
@@ -104,6 +151,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "I1:208;159:1970": {
@@ -181,7 +231,22 @@
     }
    ],
    "clips": true,
-   "radius": 174.58
+   "radius": 174.58,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     48.88,
+     0,
+     48.88,
+     0
+    ],
+    "gap": 17.46,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "I1:208;159:1972;40:192": {
    "name": "Frame 36",
@@ -191,7 +256,20 @@
    "x": 373.81,
    "y": 717.43,
    "w": 436.72,
-   "h": 34.94
+   "h": 34.94,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     17.47,
+     87.36,
+     17.47,
+     87.36
+    ],
+    "gap": 17.47
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "I1:208;159:1972;40:193": {
    "name": "Shop Now",
@@ -220,6 +298,10 @@
     "valign": "CENTER",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "1:209": {
@@ -230,7 +312,23 @@
    "x": 129.5,
    "y": 215,
    "w": 941,
-   "h": 136
+   "h": 136,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 50,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "I1:209;159:1969": {
    "name": "Headline",
@@ -317,6 +415,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "I1:209;159:1972": {
@@ -336,7 +437,22 @@
     }
    ],
    "clips": true,
-   "radius": 174.72
+   "radius": 174.72,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     48.92,
+     0,
+     48.92,
+     0
+    ],
+    "gap": 17.47,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "I1:209;159:1972;40:192": {
    "name": "Frame 36",
@@ -346,7 +462,20 @@
    "x": 428.56,
    "y": 857.92,
    "w": 436.72,
-   "h": 34.94
+   "h": 34.94,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     17.47,
+     87.36,
+     17.47,
+     87.36
+    ],
+    "gap": 17.47
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "I1:209;159:1972;40:193": {
    "name": "Shop Now",
@@ -375,6 +504,10 @@
     "valign": "CENTER",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "1:210": {
@@ -424,6 +557,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   }
  }

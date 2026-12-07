@@ -71,7 +71,20 @@
      "type": "SOLID",
      "color": "#CACACA"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10072": {
    "name": "Group 2632",
@@ -91,7 +104,22 @@
    "x": 0,
    "y": 0,
    "w": 1200,
-   "h": 180
+   "h": 180,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     35,
+     50,
+     35,
+     50
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10074": {
    "name": "SL: ❄️ After this, cold weather can’t stop you Preview: Insulation that keeps up with any kind of cold",
@@ -120,6 +148,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10075": {
@@ -157,7 +188,23 @@
    "x": 39,
    "y": 208,
    "w": 1133,
-   "h": 64
+   "h": 64,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 100,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "I1:10075;1:9785": {
    "name": "Group 755",
@@ -878,7 +925,21 @@
    "x": 396,
    "y": 400,
    "w": 408,
-   "h": 209.53
+   "h": 209.53,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "29:3288": {
    "name": "Patagonia",
@@ -935,6 +996,9 @@
     "valign": "CENTER",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "29:3290": {
@@ -1023,6 +1087,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "29:3291": {
@@ -1130,7 +1197,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     57,
+     75,
+     57,
+     75
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10086": {
    "name": "Copy",
@@ -1140,7 +1221,22 @@
    "x": 75,
    "y": 2136,
    "w": 1050,
-   "h": 324.62
+   "h": 324.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 35
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10087": {
    "name": "Jorem Ipsum Dolor Dit  Amet Consetur.",
@@ -1179,7 +1275,24 @@
    "x": 75,
    "y": 2136,
    "w": 1050,
-   "h": 324.62
+   "h": 324.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 75,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10089": {
    "name": "Email Headlines",
@@ -1189,7 +1302,24 @@
    "x": 75,
    "y": 2136,
    "w": 1050,
-   "h": 136
+   "h": 136,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 50,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10090": {
    "name": "Headline",
@@ -1276,6 +1406,11 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10093": {
@@ -1295,7 +1430,22 @@
     }
    ],
    "clips": true,
-   "radius": 174.72
+   "radius": 174.72,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     48.92,
+     0,
+     48.92,
+     0
+    ],
+    "gap": 17.47,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "I1:10093;40:192": {
    "name": "Frame 36",
@@ -1305,7 +1455,20 @@
    "x": 327.14,
    "y": 2778.92,
    "w": 436.72,
-   "h": 34.94
+   "h": 34.94,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     17.47,
+     87.36,
+     17.47,
+     87.36
+    ],
+    "gap": 17.47
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "I1:10093;40:193": {
    "name": "Shop Now",
@@ -1334,6 +1497,10 @@
     "valign": "CENTER",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "1:10094": {
@@ -1422,6 +1589,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10095": {
@@ -1439,7 +1609,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10096": {
    "name": "Patagonia_Product 2",
@@ -1456,7 +1640,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10097": {
    "name": "Copy",
@@ -1466,7 +1664,22 @@
    "x": 0,
    "y": 2517.62,
    "w": 1200,
-   "h": 401
+   "h": 401,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 52
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10098": {
    "name": "Headers",
@@ -1484,7 +1697,24 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     130,
+     75,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10099": {
    "name": "Durable Down Hoodie",
@@ -1513,6 +1743,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10100": {
@@ -1543,6 +1776,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "italic": true
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10101": {
@@ -1560,7 +1796,18 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   }
   },
   "1:10102": {
    "name": "Right aligned",
@@ -1727,7 +1974,22 @@
    "x": 0,
    "y": 5167.62,
    "w": 1200,
-   "h": 268
+   "h": 268,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     75,
+     0,
+     0,
+     0
+    ],
+    "gap": 54,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10107": {
    "name": "Group 2647",
@@ -1747,7 +2009,21 @@
    "x": 148,
    "y": 5242.62,
    "w": 396,
-   "h": 193
+   "h": 193,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10109": {
    "name": "Frame 2648",
@@ -1757,7 +2033,23 @@
    "x": 148,
    "y": 5242.62,
    "w": 396,
-   "h": 108
+   "h": 108,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 36,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10110": {
    "name": "Rectangle 2924",
@@ -1841,6 +2133,11 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10114": {
@@ -1882,7 +2179,21 @@
    "x": 656,
    "y": 5242.62,
    "w": 396,
-   "h": 193
+   "h": 193,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10117": {
    "name": "Frame 2648",
@@ -1892,7 +2203,23 @@
    "x": 656,
    "y": 5242.62,
    "w": 396,
-   "h": 108
+   "h": 108,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 36,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10118": {
    "name": "Rectangle 2924",
@@ -1976,6 +2303,11 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10122": {
@@ -2126,7 +2458,19 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 33,
+    "main": "CENTER",
+    "cross": "CENTER"
+   }
   },
   "1:10127": {
    "name": "Frame 2649",
@@ -2136,7 +2480,21 @@
    "x": 51,
    "y": 4034.65,
    "w": 514,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10128": {
    "name": "Frame 2648",
@@ -2156,7 +2514,23 @@
    "x": 105.63,
    "y": 4034.65,
    "w": 404.75,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10130": {
    "name": "Frame 2645",
@@ -2166,7 +2540,23 @@
    "x": 105.63,
    "y": 4034.65,
    "w": 404.75,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10131": {
    "name": "Rectangle 2926",
@@ -2393,7 +2783,21 @@
    "x": 635,
    "y": 4034.65,
    "w": 514,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10136": {
    "name": "Frame 2648",
@@ -2413,7 +2817,23 @@
    "x": 689.63,
    "y": 4034.65,
    "w": 404.75,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10138": {
    "name": "Frame 2645",
@@ -2423,7 +2843,23 @@
    "x": 689.63,
    "y": 4034.65,
    "w": 404.75,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10140": {
    "name": "Rectangle 2928",
@@ -2636,7 +3072,23 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     75,
+     0
+    ],
+    "gap": 103,
+    "main": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10143": {
    "name": "Email Buttons_v2",
@@ -2725,6 +3177,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10144": {
@@ -2814,6 +3269,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10145": {
@@ -2839,7 +3297,21 @@
      "ref": "1302852e1b71f360a6c6a1933ddef81d325ee78d",
      "mode": "FILL"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10146": {
    "name": "Patagonia_Product 2",
@@ -2856,7 +3328,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10147": {
    "name": "Copy",
@@ -2866,7 +3352,22 @@
    "x": 0,
    "y": 4396.62,
    "w": 1200,
-   "h": 401
+   "h": 401,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 52
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10148": {
    "name": "Headers",
@@ -2884,7 +3385,24 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     130,
+     75,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10149": {
    "name": "Fitz Roy Down Jacket",
@@ -2913,6 +3431,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10150": {
@@ -2943,6 +3464,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "italic": true
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10151": {
@@ -2960,7 +3484,18 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   }
   },
   "1:10152": {
    "name": "Right aligned",
@@ -3127,7 +3662,22 @@
    "x": 0,
    "y": 7046.62,
    "w": 1200,
-   "h": 268
+   "h": 268,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     75,
+     0,
+     0,
+     0
+    ],
+    "gap": 54,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10157": {
    "name": "Group 2647",
@@ -3147,7 +3697,21 @@
    "x": 148,
    "y": 7121.62,
    "w": 396,
-   "h": 193
+   "h": 193,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10159": {
    "name": "Frame 2648",
@@ -3157,7 +3721,23 @@
    "x": 148,
    "y": 7121.62,
    "w": 396,
-   "h": 108
+   "h": 108,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 36,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10160": {
    "name": "Rectangle 2924",
@@ -3241,6 +3821,11 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10164": {
@@ -3282,7 +3867,21 @@
    "x": 656,
    "y": 7121.62,
    "w": 396,
-   "h": 193
+   "h": 193,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10167": {
    "name": "Frame 2648",
@@ -3292,7 +3891,23 @@
    "x": 656,
    "y": 7121.62,
    "w": 396,
-   "h": 108
+   "h": 108,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 36,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10168": {
    "name": "Rectangle 2924",
@@ -3376,6 +3991,11 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10172": {
@@ -3868,7 +4488,21 @@
      "ref": "1302852e1b71f360a6c6a1933ddef81d325ee78d",
      "mode": "FILL"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10374": {
    "name": "Patagonia_Product 2",
@@ -3885,7 +4519,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10375": {
    "name": "Copy",
@@ -3895,7 +4543,22 @@
    "x": 0,
    "y": 6260.62,
    "w": 1200,
-   "h": 481
+   "h": 481,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 52
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10376": {
    "name": "Headers",
@@ -3913,7 +4576,24 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     130,
+     75,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10377": {
    "name": "Lightweight Reversible Down Sweater Cardigan",
@@ -3942,6 +4622,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10378": {
@@ -3972,6 +4655,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "italic": true
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10379": {
@@ -3989,7 +4675,18 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   }
   },
   "1:10380": {
    "name": "Right aligned",
@@ -4156,7 +4853,22 @@
    "x": 0,
    "y": 8990.62,
    "w": 1200,
-   "h": 268
+   "h": 268,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     75,
+     0,
+     0,
+     0
+    ],
+    "gap": 54,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10385": {
    "name": "Group 2647",
@@ -4176,7 +4888,21 @@
    "x": 148,
    "y": 9065.62,
    "w": 396,
-   "h": 193
+   "h": 193,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10387": {
    "name": "Frame 2648",
@@ -4186,7 +4912,23 @@
    "x": 148,
    "y": 9065.62,
    "w": 396,
-   "h": 108
+   "h": 108,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 36,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10388": {
    "name": "Rectangle 2924",
@@ -4270,6 +5012,11 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10392": {
@@ -4311,7 +5058,21 @@
    "x": 656,
    "y": 9065.62,
    "w": 396,
-   "h": 193
+   "h": 193,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 20,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "1:10395": {
    "name": "Frame 2648",
@@ -4321,7 +5082,23 @@
    "x": 656,
    "y": 9065.62,
    "w": 396,
-   "h": 108
+   "h": 108,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 36,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "1:10396": {
    "name": "Rectangle 2924",
@@ -4405,6 +5182,11 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "1:10400": {
@@ -4930,7 +5712,23 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "H",
+    "pad": [
+     75,
+     0,
+     75,
+     0
+    ],
+    "gap": 103,
+    "main": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "1:10253": {
    "name": "Email Buttons_v2",
@@ -5019,6 +5817,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "1:10254": {

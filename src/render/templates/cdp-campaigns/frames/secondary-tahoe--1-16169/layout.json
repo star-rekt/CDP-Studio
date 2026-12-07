@@ -165,6 +165,9 @@
     "trim": false,
     "case": "UPPER",
     "decoration": "UNDERLINE"
+   },
+   "item": {
+    "h": "HUG"
    }
   }
  },

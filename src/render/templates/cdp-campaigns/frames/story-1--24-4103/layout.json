@@ -268,7 +268,23 @@
      "color": "#FFFFFF"
     }
    ],
-   "radius": 19.98
+   "radius": 19.98,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     12.49,
+     29.98,
+     12.49,
+     29.98
+    ],
+    "gap": 17.49,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "24:4178": {
    "name": "Exclude",
@@ -410,6 +426,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   }
  },

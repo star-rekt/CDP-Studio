@@ -111,6 +111,9 @@
     "valign": "CENTER",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2:9774": {
@@ -172,7 +175,22 @@
    "x": 0,
    "y": 0,
    "w": 1200,
-   "h": 300.43
+   "h": 300.43,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2:9776": {
    "name": "Frame 2054",
@@ -189,7 +207,22 @@
      "type": "SOLID",
      "color": "#C4C4C4"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     30,
+     30,
+     30,
+     30
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2:9777": {
    "name": "Frame 2055",
@@ -199,7 +232,23 @@
    "x": 30,
    "y": 30,
    "w": 1140,
-   "h": 110
+   "h": 110,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2:9778": {
    "name": "SL: Rossignol sets a new standard 🎿 PH: Level-up with the latest from our top pick",
@@ -228,6 +277,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2:9779": {
@@ -265,7 +317,23 @@
    "x": 39,
    "y": 200.43,
    "w": 1133,
-   "h": 69.56
+   "h": 69.56,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 99.92,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "I2:9779;5256:8091": {
    "name": "Group 755",
@@ -769,6 +837,10 @@
     "valign": "TOP",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2:9784": {
@@ -1061,6 +1133,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2:9786": {
@@ -1110,6 +1185,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "17:11536": {
@@ -1837,7 +1915,22 @@
    "x": 76,
    "y": 3959.94,
    "w": 1048,
-   "h": 201.47
+   "h": 201.47,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 17.47,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "24:17086": {
    "name": "Vizion",
@@ -1866,6 +1959,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "24:17087": {
@@ -1895,6 +1991,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "24:17088": {
@@ -1925,7 +2024,23 @@
    "x": 500.44,
    "y": 5000.95,
    "w": 199.47,
-   "h": 71.07
+   "h": 71.07,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     8.73,
+     8.73,
+     8.73,
+     8.73
+    ],
+    "gap": 8.73,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "24:17091": {
    "name": "shop now",
@@ -1955,6 +2070,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "24:17092": {
@@ -2175,6 +2294,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2:9824": {
@@ -2185,7 +2307,22 @@
    "x": 0,
    "y": 5561.43,
    "w": 1200,
-   "h": 97
+   "h": 97,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     75,
+     0
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2:9825": {
    "name": "*Promotion subject to change",
@@ -2214,6 +2351,10 @@
     "valign": "CENTER",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2:9826": {

@@ -33,7 +33,20 @@
      "type": "SOLID",
      "color": "#CACACA"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14560": {
    "name": "Group 2633",
@@ -53,7 +66,22 @@
    "x": 0,
    "y": 0,
    "w": 1200,
-   "h": 235
+   "h": 235,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     35,
+     50,
+     35,
+     50
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14562": {
    "name": "Sender Name: Backcountry  SL: Check out these next-level goggle lenses Preview: Gain more control with complete clarity",
@@ -82,6 +110,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2015:14563": {
@@ -557,6 +588,9 @@
       }
      }
     ]
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2015:14574": {
@@ -1141,6 +1175,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "TITLE"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2264:2626": {
@@ -1686,7 +1723,17 @@
    "x": 75,
    "y": 1609,
    "w": 1050,
-   "h": 257
+   "h": 257,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 35
+   }
   },
   "2264:2670": {
    "name": "Body Text",
@@ -1696,7 +1743,24 @@
    "x": 75,
    "y": 1609,
    "w": 1050,
-   "h": 299.62
+   "h": 299.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 75,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2264:2671": {
    "name": "Email Headlines",
@@ -1706,7 +1770,24 @@
    "x": 75,
    "y": 1609,
    "w": 1050,
-   "h": 299.62
+   "h": 299.62,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 50,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2264:2672": {
    "name": "Headline",
@@ -1793,6 +1874,9 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2264:2675": {
@@ -1882,6 +1966,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2264:2676": {
@@ -2642,7 +2729,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14928": {
    "name": "Copy",
@@ -2652,7 +2753,22 @@
    "x": 0,
    "y": 2030,
    "w": 1200,
-   "h": 1699.03
+   "h": 1699.03,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 52
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14929": {
    "name": "Headers",
@@ -2670,7 +2786,24 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     130,
+     75,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14931": {
    "name": "Ciasma Goggles",
@@ -2699,6 +2832,11 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "2015:14932": {
@@ -2729,6 +2867,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "italic": true
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2036:2599": {
@@ -2937,7 +3078,23 @@
    "x": 451.59,
    "y": 3729.03,
    "w": 296.82,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2037:2637": {
    "name": "Frame 2645",
@@ -2947,7 +3104,23 @@
    "x": 451.59,
    "y": 3729.03,
    "w": 296.82,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2037:2638": {
    "name": "Rectangle 2927",
@@ -3111,7 +3284,23 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "H",
+    "pad": [
+     75,
+     0,
+     75,
+     0
+    ],
+    "gap": 103,
+    "main": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14951": {
    "name": "Email Buttons",
@@ -3200,6 +3389,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2015:14954": {
@@ -3217,7 +3409,21 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14955": {
    "name": "Copy",
@@ -3227,7 +3433,23 @@
    "x": 0,
    "y": 4072.98,
    "w": 1200,
-   "h": 1699.03
+   "h": 1699.03,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 52,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14956": {
    "name": "Headers",
@@ -3245,7 +3467,24 @@
      "color": "#FFFFFF"
     }
    ],
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     75,
+     130,
+     75,
+     130
+    ],
+    "gap": 35,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14957": {
    "name": "Backcountry",
@@ -3302,6 +3541,11 @@
     "valign": "TOP",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "2015:14959": {
@@ -3332,6 +3576,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "italic": true
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2036:2617": {
@@ -3571,7 +3818,23 @@
    "x": 505.56,
    "y": 5772.01,
    "w": 188.88,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2037:2660": {
    "name": "Frame 2645",
@@ -3581,7 +3844,23 @@
    "x": 505.56,
    "y": 5772.01,
    "w": 188.88,
-   "h": 80.95
+   "h": 80.95,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2037:2661": {
    "name": "Rectangle 2927",
@@ -3745,7 +4024,23 @@
      "type": "SOLID",
      "color": "#FFFFFF"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "H",
+    "pad": [
+     75,
+     0,
+     111,
+     0
+    ],
+    "gap": 103,
+    "main": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2037:2665": {
    "name": "Email Buttons",
@@ -3834,6 +4129,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2082:1895": {
@@ -3844,7 +4142,22 @@
    "x": 0,
    "y": 6151.96,
    "w": 1200,
-   "h": 537
+   "h": 537,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2082:1900": {
    "name": "Group 3235",
@@ -3991,6 +4304,9 @@
     "resize": "HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2015:14659": {
@@ -4001,7 +4317,20 @@
    "x": 0,
    "y": 6688.96,
    "w": 1200,
-   "h": 884.1
+   "h": 884.1,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 14
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14660": {
    "name": "div",
@@ -4018,7 +4347,21 @@
      "type": "SOLID",
      "color": "#121212"
     }
-   ]
+   ],
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14661": {
    "name": "div",
@@ -4028,7 +4371,23 @@
    "x": 0,
    "y": 6688.96,
    "w": 1200,
-   "h": 341.72
+   "h": 341.72,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     64,
+     80,
+     52,
+     80
+    ],
+    "gap": 47.99,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14662": {
    "name": "Group 795",
@@ -4112,7 +4471,22 @@
    "x": 288.99,
    "y": 6752.96,
    "w": 831.01,
-   "h": 225.72
+   "h": 225.72,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 14
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "grow": true
+   }
   },
   "2015:14668": {
    "name": "Group",
@@ -4278,7 +4652,22 @@
    "x": 288.99,
    "y": 6822.69,
    "w": 831.01,
-   "h": 44
+   "h": 44,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14679": {
    "name": "Earn 10% cash back on all purchases",
@@ -4307,6 +4696,11 @@
     "valign": "CENTER",
     "resize": "HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
    }
   },
   "2015:14680": {
@@ -4317,7 +4711,17 @@
    "x": 288.99,
    "y": 6880.69,
    "w": 520,
-   "h": 31
+   "h": 31,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     6,
+     0
+    ],
+    "gap": 0
+   }
   },
   "2015:14681": {
    "name": "Plus free 2-day shipping, a personal Gearhead® concierge & so much more",
@@ -4355,6 +4759,9 @@
       }
      }
     ]
+   },
+   "item": {
+    "h": "HUG"
    }
   },
   "2015:14682": {
@@ -4373,7 +4780,21 @@
      "color": "#B68B2D"
     }
    ],
-   "radius": 4
+   "radius": 4,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     13,
+     26,
+     13,
+     26
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2015:14683": {
    "name": "Join Summit club+",
@@ -4403,6 +4824,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14684": {
@@ -4430,7 +4855,22 @@
    "x": 0,
    "y": 7031.69,
    "w": 1200,
-   "h": 222
+   "h": 222,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     44,
+     75,
+     44,
+     75
+    ],
+    "gap": 35
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14686": {
    "name": "div",
@@ -4445,6 +4885,17 @@
     "color": "#FFFFFF33",
     "weight": 1,
     "align": "INSIDE"
+   },
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     33,
+     0,
+     10
+    ],
+    "gap": 18,
+    "cross": "CENTER"
    }
   },
   "2015:14687": {
@@ -4466,7 +4917,22 @@
    "y": 7105.19,
    "w": 80.22,
    "h": 75,
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "2015:14689": {
    "name": "8d1804ad-7fb0-4419-a46f-40edb2d8c7b2",
@@ -4571,7 +5037,20 @@
    "x": 185,
    "y": 7110.69,
    "w": 246,
-   "h": 63
+   "h": 63,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 5
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14697": {
    "name": "div",
@@ -4581,7 +5060,22 @@
    "x": 185,
    "y": 7110.69,
    "w": 246,
-   "h": 29
+   "h": 29,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14698": {
    "name": "15% off your next order",
@@ -4611,6 +5105,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14699": {
@@ -4621,7 +5119,21 @@
    "x": 185,
    "y": 7144.69,
    "w": 215,
-   "h": 29
+   "h": 29,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14700": {
    "name": "sign up for texts",
@@ -4651,6 +5163,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14701": {
@@ -4684,6 +5200,17 @@
     "color": "#FFFFFF33",
     "weight": 1,
     "align": "INSIDE"
+   },
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     33,
+     0,
+     0
+    ],
+    "gap": 18,
+    "cross": "CENTER"
    }
   },
   "2015:14703": {
@@ -4705,7 +5232,22 @@
    "y": 7107.69,
    "w": 81.55,
    "h": 70,
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "2015:14705": {
    "name": "88c05a40-5b9c-4859-9b09-34dc25b41a04",
@@ -4936,7 +5478,20 @@
    "x": 599,
    "y": 7110.69,
    "w": 205,
-   "h": 63
+   "h": 63,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 5
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14720": {
    "name": "div",
@@ -4946,7 +5501,22 @@
    "x": 599,
    "y": 7110.69,
    "w": 205,
-   "h": 29
+   "h": 29,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14721": {
    "name": "Ask The Experts",
@@ -4976,6 +5546,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14722": {
@@ -4986,7 +5560,21 @@
    "x": 599,
    "y": 7144.69,
    "w": 215,
-   "h": 29
+   "h": 29,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "h": "HUG"
+   }
   },
   "2015:14723": {
    "name": "Talk to a Gearhead®",
@@ -5025,6 +5613,10 @@
      }
     ],
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14724": {
@@ -5053,7 +5645,18 @@
    "x": 870,
    "y": 7075.69,
    "w": 335,
-   "h": 134
+   "h": 134,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 18,
+    "cross": "CENTER"
+   }
   },
   "2015:14726": {
    "name": "Group 3217",
@@ -5074,7 +5677,22 @@
    "y": 7107.69,
    "w": 46.67,
    "h": 70,
-   "clips": true
+   "clips": true,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0,
+    "main": "CENTER",
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG"
+   }
   },
   "2015:14728": {
    "name": "c98e0361-a984-44d4-8bba-7b5c357e2eb6",
@@ -5169,7 +5787,21 @@
    "x": 938.33,
    "y": 7111.19,
    "w": 181,
-   "h": 63
+   "h": 63,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 5
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2015:14735": {
    "name": "div",
@@ -5179,7 +5811,22 @@
    "x": 938.33,
    "y": 7111.19,
    "w": 181,
-   "h": 29
+   "h": 29,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14736": {
    "name": "Gear up in person",
@@ -5209,6 +5856,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14737": {
@@ -5219,7 +5870,22 @@
    "x": 938.33,
    "y": 7145.19,
    "w": 163,
-   "h": 29
+   "h": 29,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 10,
+    "cross": "CENTER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2015:14738": {
    "name": "Find Your store",
@@ -5249,6 +5915,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14739": {
@@ -5304,7 +5974,22 @@
    "x": 95.5,
    "y": 7298.69,
    "w": 107,
-   "h": 33
+   "h": 33,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14743": {
    "name": "Shop Men's",
@@ -5334,6 +6019,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14744": {
@@ -5344,7 +6033,22 @@
    "x": 246.5,
    "y": 7298.69,
    "w": 135,
-   "h": 33
+   "h": 33,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14745": {
    "name": "Shop Women's",
@@ -5374,6 +6078,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14746": {
@@ -5384,7 +6092,22 @@
    "x": 425.5,
    "y": 7298.69,
    "w": 94,
-   "h": 33
+   "h": 33,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14747": {
    "name": "Shop Bike",
@@ -5414,6 +6137,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14748": {
@@ -5424,7 +6151,22 @@
    "x": 563.5,
    "y": 7298.69,
    "w": 170,
-   "h": 33
+   "h": 33,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14749": {
    "name": "Shop Hike & Camp",
@@ -5454,6 +6196,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14750": {
@@ -5464,7 +6210,22 @@
    "x": 777.5,
    "y": 7298.69,
    "w": 186,
-   "h": 33
+   "h": 33,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14751": {
    "name": "Shop New Arrivals",
@@ -5494,6 +6255,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14752": {
@@ -5504,7 +6269,22 @@
    "x": 1007.5,
    "y": 7298.69,
    "w": 97,
-   "h": 33
+   "h": 33,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14753": {
    "name": "Shop Sale",
@@ -5534,6 +6314,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "case": "UPPER"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14754": {
@@ -5562,7 +6346,23 @@
    "y": 7376.69,
    "w": 1200,
    "h": 68,
-   "opacity": 0.8
+   "opacity": 0.8,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     34,
+     80,
+     6,
+     80
+    ],
+    "gap": 26,
+    "main": "CENTER"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14756": {
    "name": "a.bc-soc",
@@ -5572,7 +6372,22 @@
    "x": 479,
    "y": 7410.69,
    "w": 28,
-   "h": 28
+   "h": 28,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14757": {
    "name": "Frame",
@@ -5643,7 +6458,22 @@
    "x": 533,
    "y": 7410.69,
    "w": 28,
-   "h": 28
+   "h": 28,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14762": {
    "name": "Frame",
@@ -5682,7 +6512,22 @@
    "x": 587,
    "y": 7410.69,
    "w": 28,
-   "h": 28
+   "h": 28,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14765": {
    "name": "Frame",
@@ -5721,7 +6566,22 @@
    "x": 641,
    "y": 7410.69,
    "w": 28,
-   "h": 28
+   "h": 28,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14768": {
    "name": "Frame",
@@ -5760,7 +6620,22 @@
    "x": 695,
    "y": 7410.69,
    "w": 26,
-   "h": 28
+   "h": 28,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "FILL",
+    "stretch": true
+   }
   },
   "2015:14771": {
    "name": "Frame",
@@ -5799,7 +6674,24 @@
    "x": 0,
    "y": 7444.69,
    "w": 1200,
-   "h": 128.38
+   "h": 128.38,
+   "flow": {
+    "dir": "H",
+    "pad": [
+     18,
+     80,
+     56,
+     80
+    ],
+    "gap": 561.25,
+    "main": "SPACE_BETWEEN",
+    "cross": "MAX"
+   },
+   "item": {
+    "w": "FILL",
+    "h": "HUG",
+    "stretch": true
+   }
   },
   "2015:14774": {
    "name": "div",
@@ -5838,6 +6730,10 @@
     "valign": "CENTER",
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   },
   "2015:14776": {
@@ -5848,7 +6744,21 @@
    "x": 1031,
    "y": 7493.07,
    "w": 89,
-   "h": 24
+   "h": 24,
+   "flow": {
+    "dir": "V",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 0
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
+   }
   },
   "2015:14777": {
    "name": "Unsubscribe",
@@ -5878,6 +6788,10 @@
     "resize": "WIDTH_AND_HEIGHT",
     "trim": false,
     "decoration": "UNDERLINE"
+   },
+   "item": {
+    "w": "HUG",
+    "h": "HUG"
    }
   }
  },

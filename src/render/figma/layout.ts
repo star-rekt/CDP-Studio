@@ -57,7 +57,16 @@ export type FigmaLayer = {
   paints?: FigmaPaint[]; clips?: boolean; evenodd?: boolean;
   /** Regions of a vector coloured apart from its fill (Figma's fill overrides). */
   regions?: { path: string; fill?: string }[];
+  /** Its own auto layout, when it has one (Figma's layoutMode): it lays its children out in a row or a column. */
+  flow?: FigmaFlow;
+  /** How it sits in its parent's auto layout: an axis that hugs its content or fills the parent's room (fixed,
+   *  Figma's default, is left out), placed absolutely despite it (`abs`), grown along it (`grow`), stretched across it. */
+  item?: { w?: 'HUG' | 'FILL'; h?: 'HUG' | 'FILL'; abs?: true; grow?: true; stretch?: true };
 } & Fill;
+/** A frame's auto layout, as Figma sets it: direction, padding (top, right, bottom, left), the gap between its
+ *  children (and between wrapped lines), and its alignment along (`main`) and across (`cross`) -- MIN when left out. */
+export type FigmaFlow = { dir: 'H' | 'V'; pad: [number, number, number, number]; gap: number; wrap?: number;
+  main?: 'CENTER' | 'MAX' | 'SPACE_BETWEEN'; cross?: 'CENTER' | 'MAX' | 'BASELINE' };
 type Shadow = { x: number; y: number; blur: number; color?: string };
 
 /** A fill: a colour, and image fills bottom to top (`ref` keys the layout's
