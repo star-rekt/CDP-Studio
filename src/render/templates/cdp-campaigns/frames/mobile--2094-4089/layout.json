@@ -1043,6 +1043,21 @@
    ],
    "item": {
     "h": "HUG"
+   },
+   "flow": {
+    "dir": "H",
+    "pad": [
+     8,
+     16,
+     8,
+     16
+    ],
+    "gap": 4,
+    "wrap": 4,
+    "main": "CENTER",
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "I2094:4090;3382:157883;5210:15001": {

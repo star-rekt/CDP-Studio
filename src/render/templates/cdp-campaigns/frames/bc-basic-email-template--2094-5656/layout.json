@@ -5785,6 +5785,20 @@
     "w": "FILL",
     "h": "HUG",
     "stretch": true
+   },
+   "flow": {
+    "dir": "H",
+    "pad": [
+     44,
+     80,
+     44,
+     80
+    ],
+    "gap": 44,
+    "wrap": 0,
+    "main": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "2094:5884": {

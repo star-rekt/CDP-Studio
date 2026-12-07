@@ -25,6 +25,9 @@ export type Feed = {
   whole?(slot: string): boolean;
   /** The brief's logo: one made for a dark ground (reversed) when the slot is on one. */
   logo(dark: boolean, slot?: string): string | undefined;
+  /** A colour swatch's picture: the colourway the fill chose for it, or null -- the campaign has no colourway for it,
+   *  so it isn't drawn. (No feed at all, a bare board: the board's own swatch.) */
+  swatch?(slot: string): string | null;
 };
 
 /** The campaign's own files and its assets' order, given by whoever draws the campaign. */
@@ -80,6 +83,7 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
     product: slot => chosen(slot) ?? deal(main.length ? main : products, slot),
     isProduct: src => { const m = library.find(x => x.file === src); return !!m && kindOf(m) === 'product'; },
     whole: slot => { const m = assign[slot] ? library.find(x => x.id === assign[slot]) : undefined; return !!m && kindOf(m) === 'product'; },
+    swatch: slot => chosen(slot) ?? null,
     // An uploaded logo can't be recoloured, so one made for the ground comes first, then a vector.
     logo: dark => [...logos].sort((a, b) =>
       (+(b.tags.includes('reversed') === dark) - +(a.tags.includes('reversed') === dark)) || (+b.vector - +a.vector))[0]?.file,

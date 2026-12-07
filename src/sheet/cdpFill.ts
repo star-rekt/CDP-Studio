@@ -215,6 +215,33 @@ export function pictureSlots(p: EmailPart) {
     .sort((x, y) => y.box[2] * y.box[3] - x.box[2] * x.box[3]);
 }
 
+/** A product row's colour swatches: the template lab's `swatches…/swatch…` slots inside the row's section, in the
+ *  board's order. */
+export function swatchSlots(p: EmailPart): string[] {
+  const s = cdpSectionOf(p), d = cdpDesign(p.design);
+  const path = d && Object.keys(FRAMES).find(x => d.component in FRAMES[x]);
+  if (!s || !path) return [];
+  const figma = Object.entries(FRAMES[path]).find(([k]) => k.endsWith('_FIGMA'))?.[1] as Record<string, string> | undefined;
+  const L = LAYOUTS[path.replace(/[^/]+\.tsx$/, 'layout.json')]?.layers;
+  if (!figma || !L) return [];
+  return Object.entries(figma).filter(([k, n]) => /^swatches(-\d+)?\/swatch(-\d+)?$/.test(k) && L[n] && L[n].y >= s.top - 1 && L[n].y < s.top + s.height)
+    .map(([k]) => k);
+}
+
+/** A product's colourways, for its swatches: one of its files for each colour the file reader saw it in (a product
+ *  shot before a photo of it) -- only when it saw two or more; a men's or women's version isn't a colour. */
+export function colourways(own: UserMedia[], reads: Record<string, FileRead>): UserMedia[] {
+  const kind = (m: UserMedia) => reads[m.id]?.kind ?? m.kind;
+  const by = new Map<string, UserMedia>();
+  for (const m of own) {
+    const v = reads[m.id]?.variant?.trim().toLowerCase();
+    if (!v || /^(men|women|unisex|kid|youth|boy|girl|infant|toddler)/.test(v) || ['reference', 'finished'].includes(kind(m))) continue;
+    const had = by.get(v);
+    if (!had || (kind(had) !== 'product' && kind(m) === 'product') || (had.tags.includes('angle') && !m.tags.includes('angle'))) by.set(v, m);
+  }
+  return by.size >= 2 ? [...by.values()] : [];
+}
+
 /** A product row restyled keeps its product's pictures: the new style's slots, biggest first, take the old row's in
  *  the order they sat (a picture the designer swapped in counts as its own), then -- where the new style has more slots
  *  -- the same product's other shots in the campaign (its angles, or files read as the same product), and only then
@@ -236,6 +263,9 @@ export function carryPictures(assetId: string, from: EmailPart, to: EmailPart, a
   if (own.length) {
     const list = [...had, ...own.filter(m => !had.includes(m))], out: Record<string, string> = {};
     pictureSlots(to).forEach((sl, i) => { out[`${at(to)}/${sl.id}`] = list[i % list.length].id; });
+    // Its swatches (a style that has them): the product's colourways, one each; the rest aren't drawn.
+    const ways = colourways(own, reads);
+    swatchSlots(to).forEach((k, i) => { if (ways[i]) out[`${at(to)}/${k}`] = ways[i].id; });
     return out;
   }
   if (!had.length) return {};
@@ -478,6 +508,10 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         const mine = [...fromPlan, ...own.filter(m => !fromPlan.includes(m))];
         if (prod && !mine.length) notes.push(`${prod.name}: no picture of it among the brief's files -- its section keeps the board's`);
         slots.forEach((sl, i) => { const m = mine[i % Math.max(1, mine.length)]; if (m) assign[`${id}/${sl.id}`] = m.id; });
+        // Its colour swatches: the product's colourways, one each, in the board's order; a swatch with none isn't drawn,
+        // and a row with none (fewer than two colours) closes up where they were.
+        const ways = colourways(own, reads);
+        swatchSlots(p).forEach((k, i) => { if (ways[i]) assign[`${id}/${k}`] = ways[i].id; });
       } else if (s.kind === 'hero') {
         // The header: its biggest picture a lifestyle photo, the plan's header (never a product shot as the header, the user,
         // 2026-12-02); its other slots as each wants (the Figma slot map, or a designer's call, slotWants) -- a photo slot

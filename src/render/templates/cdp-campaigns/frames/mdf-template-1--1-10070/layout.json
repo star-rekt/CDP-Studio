@@ -2626,6 +2626,21 @@
    "item": {
     "w": "HUG",
     "h": "HUG"
+   },
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "wrap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "1:10129": {
@@ -2939,6 +2954,21 @@
    "item": {
     "w": "HUG",
     "h": "HUG"
+   },
+   "flow": {
+    "dir": "H",
+    "pad": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "gap": 26.98,
+    "wrap": 26.98,
+    "main": "CENTER",
+    "cross": "CENTER",
+    "grows": true,
+    "exact": true
    }
   },
   "1:10137": {

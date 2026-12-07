@@ -92,7 +92,10 @@ function cellStyle(l: FigmaLayer, parent: FigmaLayer, hugs: boolean): CSSPropert
   const along = row ? it.w : it.h, across = row ? it.h : it.w;
   // A turned layer is centred in its room, as Figma turns it about its centre: its upright box when fixed, the row's
   // room when it fills.
-  const s: CSSProperties = { position: 'relative', flexShrink: 0, display: 'grid', boxSizing: 'border-box', ...(turned ? { placeItems: 'center' } : null) };
+  // (Its grid track held to the cell's own size: a track sized by the layer's unturned length -- a 115 px line turned
+  // upright in a 4 px room -- would centre it 55 px off.)
+  const s: CSSProperties = { position: 'relative', flexShrink: 0, display: 'grid', boxSizing: 'border-box',
+    ...(turned ? { placeItems: 'center', gridTemplateColumns: '100%', gridTemplateRows: '100%' } : null) };
   // A fixed height is a least for a text (its slot grows it when its words need more room, FigmaText) and for an
   // auto-layout frame drawn from the board (it grows round what it holds): words never spill out of their box.
   const fix = (axis: 'w' | 'h', how?: string) => { if ((how === 'HUG' || (axis === 'h' && l.flow?.exact)) && hugs && !turned) return; if (axis === 'w') s.width = l.w;

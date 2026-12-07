@@ -15,17 +15,21 @@ const FRAMES = join(process.cwd(), 'src/render/templates/cdp-campaigns/frames');
 const DATA = join(process.cwd(), 'src/render/figma-model/data');
 const check = process.argv.includes('--check');
 
-// Every captured node, by id, with its parent node.
-const nodes = new Map<string, { n: N; up: N | null }>();
+// Every captured node, by its Figma file and id (an id is only unique inside its own file: two boards from two files
+// can both have a "1:10128"), with its parent node.
+const captured = new Map<string, { n: N; up: N | null }>();
 for (const f of readdirSync(DATA).filter(x => x.endsWith('.json'))) {
-  const walk = (n: N, up: N | null) => { if (!nodes.has(n.id)) nodes.set(n.id, { n, up }); for (const c of n.children ?? []) walk(c, n); };
-  walk(JSON.parse(readFileSync(join(DATA, f), 'utf8')).document, null);
+  const cap = JSON.parse(readFileSync(join(DATA, f), 'utf8')) as { fileKey: string; document: N };
+  const walk = (n: N, up: N | null) => { const k = `${cap.fileKey}|${n.id}`; if (!captured.has(k)) captured.set(k, { n, up }); for (const c of n.children ?? []) walk(c, n); };
+  walk(cap.document, null);
 }
 
 let stale = 0;
 for (const dir of readdirSync(FRAMES)) {
   const file = join(FRAMES, dir, 'layout.json');
   const raw = readFileSync(file, 'utf8'), layout = JSON.parse(raw) as FigmaLayout;
+  // This frame's own file's nodes.
+  const nodes = { get: (id: string) => captured.get(`${layout.source.file}|${id}`), has: (id: string) => captured.has(`${layout.source.file}|${id}`) };
   if (!nodes.has(layout.source.node)) { console.log(`${dir}: no capture of ${layout.source.node} -- skipped`); continue; }
   // A capture's auto layout is only trusted where it reproduces the template: laid out by its padding, gap and
   // alignment, each of the template's own children (their sizes as the template has them) must land where the
@@ -37,9 +41,11 @@ for (const dir of readdirSync(FRAMES)) {
   const reproduces = (id: string, f: FigmaFlow) => {
     const l = layout.layers[id];
     if (!l.visible || l.turn) return true;            // not drawn, or not laid out in flow (a turned frame keeps its children)
-    if (f.wrap !== undefined) return false;           // wrapping rows: not checked here, kept fixed
     const flowing = (kids.get(id) ?? []).map(k => layout.layers[k]).filter((k, i) => !absolute((kids.get(id) ?? [])[i]));
     if (!flowing.length) return true;
+    // A wrapping row is checked like any other when the template has it on one line (it doesn't wrap there);
+    // one the template shows wrapped onto more lines is kept fixed.
+    if (f.wrap !== undefined && flowing.some(k => Math.abs((f.dir === 'H' ? k.y : k.x) - (f.dir === 'H' ? flowing[0].y : flowing[0].x)) > 1)) return false;
     const row = f.dir === 'H', [pt, pr, pb, pl] = f.pad;
     const along = (k: { w: number; h: number }) => row ? k.w : k.h, across = (k: { w: number; h: number }) => row ? k.h : k.w;
     const at = (k: { x: number; y: number }) => row ? [k.x - l.x, k.y - l.y] : [k.y - l.y, k.x - l.x];
