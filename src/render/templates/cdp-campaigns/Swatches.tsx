@@ -37,17 +37,18 @@ export function CdpSwatches({ id, box, count, size, radius, gap, top }: {
 }
 
 /** One chip, glass (the user, 2026-12-07: "a highlight fill ... like a glass morph effect, so it has some layering and
- *  depth"): its colour, a sheen light at the top and shade at the foot, a soft highlight high on its left, a thin bright
- *  rim, a shade inside its foot and a small shadow under it -- the colour itself still plain to read. */
+ *  depth"): its colour, a sheen light at the top and shade at the foot, a thin bright
+ *  rim, a shade inside its foot and a small shadow under it -- and a diagonal glass streak across it ("like a diagonal
+ *  line") -- the colour itself still plain to read. */
 function Chip({ i, colour, size, radius }: { i: number; colour: string; size: [number, number]; radius: number }) {
   const [w, h] = size;
   return <div data-swatch={i} data-colour={colour} style={{ position: 'relative', width: w, height: h, borderRadius: radius, flexShrink: 0,
     background: `linear-gradient(170deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.16) 100%), ${colour}`,
     boxShadow: 'inset 0 0 0 1.5px rgba(255, 255, 255, 0.38), inset 0 -6px 10px rgba(0, 0, 0, 0.22), inset 0 3px 6px rgba(255, 255, 255, 0.25), 0 6px 14px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12)' }}>
-    {/* The highlight: a soft white ellipse high on the left, fading out. */}
-    <div style={{ position: 'absolute', left: w * 0.16, top: h * 0.1, width: w * 0.5, height: h * 0.34, borderRadius: '50%',
-      background: 'radial-gradient(ellipse at 40% 40%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.28) 45%, rgba(255, 255, 255, 0) 75%)',
-      transform: 'rotate(-18deg)', pointerEvents: 'none' }} />
+    {/* The highlight: a glass streak corner to corner -- a broad bright line and a thin one beside it. */}
+    <div style={{ position: 'absolute', inset: 0, borderRadius: radius, pointerEvents: 'none',
+      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.5) 38%, rgba(255, 255, 255, 0.5) 44%, '
+        + 'rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.35) 57%, rgba(255, 255, 255, 0) 60%)' }} />
   </div>;
 }
 
