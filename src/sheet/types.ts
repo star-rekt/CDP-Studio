@@ -93,6 +93,9 @@ export type Sheet = {
   /** What each of the campaign's files is (the file reader's), and the fill's picture for a slot (slot id -> file id). */
   reads?: Record<string, FileRead>;
   assign?: Record<string, string>;
+  /** The CDP fill's GIF frames for a GIF slot (understand.ts gifSlotsOf), by slot id: what the slot animates until a
+   *  designer makes its GIF their own or sets it back to a picture. */
+  gifAssign?: Record<string, string[]>;
   /** The order the feed deals lifestyle photos in: those the fill didn't place first (so the email's hero isn't every social's). */
   photoOrder?: string[];
   /** The brief's copy by role, as read at Create (briefContent.ts): what a design change refills the new design from. */

@@ -14,6 +14,7 @@ import type { Sheet, FileRead, EmailPart } from './types';
 import { briefAssetOf, type BriefAsset, type Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
+import { gifSlotsOf, takesOf } from '../render/templates/cdp-campaigns/understand';
 import { readCdpBrief } from '../model/cdpBrief';
 import { PAID_SIZES, cplpIndex, cplpRoot, sharedRootOf } from '../render/templates/cdp-campaigns/cplpIds';
 import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpSections, cdpDesign, slotWants, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
@@ -361,6 +362,10 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   };
   const assign: Record<string, string> = { ...(sheet.assign ?? {}) };
   if (only) for (const k of Object.keys(assign)) if (k.startsWith(`${only.asset}/`) || k.startsWith(`${only.asset}~`)) delete assign[k];
+  // The GIF slots' frames (understand.ts gifSlotsOf), by slot: filled again with the email, so a design switched to fills
+  // its own GIFs.
+  const gifAssign: Record<string, string[]> = { ...(sheet.gifAssign ?? {}) };
+  if (only) for (const k of Object.keys(gifAssign)) if (k.startsWith(`${only.asset}/`) || k.startsWith(`${only.asset}~`)) delete gifAssign[k];
   // Words kept only when they're the brief's own.
   const briefText = plainWords(sheet.brief.text ?? '');
   const briefs = (v?: string) => v && briefText.includes(plainWords(v)) ? v : undefined;
@@ -435,6 +440,19 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
       const id = p.key ? `${a.id}~${p.key}` : a.id;
       const isProduct = isProductRow(p), prod = isProduct ? content.products[++product] : undefined;
       if (prod) p.product = prod.sku || prod.name;
+      // Its GIF slots: each as many frames as its board has (two at least, or it stays a picture) -- product shots where
+      // it lies on a background image (the section's product's own, else one of each of the brief's products), else
+      // lifestyle photos, each one not used yet where there are enough.
+      // (Two GIFs in one section start one picture apart, so they never show the same one at once.)
+      for (const [gi, g] of gifSlotsOf(p.design).filter(g => g.box[1] + g.box[3] / 2 >= s.top && g.box[1] + g.box[3] / 2 < s.top + s.height).entries()) {
+        const main = (l: UserMedia[]) => l.filter(m => kind(m) === 'product').sort((x, y) => +x.tags.includes('angle') - +y.tags.includes('angle'));
+        const own = prod ? main(filesFor(prod)) : [];
+        const each = content.products.map(x => main(filesFor(x))[0]).filter((m): m is UserMedia => !!m);
+        const list = g.takes === 'product' ? [...new Set([...own, ...each, ...main(shots)])].slice(0, g.frames)
+          : Array.from({ length: Math.min(g.frames, lifestyle.length) }, () => pickLife('')).filter((m): m is UserMedia => !!m);
+        const unique = [...new Set(list)], frames = [...unique.slice(gi % Math.max(1, unique.length)), ...unique.slice(0, gi % Math.max(1, unique.length))];
+        if (frames.length >= 2) gifAssign[`${id}/${g.slot}`] = frames.map(m => m.id);
+      }
       // A copy line (the email's own paragraph) takes the brief's intro; with none, the section goes rather than keep
       // another campaign's words (the Sections panel turns it back on).
       if (s.kind === 'copy') {
@@ -477,7 +495,11 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         const fromPlan = (plan?.email.rows[product] ?? []).map(x => own.find(m => m.id === x)).filter((m): m is UserMedia => !!m);
         const mine = [...fromPlan, ...own.filter(m => !fromPlan.includes(m))];
         if (prod && !mine.length) notes.push(`${prod.name}: no picture of it among the brief's files -- its section keeps the board's`);
-        slots.forEach((sl, i) => { const m = mine[i % Math.max(1, mine.length)]; if (m) assign[`${id}/${sl.id}`] = m.id; });
+        // Its pictures the product's, one after another -- its backdrop (behind the whole row) a lifestyle photo.
+        let k = 0;
+        slots.forEach(sl => { const m = takesOf(p, sl) === 'lifestyle' && sl.box[2] >= (cdpDesign(p.design)?.size[0] ?? 1200) * 0.9
+          ? pickLife(sl.box[2] / sl.box[3] > 1.2 ? 'landscape' : 'portrait') ?? mine[k++ % Math.max(1, mine.length)] : mine[k++ % Math.max(1, mine.length)];
+          if (m) assign[`${id}/${sl.id}`] = m.id; });
       } else if (s.kind === 'hero') {
         // The header: its biggest picture a lifestyle photo, the plan's header (never a product shot as the header, the user,
         // 2026-12-02); its other slots as each wants (the Figma slot map, or a designer's call, slotWants) -- a photo slot
@@ -537,7 +559,7 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   }
   // Every line of copy the brief supplies, checked against what's now in the assets: a line placed nowhere is listed.
   const unplaced = only ? sheet.unplaced : unplacedLines(content, assets, texts);
-  return { sheet: { ...sheet, assets, edits: { ...sheet.edits, text: texts }, reads, assign, photoOrder, unplaced }, notes: [...new Set(notes)] };
+  return { sheet: { ...sheet, assets, edits: { ...sheet.edits, text: texts }, reads, assign, gifAssign, photoOrder, unplaced }, notes: [...new Set(notes)] };
 }
 
 /** Words compared as a reader would: quotes, dashes, spacing and closing stops evened out. */

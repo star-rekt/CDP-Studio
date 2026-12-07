@@ -15,7 +15,7 @@ import { PHOTOS } from '../model/media';
 import { galleryPhotos } from '../model/boardPhotos';
 import { cutOut, pending } from './cutout';
 import { Thumb } from './Thumb';
-import { FeedCtx } from './feed';
+import { FeedCtx, fedGifs } from './feed';
 import { canvasZoom } from './Editable';
 import { SMART_PLACEMENT, PLACEMENT_VERSION } from '../model/autoFrame';
 import { autoPlace, copyIdsFor, srcKey } from './autoPlace';
@@ -286,7 +286,12 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   };
 
   const filter = `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturate})`;
-  const gif = api.edits.gif?.[id];
+  // Its GIF: the designer's own, else the one the fill made for a GIF slot (feed) -- unless the designer set the slot
+  // back to a picture (an empty GIF of their own: "Image").
+  const fedGif = feed?.gif?.(id);
+  if (fedGif) fedGifs.set(id, fedGif); else fedGifs.delete(id);
+  const ownGif = api.edits.gif?.[id];
+  const gif = ownGif && !ownGif.images.length && ownGif.as !== 'video' ? undefined : ownGif ?? fedGif;
   // The slot's own box, moved (Alt-drag, or the panel) and sized from its top left: a bigger box
   // is a bigger frame the picture (a GIF, a video) re-fits, not the same crop enlarged.
   // Its handles (free transform) change its width and height apart: `<slot>/boxsize`.
@@ -323,7 +328,10 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   // (a Video with no clip yet shows the photo until one is added).
   if (gif?.images.length) return <div ref={box} data-id={id} data-slot={slot ? '' : undefined} data-gif=""
     className={'pic' + (on ? ' on' : '') + (api.selected === id ? ' picked' : '')}
-    style={{ pointerEvents: 'auto', ...style, ...boxed, ...unfaded }} onMouseDown={e => { if (!on) return; if (e.altKey) moveBox(e); else api.select(id); }}
+    // The fill's GIF of product shots in a cut-out slot is blended as a still product shot there is (multiply): their
+    // studio white melts away and the words the board sets under the cut-out still show.
+    style={{ pointerEvents: 'auto', ...style, ...boxed, ...unfaded, ...(cutoutSlot && gif === fedGif ? { mixBlendMode: 'multiply' as const } : null) }}
+    onMouseDown={e => { if (!on) return; if (e.altKey) moveBox(e); else api.select(id); }}
     title={on ? 'GIF · click to edit · Alt-drag to move it' : undefined}>
     <GifStack slot={id} gif={gif} editing={on && api.selected === id} onChange={g => api.setGif(id, g)} />
     {handles}
@@ -403,16 +411,22 @@ export function PicturePanel({ id }: { id: string }) {
                ...(k === 'scale' || k === 'x' || k === 'y' ? { auto: false } : null) } as Partial<Pic>)} />
     </label>
   );
-  const gif = api.edits.gif?.[id];
+  // The fill's GIF for the slot, as the slot last drew it (the panel is drawn apart from the asset), unless set back to a
+  // picture by hand (an empty GIF of the designer's own).
+  const fedGif = fedGifs.get(id);
+  const own = api.edits.gif?.[id], pictureByHand = !!own && !own.images.length && own.as !== 'video';
+  const gif = pictureByHand ? undefined : own ?? fedGif;
   // Image, GIF or (socials only: an asset's id starts with its format) Video. A GIF starts
   // from the photo the slot shows now; a Video from a clip uploaded or dropped.
   // (A paid size's photo goes by its set's shared id, `paid/...`, cplpIds.ts.)
   const social = /^paid(-social[\w-]*)?\//.test(id);
   const now = gif?.as === 'video' ? 'video' : gif ? 'gif' : 'image';
   const mode = <div className="st-row gif-mode" role="radiogroup" aria-label="Image, GIF or Video">
-    <button className={now === 'image' ? 'on' : ''} aria-pressed={now === 'image'} onClick={() => gif && api.setGif(id, null)}>Image</button>
+    <button className={now === 'image' ? 'on' : ''} aria-pressed={now === 'image'} onClick={() => gif && api.setGif(id, fedGif ? { images: [] } : null)}>Image</button>
     <button className={now === 'gif' ? 'on' : ''} aria-pressed={now === 'gif'} onClick={() => {
       if (now === 'gif') return;
+      // Set back to a picture by hand where the fill made a GIF: its GIF again.
+      if (pictureByHand && fedGif) { api.setGif(id, null); return; }
       // From a Video, the GIF starts from its clip (the slot shows the clip, not the photo).
       const src = document.querySelector(`[data-id="${CSS.escape(id)}"] img`)?.getAttribute('src');
       const from = gif?.images.length ? gif.images : src ? [{ src }] : [];

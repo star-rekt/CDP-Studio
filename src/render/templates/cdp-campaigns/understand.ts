@@ -62,11 +62,11 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
   // (Not one under the whole email: that's the page's ground, not this section's.)
   const under = !backdrop && (d.slots ?? []).some(sl => sl.kind === 'picture' && !inside(sl.box) && sl.box[0] <= 1 && sl.box[2] >= width * 0.9
     && sl.box[1] <= top + 2 && sl.box[1] + sl.box[3] >= bottom - 2 && sl.box[3] < d.size[1] * 0.8);
-  const products = pics.filter(pc => pc !== backdrop && pc.wants === 'product');
-  const photos = pics.filter(pc => pc !== backdrop && pc.wants !== 'product');
+  const products = pics.filter(pc => pc !== backdrop && takesOf(p, pc) === 'product');
+  const photos = pics.filter(pc => pc !== backdrop && takesOf(p, pc) !== 'product');
   // Callouts: three or more short labels set round the section's biggest product picture -- near it (within a third of
   // its size of its edge), each off its middle (outside its middle 60%, across or down), as a product's spec is.
-  const main = [...products].sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0] ?? (backdrop?.wants === 'product' ? backdrop : undefined);
+  const main = [...products].sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0];
   const callouts = main ? copy.filter(t => t !== headline && words(t.words) <= 7 && (() => {
     const [x, y, w, h] = main.box, cx = t.box[0] + t.box[2] / 2, cy = t.box[1] + t.box[3] / 2;
     const near = cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3;
@@ -97,7 +97,7 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
 
   const holds: string[] = [];
   if (role !== 'nav' && role !== 'footer') {
-    if (backdrop) holds.push(`${backdrop.wants === 'product' ? 'SKU image' : 'lifestyle photo'} behind`);
+    if (backdrop) holds.push('lifestyle photo behind');
     else if (ground) holds.push(under ? 'photo behind' : 'image behind');
     if (products.length) holds.push(count(products.length, 'SKU image'));
     if (photos.length) holds.push(count(photos.length, 'lifestyle photo'));
@@ -112,4 +112,49 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
   // A button holding a button is just a Button.
   const shown = role === 'button' ? holds.filter(h => !/^\d* ?buttons?$/.test(h)) : holds;
   return { role, name: shown.length ? `${ROLE_NAMES[role]} · ${shown.join(', ')}` : ROLE_NAMES[role], holds };
+}
+
+/** A design's GIF slots (the user, 2026-12-07: GIF slots always fill themselves): a picture slot whose board has more
+ *  frames of it -- pictures of its size stacked in its place, or laid out in a strip off the email's edge, hidden or not
+ *  (the layer's own fill drawn again, `<id>~image`, is no frame) -- and what it takes, by what lies directly under it: a
+ *  picture (a background image) -- product shots; anything else -- lifestyle photos. Buttons' textures aren't GIFs. */
+export function gifSlotsOf(design: string): { slot: string; frames: number; takes: 'product' | 'lifestyle'; box: number[] }[] {
+  const d = cdpDesign(design);
+  const path = d && Object.keys(FRAMES).find(x => d.component in FRAMES[x]);
+  if (!d || !path) return [];
+  const figma = Object.entries(FRAMES[path]).find(([k]) => k.endsWith('_FIGMA'))?.[1] as Record<string, string> | undefined;
+  const lay = LAYOUTS[path.replace(/[^/]+\.tsx$/, 'layout.json')];
+  if (!figma || !lay) return [];
+  const L = lay.layers, order = Object.keys(L), W = d.size[0];
+  const img = (l: typeof L[string]) => !!(l.image || l.paints?.some(p => p.type === 'IMAGE'));
+  const painted = (l: typeof L[string]) => img(l) || !!(l as { fill?: string }).fill || !!l.paints?.length;
+  const near = (a: typeof L[string], b: typeof L[string]) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2 && Math.abs(a.w - b.w) < 2 && Math.abs(a.h - b.h) < 2;
+  const shown = (id: string) => { for (let p: string | undefined = id; p && L[p]; p = (L[p] as { parent?: string }).parent) if (!L[p].visible) return false; return true; };
+  const out: { slot: string; frames: number; takes: 'product' | 'lifestyle'; box: number[] }[] = [];
+  for (const [slot, n] of Object.entries(figma)) {
+    const l = L[n];
+    if (!l || !/(^|\/)(photo|background)(-\d+)?(\/|$)/.test(slot) || /button/i.test(slot) || !img(l) || !shown(n) || l.x >= W - 1) continue;
+    // (A layer's own fill drawn again -- `<id>~image` -- is the same picture, whichever of the two is the slot.)
+    const frames = order.filter(id => id !== n && !id.startsWith(`${n}~`) && !n.startsWith(`${id}~`) && img(L[id])
+      && (near(L[id], l) || (L[id].x >= W - 1 && Math.abs(L[id].y - l.y) < 2 && Math.abs(L[id].w - l.w) < 2 && Math.abs(L[id].h - l.h) < 2)));
+    if (!frames.length) continue;
+    // Two slots stacked as each other's frames are one GIF: the top one's (later in the stacking order).
+    const slotted = new Set(Object.values(figma));
+    if (frames.some(f => slotted.has(f) && near(L[f], l) && order.indexOf(f) > order.indexOf(n))) continue;
+    const i = order.indexOf(n), covers = (o: typeof L[string]) => o.x <= l.x + 2 && o.y <= l.y + 2 && o.x + o.w >= l.x + l.w - 2 && o.y + o.h >= l.y + l.h - 2;
+    const under = order.slice(0, i).reverse().find(id => !id.startsWith(`${n}~`) && shown(id) && painted(L[id]) && covers(L[id]) && !frames.includes(id) && !near(L[id], l));
+    out.push({ slot, frames: frames.length + 1, takes: under && img(L[under]) ? 'product' : 'lifestyle', box: [l.x, l.y, l.w, l.h] });
+  }
+  return out;
+}
+
+/** What a picture slot takes: a backdrop -- as wide as the email, behind most of its section -- a lifestyle photo
+ *  (a product shot is never a section's ground: the slot maps called some of them product); a GIF slot what lies under
+ *  it says (gifSlotsOf); any other what the template's slot map says. */
+export function takesOf(p: EmailPart, slot: { id: string; wants?: string; box: number[] }): 'product' | 'lifestyle' | 'any' {
+  const s = cdpSectionOf(p), d = cdpDesign(p.design);
+  if (s && d && slot.box[2] >= d.size[0] * 0.9 && slot.box[3] >= s.height * 0.6) return 'lifestyle';
+  const gif = gifSlotsOf(p.design).find(g => g.slot === slot.id);
+  if (gif) return gif.takes;
+  return slot.wants === 'product' ? 'product' : slot.wants === 'lifestyle' ? 'lifestyle' : 'any';
 }
