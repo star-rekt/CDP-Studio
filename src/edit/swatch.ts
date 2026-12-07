@@ -1,62 +1,60 @@
-/** Whether a colour swatch is drawn (a product row's `swatches…/swatch…` slots, template lab): a picture a designer put
- *  in it, yes; removed by hand, no; otherwise as the campaign's feed says -- the fill gave it one of the brief's
- *  colourways, or it has none and isn't drawn. A bare board (no feed) shows its own. A swatch group with none drawn is
- *  taken out, and what follows it closes up. */
-import { useContext } from 'react';
-import { useEdits, picOf } from './store';
-import { FeedCtx } from './feed';
+/** A product's colours, read off its pictures, for a product row's colour swatches (the user, 2026-12-07: "each swatch
+ *  container contains 1 primary/secondary/tertiary color of the product"). Each picture's ground is what can be
+ *  reached from its edges through gently changing colour (a backdrop's gradient, a soft shadow); the product the rest; its pixels, from every picture given, grouped by colour -- the
+ *  biggest group the primary, then the next that is plainly another colour, and so on, as many as asked for. A group
+ *  under 4% of the product is a detail, not one of its colours. CSS colours, biggest first; none when no picture is
+ *  loaded. */
+type C = [number, number, number];
+const far = (a: C, b: C) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function useSwatchShown() {
-  const { edits } = useEdits();
-  const feed = useContext(FeedCtx);
-  return (slot: string) => {
-    const p = edits.pic[slot] ? picOf(edits, slot) : undefined;
-    if (p?.url || p?.zone) return true;
-    if (p?.hidden) return false;
-    return feed?.swatch ? feed.swatch(slot) !== null : true;
-  };
-}
-
-/** A colourway's chip, read off its shot (the user, 2026-12-07: a swatch shows the product's colours, not a crop of
- *  it): the shot's background is what its edges are; the product is everything clearly unlike it; its colours, one or
- *  two -- a second only when it's a quarter of the product or more and plainly another colour (tan/grey) -- as a solid
- *  fill or two halves. The CSS background, or undefined when nothing can be read (the shot isn't loaded). */
-export function chipOf(img: HTMLImageElement): string | undefined {
-  if (!img.naturalWidth) return undefined;
+function productPixels(img: HTMLImageElement): C[] {
+  if (!img.naturalWidth) return [];
   const N = 64, c = document.createElement('canvas');
   c.width = N; c.height = N;
-  const g = c.getContext('2d', { willReadFrequently: true }); if (!g) return undefined;
+  const g = c.getContext('2d', { willReadFrequently: true }); if (!g) return [];
   const k = Math.min(N / img.naturalWidth, N / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
   g.drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
   let px: Uint8ClampedArray;
-  try { px = g.getImageData(0, 0, N, N).data; } catch { return undefined; }
-  type C = [number, number, number];
+  try { px = g.getImageData(0, 0, N, N).data; } catch { return []; }
   const at = (i: number): C => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]];
   const seen = (i: number) => px[i * 4 + 3] > 128;
-  const far = (a: C, b: C) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  // The ground: the median of the image's own edge (inside the drawn area).
+  // The ground: everything reached from the picture's own edge through colour that changes only gently from one pixel
+  // to the next -- a studio backdrop's gradient and the soft shadow on it, not the product, whose outline is a sharp
+  // change. (A cut-out's transparent edge: nothing to reach -- everything seen is product.)
   const x0 = Math.ceil((N - w) / 2), y0 = Math.ceil((N - h) / 2), x1 = Math.floor((N + w) / 2) - 1, y1 = Math.floor((N + h) / 2) - 1;
-  const edge: C[] = [];
-  for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (seen(y * N + x)) edge.push(at(y * N + x));
-  for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if (seen(y * N + x)) edge.push(at(y * N + x));
-  const median = (l: C[]): C => [0, 1, 2].map(j => l.map(v => v[j]).sort((a, b) => a - b)[l.length >> 1]) as C;
-  const ground = edge.length ? median(edge) : undefined;
-  const all: C[] = [];
-  for (let i = 0; i < N * N; i++) if (seen(i)) all.push(at(i));
-  let product = ground ? all.filter(v => far(v, ground) > 48) : all;
-  if (product.length < all.length * 0.03) product = all;
-  if (!product.length) return undefined;
-  // Two colours by k-means, from the two samples farthest apart.
-  let a = product[0], b = product.reduce((m, v) => far(v, a) > far(m, a) ? v : m, a);
-  a = product.reduce((m, v) => far(v, b) > far(m, b) ? v : m, b);
-  let A: C[] = [], B: C[] = [];
-  for (let it = 0; it < 8; it++) {
-    A = []; B = [];
-    for (const v of product) (far(v, a) <= far(v, b) ? A : B).push(v);
-    const mean = (l: C[], d: C): C => l.length ? [0, 1, 2].map(j => l.reduce((t, v) => t + v[j], 0) / l.length) as C : d;
-    a = mean(A, a); b = mean(B, b);
+  const ground = new Uint8Array(N * N), queue: number[] = [];
+  const reach = (i: number) => { if (!ground[i] && seen(i)) { ground[i] = 1; queue.push(i); } };
+  for (let x = x0; x <= x1; x++) { reach(y0 * N + x); reach(y1 * N + x); }
+  for (let y = y0; y <= y1; y++) { reach(y * N + x0); reach(y * N + x1); }
+  while (queue.length) {
+    const i = queue.pop()!, x = i % N, y = (i - x) / N, here = at(i);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+      const j = ny * N + nx;
+      if (!ground[j] && seen(j) && far(at(j), here) < 14) { ground[j] = 1; queue.push(j); }
+    }
   }
-  if (B.length > A.length) { [A, B] = [B, A]; [a, b] = [b, a]; }
-  const css = (v: C) => `rgb(${v.map(Math.round).join(', ')})`;
-  return B.length >= product.length * 0.25 && far(a, b) > 60 ? `linear-gradient(135deg, ${css(a)} 50%, ${css(b)} 50%)` : css(a);
+  const all: C[] = [], product: C[] = [];
+  for (let i = 0; i < N * N; i++) if (seen(i)) { all.push(at(i)); if (!ground[i]) product.push(at(i)); }
+  return product.length >= all.length * 0.03 ? product : all;
+}
+
+export function paletteOf(imgs: HTMLImageElement[], count: number): string[] {
+  const px = imgs.flatMap(productPixels);
+  if (!px.length || count < 1) return [];
+  // k-means, seeded from points far apart.
+  const K = Math.min(8, Math.max(count + 2, 4));
+  const seeds: C[] = [px[0]];
+  while (seeds.length < K) seeds.push(px.reduce((m, v) => Math.min(...seeds.map(s => far(v, s))) > Math.min(...seeds.map(s => far(m, s))) ? v : m, px[0]));
+  let groups: C[][] = [];
+  for (let it = 0; it < 10; it++) {
+    groups = seeds.map(() => []);
+    for (const v of px) { let best = 0; for (let j = 1; j < seeds.length; j++) if (far(v, seeds[j]) < far(v, seeds[best])) best = j; groups[best].push(v); }
+    groups.forEach((g, j) => { if (g.length) seeds[j] = [0, 1, 2].map(c => g.reduce((t, v) => t + v[c], 0) / g.length) as C; });
+  }
+  const ranked = seeds.map((s, j) => ({ s, n: groups[j].length })).filter(x => x.n >= px.length * 0.04).sort((a, b) => b.n - a.n);
+  const out: C[] = [];
+  for (const x of ranked) { if (out.length >= count) break; if (out.every(o => far(o, x.s) > 50)) out.push(x.s); }
+  return out.map(v => `rgb(${v.map(Math.round).join(', ')})`);
 }

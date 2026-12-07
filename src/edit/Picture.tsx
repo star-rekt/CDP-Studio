@@ -5,7 +5,6 @@
  *  that means what is seen here is what the exported asset is, rather than a
  *  preview that has to be reproduced somewhere else. */
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { chipOf } from './swatch';
 import { useEdits, picOf, moveOf, sizeOf, rotOf, FRESH_PIC, type Pic } from './store';
 import { SizeRow, PositionRow, RotateRow } from './Controls';
 import { asDataUrl } from './Media';
@@ -85,14 +84,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
     return () => { live = false; };
   }, [shot]);
   const cut = (raw: string) => fedCut?.from === raw && raw === shot ? fedCut.url : raw;
-  // A colour swatch: the colourway the fill chose for it (never a photo or a product dealt to it).
-  const fedSwatch = /\/swatch(-\d+)?$/.test(id) ? feed?.swatch?.(id) ?? undefined : undefined;
-  const fed = fedProduct ? cut(fedProduct) : fedPhoto ? cut(fedPhoto) : fedSwatch;
-  // A swatch the fill gave a colourway shows that colourway's colours as a chip (edit/swatch.ts), read off its shot
-  // once loaded; a picture put in by hand shows as itself.
-  const asChip = !!fedSwatch && !p.url && !p.zone;
-  const [chip, setChip] = useState<{ src: string; bg: string } | null>(null);
-  const readChip = (img: HTMLImageElement) => { if (!asChip) return; const bg = chipOf(img); if (bg) setChip(c => c?.src === img.currentSrc + bg ? c : { src: img.currentSrc + bg, bg }); };
+  const fed = fedProduct ? cut(fedProduct) : fedPhoto ? cut(fedPhoto) : undefined;
   // A product fed into a cut-out slot is shown whole, centred -- never cropped to fill its box like a photo
   // (glasses sliced at the slot's edge). A hand crop or swap takes over.
   // A product shot the fill chose for a photo slot (a product card's picture) is shown whole too.
@@ -351,11 +343,11 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
            // is even attached, so the load event never fires and `natural`
            // stayed null forever -- the ref callback runs the moment the
            // node exists and catches that already-complete case directly.
-           ref={node => { if (node?.complete && node.naturalWidth) {
-             setNatural(n => n ?? { w: node.naturalWidth, h: node.naturalHeight }); readChip(node); } }}
+           ref={node => { if (node?.complete && node.naturalWidth)
+             setNatural(n => n ?? { w: node.naturalWidth, h: node.naturalHeight }); }}
            onError={() => setMissing(true)}
            onLoad={e => { setMissing(false);
-             setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight }); readChip(e.currentTarget); }}
+             setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight }); }}
            style={exact ? {
              position: 'absolute', left: 0, top: 0, width: bw, height: bh, objectFit: 'fill',
              transformOrigin: '0 0', transform: exact, filter, opacity: missing ? 0 : 1,
@@ -373,10 +365,7 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
              transform: `translate(calc(-50% + ${geometry.tx}px), calc(-50% + ${geometry.ty}px))`
                + (initialRotate && src === initialSrc ? ` rotate(${initialRotate}deg)` : '') + (turn ? ` rotate(${turn}deg)` : ''),
              filter, opacity: missing ? 0 : 1,
-           } : { filter, opacity: 0 } /* first paint, before natural size is known */}
-           {...(asChip ? { 'data-chip-source': '' } : {})} />}
-      {/* The colourway's chip over its (hidden) shot. */}
-      {!p.hidden && asChip && <div data-chip="" style={{ position: 'absolute', inset: 0, background: chip?.bg ?? 'transparent', pointerEvents: 'none' }} />}
+           } : { filter, opacity: 0 } /* first paint, before natural size is known */} />}
       {p.hidden && on && <span className="removed-label">Image removed</span>}
       {!p.hidden && missing && (
         <div className="standin">

@@ -4,13 +4,12 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2;
  *    board copy, editable -- sender-name-backcountry-sl-check-out-these-next-level-goggle-lenses-preview-gain-more-control-with-complete-clarity, men-s, women-s, ski, sale, earn-10-cash-back-on-all-purchases-join-summit-club, control-starts-with-clarity, react-faster-and-swap-easier-with-sharper-lenses-that-keep-you-in-control, ciasma-goggles, features-an-advanced-magnetic-lens-system-for-fast-secure-effortless-swaps-in-changing-weather-conditions, email-buttons/cta-up, tarsal-goggles, extended-coverage-with-a-shallow-angle-toric-lens-and-crisp-high-contrast-definition-offers-an-enhanced-field-of-view, email-buttons/cta-up-2, cta-up, earn-10-cash-back-on-all-purchases, plus-free-2-day-shipping-a-personal-gearhead-concierge-so-much-more, join-summit-club, 15-off-your-next-order, cta/sign-up-for-texts, ask-the-experts, cta/talk-to-a-gearhead, gear-up-in-person, cta/find-your-store, shop-men-s, shop-women-s, shop-bike, shop-hike-camp, shop-new-arrivals, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved, unsubscribe;
- *    photos -- 1-email-2/photo, 1-email-2/photo-2, 1-email-2/photo-3, 1-email-2/photo-4, 1-email-2/photo-5, 1-email-2/photo-6, headers/photo, headers/photo-2, headers/photo-3, headers/photo-4, headers/photo-5, headers/photo-6, image/photo; brand slots -- brand/0; colour swatches -- swatches/swatch, swatches/swatch-2, swatches/swatch-3, swatches-2/swatch, swatches-2/swatch-2.
+ *    photos -- 1-email-2/photo, 1-email-2/photo-2, 1-email-2/photo-3, 1-email-2/photo-4, 1-email-2/photo-5, 1-email-2/photo-6, headers/photo, headers/photo-2, headers/photo-3, headers/photo-4, headers/photo-5, headers/photo-6, image/photo; brand slots -- brand/0; colour swatches -- swatches, swatches-2.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
-import { useEdits } from '../../../../../edit/store';
-import { useSwatchShown } from '../../../../../edit/swatch';
+import { CdpSwatches } from '../../../../../render/templates/cdp-campaigns/Swatches';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
@@ -56,12 +55,7 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
   "2607-south-3200-west-suite-a-salt-lake-city-ut-84119-2026-backcountry-com-all-rights-reserved": "2015:14775", // text: 2607 South 3200 West, Suite A, Salt Lake
   "unsubscribe": "2015:14777", // text: Unsubscribe
   "swatches": "2037:2636", // swatches: Frame 2645
-  "swatches/swatch": "2037:2638", // swatch: Rectangle 2927
-  "swatches/swatch-2": "2037:2642", // swatch: Rectangle 2930
-  "swatches/swatch-3": "2037:2643", // swatch: Rectangle 2931
   "swatches-2": "2037:2659", // swatches: Frame 2645
-  "swatches-2/swatch": "2037:2661", // swatch: Rectangle 2927
-  "swatches-2/swatch-2": "2037:2663", // swatch: Rectangle 2931
   "email-buttons-v2/button": "2264:2675", // button: Email Buttons_v2
   "email-buttons/button": "2015:14951", // button: Email Buttons
   "email-buttons/button-2": "2037:2665", // button: Email Buttons
@@ -114,10 +108,6 @@ export const GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA = {
 export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset }) {
   const layout = board as unknown as FigmaLayout, id = asset.id;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
-  // Which colour swatches are drawn (edit/swatch.ts): a colourway of the brief's, or a picture put in by hand. One removed
-  // by hand stays, in the editor, as a removed picture to restore.
-  const { edits, mode } = useEdits(), shown = useSwatchShown();
-  const keep = (slot: string) => shown(slot) || (mode === 'edit' && !!edits.pic[slot]?.hidden);
   const slots: Record<string, Slot> = {
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["sender-name-backcountry-sl-check-out-these-next-level-goggle-lenses-preview-gain-more-control-with-complete-clarity"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sender-name-backcountry-sl-check-out-these-next-level-goggle-lenses-preview-gain-more-control-with-complete-clarity`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
@@ -185,33 +175,8 @@ export function GogglesEmailSkusTbc_2015_14558({ asset }: { asset: SheetAsset })
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches"]]: (_l, _box, _n, board) => ["swatches/swatch","swatches/swatch-2","swatches/swatch-3"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches/swatch"]]: (l, box) => !keep(`${id}/swatches/swatch`) ? null : <>
-        <Picture id={`${id}/swatches/swatch`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches/swatch-2"]]: (l, box) => !keep(`${id}/swatches/swatch-2`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-2`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches/swatch-3"]]: (l, box) => !keep(`${id}/swatches/swatch-3`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-3`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches-2"]]: (_l, _box, _n, board) => ["swatches-2/swatch","swatches-2/swatch-2"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches-2/swatch"]]: (l, box) => !keep(`${id}/swatches-2/swatch`) ? null : <>
-        <Picture id={`${id}/swatches-2/swatch`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches-2/swatch-2"]]: (l, box) => !keep(`${id}/swatches-2/swatch-2`) ? null : <>
-        <Picture id={`${id}/swatches-2/swatch-2`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches"]]: (_l, box) => <CdpSwatches id={`${id}/swatches`} box={box} count={3} size={[80.95,80.95]} radius={74.95} gap={26.99} top={0} />,
+    [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["swatches-2"]]: (_l, box) => <CdpSwatches id={`${id}/swatches-2`} box={box} count={2} size={[80.95,80.95]} radius={74.95} gap={26.98} top={0} />,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [GOGGLES_EMAIL_SKUS_TBC_2015_14558_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,

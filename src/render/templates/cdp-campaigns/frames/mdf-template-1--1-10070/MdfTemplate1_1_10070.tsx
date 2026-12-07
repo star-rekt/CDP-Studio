@@ -4,13 +4,12 @@
  *  board place and stacking order:
  *    copy tied to the brief -- cta, cta-2;
  *    board copy, editable -- sl-after-this-cold-weather-can-t-stop-you-preview-insulation-that-keeps-up-with-any-kind-of-cold, men-s, women-s, sale, we-ve-got-this-down, cta-up, warm-by-nature-insulation-for-any-kind-of-cold-with-materials-built-to-last, durable-down-hoodie, exceptional-warmth-and-abrasion-resistance-for-your-most-exposed-objectives, email-buttons-v2/cta-up, email-buttons-v2/cta-up-2, fitz-roy-down-jacket, packable-and-midweight-for-frigid-belays-and-bivies, email-buttons-v2/cta-up-3, lightweight-reversible-down-sweater-cardigan, the-ideal-layer-for-cold-weather-sessions-that-packs-down-to-nearly-nothing, email-buttons-v2/cta-up-4, email-buttons-v2/cta-up-5, 2607-south-3200-west-suite-a-salt-lake-city-ut-84119, bcakcountrycom-all-rights-reserved, talk-to-a-gearhead, unsubscribe;
- *    photos -- photo, hero/photo-3, left-aligned/photo, left-aligned/photo-2, left-aligned/photo-3, left-aligned/photo-4, left-aligned/photo-5, left-aligned/photo-6, left-aligned/photo-8, left-aligned/photo-9, left-aligned/photo-10; brand slots -- brand/0; colour swatches -- swatches/swatch, swatches/swatch-2, swatches/swatch-3, swatches/swatch-4, swatches/swatch-5, swatches/swatch-6, swatches/swatch-7, swatches/swatch-8, swatches-2/swatch, swatches-2/swatch-2, swatches-2/swatch-3, swatches-2/swatch-4, swatches-3/swatch, swatches-3/swatch-2, swatches-3/swatch-3, swatches-3/swatch-4.
+ *    photos -- photo, hero/photo-3, left-aligned/photo, left-aligned/photo-2, left-aligned/photo-3, left-aligned/photo-4, left-aligned/photo-5, left-aligned/photo-6, left-aligned/photo-8, left-aligned/photo-9, left-aligned/photo-10; brand slots -- brand/0; colour swatches -- swatches, swatches-2, swatches-3.
  *  Text contracts come from each board layer (boardFit). NUDGE (./nudges.ts)
  *  holds the fix loop's per-layer corrections to Figma's render. */
 import type { SheetAsset } from '../../../../../sheet/types';
 import { Ground } from '../../../../../edit/Editable';
-import { useEdits } from '../../../../../edit/store';
-import { useSwatchShown } from '../../../../../edit/swatch';
+import { CdpSwatches } from '../../../../../render/templates/cdp-campaigns/Swatches';
 import { Picture } from '../../../../../edit/Picture';
 import { ZONE_LIST, photoFor } from '../../../../../model/compose';
 import { BrandMark } from '../../../../../render/templates/BrandMark';
@@ -47,27 +46,8 @@ export const MDF_TEMPLATE_1_1_10070_FIGMA = {
   "talk-to-a-gearhead": "I1:10254;5256:7973", // text: Talk to a Gearhead
   "unsubscribe": "I1:10254;5256:7974", // text: Unsubscribe
   "swatches": "1:10126", // swatches: Color Swatches Vertical
-  "swatches/swatch": "1:10131", // swatch: Rectangle 2926
-  "swatches/swatch-2": "29:4740", // swatch: Rectangle 2927
-  "swatches/swatch-3": "29:4741", // swatch: Rectangle 2928
-  "swatches/swatch-4": "29:4742", // swatch: Rectangle 2929
-  "swatches/swatch-5": "1:10140", // swatch: Rectangle 2928
-  "swatches/swatch-6": "29:4725", // swatch: Rectangle 2929
-  "swatches/swatch-7": "29:4727", // swatch: Rectangle 2930
-  "swatches/swatch-8": "29:4729", // swatch: Rectangle 2931
   "swatches-2": "1:10176", // swatches: Color Swatches Vertical
-  "swatches-2/swatch": "29:4744", // swatch: Rectangle 2931
-  "swatches-2/swatch-2": "29:4746", // swatch: Rectangle 2932
-  "swatches-2/swatch-3": "29:4747", // swatch: Rectangle 2933
-  "swatches-2/swatch-4": "29:4748", // swatch: Rectangle 2934
   "swatches-3": "1:10404", // swatches: Color Swatches Vertical
-  "swatches-3/swatch": "1:10409", // swatch: Rectangle 2926
-  "swatches-3/swatch-2": "58:5011", // swatch: Rectangle 2927
-  "swatches-3/swatch-3": "58:5017", // swatch: Rectangle 2928
-  "swatches-3/swatch-4": "58:5019", // swatch: Rectangle 2929
-  "swatches/set": "1:10127", // swatchset: Frame 2649
-  "swatches/set-2": "1:10135", // swatchset: Frame 2651
-  "swatches/divider": "1:10134", // swatchdivider: Line 122 (Stroke)
   "email-buttons/button": "29:3290", // button: Email Buttons
   "email-buttons/button-2": "1:10094", // button: Email Buttons
   "email-buttons-v2/button": "1:10143", // button: Email Buttons_v2
@@ -99,10 +79,6 @@ export const MDF_TEMPLATE_1_1_10070_FIGMA = {
 export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
   const layout = board as unknown as FigmaLayout, id = asset.id;
   const zone = ZONE_LIST.find(z => z.id === asset.media.photo) ?? photoFor('hike', 0);
-  // Which colour swatches are drawn (edit/swatch.ts): a colourway of the brief's, or a picture put in by hand. One removed
-  // by hand stays, in the editor, as a removed picture to restore.
-  const { edits, mode } = useEdits(), shown = useSwatchShown();
-  const keep = (slot: string) => shown(slot) || (mode === 'edit' && !!edits.pic[slot]?.hidden);
   const slots: Record<string, Slot> = {
     [MDF_TEMPLATE_1_1_10070_FIGMA["sl-after-this-cold-weather-can-t-stop-you-preview-insulation-that-keeps-up-with-any-kind-of-cold"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/sl-after-this-cold-weather-can-t-stop-you-preview-insulation-that-keeps-up-with-any-kind-of-cold`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
@@ -152,92 +128,9 @@ export function MdfTemplate1_1_10070({ asset }: { asset: SheetAsset }) {
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["unsubscribe"]]: (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${id}/unsubscribe`} contract="lab.text" layout={layout}
       text={l.text!.chars.replace(/\{brand\}/gi, asset.media.brands?.[0] || '{brand}')} />,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches"]]: (_l, _box, _n, board) => ["swatches/swatch","swatches/swatch-2","swatches/swatch-3","swatches/swatch-4","swatches/swatch-5","swatches/swatch-6","swatches/swatch-7","swatches/swatch-8"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch"]]: (l, box) => !keep(`${id}/swatches/swatch`) ? null : <>
-        <Picture id={`${id}/swatches/swatch`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-2"]]: (l, box) => !keep(`${id}/swatches/swatch-2`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-2`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-3"]]: (l, box) => !keep(`${id}/swatches/swatch-3`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-3`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-4"]]: (l, box) => !keep(`${id}/swatches/swatch-4`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-4`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-5"]]: (l, box) => !keep(`${id}/swatches/swatch-5`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-5`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-6"]]: (l, box) => !keep(`${id}/swatches/swatch-6`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-6`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-7"]]: (l, box) => !keep(`${id}/swatches/swatch-7`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-7`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/swatch-8"]]: (l, box) => !keep(`${id}/swatches/swatch-8`) ? null : <>
-        <Picture id={`${id}/swatches/swatch-8`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-2"]]: (_l, _box, _n, board) => ["swatches-2/swatch","swatches-2/swatch-2","swatches-2/swatch-3","swatches-2/swatch-4"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-2/swatch"]]: (l, box) => !keep(`${id}/swatches-2/swatch`) ? null : <>
-        <Picture id={`${id}/swatches-2/swatch`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-2/swatch-2"]]: (l, box) => !keep(`${id}/swatches-2/swatch-2`) ? null : <>
-        <Picture id={`${id}/swatches-2/swatch-2`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-2/swatch-3"]]: (l, box) => !keep(`${id}/swatches-2/swatch-3`) ? null : <>
-        <Picture id={`${id}/swatches-2/swatch-3`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-2/swatch-4"]]: (l, box) => !keep(`${id}/swatches-2/swatch-4`) ? null : <>
-        <Picture id={`${id}/swatches-2/swatch-4`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-3"]]: (_l, _box, _n, board) => ["swatches-3/swatch","swatches-3/swatch-2","swatches-3/swatch-3","swatches-3/swatch-4"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-3/swatch"]]: (l, box) => !keep(`${id}/swatches-3/swatch`) ? null : <>
-        <Picture id={`${id}/swatches-3/swatch`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-3/swatch-2"]]: (l, box) => !keep(`${id}/swatches-3/swatch-2`) ? null : <>
-        <Picture id={`${id}/swatches-3/swatch-2`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-3/swatch-3"]]: (l, box) => !keep(`${id}/swatches-3/swatch-3`) ? null : <>
-        <Picture id={`${id}/swatches-3/swatch-3`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-3/swatch-4"]]: (l, box) => !keep(`${id}/swatches-3/swatch-4`) ? null : <>
-        <Picture id={`${id}/swatches-3/swatch-4`} zone={zone} initialSrc={l.images?.[0] && layout.assets?.[l.images[0].ref]?.src} slot
-          style={{ ...box, overflow: 'hidden', borderRadius: l.radius, clipPath: l.path ? `path("${l.path}")` : undefined }} />
-        <FigmaStroke l={l} box={box} />
-      </>,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/set"]]: (_l, _box, _n, board) => ["swatches/swatch","swatches/swatch-2","swatches/swatch-3","swatches/swatch-4"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/set-2"]]: (_l, _box, _n, board) => ["swatches/swatch-5","swatches/swatch-6","swatches/swatch-7","swatches/swatch-8"].some(f => keep(`${id}/${f}`)) ? board() : null,
-    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches/divider"]]: (_l, _box, _n, board) => [["swatches/swatch","swatches/swatch-2","swatches/swatch-3","swatches/swatch-4"],["swatches/swatch-5","swatches/swatch-6","swatches/swatch-7","swatches/swatch-8"]].every(side => side.some(f => keep(`${id}/${f}`))) ? board() : null,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches"]]: (_l, box) => <CdpSwatches id={`${id}/swatches`} box={box} count={4} size={[80.95,80.95]} radius={74.95} gap={26.98} top={92.03} />,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-2"]]: (_l, box) => <CdpSwatches id={`${id}/swatches-2`} box={box} count={4} size={[80.95,80.95]} radius={74.95} gap={26.98} top={84.53} />,
+    [MDF_TEMPLATE_1_1_10070_FIGMA["swatches-3"]]: (_l, box) => <CdpSwatches id={`${id}/swatches-3`} box={box} count={4} size={[80.95,80.95]} radius={74.95} gap={26.98} top={84.53} />,
     [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons/button-2"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons/button-2`}>{board()}</CdpMove>,
     [MDF_TEMPLATE_1_1_10070_FIGMA["email-buttons-v2/button"]]: (_l, _box, _n, board) => <CdpMove id={`${id}/email-buttons-v2/button`}>{board()}</CdpMove>,
