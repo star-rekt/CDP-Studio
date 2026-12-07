@@ -86,8 +86,10 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
   const gifs = new Map<string, GifRecipe | undefined>();
   const gifOf = (slot: string) => {
     if (!gifs.has(slot)) {
-      const srcs = (gifAssign[slot] ?? []).map(fid => library.find(x => x.id === fid)?.file).filter((f): f is string => !!f);
-      gifs.set(slot, srcs.length >= 2 ? startGif(srcs.map(src => ({ src }))) : undefined);
+      const ms = (gifAssign[slot] ?? []).map(fid => library.find(x => x.id === fid)).filter((m): m is UserMedia => !!m?.file);
+      // A product shot is shown whole in its frame (a pair of skis, never their middle cropped to the box); a photo fills it.
+      const g = ms.length >= 2 ? startGif(ms.map(m => ({ src: m.file }))) : undefined;
+      gifs.set(slot, g && { ...g, images: g.images.map((im, i) => kindOf(ms[i]) === 'product' ? { ...im, fit: 'contain' as const } : im) });
     }
     return gifs.get(slot);
   };

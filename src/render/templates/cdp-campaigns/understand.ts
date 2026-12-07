@@ -20,9 +20,67 @@ export const ROLE_NAMES: Record<SectionRole, string> = {
 };
 
 const FRAMES = import.meta.glob('./frames/*/*.tsx', { eager: true }) as Record<string, Record<string, unknown>>;
-const LAYOUTS = import.meta.glob('./frames/*/layout.json', { eager: true, import: 'default' }) as Record<string, { layers: Record<string,
-  { x: number; y: number; w: number; h: number; visible: boolean; image?: boolean; paints?: { type: string }[] }> }>;
-const CTA = /^(shop|explore|discover|learn|buy|get|see|view|find|join|sign up|start|browse)\b/i;
+type Layer = { x: number; y: number; w: number; h: number; visible: boolean; image?: boolean; parent?: string; fill?: string;
+  paints?: { type: string; ref?: string }[]; images?: { ref: string }[]; text?: { family: string; size: number; weight?: number; lineHeight?: number } };
+const LAYOUTS = import.meta.glob('./frames/*/layout.json', { eager: true, import: 'default' }) as Record<string, { layers: Record<string, Layer>;
+  assets?: Record<string, { src: string }> }>;
+
+/** A design's frame: its slot map (slot -> board layer) and its layers. */
+function boardOf(design: string): { figma: Record<string, string>; L: Record<string, Layer>; W: number; assets: Record<string, { src: string }> } | undefined {
+  const d = cdpDesign(design), path = d && Object.keys(FRAMES).find(x => d.component in FRAMES[x]);
+  if (!d || !path) return undefined;
+  const figma = Object.entries(FRAMES[path]).find(([k]) => k.endsWith('_FIGMA'))?.[1] as Record<string, string> | undefined;
+  const lay = LAYOUTS[path.replace(/[^/]+\.tsx$/, 'layout.json')];
+  return figma && lay ? { figma, L: lay.layers, W: d.size[0], assets: lay.assets ?? {} } : undefined;
+}
+
+/** Whether a picture slot's board picture is a cut-out: a product with its background removed (a transparent PNG). */
+export function isCutOut(design: string, slot: string): boolean {
+  const b = boardOf(design), l = b?.L[b.figma[slot]];
+  const ref = l?.images?.[0]?.ref ?? l?.paints?.find(x => x.type === 'IMAGE')?.ref;
+  return !!ref && /\.png(\?|$)/i.test(b?.assets[ref]?.src ?? '');
+}
+
+/** What a text slot is set as, read off its board layer: its face, size, how many lines its box holds, how many
+ *  characters it was given (the slot map's max), and whether it sits on a button -- a painted shape round it, not much
+ *  bigger than it (a pill or a tag), or a field the template lab made a button. */
+type TextStyle = { field: string; family: string; size: number; lines: number; max: number; box: number[]; button: boolean };
+function textStyleOf(design: string, field: string): TextStyle | undefined {
+  const d = cdpDesign(design), b = boardOf(design), sl = (d?.slots ?? []).find(x => x.id === field && x.kind === 'text');
+  if (!d || !sl) return undefined;
+  const l = b?.L[b.figma[field]];
+  const size = l?.text?.size ?? sl.size ?? 0, lh = l?.text?.lineHeight || size * 1.2;
+  const painted = (x: Layer) => !!x.fill || !!x.paints?.length || !!x.image;
+  let onPill = false;
+  for (let up = l?.parent, n = 0; b && l && up && b.L[up] && n < 3; up = b.L[up].parent, n++) {
+    const c = b.L[up];
+    if (painted(c) && c.h <= l.h * 3.5 && c.w <= b.W * 0.75 && c.x <= l.x + 1 && c.x + c.w >= l.x + l.w - 1) { onPill = true; break; }
+  }
+  return { field, family: l?.text?.family ?? '', size, lines: l ? Math.max(1, Math.round(l.h / lh)) : 1, max: sl.max ?? 0, box: sl.box,
+    button: sl.role === 'cta' || isButtonField(field) || /(^|\/)button/i.test(field) || onPill };
+}
+
+/** A design's type scale, read off all its sections' copy (not its nav or footer): its body face -- the one its
+ *  roomiest text (the most characters) is set in -- and its display face, the one its biggest text is set in when that
+ *  isn't the body face. A headline is display type; a paragraph is body type with room for a sentence or more. */
+function typeScaleOf(design: string): { body: string; display?: string } {
+  const all = cdpSections(design).filter(s => !['nav', 'footer', 'notes'].includes(s.kind))
+    .flatMap(s => (s.texts ?? []).map(t => textStyleOf(design, t.field))).filter((t): t is TextStyle => !!t && !t.button);
+  const body = [...all].sort((a, b) => b.max - a.max)[0]?.family ?? '';
+  const big = [...all].sort((a, b) => b.size - a.size)[0];
+  return { body, display: big && big.family !== body ? big.family : undefined };
+}
+
+/** What a text slot is by its type alone: a button, display type, a paragraph (body type, two lines or room for a
+ *  sentence), a short label (one line, a few words), else a line. */
+type TextClass = 'button' | 'display' | 'paragraph' | 'label' | 'line';
+function textClassOf(design: string, t: TextStyle): TextClass {
+  if (t.button) return 'button';
+  const scale = typeScaleOf(design);
+  if (scale.display && t.family === scale.display) return 'display';
+  if (t.family === scale.body && (t.lines >= 2 || t.max >= 40)) return 'paragraph';
+  return t.lines <= 1 && t.max <= 32 ? 'label' : 'line';
+}
 
 type Box = number[];
 const words = (s = '') => s.trim().split(/\s+/).filter(Boolean).length;
@@ -47,15 +105,14 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
   for (const pc of pics) stacks.set(pc.id, allPics.filter(o => frameOf(o.box, pc.box)).length);
   const texts = slots.filter(sl => sl.kind === 'text' && (sl.words ?? '').trim())
     .filter((sl, i, all) => all.findIndex(o => same(o.box, sl.box) && o.words === sl.words) === i);
-  // A button: a button field, or a short line that calls to act ("Shop Tahoe Sun Hoodie", set as a link).
-  const button = (sl: typeof texts[number]) => sl.role === 'cta' || isButtonField(sl.id) || /(^|\/)button/i.test(sl.id)
-    || (words(sl.words) <= 5 && CTA.test((sl.words ?? '').trim()));
-  const buttons = texts.filter(button), copy = texts.filter(t => !button(t));
-  const biggest = Math.max(0, ...copy.map(t => t.size ?? 0));
-  const headline = copy.find(t => (t.size ?? 0) === biggest && biggest >= 60);
+  // Each text by its type (textClassOf): a button, display type (its headline: the biggest), a paragraph...
+  const cls = (sl: typeof texts[number]) => { const st = textStyleOf(p.design, sl.id); return st ? textClassOf(p.design, st) : 'line'; };
+  const buttons = texts.filter(t => cls(t) === 'button'), copy = texts.filter(t => cls(t) !== 'button');
+  const display = copy.filter(t => cls(t) === 'display'), biggest = Math.max(0, ...display.map(t => t.size ?? 0));
+  const headline = display.find(t => (t.size ?? 0) === biggest);
   // An offer: a reduction or a price ("Up to 40% off", "$129") -- not any % ("50% Cedar").
   const offer = copy.some(t => /\d+\s*%\s*off|\bup\s+to\b|\bsave\b|\$\s?\d/i.test(t.words ?? ''));
-  const paragraph = copy.some(t => t !== headline && ((t.max ?? 0) >= 60 || words(t.words) >= 10));
+  const paragraph = copy.some(t => cls(t) === 'paragraph');
   const big = (b: Box) => b[2] >= width * 0.9 && b[3] >= s.height * 0.6;
   const backdrop = pics.find(pc => big(pc.box));
   // A picture covering the whole section from another (the header's photo running on behind the next one).
@@ -160,50 +217,39 @@ export function takesOf(p: EmailPart, slot: { id: string; wants?: string; box: n
 }
 
 export type TextRole = 'headline' | 'eyebrow' | 'line' | 'paragraph' | 'offer' | 'callout' | 'button';
-/** Each text slot of a section and what it is, read off the template as describeSection reads the section: a button
- *  (a button field, or a short line that calls to act), a callout (a spec's labels round its product), an offer (a
- *  reduction or a price), the headline (its biggest line), an eyebrow (a short line set above the headline, smaller),
- *  a paragraph (room for a sentence or more), else a line. Copies of a line (a GIF's frames, stacked) share its role. */
+/** Each text slot of a section and what it is, by its type (textClassOf) -- never by its words or by how big it is next
+ *  to the section's other words (a body-copy section's only paragraph was taken for its headline):
+ *   - a button: on a button;
+ *   - a callout: in a spec, a short label set round its product picture (beside it, not over its middle);
+ *   - an offer: the board's own reduction or price;
+ *   - the headline: the section's biggest display type; any other display type, a line;
+ *   - a paragraph: body type with room for a sentence or more;
+ *   - an eyebrow: a short label (one line, a few words); anything else, a line.
+ *  Copies of a line (a GIF's frames, stacked) share its role. */
 export function textRolesOf(p: EmailPart): { field: string; role: TextRole; chars: string }[] {
   const s = cdpSectionOf(p), d = cdpDesign(p.design);
   if (!s || !d) return [];
-  const box = new Map((d.slots ?? []).filter(sl => sl.kind === 'text').map(sl => [sl.id, sl]));
   const all = (s.texts ?? []).filter(t => t.chars.trim());
+  const style = new Map(all.map(t => [t.field, textStyleOf(p.design, t.field)]));
+  const cls = (t: typeof all[number]): TextClass => { const st = style.get(t.field); return st ? textClassOf(p.design, st) : 'line'; };
+  // A spec's callouts: short labels round its biggest product picture.
   const what = describeSection(p);
-  const isButton = (t: typeof all[number]) => t.role === 'cta' || isButtonField(t.field) || /(^|\/)button/i.test(t.field)
-    || (words(t.chars) <= 5 && CTA.test(t.chars.trim()));
-  // (In a spec, its labels round the product are its callouts first: four labels of one size had the first taken for the
-  // headline, and the product's name set among its features.)
-  const products0 = (d.slots ?? []).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
-    && sl.box[1] + sl.box[3] / 2 >= s.top && sl.box[1] + sl.box[3] / 2 < s.top + s.height).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
-  const round = (t: typeof all[number], main?: typeof products0[number]) => {
-    const b = box.get(t.field)?.box; if (!main || !b || words(t.chars) > 7) return false;
-    const [x, y, w, h] = main.box, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
-    return cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3
-      && !(cx > x + w * 0.2 && cx < x + w * 0.8 && cy > y + h * 0.2 && cy < y + h * 0.8);
-  };
-  const specMain = what.role === 'product-spec' ? products0[0] : undefined;
-  const copy = all.filter(t => !isButton(t) && !round(t, specMain));
-  const biggest = Math.max(0, ...copy.map(t => t.size ?? 0));
-  const head = copy.find(t => (t.size ?? 0) === biggest);
-  const headBox = head && box.get(head.field)?.box;
-  // A spec's callouts, as describeSection counts them: short labels round its product picture.
-  const products = (d.slots ?? []).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
-    && sl.box[1] + sl.box[3] / 2 >= s.top && sl.box[1] + sl.box[3] / 2 < s.top + s.height).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
-  const main = what.role === 'product-spec' ? products[0] : undefined;
+  const main = what.role === 'product-spec' ? (d.slots ?? []).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
+    && sl.box[1] + sl.box[3] / 2 >= s.top && sl.box[1] + sl.box[3] / 2 < s.top + s.height).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0] : undefined;
   const callout = (t: typeof all[number]) => {
-    const b = box.get(t.field)?.box; if (!main || !b || (t === head && !round(t, specMain)) || words(t.chars) > 7) return false;
+    const b = style.get(t.field)?.box; if (!main || !b || cls(t) === 'button' || words(t.chars) > 7) return false;
     const [x, y, w, h] = main.box, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
     return cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3
       && !(cx > x + w * 0.2 && cx < x + w * 0.8 && cy > y + h * 0.2 && cy < y + h * 0.8);
   };
+  const display = all.filter(t => cls(t) === 'display' && !callout(t));
+  const head = [...display].sort((a, b) => (style.get(b.field)?.size ?? 0) - (style.get(a.field)?.size ?? 0))[0];
   return all.map(t => {
-    const b = box.get(t.field)?.box;
-    const role: TextRole = isButton(t) ? 'button' : callout(t) ? 'callout'
+    const c = cls(t);
+    const role: TextRole = c === 'button' ? 'button' : callout(t) ? 'callout'
       : /\d+\s*%\s*off|\bup\s+to\b|\bsave\b|\$\s?\d/i.test(t.chars) ? 'offer'
-      : head && t.chars === head.chars ? 'headline'
-      : headBox && b && b[1] + b[3] <= headBox[1] + 5 && words(t.chars) <= 5 ? 'eyebrow'
-      : (box.get(t.field)?.max ?? 0) >= 60 || words(t.chars) >= 10 ? 'paragraph' : 'line';
+      : c === 'display' ? head && t.chars === head.chars ? 'headline' : 'line'
+      : c === 'paragraph' ? 'paragraph' : c === 'label' ? 'eyebrow' : 'line';
     return { field: t.field, role, chars: t.chars };
   });
 }
@@ -212,3 +258,52 @@ export function textRolesOf(p: EmailPart): { field: string; role: TextRole; char
  *  them; anything else a board says (another brand's product, its offer, its line) never does. */
 export const houseWords = (s: string) => /^(shop( now| all)?|new arrivals?|more new arrivals|just in|all[- ]new( from)?|new( arrival)?|featured|top picks|gearhead top picks|shop the collection|learn more|explore|discover more|see more|sale|men'?s|women'?s|kids)[.!]?$/i
   .test(s.replace(/[\u2028\n]+/g, ' ').replace(/\s+/g, ' ').trim());
+
+/** What each picture slot of a section is for -- its job -- read off the board, the same rules for every template:
+ *   - a background: a picture as wide as the email behind most of its section, or one with another picture set on it
+ *     (a container for a product or a GIF): always a still lifestyle photo, never a GIF, never a product shot;
+ *   - a GIF: a slot the board draws more frames of (gifSlotsOf) -- and in a header with none, its one product container
+ *     on its background (biggest first): a header's GIF is its products', so the header moves.
+ *     What a GIF shows: in a header, the main shots of one family of the brief's products ('family'); in a product row
+ *     or spec, that product's own shots ('product'); elsewhere, on a background, product shots, else lifestyle photos;
+ *   - any other: a still product shot or lifestyle photo, as the slot takes (takesOf).
+ *  A section's slots, biggest first; a GIF's own frames (copies stacked or off the email's edge) aren't slots. */
+export type SlotJob = { slot: string; box: number[]; job: 'background' | 'gif' | 'product' | 'lifestyle';
+  shows?: 'family' | 'product' | 'lifestyle'; frames?: number; cutOut?: boolean };
+export function slotJobsOf(p: EmailPart, slots: { id: string; wants?: string; box: number[] }[]): SlotJob[] {
+  const s = cdpSectionOf(p), d = cdpDesign(p.design);
+  if (!s || !d) return [];
+  const role = describeSection(p).role, W = d.size[0];
+  const within = (a: number[], b: number[]) => a !== b && a[0] >= b[0] - 2 && a[1] >= b[1] - 2 && a[0] + a[2] <= b[0] + b[2] + 2 && a[1] + a[3] <= b[1] + b[3] + 2
+    && a[2] * a[3] < b[2] * b[3] * 0.8;
+  const gifs = gifSlotsOf(p.design);
+  const background = (sl: typeof slots[number]) => (sl.box[2] >= W * 0.9 && sl.box[3] >= s.height * 0.6)
+    || slots.some(o => o !== sl && within(o.box, sl.box));
+  const out: SlotJob[] = slots.map(sl => {
+    if (background(sl)) return { slot: sl.id, box: sl.box, job: 'background' };
+    const g = gifs.find(x => x.slot === sl.id);
+    if (g) return { slot: sl.id, box: sl.box, job: 'gif', frames: g.frames, cutOut: isCutOut(p.design, sl.id) };
+    const t = takesOf(p, sl);
+    return { slot: sl.id, box: sl.box, job: t === 'lifestyle' ? 'lifestyle' : 'product', cutOut: t !== 'lifestyle' && isCutOut(p.design, sl.id) };
+  });
+  // A header moves once: of several GIFs its board draws, the one that isn't a cut-out moves; a cut-out product beside
+  // it stays still (its hero shot, background removed).
+  if (role === 'header') {
+    const moving = out.filter(j => j.job === 'gif');
+    if (moving.length > 1) {
+      const keep = moving.find(j => !isCutOut(p.design, j.slot)) ?? [...moving].sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0];
+      for (const j of moving) if (j !== keep) Object.assign(j, { job: 'product', frames: undefined, cutOut: isCutOut(p.design, j.slot) });
+    }
+  }
+  // A header with no GIF of its board's: its product container on its background moves.
+  if (role === 'header' && !out.some(j => j.job === 'gif')) {
+    const bg = out.filter(j => j.job === 'background');
+    const box = out.filter(j => j.job === 'product' && bg.some(b => within(j.box, b.box))).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0];
+    if (box) Object.assign(box, { job: 'gif', frames: 4 });
+  }
+  for (const j of out) if (j.job === 'gif') {
+    const onBg = out.some(b => b.job === 'background' && within(j.box, b.box));
+    j.shows = role === 'header' ? 'family' : role === 'product-row' || role === 'product-spec' ? 'product' : onBg ? 'product' : 'lifestyle';
+  }
+  return out;
+}

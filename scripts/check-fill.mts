@@ -17,7 +17,7 @@ import { cdpFill, unplacedLines } from '../src/sheet/cdpFill';
 import { deliverableFormats, type Content } from '../src/model/briefContent';
 import { readCdpBrief } from '../src/model/cdpBrief';
 import { cdpOwnParts, cdpSectionOf, cdpDesign } from '../src/render/templates/cdp-campaigns/sections';
-import { describeSection, textRolesOf, gifSlotsOf, takesOf, houseWords } from '../src/render/templates/cdp-campaigns/understand';
+import { describeSection, textRolesOf, slotJobsOf, houseWords } from '../src/render/templates/cdp-campaigns/understand';
 import { pictureSlots, productFiles } from '../src/sheet/cdpFill';
 import type { UserMedia } from '../src/model/userMedia';
 
@@ -116,6 +116,7 @@ for (const f of files) {
   // 6. Every email section decided by its role (understand.ts), checked on what the fill wrote -- and, for a brief saved
   // with its files, again after switching its email to each design (the Design menu refills it: its pictures and GIFs).
   const checkEmails = (filled: typeof filledBase, tag: string) => { for (const a of filled.assets.filter(x => x.format === 'email-body')) {
+    const gifSeen = new Set<string>();
     const parts = a.parts ?? cdpOwnParts(a.variant);
     // The brief's header headline: the one it places in the hero (or header), else the reading's headline.
     const heads = (fx.content.copy ?? []).filter(l => (l.for === 'email' || l.for === 'any') && l.role === 'headline'
@@ -164,25 +165,41 @@ for (const f of files) {
             sayIn(tag, `a spec callout says "${v.slice(0, 40)}", neither a feature of the brief's nor a placeholder`); } }
       // (g) A sale banner only with the brief's offer.
       if (what.role === 'sale-banner' && !fx.content.offer) sayIn(tag, `a sale banner is on, the brief has no offer`);
-      // (e) Pictures: a backdrop a lifestyle photo; a product row's product slots its product's own shots.
-      const files = lib, reads = (fx.reads ?? {}) as Record<string, { kind: string }>;
+      // (e) Pictures, by what each slot is for (slotJobsOf) and what each file shows (the reader's kind, product, type,
+      // view, colourway) -- the user's rules (2026-12-07):
+      const files = lib, reads = (fx.reads ?? {}) as Record<string, { kind: string; product?: string; type?: string; view?: string; variant?: string }>;
       const kindOf = (fid?: string) => fid ? reads[fid]?.kind ?? files.find(m => m.id === fid)?.kind : undefined;
-      for (const sl of pictureSlots(p)) {
-        const fid = filled.assign?.[`${id}/${sl.id}`]; if (!fid) continue;
-        const want = takesOf(p, sl), big = want === 'lifestyle' && sl.box[2] >= (cdpDesign(p.design)?.size[0] ?? 1200) * 0.9 && sl.box[3] >= s.height * 0.6;
-        if (big && kindOf(fid) === 'product') sayIn(tag, `${what.name.split(' · ')[0]} (${p.design}:${p.section}): its backdrop got a product shot`);
-        if (what.role === 'product-row' && want === 'product' && !big && p.product) {
-          const prod = fx.content.products.find(x => (x.sku || x.name) === p.product);
-          const own = prod ? productFiles(prod, files, reads as never) : [];
-          if (own.length && !own.some(m => m.id === fid)) sayIn(tag, `a product row for ${prod!.name} shows another product's picture`);
+      const prod = p.product ? fx.content.products.find(x => (x.sku || x.name) === p.product) : undefined;
+      const own = prod ? new Set(productFiles(prod, files, reads as never).map(m => m.id)) : undefined;
+      const label = `${what.name.split(' · ')[0]} (${p.design}:${p.section})`;
+      for (const j of slotJobsOf(p, pictureSlots(p))) {
+        const key = `${id}/${j.slot}`, still = filled.assign?.[key], gif = filled.gifAssign?.[key];
+        // (e1) A background: a still lifestyle photo, never a GIF, never a product shot.
+        if (j.job === 'background') {
+          if (gif) sayIn(tag, `${label}: its background is a GIF`);
+          if (still && kindOf(still) === 'product') sayIn(tag, `${label}: its background is a product shot`);
         }
-      }
-      // (f) Its GIF slots: frames wherever the brief has two pictures of the kind it takes.
-      for (const g of gifSlotsOf(p.design).filter(g => g.box[1] + g.box[3] / 2 >= s.top && g.box[1] + g.box[3] / 2 < s.top + s.height)) {
-        const pool = Object.values(reads).filter(r => r.kind === (g.takes === 'product' ? 'product' : 'lifestyle')).length;
-        const got = filled.gifAssign?.[`${id}/${g.slot}`]?.length ?? 0;
-        if (got) decided.gifs++;
-        if (pool >= 2 && got < 2) sayIn(tag, `a GIF slot (${p.design} ${g.slot}) has ${got} frames though the brief has ${pool} ${g.takes === 'product' ? 'product shots' : 'lifestyle photos'}`);
+        // (e2) A product row's or spec's still: its product's own, one colourway where the product has enough of it.
+        if (j.job === 'product' && still && own?.size && !own.has(still)) sayIn(tag, `${label}: a still shows another product's picture`);
+        if (j.job !== 'gif') continue;
+        const pool = Object.values(reads).filter(r => r.kind === 'product').length;
+        if (gif) decided.gifs++;
+        // (f1) Every GIF slot moves when the brief has the pictures for it.
+        if (pool >= 2 && (gif?.length ?? 0) < 2) sayIn(tag, `${label}: its GIF slot (${j.slot}) has ${gif?.length ?? 0} frames`);
+        if (!gif) continue;
+        // (f2) A header's GIF: one family -- product shots of one type, none a close-up.
+        if (j.shows === 'family') {
+          const types = new Set(gif.map(f => reads[f]?.type?.replace(/s$/, '')).filter(Boolean));
+          if (gif.some(f => kindOf(f) !== 'product')) sayIn(tag, `${label}: its GIF mixes lifestyle photos into the product family`);
+          if (types.size > 1) sayIn(tag, `${label}: its GIF mixes product types (${[...types].join(', ')})`);
+          if (gif.some(f => reads[f]?.view === 'detail')) sayIn(tag, `${label}: its GIF shows a close-up, not a product's main shot`);
+        }
+        // (f3) A product row's or spec's GIF: that product's own pictures only.
+        if (j.shows === 'product' && own?.size && gif.some(f => !own.has(f))) sayIn(tag, `${label}: its GIF shows another product's pictures`);
+        // (f4) No two GIFs of an email show the same frames.
+        const sig = [...gif].sort().join('|');
+        if (gifSeen.has(sig)) sayIn(tag, `${label}: its GIF repeats another section's frames`);
+        gifSeen.add(sig);
       }
     }
     decided.off += parts.filter(p => p.off).length;
