@@ -158,3 +158,57 @@ export function takesOf(p: EmailPart, slot: { id: string; wants?: string; box: n
   if (gif) return gif.takes;
   return slot.wants === 'product' ? 'product' : slot.wants === 'lifestyle' ? 'lifestyle' : 'any';
 }
+
+export type TextRole = 'headline' | 'eyebrow' | 'line' | 'paragraph' | 'offer' | 'callout' | 'button';
+/** Each text slot of a section and what it is, read off the template as describeSection reads the section: a button
+ *  (a button field, or a short line that calls to act), a callout (a spec's labels round its product), an offer (a
+ *  reduction or a price), the headline (its biggest line), an eyebrow (a short line set above the headline, smaller),
+ *  a paragraph (room for a sentence or more), else a line. Copies of a line (a GIF's frames, stacked) share its role. */
+export function textRolesOf(p: EmailPart): { field: string; role: TextRole; chars: string }[] {
+  const s = cdpSectionOf(p), d = cdpDesign(p.design);
+  if (!s || !d) return [];
+  const box = new Map((d.slots ?? []).filter(sl => sl.kind === 'text').map(sl => [sl.id, sl]));
+  const all = (s.texts ?? []).filter(t => t.chars.trim());
+  const what = describeSection(p);
+  const isButton = (t: typeof all[number]) => t.role === 'cta' || isButtonField(t.field) || /(^|\/)button/i.test(t.field)
+    || (words(t.chars) <= 5 && CTA.test(t.chars.trim()));
+  // (In a spec, its labels round the product are its callouts first: four labels of one size had the first taken for the
+  // headline, and the product's name set among its features.)
+  const products0 = (d.slots ?? []).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
+    && sl.box[1] + sl.box[3] / 2 >= s.top && sl.box[1] + sl.box[3] / 2 < s.top + s.height).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
+  const round = (t: typeof all[number], main?: typeof products0[number]) => {
+    const b = box.get(t.field)?.box; if (!main || !b || words(t.chars) > 7) return false;
+    const [x, y, w, h] = main.box, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
+    return cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3
+      && !(cx > x + w * 0.2 && cx < x + w * 0.8 && cy > y + h * 0.2 && cy < y + h * 0.8);
+  };
+  const specMain = what.role === 'product-spec' ? products0[0] : undefined;
+  const copy = all.filter(t => !isButton(t) && !round(t, specMain));
+  const biggest = Math.max(0, ...copy.map(t => t.size ?? 0));
+  const head = copy.find(t => (t.size ?? 0) === biggest);
+  const headBox = head && box.get(head.field)?.box;
+  // A spec's callouts, as describeSection counts them: short labels round its product picture.
+  const products = (d.slots ?? []).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
+    && sl.box[1] + sl.box[3] / 2 >= s.top && sl.box[1] + sl.box[3] / 2 < s.top + s.height).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
+  const main = what.role === 'product-spec' ? products[0] : undefined;
+  const callout = (t: typeof all[number]) => {
+    const b = box.get(t.field)?.box; if (!main || !b || (t === head && !round(t, specMain)) || words(t.chars) > 7) return false;
+    const [x, y, w, h] = main.box, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
+    return cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3
+      && !(cx > x + w * 0.2 && cx < x + w * 0.8 && cy > y + h * 0.2 && cy < y + h * 0.8);
+  };
+  return all.map(t => {
+    const b = box.get(t.field)?.box;
+    const role: TextRole = isButton(t) ? 'button' : callout(t) ? 'callout'
+      : /\d+\s*%\s*off|\bup\s+to\b|\bsave\b|\$\s?\d/i.test(t.chars) ? 'offer'
+      : head && t.chars === head.chars ? 'headline'
+      : headBox && b && b[1] + b[3] <= headBox[1] + 5 && words(t.chars) <= 5 ? 'eyebrow'
+      : (box.get(t.field)?.max ?? 0) >= 60 || words(t.chars) >= 10 ? 'paragraph' : 'line';
+    return { field: t.field, role, chars: t.chars };
+  });
+}
+
+/** A board's own words that belong to no campaign -- the house's labels -- may stay where the brief has nothing for
+ *  them; anything else a board says (another brand's product, its offer, its line) never does. */
+export const houseWords = (s: string) => /^(shop( now| all)?|new arrivals?|more new arrivals|just in|all[- ]new( from)?|new( arrival)?|featured|top picks|gearhead top picks|shop the collection|learn more|explore|discover more|see more|sale|men'?s|women'?s|kids)[.!]?$/i
+  .test(s.replace(/[\u2028\n]+/g, ' ').replace(/\s+/g, ' ').trim());

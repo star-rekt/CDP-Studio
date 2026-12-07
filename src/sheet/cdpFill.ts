@@ -14,7 +14,7 @@ import type { Sheet, FileRead, EmailPart } from './types';
 import { briefAssetOf, type BriefAsset, type Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
-import { gifSlotsOf, takesOf } from '../render/templates/cdp-campaigns/understand';
+import { gifSlotsOf, takesOf, textRolesOf, describeSection, houseWords, type TextRole } from '../render/templates/cdp-campaigns/understand';
 import { readCdpBrief } from '../model/cdpBrief';
 import { PAID_SIZES, cplpIndex, cplpRoot, sharedRootOf } from '../render/templates/cdp-campaigns/cplpIds';
 import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpSections, cdpDesign, slotWants, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
@@ -292,8 +292,22 @@ function emailDesign(shots: number[], notes: string[]): string | undefined {
 }
 
 /** `only`: one email switched to another design (the Design menu) -- that email refilled into it, the rest untouched. */
-export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, FileRead>, library: UserMedia[],
+/** A section's name for a note ("Sale banner"). */
+const ROLE_NOTE = (name: string) => `The ${name.split(' · ')[0].toLowerCase()} section`;
+
+/** A reading with its empty fields taken as missing (the reader leaves "" for what a brief doesn't give): so every
+ *  fallback after one is reached ("Shop Now" for a product with no button of its own, not an empty button). */
+function blankless(c: Content): Content {
+  const v = (x?: string) => x?.trim() ? x : undefined;
+  return { ...c, headline: v(c.headline), subheadline: v(c.subheadline), intro: v(c.intro), about: v(c.about), cta: v(c.cta),
+    subject: v(c.subject), preview: v(c.preview), tagline: v(c.tagline), offer: v(c.offer),
+    closer: c.closer && { title: v(c.closer.title), line: v(c.closer.line), body: v(c.closer.body), cta: v(c.closer.cta) },
+    products: c.products.map(x => ({ ...x, line: v(x.line), body: v(x.body), cta: v(x.cta), variant: v(x.variant), sku: v(x.sku) })) };
+}
+
+export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, FileRead>, library: UserMedia[],
   only?: { asset: string; design: string }): { sheet: Sheet; notes: string[] } {
+  const content = blankless(given);
   const notes: string[] = [];
   const brand = content.brand || '';
   const files = library.filter(m => (sheet.media ?? []).includes(m.id));
@@ -327,8 +341,13 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
   const cta = content.cta || undefined;
   // The copy the brief gives one kind of asset (a PLP card's headline, the paid posts' caption): that asset's own,
   // before the campaign's. A story's frames and a product's lines are placed by their own rules.
-  const lineFor = (k: BriefAsset, role: string) => (content.copy ?? [])
-    .find(l => l.for === k && l.role === role && !/frame|slide|product|block \d|card \d/i.test(l.part ?? ''))?.text;
+  // (Never a line the brief places in another part -- a product block, a story frame, a card, the closer: Rossignol's
+  // header took its closer's "Shop All Rossignol" -- and the header's own first.)
+  const lineFor = (k: BriefAsset, role: string) => {
+    const all = (content.copy ?? []).filter(l => l.for === k && l.role === role
+      && !/frame|slide|product|block|card|closer|clos|footer|grid|banner|section|row|secondary/i.test(l.part ?? ''));
+    return (all.find(l => /hero|header|top|main|lead|opening/i.test(l.part ?? '')) ?? all.find(l => !l.part) ?? all[0])?.text;
+  };
   const ownOf = (format: string) => {
     const k = briefAssetOf(format);
     const ks: BriefAsset[] = k === 'paid-social' ? ['paid-social', 'social'] : k === 'story' ? ['story'] : k === 'other' ? [] : [k];
@@ -351,6 +370,12 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
       else if ((sl === sub || /subhead/.test(sl.key) && inHero(sl)) && subline) texts[key] = fit(subline, words, notes);
       else if (sl === para && paraCopy) texts[key] = fit(paraCopy, words, notes);
       else if (sl.button && inHero(sl) && /^plp/.test(a.format)) texts[key] = own.cta ?? cta ?? 'Shop Now';
+      // A template's own placeholder for campaign copy, wherever on the page (the LP's in-grid campaign card says
+      // "Subheader"): the brief's copy for that role.
+      // (No copy of the brief's for it: emptied -- a "Subheader" never shows.)
+      else if (/^head(line|er)$/i.test(words.trim())) texts[key] = headline ? fit(headline, words, notes) : '';
+      else if (/^sub-?head(er|line)?$/i.test(words.trim())) texts[key] = subline ? fit(subline, words, notes) : '';
+      else if (/^body( copy)?$/i.test(words.trim())) texts[key] = paraCopy ? fit(paraCopy, words, notes) : '';
       else if (other(words)) {
         if (words.replace(BRANDS, '').trim().length <= 2) texts[key] = brand;
         else if (words.length > 60) { const about = paraCopy; texts[key] = about ? fit(about, words, notes) : '';
@@ -462,8 +487,77 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         else if (own) { /* the brand's own board: its own words stay */ }
         else { p.off = true; notes.push('The email\u2019s copy line was turned off: the brief has no intro for it (Sections panel turns it back on).'); continue; }
       }
+      // What each of its text slots says, by the section's role and the slot's (understand.ts): the brief's own words for
+      // what it is -- never a line meant for another part -- and a section the brief has nothing true for is turned off.
+      const what = describeSection(p), decided = new Map<string, string | undefined>();
+      const roles = textRolesOf(p);
+      const set = (r: TextRole, values: (string | undefined)[]) => {
+        const groups = [...new Map(roles.filter(x => x.role === r).map(x => [x.chars, x])).values()];
+        groups.forEach((g, n) => { for (const x of roles.filter(y => y.role === r && y.chars === g.chars)) decided.set(x.field, values[n]); });
+      };
+      // The header's headline, always the brief's own words: its header line, else its headline, its subject, its closing
+      // line, any email headline it gives, its first product, its brand -- never left empty.
+      const headline = own.headline ?? content.headline ?? content.subject ?? content.closer?.title ?? emailLine('headline')
+        ?? content.products[0]?.name ?? brand, sub = own.sub ?? content.subheadline, intro = content.intro;
+      const closer = content.closer;
+      const specProduct = what.role === 'product-spec' ? content.products.find(x => x.features?.length) ?? content.products[0] : undefined;
+      let off = '';
+      if (what.role === 'header') {
+        set('headline', [headline]); set('eyebrow', [content.tagline]); set('offer', [content.offer]);
+        set('line', [sub, intro && intro !== sub ? intro : undefined]);
+        set('paragraph', [roles.some(x => x.role === 'line') ? intro : intro ?? sub]);
+        set('button', [own.cta ?? cta ?? `Shop ${brand}`.trim()]);
+      } else if (what.role === 'product-row' && prod) {
+        set('headline', [prod.name]); set('line', [prod.line]); set('paragraph', [prod.body ?? prod.line]); set('eyebrow', [brand]);
+        set('offer', []);
+        // Two buttons: a men's and a women's where the brief's files show the product in both, else its own and the
+        // brand's -- never the same words twice.
+        const gender = new Set(filesFor(prod).map(m => (reads[m.id]?.variant ?? '').toLowerCase()).map(v => /^wom/.test(v) ? 'w' : /^men/.test(v) ? 'm' : ''));
+        set('button', gender.has('m') && gender.has('w') ? ["Shop Men's", "Shop Women's"] : [prod.cta ?? 'Shop Now', `Shop All ${brand}`.trim()]);
+      } else if (what.role === 'product-grid') {
+        set('button', [parts.some(x => !x.off && cdpSectionOf(x)?.kind === 'cta') ? 'Shop Now' : closer?.cta ?? `Shop All ${brand}`.trim()]);
+      } else if (what.role === 'product-spec' && specProduct) {
+        // A spec: its product's features as its callouts, as the brief lists them ("ENDUROedge / 2.2mm 48-Rockwell steel
+        // edges"); a brief listing none, a placeholder in each (the user: "if not callouts then placeholder is fine").
+        // Each callout as long as its room on the board allows: a feature's name and its detail where they fit (a quarter
+        // over the board's own words at most), else its name -- callouts are set freely round the product and can't push
+        // one another, so a long one runs into the next.
+        const groups = [...new Map(roles.filter(x => x.role === 'callout').map(x => [x.chars, x])).values()];
+        const feats = specProduct.features ?? [];
+        if (!feats.length) notes.push(`${specProduct.name}: the brief lists no features for its spec section -- its callouts are placeholders`);
+        set('callout', groups.map((g, i) => { const f = feats[i]; if (!f) return `[Feature ${i + 1}]`;
+          const room = g.chars.replace(/\s+/g, ' ').trim().length * 1.25;
+          return f.value && `${f.name} ${f.value}`.length <= room ? `${f.name}\n${f.value}` : f.name; }));
+        set('headline', [specProduct.name]); set('line', [specProduct.line]); set('paragraph', [specProduct.body]); set('offer', []);
+        set('button', [specProduct.cta ?? `Shop the ${specProduct.name}`]);
+      } else if (what.role === 'sale-banner') {
+        if (!content.offer) off = 'the brief has no offer for its sale banner';
+        set('offer', [content.offer]); set('headline', [content.tagline ?? brand]); set('eyebrow', [brand]); set('line', [sub]);
+        set('button', [own.cta ?? cta ?? 'Shop Now']);
+      } else if (what.role === 'banner') {
+        const body = closer?.body ?? content.about ?? intro;
+        if (!closer?.title && !body && !headline) off = 'the brief has no copy for its banner';
+        set('headline', [closer?.title ?? headline]); set('line', [closer?.line ?? sub]); set('paragraph', [body]); set('eyebrow', [brand]);
+        set('offer', [content.offer]); set('button', [closer?.cta ?? `Shop All ${brand}`.trim()]);
+      } else if (what.role === 'body-copy') {
+        const body = intro ?? content.about ?? closer?.body;
+        if (!body) off = 'the brief has no intro for its body copy';
+        set('paragraph', [body]); set('line', [body === intro ? undefined : sub]); set('headline', [closer?.title]); set('offer', []);
+        set('button', [own.cta ?? cta ?? 'Shop Now']);
+      } else if (what.role === 'button') {
+        set('button', [closer?.cta ?? (closer?.title && /^shop\b/i.test(closer.title) ? closer.title : undefined) ?? `Shop All ${brand}`.trim()]);
+        set('headline', [closer?.title && !/^shop\b/i.test(closer.title) ? closer.title : undefined]); set('line', [closer?.line]);
+      }
+      if (off) { p.off = true; notes.push(`${ROLE_NOTE(what.name)} was turned off: ${off} (Sections panel turns it back on).`); continue; }
       for (const t of s.texts ?? []) {
         const key = `${id}/${t.field}`;
+        // Decided: the brief's words, fitted -- or, where the brief has none, the board's only if they're the house's own
+        // label ("Shop Now", "New Arrivals"); another campaign's words go.
+        if (decided.has(t.field)) {
+          const v = decided.get(t.field);
+          texts[key] = v ? fit(v, t.chars, notes) : houseWords(t.chars) ? t.chars : '';
+          continue;
+        }
         const said = built.texts[key];
         if (said) { texts[key] = fit(said, t.chars, notes); continue; }
         // Its button: the product's own call to action, else "Shop Now" (never another product's name).
@@ -474,8 +568,12 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         // The closer's button: the brief's, else "Shop All <brand>".
         if (button && /^shop\s+all\b/i.test(t.chars)) { texts[key] = content.closer?.cta ?? `Shop All ${brand}`; continue; }
         // Another brand's name in the campaign's own copy becomes the brief's brand.
-        if (['hero', 'products', 'cta', 'section', 'copy'].includes(s.kind) && brand && BRANDS.test(t.chars) && !new RegExp(`\\b${brand}\\b`, 'i').test(t.chars))
+        // (Its nav and footer too: a board's own "Shop POC" is the campaign's brand's.)
+        if (['hero', 'products', 'cta', 'section', 'copy', 'nav', 'footer'].includes(s.kind) && brand && BRANDS.test(t.chars) && !new RegExp(`\\b${brand}\\b`, 'i').test(t.chars))
           texts[key] = t.chars.replace(BRANDS, brand);
+        // Anything else in a section of the campaign's (not the nav, not the footer) that nothing above decided: the
+        // board's words only if they're the house's own label; another campaign's never stay.
+        else if (!['nav', 'footer', 'notes'].includes(s.kind) && !(key in texts && texts[key] !== t.chars) && !houseWords(t.chars)) texts[key] = '';
       }
       const slots = pictureSlots(p);
       if (!slots.length) continue;
@@ -500,6 +598,12 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         slots.forEach(sl => { const m = takesOf(p, sl) === 'lifestyle' && sl.box[2] >= (cdpDesign(p.design)?.size[0] ?? 1200) * 0.9
           ? pickLife(sl.box[2] / sl.box[3] > 1.2 ? 'landscape' : 'portrait') ?? mine[k++ % Math.max(1, mine.length)] : mine[k++ % Math.max(1, mine.length)];
           if (m) assign[`${id}/${sl.id}`] = m.id; });
+      } else if (what.role === 'product-spec' && specProduct) {
+        // A spec: its product's own shots where it takes a product, a lifestyle photo behind.
+        const mine = filesFor(specProduct).filter(m => kind(m) === 'product').sort((x, y) => +x.tags.includes('angle') - +y.tags.includes('angle'));
+        let k = 0;
+        slots.forEach(sl => { const m = takesOf(p, sl) === 'product' && mine.length ? mine[k++ % mine.length] : pickLife(sl.box[2] / sl.box[3] > 1.2 ? 'landscape' : 'portrait');
+          if (m) assign[`${id}/${sl.id}`] = m.id; });
       } else if (s.kind === 'hero') {
         // The header: its biggest picture a lifestyle photo, the plan's header (never a product shot as the header, the user,
         // 2026-12-02); its other slots as each wants (the Figma slot map, or a designer's call, slotWants) -- a photo slot
@@ -509,7 +613,9 @@ export function cdpFill(sheet: Sheet, content: Content, reads: Record<string, Fi
         const ofProducts = content.products.map(x => productFiles(x, files, reads, []).find(m => kind(m) === 'product')).filter((m): m is UserMedia => !!m);
         let lifeSlots = 0, productSlots = 0;
         slots.forEach(sl => {
-          const m = sl !== slots[0] && slotWants(p.design, sl) === 'product' && ofProducts.length ? ofProducts[productSlots++ % ofProducts.length]
+          // (What it takes from understand.ts: a slot as wide as the email is a backdrop -- a lifestyle photo, even where
+          // the board draws a cut-out there; a product shot would cover the header, nothing being cut out unasked.)
+          const m = sl !== slots[0] && takesOf(p, sl) === 'product' && ofProducts.length ? ofProducts[productSlots++ % ofProducts.length]
             : (lifeSlots++ === 0 ? planned(plan?.email.header, 'lifestyle') : undefined) ?? pickLife(shape(sl.box[2], sl.box[3]));
           if (m) assign[`${id}/${sl.id}`] = m.id;
         });
