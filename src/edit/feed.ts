@@ -29,6 +29,8 @@ export type Feed = {
   logo(dark: boolean, slot?: string): string | undefined;
   /** A GIF slot's GIF, from the frames the fill chose for it (gifAssign), or nothing. */
   gif?(slot: string): GifRecipe | undefined;
+  /** Whether the fill chose a file for the slot (assign) -- not dealt one. */
+  assigned?(slot: string): boolean;
 };
 
 /** The campaign's own files and its assets' order, given by whoever draws the campaign. */
@@ -99,6 +101,7 @@ export function briefFeed(library: UserMedia[], files: string[], order: string[]
     photo: slot => chosen(slot) ?? (/\/(panel|ground|product|collage|text-container)\//.test(slot) ? undefined : deal(photos, slot)),
     product: slot => chosen(slot) ?? deal(main.length ? main : products, slot),
     isProduct: src => { const m = library.find(x => x.file === src); return !!m && kindOf(m) === 'product'; },
+    assigned: slot => !!chosen(slot),
     whole: slot => { const m = assign[slot] ? library.find(x => x.id === assign[slot]) : undefined; return !!m && kindOf(m) === 'product'; },
     // An uploaded logo can't be recoloured, so one made for the ground comes first, then a vector.
     logo: dark => [...logos].sort((a, b) =>

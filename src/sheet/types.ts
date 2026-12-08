@@ -96,6 +96,22 @@ export type Sheet = {
   /** The CDP fill's GIF frames for a GIF slot (understand.ts gifSlotsOf), by slot id: what the slot animates until a
    *  designer makes its GIF their own or sets it back to a picture. */
   gifAssign?: Record<string, string[]>;
+  /** The campaign understood (server/campaign.ts) and composed (compose.ts): its emails' stories and every asset's
+   *  content, laid out into whatever design is picked -- no call after Create. */
+  layout?: { campaign: import('../../server/campaign').Campaign;
+    /** The email as a story (compose.ts): its blocks, their content, the style each is shown in. */
+    composition?: import('./compose').Composition;
+    /** Words typed by hand into a block, by role: they follow the block through restyles. */
+    overrides?: Record<string, Record<string, string>>;
+    /** Each text slot's brief's own words, where Claude's version is shown (the Copy panel's "Brief's original"). */
+    briefText?: Record<string, string>;
+    /** Pictures picked, cropped or made into a GIF by hand, by block (or asset) -- photos and product pictures in their
+     *  order: they follow it into any style (compose.ts). */
+    hand?: Record<string, { life: (HandPic | null)[]; product: (HandPic | null)[] }>;
+    /** The document's file numbers' media ids (#n is fileIds[n]), as the campaign was read. */
+    fileIds?: string[];
+    /** Blocks the designer removed from an email (by block, as `hand` is keyed): never put back by a restyle. */
+    removed?: string[] };
   /** A CDP email's picture edits for a design it was changed away from (`<asset>@<design>`): back when it's picked
    *  again (cdpFill.ts `carryDesignPictures`). */
   designStash?: Record<string, { pic: Record<string, import('../edit/store').Pic>; gif: Record<string, import('../gif/recipe').GifRecipe> }>;
@@ -174,3 +190,6 @@ export type FileRead = { id: string; kind: FileKind; product?: string; variant?:
   type?: string;
   /** The whole product, another angle of it, a close-up, or in use. */
   view?: 'whole' | 'angle' | 'detail' | 'in-use' | '' };
+
+/** A picture done by hand, carried with its block (compose.ts). */
+export type HandPic = { pic?: import('../edit/store').Pic; gif?: import('../gif/recipe').GifRecipe };

@@ -32,13 +32,16 @@ export function emailPictures(o: {
 }) {
   const { reads } = o;
   const kind = (m: UserMedia) => reads[m.id]?.kind ?? (m.kind === 'photo' ? 'lifestyle' : m.kind);
-  const viewOf = (m: UserMedia) => reads[m.id]?.view || (m.tags.includes('angle') ? 'angle' : 'whole');
+  // (A catalogue SKU's main shot is its whole product; its numbered angles the rest -- whatever the reader called them.)
+  const viewOf = (m: UserMedia) => m.tags.includes('main') ? 'whole' : reads[m.id]?.view || (m.tags.includes('angle') ? 'angle' : 'whole');
   const RANK: Record<string, number> = { whole: 0, angle: 1, detail: 2, 'in-use': 3 };
   // One of each colourway first, then the next of each: a GIF and a row show the product's range, not one colourway's
   // close-ups.
+  // (A catalogue shot is its SKU's: its style code, then its colourway.)
+  const codeOf = (m: UserMedia) => m.name.toUpperCase().match(/\b([A-Z]{3}[A-Z0-9]{4})(?=-|\))/)?.[1] ?? '';
   const spread = (list: UserMedia[]) => {
     const by = new Map<string, UserMedia[]>();
-    for (const m of list) { const k = (reads[m.id]?.variant ?? '').toLowerCase(); by.set(k, [...(by.get(k) ?? []), m]); }
+    for (const m of list) { const k = `${codeOf(m)}|${(reads[m.id]?.variant ?? '').toLowerCase()}`; by.set(k, [...(by.get(k) ?? []), m]); }
     const out: UserMedia[] = [];
     for (let i = 0; out.length < list.length; i++) for (const l of by.values()) if (l[i]) out.push(l[i]);
     return out;
@@ -115,7 +118,7 @@ export function emailPictures(o: {
     }
     // Its stills: one SKU -- the main colourway's, one of each view first (whole, angle, close-up: never two of its whole
     // shot side by side while it has another view), then its repeats, then the other colourways'.
-    const all = mine ? shotsOf(mine) : [], vr = (m: UserMedia) => (reads[m.id]?.variant ?? '').toLowerCase();
+    const all = mine ? shotsOf(mine) : [], vr = (m: UserMedia) => `${codeOf(m)}|${(reads[m.id]?.variant ?? '').toLowerCase()}`;
     const main = all[0] && vr(all[0]), sku = all.filter(m => vr(m) === main);
     const firsts = sku.filter((m, i) => sku.findIndex(x => viewOf(x) === viewOf(m)) === i);
     const stills = [...firsts, ...sku.filter(m => !firsts.includes(m)), ...all.filter(m => vr(m) !== main)];

@@ -9,7 +9,7 @@
  *   - its colour swatches (the lab's swatch strip).
  *  Its role, then a plain list of what it holds: "Product spec · SKU image, 4 callouts, button". */
 import type { EmailPart } from '../../../sheet/types';
-import { cdpDesign, cdpSectionOf, cdpGroupOf, isButtonField, cdpSections } from './sections';
+import { cdpDesign, cdpSectionOf, cdpGroupOf, isButtonField, cdpSections, cdpVisibleBox, cdpLayerShows } from './sections';
 
 export type SectionRole = 'nav' | 'header' | 'product-row' | 'product-grid' | 'product-spec' | 'sale-banner' | 'banner'
   | 'split-banner' | 'body-copy' | 'button' | 'footer' | 'section';
@@ -62,13 +62,17 @@ function textStyleOf(design: string, field: string): TextStyle | undefined {
 
 /** A design's type scale, read off all its sections' copy (not its nav or footer): its body face -- the one its
  *  roomiest text (the most characters) is set in -- and its display face, the one its biggest text is set in when that
- *  isn't the body face. A headline is display type; a paragraph is body type with room for a sentence or more. */
-function typeScaleOf(design: string): { body: string; display?: string } {
-  const all = cdpSections(design).filter(s => !['nav', 'footer', 'notes'].includes(s.kind))
+ *  isn't the body face (a design in one face: display by size). A headline is display type; a paragraph is body type
+ *  with room for a sentence or more. */
+function typeScaleOf(design: string): { body: string; display?: string; bodySize: number; standout?: number } {
+  const all = cdpSections(design).filter(s => !['nav', 'footer', 'notes', 'strip'].includes(s.kind))
     .flatMap(s => (s.texts ?? []).map(t => textStyleOf(design, t.field))).filter((t): t is TextStyle => !!t && !t.button);
-  const body = [...all].sort((a, b) => b.max - a.max)[0]?.family ?? '';
+  const roomiest = [...all].sort((a, b) => b.max - a.max)[0], body = roomiest?.family ?? '';
   const big = [...all].sort((a, b) => b.size - a.size)[0];
-  return { body, display: big && big.family !== body ? big.family : undefined };
+  // (One face: its biggest text is display when it stands well over the next size down.)
+  const next = [...new Set(all.map(t => t.size))].sort((a, b) => b - a)[1] ?? 0;
+  return { body, display: big && big.family !== body ? big.family : undefined, bodySize: roomiest?.size ?? 0,
+    standout: big && next && big.size >= next * 1.6 ? big.size : undefined };
 }
 
 /** What a text slot is by its type alone: a button, display type, a paragraph (body type, two lines or room for a
@@ -78,12 +82,18 @@ function textClassOf(design: string, t: TextStyle): TextClass {
   if (t.button) return 'button';
   const scale = typeScaleOf(design);
   if (scale.display && t.family === scale.display) return 'display';
+  // (A design set in one face: its display type is by size -- well over its body text's.)
+  // (Only in a single-frame asset -- a card, a social: in an email, a spec's callouts are bigger than its body too.)
+  if (!scale.display && design.startsWith('asset:') && ((scale.bodySize && t.size >= scale.bodySize * 1.6) || (scale.standout && t.size >= scale.standout))) return 'display';
   if (t.family === scale.body && (t.lines >= 2 || t.max >= 40)) return 'paragraph';
   return t.lines <= 1 && t.max <= 32 ? 'label' : 'line';
 }
 
 type Box = number[];
 const words = (s = '') => s.trim().split(/\s+/).filter(Boolean).length;
+/** A design's slots by where each shows on the board (cut by the frames that clip it); those that show nowhere left out. */
+const seen = (d: NonNullable<ReturnType<typeof cdpDesign>>) => (d.slots ?? []).map(sl => ({ ...sl, box: cdpVisibleBox(d, sl.id) }))
+  .filter((sl): sl is typeof sl & { box: number[] } => !!sl.box);
 const count = (n: number, one: string, many = `${one}s`) => n === 1 ? `${one}` : `${n} ${many}`;
 
 export function describeSection(p: EmailPart): { role: SectionRole; name: string; holds: string[] } {
@@ -95,7 +105,8 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
   const inside = (b: Box) => { const mid = b[1] + b[3] / 2; return b[3] > s.height * 1.5 ? b[1] >= top - 1 && b[1] < bottom : mid >= top && mid < bottom; };
   // Copies in one place are one thing: a GIF's frames (stacked pictures) and their words.
   const same = (a: Box, b: Box) => a.every((v, i) => Math.abs(v - b[i]) < 2);
-  const slots = (d.slots ?? []).filter(sl => inside(sl.box));
+  // (Each by where it shows on the board: cut by the frames that clip it; one that shows nowhere isn't the section's.)
+  const slots = seen(d).filter(sl => inside(sl.box));
   const stacks = new Map<string, number>();
   // A GIF's frames are copies of one picture: stacked in its place, or laid out in a strip off the email's edge, the
   // same size and height as the one inside it.
@@ -108,7 +119,17 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
   // Each text by its type (textClassOf): a button, display type (its headline: the biggest), a paragraph...
   const cls = (sl: typeof texts[number]) => { const st = textStyleOf(p.design, sl.id); return st ? textClassOf(p.design, st) : 'line'; };
   const buttons = texts.filter(t => cls(t) === 'button'), copy = texts.filter(t => cls(t) !== 'button');
-  const display = copy.filter(t => cls(t) === 'display'), biggest = Math.max(0, ...display.map(t => t.size ?? 0));
+  // (A callout -- a short label round the section's product picture -- is never its headline, whatever its type, as
+  // textRolesOf reads it.)
+  const mainPic = pics.filter(pc => takesOf(p, pc) === 'product').sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0];
+  // A short label round a picture: near it (within a third of its size of its edge), off its middle (outside its middle
+  // 60%, across or down), as a product's spec is -- round the picture's whole frame, not the part a clipping frame shows.
+  const roundOf = (pic?: (typeof pics)[number]) => (t: typeof texts[number]) => { if (!pic || words(t.words) > 7) return false;
+    const [x, y, w, h] = (d.slots ?? []).find(sl => sl.id === pic.id)?.box ?? pic.box, cx = t.box[0] + t.box[2] / 2, cy = t.box[1] + t.box[3] / 2;
+    return cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3 && !(cx > x + w * 0.2 && cx < x + w * 0.8 && cy > y + h * 0.2 && cy < y + h * 0.8); };
+  const round = roundOf(mainPic);
+  const rounds = copy.filter(round).length;
+  const display = copy.filter(t => cls(t) === 'display' && !(round(t) && rounds >= 3)), biggest = Math.max(0, ...display.map(t => t.size ?? 0));
   const headline = display.find(t => (t.size ?? 0) === biggest);
   // An offer: a reduction or a price ("Up to 40% off", "$129") -- not any % ("50% Cedar").
   const offer = copy.some(t => /\d+\s*%\s*off|\bup\s+to\b|\bsave\b|\$\s?\d/i.test(t.words ?? ''));
@@ -117,27 +138,22 @@ export function describeSection(p: EmailPart): { role: SectionRole; name: string
   const backdrop = pics.find(pc => big(pc.box));
   // A picture covering the whole section from another (the header's photo running on behind the next one).
   // (Not one under the whole email: that's the page's ground, not this section's.)
-  const under = !backdrop && (d.slots ?? []).some(sl => sl.kind === 'picture' && !inside(sl.box) && sl.box[0] <= 1 && sl.box[2] >= width * 0.9
+  const under = !backdrop && seen(d).some(sl => sl.kind === 'picture' && !inside(sl.box) && sl.box[0] <= 1 && sl.box[2] >= width * 0.9
     && sl.box[1] <= top + 2 && sl.box[1] + sl.box[3] >= bottom - 2 && sl.box[3] < d.size[1] * 0.8);
   const products = pics.filter(pc => pc !== backdrop && takesOf(p, pc) === 'product');
   const photos = pics.filter(pc => pc !== backdrop && takesOf(p, pc) !== 'product');
-  // Callouts: three or more short labels set round the section's biggest product picture -- near it (within a third of
-  // its size of its edge), each off its middle (outside its middle 60%, across or down), as a product's spec is.
+  // Callouts: three or more short labels set round the section's biggest product picture.
   const main = [...products].sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0];
-  const callouts = main ? copy.filter(t => t !== headline && words(t.words) <= 7 && (() => {
-    const [x, y, w, h] = main.box, cx = t.box[0] + t.box[2] / 2, cy = t.box[1] + t.box[3] / 2;
-    const near = cx >= x - w / 3 && cx <= x + w * 4 / 3 && cy >= y - h / 3 && cy <= y + h * 4 / 3;
-    const middle = cx > x + w * 0.2 && cx < x + w * 0.8 && cy > y + h * 0.2 && cy < y + h * 0.8;
-    return near && !middle;
-  })()) : [];
+  const callouts = main ? copy.filter(t => t !== headline && roundOf(main)(t)) : [];
   // Its colour swatches: a swatch strip (the lab's) in the section.
   const path = Object.keys(FRAMES).find(x => d.component in FRAMES[x]);
   const figma = path ? Object.entries(FRAMES[path]).find(([k]) => k.endsWith('_FIGMA'))?.[1] as Record<string, string> | undefined : undefined;
   const L = path ? LAYOUTS[path.replace(/[^/]+\.tsx$/, 'layout.json')]?.layers : undefined;
   const swatches = !!figma && !!L && Object.entries(figma).some(([k, n]) => /^swatches(-\d+)?$/.test(k) && L[n] && L[n].y >= top - 1 && L[n].y < bottom);
   // A photo the board fills a frame with (no slot of its own: the section's ground), as wide as the email.
-  const ground = under || !backdrop && !!L && Object.values(L).some(l => l.visible && (l.image || l.paints?.some(x => x.type === 'IMAGE'))
-    && l.y >= top - 2 && l.y + l.h <= bottom + 2 && big([l.x, l.y, l.w, l.h]));
+  // (One the board shows: not clipped away, not under its own solid panels.)
+  const ground = under || !backdrop && !!L && Object.entries(L).some(([id, l]) => l.visible && (l.image || l.paints?.some(x => x.type === 'IMAGE'))
+    && l.y >= top - 2 && l.y + l.h <= bottom + 2 && big([l.x, l.y, l.w, l.h]) && cdpLayerShows(d, id));
   const gif = [...stacks.values()].some(n => n > 1);
 
   const first = cdpSections(p.design).findIndex(x => !['notes', 'nav'].includes(x.kind)) === p.section;
@@ -191,6 +207,8 @@ export function gifSlotsOf(design: string): { slot: string; frames: number; take
   for (const [slot, n] of Object.entries(figma)) {
     const l = L[n];
     if (!l || !/(^|\/)(photo|background)(-\d+)?(\/|$)/.test(slot) || /button/i.test(slot) || !img(l) || !shown(n) || l.x >= W - 1) continue;
+    // (One its frame clips away shows nowhere: no GIF.)
+    if (!cdpVisibleBox(d, slot)) continue;
     // (A layer's own fill drawn again -- `<id>~image` -- is the same picture, whichever of the two is the slot.)
     const frames = order.filter(id => id !== n && !id.startsWith(`${n}~`) && !n.startsWith(`${id}~`) && img(L[id])
       && (near(L[id], l) || (L[id].x >= W - 1 && Math.abs(L[id].y - l.y) < 2 && Math.abs(L[id].w - l.w) < 2 && Math.abs(L[id].h - l.h) < 2)));
@@ -234,7 +252,9 @@ export function textRolesOf(p: EmailPart): { field: string; role: TextRole; char
   const cls = (t: typeof all[number]): TextClass => { const st = style.get(t.field); return st ? textClassOf(p.design, st) : 'line'; };
   // A spec's callouts: short labels round its biggest product picture.
   const what = describeSection(p);
-  const main = what.role === 'product-spec' ? (d.slots ?? []).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
+  // (Whether the picture shows goes by where it's seen; what's "round" it by its whole frame -- callouts are set round
+  // the product, not round the part of it a clipping frame lets show.)
+  const main = what.role === 'product-spec' ? seen(d).map(sl => ({ ...sl, box: (d.slots ?? []).find(x => x.id === sl.id)?.box ?? sl.box })).filter(sl => sl.kind === 'picture' && takesOf(p, sl) === 'product'
     && sl.box[1] + sl.box[3] / 2 >= s.top && sl.box[1] + sl.box[3] / 2 < s.top + s.height).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0] : undefined;
   const callout = (t: typeof all[number]) => {
     const b = style.get(t.field)?.box; if (!main || !b || cls(t) === 'button' || words(t.chars) > 7) return false;

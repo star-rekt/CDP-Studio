@@ -31,6 +31,10 @@ import { useEditApi } from '../edit/useEditApi';
 import { readBrief } from '../model/brief';
 import { readBriefWithAi, readContent, understandFiles } from '../ai/client';
 import { briefAssetOf, checkContent, contentFromReader, deliverableFormats, type Content } from '../model/briefContent';
+import { applyComposition, applyAssetContent, applyCampaign, checkComposition, composeRequest, storyOf } from '../sheet/compose';
+import { RULES } from '../sheet/contracts';
+import type { Composition } from '../sheet/compose';
+import type { Campaign } from '../../server/campaign';
 import { cdpFill, carryDesignPictures, cdpTwins, paidHasOwnCopy, unplacedLines, writtenPaidCopy } from '../sheet/cdpFill';
 import { logosForBrand, wordmarkLogos } from '../model/brandLogos';
 import { isCdpBrief, readCdpBrief, skusIn } from '../model/cdpBrief';
@@ -558,6 +562,14 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
     // lines by role, the closer's button, another brand's words replaced -- as Create filled the first one.
     if (cdpEmail) {
       const designId = emailVariant(sheet.templateId, variant, sendIndex)?.id ?? variant;
+      // A composed email (compose.ts): every block of its story restyled in the design's styles, its content kept -- no call.
+      if (storyOf(sheet, a.id)) {
+        // (The email's other assets of the same send -- its header -- take the design too, as the rules' path has them.)
+        void listUserMedia().catch(() => [] as UserMedia[]).then(library => setSheet(s => { if (!s) return s;
+          const next = applyComposition(s, library, { design: designId, asset: a.id });
+          return { ...next, assets: next.assets.map(x => x.id !== a.id && /^email-/.test(x.format) && x.scope.send === a.scope.send ? { ...x, variant, parts: undefined } : x) }; }));
+        return;
+      }
       void (async () => {
         let content = sheet.content;
         if (!content) try {
@@ -584,6 +596,11 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
       })();
       return;
     }
+    // Any other asset of a composed campaign (compose.ts): its content fitted into the design picked -- no call.
+    if (sheet.layout?.composition?.assets) {
+      void listUserMedia().catch(() => [] as UserMedia[]).then(library => setSheet(s => s && applyAssetContent(s, library, a.id, variant)));
+      return;
+    }
     setSheet(s => s && legacy(s, variant));
   };
   // Every other design change (and a CDP email whose brief couldn't be read): the brief's labels, as before.
@@ -600,8 +617,28 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             : PAID_SIZES.has(a.format) ? PAID_SIZES.has(x.format) && paidRoot(x.id) === paidRoot(a.id) : x.id === a.id)
           ? { ...x, variant, parts: x.id === a.id ? built?.parts : undefined } : x) };
   };
-  const setParts = (parts: EmailPart[] | undefined, assign?: Record<string, string>) => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
-    assets: s.assets.map(x => x.id === a.id ? { ...x, parts } : x), ...(assign ? { assign: { ...s.assign, ...assign } } : {}) }));
+  const setParts = (parts: EmailPart[] | undefined, assign?: Record<string, string>) => {
+    // A composed email (compose.ts): a section replaced in place by another style -- a new section where a block's was --
+    // is that block restyled: its content goes into the new style. Anything else (a section moved, hidden, added or
+    // removed) is kept as the designer left it; a block removed stays out of later restyles.
+    const comp = storyOf(sheet, a.id), cur = a.parts ?? [];
+    if (comp && parts) {
+      const blocks = new Set(comp.blocks.map(b => b.id)), had = new Set(cur.map(p => p.key)), has = new Set(parts.map(p => p.key));
+      const styles = { ...comp.styles }; let restyled = false;
+      // (A restyle keeps the count and puts a section with a new key -- or the design's own, keyless -- where a block was.)
+      if (parts.length === cur.length) parts.forEach((p, i) => { const was = cur[i];
+        if (was?.key && blocks.has(was.key) && !has.has(was.key) && !(p.key && had.has(p.key))) { styles[was.key] = `${p.design}:${p.section}`; restyled = true; } });
+      if (restyled) {
+        void listUserMedia().catch(() => [] as UserMedia[]).then(library => setSheet(s => s && applyComposition(s, library, { styles, asset: a.id })));
+        return;
+      }
+      const first = sheet.assets.find(x => x.format === 'email-body')?.id === a.id, keyOf = (b: string) => first ? b : `${a.id}#${b}`;
+      const gone = [...blocks].filter(b => had.has(b) && !has.has(b)).map(keyOf);
+      if (gone.length) setSheet(s => s && s.layout ? { ...s, layout: { ...s.layout, removed: [...new Set([...(s.layout.removed ?? []), ...gone])] } } : s);
+    }
+    setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
+      assets: s.assets.map(x => x.id === a.id ? { ...x, parts } : x), ...(assign ? { assign: { ...s.assign, ...assign } } : {}) }));
+  };
   const emailDesigns = /^email-/.test(format) && sendIndex >= 0 ? EMAIL_VARIANTS[sheet.templateId] ?? [] : [];
   const siteDesigns = SITE_VARIANTS[sheet.templateId]?.[format] ?? [];
   const designs = emailDesigns.length ? emailDesigns : siteDesigns;
@@ -1012,25 +1049,56 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
             if (got.said) lines.push(got.said);
           } catch (e) { lines.push(`The Figma logo library couldn\u2019t be searched: ${e instanceof Error ? e.message : String(e)}`); }
         }
-        // Which picture goes where: Claude as a classifier over the brief's products and its files (ids only, cached).
-        setStep('Planning which picture goes where…');
+        // The campaign understood (layer 1, server/campaign.ts) and composed (compose.ts): two calls, each kept -- every
+        // email's story and every other asset's content, checked against the rules and asked once more with what broke.
+        // Laid out on the rules' fill below; without them, the rules' fill stands, and says so.
+        let composed: { campaign: Campaign; composition: Composition; fileIds: string[] } | undefined;
+        try {
+          setStep('Reading the campaign: its brief, its files, its products…');
+          const files = library.filter(m => media.includes(m.id) && !m.tags.includes('preview')).map(m => ({ id: m.id, file: m.file, name: m.name }));
+          const r1 = await fetch('/ai/campaign', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ brief: text, files }) });
+          const campaign = r1.ok ? (await r1.json() as { campaign?: Campaign }).campaign : undefined;
+          if (campaign) {
+            setStep('Composing the emails and every asset…');
+            const { styles, assets } = composeRequest(sheet), formats = Object.fromEntries(sheet.assets.map(x => [x.id, x.format]));
+            const ask = async (fix?: { previous: Composition; problems: string[] }) => {
+              const r = await fetch('/ai/compose', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ campaign, styles, rules: RULES, assets, fix }) });
+              return r.ok ? (await r.json() as { composition?: Composition }).composition : undefined;
+            };
+            let composition = await ask();
+            const problems = composition ? checkComposition(composition, campaign, formats) : [];
+            if (composition && problems.length) composition = await ask({ previous: composition, problems }) ?? composition;
+            if (composition) {
+              composed = { campaign, composition, fileIds: files.map(f => f.id) };
+              if (composition.why) lines.push(`Composed: ${composition.why}`);
+              lines.push(...checkComposition(composition, campaign, formats).map(x => `Still to check: ${x}`));
+            }
+          }
+          if (!composed) lines.push('Claude couldn\u2019t compose the campaign: the rules\u2019 first pass stands.');
+        } catch (e) { lines.push(`Claude couldn\u2019t compose the campaign (${e instanceof Error ? e.message : String(e)}): the rules\u2019 first pass stands.`); }
+        // Which picture goes where without a composition: Claude's picture plan, else the rules.
         const planFiles = library.filter(m => media.includes(m.id)).map(m => ({ m, k: reads[m.id]?.kind ?? (m.kind === 'photo' ? 'lifestyle' : m.kind) }))
           .filter(x => x.k === 'lifestyle' || x.k === 'product')
           .map(({ m, k }) => ({ id: m.id, kind: k, product: reads[m.id]?.product, orientation: reads[m.id]?.orientation, about: reads[m.id]?.about }));
         let aiPlan: Sheet['aiPlan'];
-        if (planFiles.length) try {
+        if (!composed && planFiles.length) try {
+          setStep('Planning which picture goes where…');
           const r = await fetch('/ai/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
             products: content.products.map(p => p.name), featured: readCdpBrief(text).featured.length,
             stories: sheet.assets.filter(a => a.format === 'paid-social-story').length,
             formats: [...new Set(sheet.assets.map(a => a.format))], files: planFiles }) });
           if (r.ok) aiPlan = (await r.json()).plan;
         } catch { /* the rules place them */ }
-        if (!aiPlan) lines.push('Pictures placed by the rules (Claude couldn\u2019t plan them).');
+        if (!composed && !aiPlan) lines.push('Pictures placed by the rules (Claude couldn\u2019t plan them).');
         const filled = cdpFill({ ...sheet, content, aiPlan }, content, reads, library);
         sheet = filled.sheet;
         lines.push(...filled.notes);
-        // The paid posts, when the brief gives them no copy of their own: Claude writes it from the brief, marked.
-        if (sheet.assets.some(x => PAID_SIZES.has(x.format)) && !paidHasOwnCopy(content)) {
+        // The composition laid out on it: every email in its styles, every other asset in its design, one photo plan.
+        if (composed) sheet = applyCampaign({ ...sheet, layout: { campaign: composed.campaign, composition: composed.composition, overrides: {}, fileIds: composed.fileIds } }, library);
+        // The paid posts, when the brief gives them no copy of their own and the composition has none for them: Claude
+        // writes it from the brief, marked.
+        const paidComposed = !!composed && sheet.assets.some(x => PAID_SIZES.has(x.format) && !!composed!.composition.assets?.[x.id]);
+        if (!paidComposed && sheet.assets.some(x => PAID_SIZES.has(x.format)) && !paidHasOwnCopy(content)) {
           setStep('Writing the paid posts\u2019 copy…');
           try {
             const r = await fetch('/ai/paid-copy', { method: 'POST', headers: { 'content-type': 'application/json' },

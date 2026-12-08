@@ -18,7 +18,7 @@ import { takesOf, textRolesOf, describeSection, houseWords, slotJobsOf, type Tex
 import { emailPictures } from './cdpPictures';
 import { readCdpBrief } from '../model/cdpBrief';
 import { PAID_SIZES, cplpIndex, cplpRoot, sharedRootOf } from '../render/templates/cdp-campaigns/cplpIds';
-import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpSections, cdpDesign, slotWants, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
+import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpSections, cdpDesign, cdpVisibleBox, slotWants, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
 
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
 
@@ -215,7 +215,9 @@ export function pictureSlots(p: EmailPart) {
     const most = all.reduce((a, b) => overlap(b) > overlap(a) ? b : a, all[0]);
     return box[3] <= most.height * 1.5 ? most : all.find(x => box[1] >= x.top - 1 && box[1] < x.top + x.height);
   };
-  return (d?.slots ?? []).filter(sl => sl.kind === 'picture' && home(sl.box) === s)
+  // (Each by where it shows on the board -- cut by the frames that clip it; one that shows nowhere is no slot.)
+  return (d?.slots ?? []).map(sl => ({ ...sl, box: d ? cdpVisibleBox(d, sl.id) : sl.box })).filter((sl): sl is typeof sl & { box: number[] } => !!sl.box)
+    .filter(sl => sl.kind === 'picture' && home(sl.box) === s)
     .filter(sl => sl.box[0] >= -1 && sl.box[0] < (d?.size[0] ?? 1200))
     .sort((x, y) => y.box[2] * y.box[3] - x.box[2] * x.box[3]);
 }
@@ -309,9 +311,39 @@ function blankless(c: Content): Content {
     products: c.products.map(x => ({ ...x, line: v(x.line), body: v(x.body), cta: v(x.cta), variant: v(x.variant), sku: v(x.sku) })) };
 }
 
+/** A brief that lists its featured SKUs but names no product ("Product SKU list included": style numbers only, the
+ *  email "a product round-up ... the jackets and pants"): its products are those SKUs, each one product -- one style in
+ *  one colourway, its own catalogue shots its pictures (a row never mixes SKUs) -- ordered by kind, the kind with the
+ *  most SKUs first, as the file reader saw each one's main shot ("ski jackets"), and named by that kind in the brief's
+ *  own words where the brief uses them ("Ski Jacket"). A brief that names its products keeps them as named. (The rules'
+ *  own answer, for when Claude's composition can't be had: compose.ts.) */
+export function skuFamilies(content: Content, featured: { sku: string }[], files: UserMedia[], reads: Record<string, FileRead>, brief: string): Content {
+  if (content.products.length || featured.length < 2) return content;
+  const styleOf = (sku: string) => sku.toUpperCase().split('-')[0];
+  const kind = (m: UserMedia) => reads[m.id]?.kind ?? (m.kind === 'photo' ? 'lifestyle' : m.kind);
+  const shotsOf = (sku: string) => files.filter(m => kind(m) === 'product' && `${m.name} ${m.tags.join(' ')}`.toUpperCase().includes(styleOf(sku)));
+  const typeOf = (sku: string) => { const s = shotsOf(sku), main = s.find(m => m.tags.includes('main')) ?? s[0];
+    return ((main && reads[main.id]?.type) || s.map(m => reads[m.id]?.type).find(Boolean) || '').toLowerCase().trim(); };
+  const title = (t: string) => t.replace(/\b\w/g, c => c.toUpperCase());
+  // Its kind in the brief's words, one of it: "ski jackets" where the brief says "ski jacket".
+  const named = (t: string) => {
+    if (!t) return `${content.brand}`.trim();
+    const one = t.replace(/s$/, ''), head = one.split(/\s+/).pop()!;
+    // (The reader's words, as written: "c++ gear" or "jacket (insulated" match as text, never as a pattern.)
+    const lit = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const found = brief.match(new RegExp(`\\b(${lit(one).replace(/\s+/g, '\\s+')}|${lit(head)})\\b`, 'i'));
+    return title(found ? found[0].toLowerCase() : one);
+  };
+  const shot = featured.filter(f => shotsOf(f.sku).length);
+  const count = new Map<string, number>(); for (const f of shot) count.set(typeOf(f.sku), (count.get(typeOf(f.sku)) ?? 0) + 1);
+  const products = [...shot].sort((a, b) => (count.get(typeOf(b.sku)) ?? 0) - (count.get(typeOf(a.sku)) ?? 0))
+    .map(f => ({ name: named(typeOf(f.sku)), sku: f.sku }));
+  return { ...content, products };
+}
+
 export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, FileRead>, library: UserMedia[],
   only?: { asset: string; design: string }): { sheet: Sheet; notes: string[] } {
-  const content = blankless(given);
+  const content = skuFamilies(blankless(given), readCdpBrief(sheet.brief.text).featured, library.filter(m => (sheet.media ?? []).includes(m.id)), reads, sheet.brief.text);
   const notes: string[] = [];
   const brand = content.brand || '';
   const files = library.filter(m => (sheet.media ?? []).includes(m.id));
@@ -444,15 +476,58 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
     if (/^(plp-card|lp)-/.test(a.format)) frameTexts(a);
     if (a.format !== 'email-body') return { ...a, copy };
 
-    // An email: its sections from its design, its products' copy into them.
-    const products = content.products.slice(0, 8);
-    const design = only?.design ?? emailDesign(products.map(p => filesFor(p).filter(m => kind(m) === 'product').length), notes)
+    // An email, by the rules (a composed campaign's is laid out over this by compose.ts).
+    const products = content.products;
+    const design = only?.design
+      ?? emailDesign(products.map(p => filesFor(p).filter(m => kind(m) === 'product').length), notes)
       ?? cdpEmailFor(products.length) ?? (a.variant !== 'base' ? a.variant : DESIGNS.find(d => d.format === 'email-body')!.id);
     const built = cdpBriefEmail(design, a.id, { blocks: products.map(p => ({ title: p.name, tagline: p.line, body: p.body })),
       copy: { headline: own.headline ?? content.headline, subheadline: own.sub ?? content.subheadline, body: content.intro } });
     // (A design change keeps what was typed for the old design: its slots are its own, there if it's picked again.)
     if (!only) for (const k of Object.keys(texts)) if (k === a.id || k.startsWith(`${a.id}/`) || k.startsWith(`${a.id}~`)) delete texts[k];
-    const parts: EmailPart[] = (built.parts ?? cdpOwnParts(design)).map(p => ({ ...p }));
+    let parts: EmailPart[] = (built.parts ?? cdpOwnParts(design)).map(p => ({ ...p }));
+    // Every product shown, whatever the design holds: a row each for the first four (the design's own product row,
+    // again), the rest in a grid (the design's own, else the lab's) -- a design never loses the brief's products.
+    {
+      const on = () => parts.filter(p => !p.off);
+      const rows = () => on().filter(isProductRow);
+      const gridRoom = () => on().filter(isProductGrid).reduce((t, p) => t + pictureSlots(p).length, 0);
+      // The row to repeat: the design's own; a design with none, the lab's first.
+      const anyRow = (ids: string[]) => ids.map(id => { const at = id.lastIndexOf(':'); return { design: id.slice(0, at), section: Number(id.slice(at + 1)), key: '' }; })
+        .find(x => cdpSectionOf(x) && isProductRow(x));
+      // (A row that shows its product: a product shot or its GIF, not only a photo.)
+      const shows = (x: EmailPart) => isProductRow(x) && slotJobsOf(x, pictureSlots(x)).some(j => j.job === 'product' || (j.job === 'gif' && j.shows === 'product'));
+      const row = rows().find(shows) ?? cdpOwnParts(design).find(shows)
+        ?? anyRow(DESIGNS.filter(d => d.format === 'email-body').flatMap(d => cdpSections(d.id).map((_, i) => `${d.id}:${i}`))
+          .filter(id => { const at = id.lastIndexOf(':'); return shows({ design: id.slice(0, at), section: Number(id.slice(at + 1)), key: '' }); }));
+      const ROWS = 4;
+      // Where more rows and a grid go: after the last row, else before the first grid, the closing button or the footer.
+      const after = () => { const r = rows(), last = r.length ? parts.lastIndexOf(r[r.length - 1]) : -1;
+        if (last >= 0) return last + 1;
+        const at = parts.findIndex(p => isProductGrid(p) || ['button', 'banner', 'sale-banner', 'footer'].includes(describeSection(p).role));
+        return at < 0 ? parts.length : at; };
+      if (row && products.length > rows().length + gridRoom()) {
+        const add: EmailPart[] = [];
+        for (let k = rows().length; k < Math.min(ROWS, products.length - gridRoom()); k++) add.push({ design: row.design, section: row.section, key: `more-row-${k}` });
+        parts.splice(after(), 0, ...add);
+        if (add.length) notes.push(`${add.length} more product row(s), so every product has a place`);
+      }
+      if (products.length > rows().length + gridRoom()) {
+        const grids = [design, ...DESIGNS.filter(d => d.format === 'email-body').map(d => d.id).filter(d => d !== design)]
+          .flatMap(d => cdpSections(d).map((_, section) => ({ design: d, section, key: 'more-grid' }))).filter(x => isProductGrid(x));
+        // (The design's own where it has room for the rest and isn't on already; else the roomiest.)
+        const rest = products.length - rows().length - gridRoom();
+        const grid = grids.filter(g => !on().some(p => p.design === g.design && p.section === g.section))
+          .sort((a, b) => +(b.design === design && pictureSlots(b).length >= rest) - +(a.design === design && pictureSlots(a).length >= rest)
+            || pictureSlots(b).length - pictureSlots(a).length)[0];
+        if (grid) {
+          const g = on().filter(isProductGrid), at = g.length ? parts.lastIndexOf(g[g.length - 1]) + 1 : after();
+          parts.splice(at, 0, grid);
+          notes.push(`A product grid for the ${products.length - rows().length} products past the rows`);
+        }
+      }
+      if (products.length > rows().length + gridRoom()) notes.push(`${products.length - rows().length - gridRoom()} product(s) past the email's rows and grid`);
+    }
     // The brief's Featured SKUs for the email: a product grid of them, after the product rows and before the closer --
     // the design's own grid where it has one, else the lab's grid with a header (design 7's), added.
     const featured = readCdpBrief(sheet.brief.text).featured;
@@ -467,13 +542,21 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
       }
     }
     // The email's pictures, decided section by section with one memory: no GIF shows another's frames.
-    const pictures = emailPictures({ files, reads, products: content.products, filesFor, pickLife,
+    const pictures = emailPictures({ files, reads, products, filesFor, pickLife,
       headerPhoto: () => planned(plan?.email.header, 'lifestyle') });
-    let product = -1;
+    // Every row's product, decided before any section is filled (a grid above a row still knows what the row shows): the
+    // next product with no row yet.
+    const rowTaken = new Set<Content['products'][number]>();
+    const rowProduct = new Map<EmailPart, Content['products'][number]>();
+    for (const p of parts) {
+      if (p.off || !cdpSectionOf(p) || !isProductRow(p)) continue;
+      const x = products.find(y => !rowTaken.has(y)); if (x) { rowTaken.add(x); rowProduct.set(p, x); }
+    }
+    const gridShown = new Set<string>();
     for (const p of parts) {
       const s = cdpSectionOf(p); if (!s || p.off) continue;
       const id = p.key ? `${a.id}~${p.key}` : a.id;
-      const isProduct = isProductRow(p), prod = isProduct ? content.products[++product] : undefined;
+      const isProduct = isProductRow(p), prod = rowProduct.get(p);
       if (prod) p.product = prod.sku || prod.name;
       // A copy line (the email's own paragraph) takes the brief's intro; with none, the section goes rather than keep
       // another campaign's words (the Sections panel turns it back on).
@@ -497,7 +580,7 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
       const headline = own.headline ?? content.headline ?? content.subject ?? content.closer?.title ?? emailLine('headline')
         ?? content.products[0]?.name ?? brand, sub = own.sub ?? content.subheadline, intro = content.intro;
       const closer = content.closer;
-      const specProduct = what.role === 'product-spec' ? content.products.find(x => x.features?.length) ?? content.products[0] : undefined;
+      const specProduct = what.role === 'product-spec' ? prod ?? products.find(x => x.features?.length) ?? products[0] : undefined;
       let off = '';
       if (what.role === 'header') {
         set('headline', [headline]); set('eyebrow', [content.tagline]); set('offer', [content.offer]);
@@ -580,13 +663,24 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
         const ofSku = (sku: string) => { const style = sku.split('-')[0].toUpperCase();
           return files.filter(m => `${m.name} ${m.tags.join(' ')}`.toUpperCase().includes(style))
             .sort((x, y) => +x.tags.includes('angle') - +y.tags.includes('angle')); };
-        const bySku = featured.map(f => ofSku(f.sku)).filter(l => l.length);
-        const each = bySku.length ? bySku : content.products.map(x => filesFor(x).filter(m => kind(m) === 'product'));
+        // The SKUs without a row of their own first: a grid shows the rest of the range, not the rows again.
+        // (A row that pictures its product: a row of only a photo names it, the grid still shows it.)
+        const pictured = [...rowProduct].filter(([r]) => !r.off && slotJobsOf(r, pictureSlots(r)).some(j => j.job === 'product' || (j.job === 'gif' && j.shows === 'product')));
+        const inRows = new Set(pictured.flatMap(([, x]) => filesFor(x).map(m => m.id)));
+        // (And those no other grid shows.)
+        const seen = (l: UserMedia[]) => 2 * +l.some(m => inRows.has(m.id)) + +l.some(m => gridShown.has(m.id));
+        const bySku = featured.map(f => ofSku(f.sku)).filter(l => l.length).sort((x, y) => seen(x) - seen(y));
+        // (With no featured SKUs, the brief's products -- the ones no row shows first, so a grid added for the products
+        // past the rows shows them.)
+        const each = bySku.length ? bySku : content.products.map(x => filesFor(x).filter(m => kind(m) === 'product')).filter(l => l.length)
+          .sort((x, y) => seen(x) - seen(y));
         // (Its GIF slots, a "shop the look" carousel: by the same rules as every other section's.)
         const moving = pictures(p, slots).gif;
-        for (const [slot, f] of Object.entries(moving)) gifAssign[`${id}/${slot}`] = f;
+        const pics = { assign: {} as Record<string, string>, gif: moving };
         slots.filter(sl => !moving[sl.id]).forEach((sl, i) => { const list = each[i % Math.max(1, each.length)] ?? []; const m = list[Math.floor(i / Math.max(1, each.length)) % Math.max(1, list.length)];
-          if (m) assign[`${id}/${sl.id}`] = m.id; });
+          if (m) pics.assign[sl.id] = m.id; });
+        for (const [slot, m] of Object.entries(pics.assign)) { assign[`${id}/${slot}`] = m; const sku = bySku.find(l => l.some(x => x.id === m)); sku?.forEach(x => gridShown.add(x.id)); }
+        for (const [slot, f] of Object.entries(pics.gif)) gifAssign[`${id}/${slot}`] = f;
       } else {
         // Every other section: its pictures by what each slot is for and what each file shows (cdpPictures.ts).
         const pics = pictures(p, slots, prod ?? (what.role === 'product-spec' ? specProduct : undefined));
@@ -595,7 +689,6 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
         for (const [slot, f] of Object.entries(pics.gif)) gifAssign[`${id}/${slot}`] = f;
       }
     }
-    if (content.products.length > products.length) notes.push(`${content.products.length - products.length} product(s) beyond the email's 8 sections`);
     return { ...a, copy, variant: design, parts };
   });
   // A desktop and its mobile (a PLP card, the LP) show one picture: the i-th of each, the same lifestyle photo in its
@@ -633,7 +726,9 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
   // Every line of copy the brief supplies, checked against what's now in the assets: a line placed nowhere is listed.
   const unplaced = only ? sheet.unplaced : unplacedLines(content, assets, texts);
   const fillText = { ...(only ? sheet.fillText ?? {} : {}), ...Object.fromEntries([...wrote].map(k => [k, texts[k]])) };
-  return { sheet: { ...sheet, assets, edits: { ...sheet.edits, text: { ...texts } }, fillText, reads, assign, gifAssign, photoOrder, unplaced }, notes: [...new Set(notes)] };
+  // (Products made from the brief's SKUs go back with the sheet: the Sections panel's restyle and add read them.)
+  const kept = content.products.length && !sheet.content?.products?.length && sheet.content ? { content: { ...sheet.content, products: content.products } } : {};
+  return { sheet: { ...sheet, ...kept, assets, edits: { ...sheet.edits, text: { ...texts } }, fillText, reads, assign, gifAssign, photoOrder, unplaced }, notes: [...new Set(notes)] };
 }
 
 /** Words compared as a reader would: quotes, dashes, spacing and closing stops evened out. */

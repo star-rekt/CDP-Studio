@@ -51,6 +51,35 @@ function flowBox(l: FigmaLayer, flipped: boolean, flowing: number): CSSPropertie
 /** The flex item a flowing layer sits in: its size along and across the row fixed, hugging what it holds (a text,
  *  an auto-layout frame drawn from the board) or filling the row's room, as Figma sizes it. What the layer draws is
  *  laid over it, every child in the one grid cell. A turned layer takes the room of its upright box. */
+/** Whether a band draws one of the frame's top-level layers: one the template cut gave it, or any other lying mostly in
+ *  it (half the band's height or the layer's, whichever is less, and more than a sliver) -- a frame the cut gave to the
+ *  section below that draws this one's background and photos. What lies outside the band is clipped. */
+export function inBand(layout: FigmaLayout, band: Band | null, id: string): boolean {
+  if (!band || band.blocks.includes(id)) return true;
+  const l = layout.layers[id]; if (!l?.visible) return false;
+  const [top, bottom] = extentOf(layout, id);
+  const over = Math.min(bottom, band.top + band.height) - Math.max(top, band.top);
+  return over > 40 && over >= Math.min(band.height, bottom - top) * 0.5;
+}
+/** How far down the board a layer draws: its own box, and, where it doesn't clip, its visible children's (a banner frame
+ *  whose photos hang up over the header above it). */
+const extents = new WeakMap<FigmaLayout, Map<string, [number, number]>>();
+function extentOf(layout: FigmaLayout, id: string): [number, number] {
+  let m = extents.get(layout);
+  if (!m) {
+    m = new Map(); extents.set(layout, m);
+    const kids = new Map<string, string[]>();
+    for (const [k, l] of Object.entries(layout.layers)) if (l.parent) kids.set(l.parent, [...(kids.get(l.parent) ?? []), k]);
+    const walk = (k: string): [number, number] => {
+      const l = layout.layers[k]; let top = l.y, bottom = l.y + l.h;
+      if (!l.clips) for (const c of kids.get(k) ?? []) if (layout.layers[c].visible) { const [t, b] = walk(c); top = Math.min(top, t); bottom = Math.max(bottom, b); }
+      m!.set(k, [top, bottom]); return [top, bottom];
+    };
+    for (const [k, l] of Object.entries(layout.layers)) if (!l.parent) walk(k);
+  }
+  return m.get(id) ?? [layout.layers[id].y, layout.layers[id].y + layout.layers[id].h];
+}
+
 /** A frame whose sections are stacked by its own auto layout (an email, a page), as the blocks a band draws stacked:
  *  each block's room before it (the gap the template leaves, so every block lands where it does), what's left after
  *  the last, and the blocks that keep their place (Figma's absolute ones, turned ones). Null when the frame isn't a
@@ -58,7 +87,10 @@ function flowBox(l: FigmaLayer, flipped: boolean, flowing: number): CSSPropertie
 function stackOf(layout: FigmaLayout, band: Band | null) {
   const f = layout.frame.flow;
   if (!f || f.dir !== 'V' || f.wrap !== undefined) return null;
-  const top = Object.entries(layout.layers).filter(([, l]) => !l.parent).map(([id]) => id).filter(id => !band || band.blocks.includes(id));
+  const roots = Object.entries(layout.layers).filter(([, l]) => !l.parent).map(([id]) => id);
+  const top = roots.filter(id => !band || band.blocks.includes(id));
+  // (One lying in the band that the cut gave another section keeps its place, behind what flows.)
+  const extra = band ? roots.filter(id => !top.includes(id) && inBand(layout, band, id)) : [];
   const flowing = top.filter(id => { const l = layout.layers[id]; return l.visible && !l.item?.abs && !l.turn; });
   if (!flowing.length) return null;
   const from = band?.top ?? 0, to = from + (band?.height ?? layout.size[1]);
@@ -67,7 +99,9 @@ function stackOf(layout: FigmaLayout, band: Band | null) {
   // Exact, a fraction below zero included: a band's top and height are whole pixels and its blocks aren't (a block at
   // 4507.2 in a band from 4507), so rounding these up would add a fraction a section and drift the page down.
   for (const id of flowing) { const l = layout.layers[id]; if (l.y < at - 1) return null; before.push(l.y - at); at = l.y + l.h; }
-  return { flowing, loose: top.filter(id => !flowing.includes(id)), before, after: to - at };
+  // (Those the board stacks below the band's own blocks are drawn first, under them; the rest over them.)
+  const first = Math.min(...flowing.map(id => roots.indexOf(id)));
+  return { flowing, under: extra.filter(id => roots.indexOf(id) < first), loose: [...extra.filter(id => roots.indexOf(id) >= first), ...top.filter(id => !flowing.includes(id))], before, after: to - at };
 }
 
 /** A child's margins in a column laid out by the template's own spacing: its room before it (and after it, the last),
@@ -461,7 +495,9 @@ export function FigmaLayers({ layout, slots = {}, nudges = {}, copy }: { layout:
   const kids = new Map<string | null, string[]>();
   for (const [id, l] of Object.entries(layout.layers)) kids.set(l.parent, [...(kids.get(l.parent) ?? []), id]);
   const [w, h] = layout.size;
-  const top = (kids.get(null) ?? []).filter(id => !band || band.blocks.includes(id));
+  // (Drawn in the board's own order: one lying in the band that the cut gave another section stays behind or before
+  // what it was behind or before.)
+  const top = (kids.get(null) ?? []).filter(id => inBand(layout, band, id));
   // In flow, an email's or a page's sections stacked: a block that grows pushes the next down, and the sheet (or the
   // band) takes the height they take (useFrameHeight).
   const stack = flowOn && !copy ? stackOf(layout, band) : null;
@@ -469,6 +505,10 @@ export function FigmaLayers({ layout, slots = {}, nudges = {}, copy }: { layout:
     const flipped = flip === 'frame';
     return <>
       {(layout.frame.paints ?? []).map((p, i) => <Paint key={i} p={p} layout={layout} w={w} h={band?.height ?? h} />)}
+      {/* What the board stacks under the band's own blocks, in its place. */}
+      {stack.under.length > 0 && <div style={{ position: 'absolute', left: 0, right: 0, top: -(band?.top ?? 0), height: h, pointerEvents: 'none' }}>
+        {stack.under.map(id => <Layer key={id} id={id} layout={layout} kids={kids} slots={slots} nudges={all} />)}
+      </div>}
       {/* The room before each block and after the last as margins, which (unlike padding) can be a fraction below zero. */}
       <div data-figma-layers style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', pointerEvents: 'none' }}>
         {stack.flowing.map((id, i) => { const l = layout.layers[id];
