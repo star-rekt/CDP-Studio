@@ -71,7 +71,7 @@ const spec: TemplateSpec = {
   own: [...new Set(DESIGNS.map(d => d.format))].filter(f => !(f in CLASS_OF) && f !== 'email-section')
     .map(format => ({ format, size: DESIGNS.find(d => d.format === format)!.size.map(Math.round) as [number, number] }))
     // The homepage card: coded (HpCard.tsx), at the board's 2x1 card frame size.
-    .concat([{ format: 'hp-card', size: [2628, 1314] }, { format: 'brand-billboard', size: [1440, 480] },
+    .concat([{ format: 'hp-card', size: [2628, 1314] }, { format: 'hp-card-4x3', size: [1232, 1304] }, { format: 'brand-billboard', size: [1440, 480] },
       { format: 'secondary-email', size: [1200, 665] },
       // The brand page's modules (Cplp.tsx), at ContentStack's sizes; a callout -- the CPLP page -- is its Card Hero in the
       // LP's template (cplpPage.ts), the LP's width and the page's height.

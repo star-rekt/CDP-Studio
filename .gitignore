@@ -50,6 +50,8 @@ data/plan-cache.json
 content-seed
 # The fill check's briefs (the company's own: never committed) and Claude's paid-post copy, kept per brief
 data/fill-fixtures/
+# check:planning's expected asset lists, named for the company's briefs above
+data/planning-expected.json
 data/paid-copy.json
 data/thumbs/
 data/first-pass-cache.json

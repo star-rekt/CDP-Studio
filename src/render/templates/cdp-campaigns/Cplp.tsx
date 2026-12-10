@@ -60,11 +60,13 @@ function Billboard({ c, W, H }: { c: Ctx; W: number; H: number }) {
   </div>;
 }
 
-/** A Callout: the Card Hero, desktop (copy panel beside the picture) or mobile (picture over the panel). */
+/** A Callout: the Card Hero, desktop (copy panel beside the picture) or mobile (picture over the panel). Its panel is
+ *  at least the board's height and grows with its words (auto layout, the user 2026-12-10): longer copy pushes the button
+ *  down instead of spilling into what follows; on desktop the picture beside it grows to match. */
 function Callout({ c, n, W, mobile, left }: { c: Ctx; n: number; W: number; mobile: boolean; left: boolean }) {
   const id = `${c.root}/callout-${n}`, k = mobile ? 1 : W / 1400;
   const headline = c.asset.copy.title || `Introducing ${c.brand || 'the brand'}`, sub = c.asset.copy.body || '';
-  const panel = (w: number, h: number) => <div style={{ width: w, height: h, background: PANEL, boxSizing: 'border-box', flex: 'none',
+  const panel = (w: number, h: number) => <div style={{ width: w, minHeight: h, background: PANEL, boxSizing: 'border-box', flex: 'none',
     padding: mobile ? 24 : `0 ${64 * k}px`, display: 'flex', flexDirection: 'column', justifyContent: mobile ? 'flex-start' : 'center', gap: (mobile ? 12 : 16) * k }}>
     {line(`${id}/eyebrow`, (c.brand || 'Brand').toUpperCase(), t((mobile ? 28 : 34) * k, condensed, 650, { letterSpacing: '0.02em' }))}
     {line(`${id}/headline`, headline, t((mobile ? 40 : 60) * k, serif, 400, { lineHeight: 1.05 }))}
@@ -75,17 +77,18 @@ function Callout({ c, n, W, mobile, left }: { c: Ctx; n: number; W: number; mobi
   if (mobile) return <div style={{ width: W, flex: 'none' }}>{photo(c, `${id}/image/photo`, W, 270, PH.callout)}{panel(W, 298)}</div>;
   const pw = Math.round(W * 3 / 7), H = Math.round(W / 2);
   return <div style={{ display: 'flex', flexDirection: left ? 'row-reverse' : 'row', width: W, flex: 'none' }}>
-    {panel(pw, H)}{photo(c, `${id}/image/photo`, W - pw, H, PH.callout)}</div>;
+    {panel(pw, H)}{photo(c, `${id}/image/photo`, W - pw, H, PH.callout, { height: 'auto', minHeight: H, alignSelf: 'stretch' })}</div>;
 }
 
-/** A category card (3x1): a label on Sandstone, or on a photo. */
+/** A category card (3x1): a label on Sandstone, or on a photo. A longer label wraps onto another line, centred, inside
+ *  the card's margins (auto layout, 2026-12-10) -- never run off its edges. */
 function Card({ c, n, W, onPhoto }: { c: Ctx; n: number; W: number; onPhoto: boolean }) {
   const id = `${c.root}/card-${n}`, H = Math.round(W / 3);
   return <div style={{ position: 'relative', width: W, height: H, overflow: 'hidden', background: SANDSTONE, flex: 'none',
-    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: `0 ${Math.round(W * 0.07)}px`, boxSizing: 'border-box' }}>
     {onPhoto && photo(c, `${id}/background/photo`, W, H, PH.card, { position: 'absolute', left: 0, top: 0 })}
     {onPhoto && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.28)', pointerEvents: 'none' }} />}
-    <CdpButton id={`${id}/label/button`}>{line(`${id}/label`, ['Shop All', 'New Arrivals', 'Best Sellers'][(n - 1) % 3], t(H * 0.2, sans, 700, { position: 'relative', color: onPhoto ? WHITE : INK, textAlign: 'center' }))}</CdpButton>
+    <CdpButton id={`${id}/label/button`} style={{ flex: '0 1 auto', maxWidth: '100%' }}>{line(`${id}/label`, ['Shop All', 'New Arrivals', 'Best Sellers'][(n - 1) % 3], t(H * 0.2, sans, 700, { position: 'relative', color: onPhoto ? WHITE : INK, textAlign: 'center' }))}</CdpButton>
   </div>;
 }
 

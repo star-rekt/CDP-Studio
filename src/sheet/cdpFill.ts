@@ -715,6 +715,20 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
       for (const a of [ds[i], ms[i]]) { const slot = a && mainSlot(a); if (slot) assign[slot] = m.id; }
     }
   }
+  // The homepage card's two sizes (HP_SIZES) are one creative: the same lifestyle photo in both, the i-th of each. A 4:3
+  // added to a campaign that has its 2:1 (only it is being filled) takes the 2:1's photo; the 2:1 with none chosen yet
+  // (the feed's) gets the one picked for both.
+  if (!only) {
+    const cards = assets.filter(a => a.format === 'hp-card'), fours = assets.filter(a => a.format === 'hp-card-4x3');
+    const has21 = (sheet.plan?.formats ?? []).includes('hp-card');
+    for (let i = 0; i < Math.max(cards.length, fours.length); i++) {
+      const twin = !cards[i] && fours[i] && has21 ? `${fours[i].id.replace(/^hp-card-4x3/, 'hp-card')}/background/photo` : undefined;
+      const id = (twin && assign[twin]) || pickLife('landscape')?.id; if (!id) break;
+      if (cards[i]) assign[`${cards[i].id}/background/photo`] = id;
+      if (twin) assign[twin] = id;
+      if (fours[i]) assign[`${fours[i].id}/photo`] = id;
+    }
+  }
   // The socials, the story frames and the billboard: their background picture from the plan (the paid sizes share one).
   if (!only && plan) {
     let story = 0;
