@@ -22,6 +22,9 @@ import { ZONE_LIST, photoFor } from '../../../model/compose';
 import { find } from '../../../model/media';
 import { Logo, BC_LOGO } from './Social';
 import { cplpRoot, cplpIndex } from './cplpIds';
+import { cplpPage, type PageBand } from './cplpPage';
+import { COMPONENTS } from './components';
+import { FigmaBand } from '../../figma/FigmaLayers';
 
 export { cplpRoot, cplpIndex, cplpModule, CPLP_FORMATS } from './cplpIds';
 
@@ -86,12 +89,26 @@ function Card({ c, n, W, onPhoto }: { c: Ctx; n: number; W: number; onPhoto: boo
   </div>;
 }
 
-/** The module asset, drawn on its own at its size. */
+/** The Card Hero in the LP's template (cplpPage.ts): the LP board's bands above and below, the Card Hero -- as drawn on
+ *  its own, image right or left -- at the page's width in place of the LP's hero. */
+function CplpPage({ asset, design }: { asset: SheetAsset; design?: string }) {
+  const page = cplpPage(asset.format), Lp = page && COMPONENTS[page.component];
+  if (!page || !Lp) return null;
+  const c = ctxOf(asset), mobile = asset.format === 'cplp-callout-mobile';
+  const bands = (list: PageBand[]) => list.map(b =>
+    <FigmaBand.Provider key={b.section} value={{ top: b.top, height: b.height, blocks: [] }}><Lp asset={asset} /></FigmaBand.Provider>);
+  return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: page.width, position: 'relative', background: WHITE }}>
+    {bands(page.above)}
+    <Callout c={c} n={cplpIndex(asset.id)} W={page.width} mobile={mobile} left={!mobile && design === 'image-left'} />
+    {bands(page.below)}
+  </Ground>;
+}
+
+/** The module asset, drawn on its own at its size. A callout is drawn in the LP's template (CplpPage). */
 export function CdpCplpModule({ asset, design }: { asset: SheetAsset; design?: string }) {
+  if (asset.format === 'cplp-callout' || asset.format === 'cplp-callout-mobile') return <CplpPage asset={asset} design={design} />;
   const c = ctxOf(asset), [W, H] = asset.size;
   const body = asset.format === 'brand-billboard' ? <Billboard c={c} W={W} H={H} />
-    : asset.format === 'cplp-callout' ? <Callout c={c} n={cplpIndex(asset.id)} W={W} mobile={false} left={design === 'image-left'} />
-    : asset.format === 'cplp-callout-mobile' ? <Callout c={c} n={cplpIndex(asset.id)} W={W} mobile left={false} />
     : <Card c={c} n={cplpIndex(asset.id)} W={W} onPhoto={design === 'photo'} />;
   return <Ground id={`${asset.id}/fill`} className="sheet" data-figma-compiled="" style={{ width: W, height: H, position: 'relative', overflow: 'hidden', background: WHITE }}>
     {body}</Ground>;

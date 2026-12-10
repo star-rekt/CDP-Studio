@@ -73,8 +73,9 @@ const spec: TemplateSpec = {
     // The homepage card: coded (HpCard.tsx), at the board's 2x1 card frame size.
     .concat([{ format: 'hp-card', size: [2628, 1314] }, { format: 'brand-billboard', size: [1440, 480] },
       { format: 'secondary-email', size: [1200, 665] },
-      // The brand page's modules (Cplp.tsx), at ContentStack's sizes.
-      { format: 'cplp-callout', size: [1400, 700] }, { format: 'cplp-callout-mobile', size: [360, 568] },
+      // The brand page's modules (Cplp.tsx), at ContentStack's sizes; a callout -- the CPLP page -- is its Card Hero in the
+      // LP's template (cplpPage.ts), the LP's width and the page's height.
+      { format: 'cplp-callout', size: [1280, 6617] }, { format: 'cplp-callout-mobile', size: [360, 7283] },
       { format: 'cplp-card', size: [1440, 480] }]),
 };
 

@@ -18,6 +18,7 @@ import { takesOf, textRolesOf, describeSection, houseWords, slotJobsOf, type Tex
 import { emailPictures } from './cdpPictures';
 import { readCdpBrief } from '../model/cdpBrief';
 import { PAID_SIZES, cplpIndex, cplpRoot, sharedRootOf } from '../render/templates/cdp-campaigns/cplpIds';
+import { cplpPage, boardTerms, TERMS_PLACEHOLDER } from '../render/templates/cdp-campaigns/cplpPage';
 import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpSections, cdpDesign, cdpVisibleBox, slotWants, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
 
 const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
@@ -474,6 +475,19 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
     }
     // A lab-made PLP card or LP: its own text slots by what they are.
     if (/^(plp-card|lp)-/.test(a.format)) frameTexts(a);
+    // An LP's terms line is another campaign's (the board's "T&C's: 20% off… valid 6/7-6/9"): a placeholder in its place.
+    if (/^lp-(desktop|mobile)$/.test(a.format)) {
+      const list = DESIGNS.filter(d => d.format === a.format), base = a.variant.replace(/~flip$/, '');
+      const d = list.find(x => x.id === base) ?? (a.format === 'lp-desktop' ? list.find(x => x.id === 'design-2') : undefined) ?? list[0];
+      if (d) for (const f of boardTerms(`asset:${a.format}:${d.id}`)) texts[`${a.id}/${f}`] = TERMS_PLACEHOLDER;
+    }
+    // The CPLP page (cplpPage.ts): its Card Hero filled from its copy as before; the LP's words round it the brief's -- its
+    // page title the brand, its About the brand's About -- and another campaign's terms a placeholder. The store's own stay.
+    for (const t of cplpPage(a.format)?.texts ?? []) {
+      const key = `${a.id}/${t.field}`;
+      if (t.legal) texts[key] = TERMS_PLACEHOLDER;
+      else if (t.kind === 'section') texts[key] = t.chars.trim().length > 60 ? fit(content.about ?? content.intro ?? '', t.chars, notes) : brand;
+    }
     if (a.format !== 'email-body') return { ...a, copy };
 
     // An email, by the rules (a composed campaign's is laid out over this by compose.ts).
