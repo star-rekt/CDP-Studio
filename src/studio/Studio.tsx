@@ -164,7 +164,7 @@ function Campaigns() {
   // The base file is never saved over (the server refuses it too): changes to it make a new campaign (below).
   const save = useAutosave(sheet as Sheet, !!sheet && !sheet.base);
   // The colour check, in the background: after Create, and whenever an asset's look changes (contrastPass.ts).
-  useContrastPass(sheet, setSheet);
+  useContrastPass(sheet, setSheet, open);
   // A desktop and its mobile (LP, PLP card) say and show the same: a change to one's headline, subhead, paragraph,
   // button or hero picture (typed, Claude's fit, a swap) goes to the other -- its words, its picture, not its crop.
   const twins = useMemo(() => sheet?.templateId === 'cdp_campaigns' ? cdpTwins(sheet) : {},

@@ -19,7 +19,8 @@ import { cdpOwnParts, cdpSections } from '../render/templates/cdp-campaigns/sect
 import { cplpPage } from '../render/templates/cdp-campaigns/cplpPage';
 import { saveSession } from '../session/store';
 
-type Verdict = { switch: boolean; to: string; stuck?: boolean; held?: number; scrim?: { color: string; alpha: number }; unscrim?: boolean; options?: Record<string, number | null> };
+export type Verdict = { switch: boolean; to: string; stuck?: boolean; held?: number; scrim?: { color: string; alpha: number }; unscrim?: boolean;
+  options?: Record<string, number | null>; pad?: number };
 const CHROME = new Set(['nav', 'footer', 'notes']);
 
 /** The asset's lines that are Backcountry's, not the campaign's: what the check leaves alone. */
@@ -57,10 +58,11 @@ export function sigsOf(s: Sheet): Record<string, string> {
   return out;
 }
 
-/** One run's verdicts into the campaign: each asset's own lines now; the shared lines (drawn by several assets) once
- *  every vote agrees. Lines with a colour picked by hand are left alone; the colours written are noted. */
-export function applyVerdicts(s: Sheet, votes: Record<string, Record<string, Verdict>>, seen: Record<string, string>): Sheet {
+/** Verdicts into the campaign: each asset's own lines now; the shared lines (drawn by several assets) once every asset that
+ *  draws them has been measured, on all their votes. Lines with a colour picked by hand are left alone; what's written is noted. */
+export function applyVerdicts(s: Sheet, votes: Record<string, Record<string, Verdict>>, seen: Record<string, string>, chrome: string[] = []): Sheet {
   const paint = { ...s.edits.paint }, auto = { ...(s.contrastAuto ?? {}) }, drawers = { ...(s.contrastDrawers ?? {}) };
+  const keep = { ...(s.contrastShared ?? {}) }, known = { ...drawers };
   // (Free: nothing there and nothing written before. Ours: still what was written. Else the designer's, for good.)
   const ours = (key: string, cur: string | undefined) => {
     const rec = auto[key];
@@ -74,20 +76,37 @@ export function applyVerdicts(s: Sheet, votes: Record<string, Record<string, Ver
       // (A panel only behind words whose colour is the check's to set, over a fill that's its own or none.)
       if (fg === 'hand' || bg === 'hand') return;
       const c = v.scrim.color === '#FFFFFF' ? '255,255,255' : '0,0,0', css = `rgba(${c},${v.scrim.alpha})`;
-      paint[id] = { ...paint[id], fg: v.to, bg: css }; auto[id] = v.to; auto[`${id}|bg`] = css; return;
+      paint[id] = { ...paint[id], fg: v.to, bg: css, pad: v.pad ?? 8 }; auto[id] = v.to; auto[`${id}|bg`] = css; return;
     }
     // (The words' own colour reads now: a panel the check made earlier comes off.)
-    if (bg === 'ours' && (v.switch || v.unscrim)) { const { bg: _b, ...rest } = paint[id]; paint[id] = rest; delete auto[`${id}|bg`]; }
-    if (v.switch && fg !== 'hand' && paint[id]?.fg !== v.to) { paint[id] = { ...paint[id], fg: v.to }; auto[id] = v.to; }
+    if (bg === 'ours' && (v.switch || v.unscrim)) { const { bg: _b, pad: _p, ...rest } = paint[id]; paint[id] = rest; delete auto[`${id}|bg`]; }
+    if (v.switch && v.to && fg !== 'hand' && paint[id]?.fg !== v.to) { paint[id] = { ...paint[id], fg: v.to }; auto[id] = v.to; }
   };
-  // Words shared by several assets: one colour and one panel for all, settled on what every one of them needs.
-  const shared: Record<string, Verdict[]> = {};
+  // (Backcountry's own lines the check once wrote to, before it knew their words by `field/0`: put back as the template draws them.)
+  const isChrome = (id: string) => chrome.some(k => id === k || id.startsWith(`${k}/`));
+  for (const k of Object.keys(auto)) {
+    const id = k.endsWith('|bg') ? k.slice(0, -3) : k;
+    if (!isChrome(id) || auto[k] === '' || !paint[id]) continue;
+    const p = { ...paint[id] };
+    if (k === id ? p.fg === auto[k] : p.bg === auto[k]) { if (k === id) delete p.fg; else { delete p.bg; delete p.pad; } }
+    if (Object.keys(p).length) paint[id] = p; else delete paint[id];
+    delete auto[k];
+  }
+  const sharedIds = new Set<string>();
   for (const [assetId, lines] of Object.entries(votes)) for (const [id, v] of Object.entries(lines)) {
     if (own(assetId, id)) { if (v.switch || v.unscrim) put(id, v); continue; }
+    sharedIds.add(id);
     drawers[id] = [...new Set([...(drawers[id] ?? []), assetId])];
-    (shared[id] ??= []).push(v);
+    keep[id] = { ...(keep[id] ?? {}), [assetId]: v };
   }
-  for (const [id, vs] of Object.entries(shared)) {
+  const seenNow = { ...(s.contrastSeen ?? {}), ...seen }, sigs = sigsOf({ ...s, edits: { ...s.edits, paint } });
+  const fresh = (a: string) => seenNow[a] === sigs[a] || !(a in sigs);
+  const allFresh = Object.keys(sigs).every(fresh);
+  // Words shared by several assets: one colour and one panel for all, settled on what every one of them needs. (Every
+  // line with kept votes, not only this batch's: one whose drawers were all measured in earlier batches settles now.)
+  for (const id of new Set([...sharedIds, ...Object.keys(keep)])) {
+    if (!(known[id] ? known[id].every(d => fresh(d) && keep[id]?.[d]) : allFresh)) continue;
+    const vs = Object.values(keep[id]);
     if (!vs.some(v => v.switch)) continue;
     const plain = vs.every(v => v.switch && !v.scrim && v.to === vs[0].to);
     if (plain) { put(id, vs[0]); continue; }
@@ -97,54 +116,86 @@ export function applyVerdicts(s: Sheet, votes: Record<string, Record<string, Ver
     const bk = need('#000000'), wh = need('#FFFFFF');
     if (bk === null && wh === null) continue;
     const useBlack = bk !== null && (wh === null || bk <= wh), alpha = (useBlack ? bk : wh)!;
-    put(id, { switch: true, to: useBlack ? '#FFFFFF' : '#121212', ...(alpha > 0 ? { scrim: { color: useBlack ? '#000000' : '#FFFFFF', alpha } } : {}) });
+    put(id, { switch: true, to: useBlack ? '#FFFFFF' : '#121212', pad: Math.max(...vs.map(v => v.pad ?? 8)),
+      ...(alpha > 0 ? { scrim: { color: useBlack ? '#000000' : '#FFFFFF', alpha } } : {}) });
   }
   const { contrastPending: _p, contrastVotes: _v, ...rest } = s;
-  return { ...rest, edits: { ...s.edits, paint }, contrastAuto: auto, contrastDrawers: drawers, contrastSeen: { ...(s.contrastSeen ?? {}), ...seen } };
+  return { ...rest, edits: { ...s.edits, paint }, contrastAuto: auto, contrastDrawers: drawers, contrastShared: keep, contrastSeen: seenNow };
 }
 
-/** Runs the check for the assets that changed (or never had it), while the campaign is open. */
-export function useContrastPass(sheet: Sheet | null, setSheet: (f: (s: Sheet | null) => Sheet | null) => void) {
-  const running = useRef<string | null>(null), tried = useRef(new Set<string>()), latest = useRef(sheet);
-  latest.current = sheet;
+/** Runs the check for the assets that changed (or never had it), while the campaign is open. Each asset is its own job
+ *  (with the assets that share words with it, where their say isn't kept yet or is out of date): the one being worked on, `focus` (its format), first and
+ *  at once; the rest a few at a time. A job starts a beat after its asset stopped changing and lands the moment it is
+ *  measured -- nothing waits for the rest of the campaign. */
+export function useContrastPass(sheet: Sheet | null, setSheet: (f: (s: Sheet | null) => Sheet | null) => void, focus?: string | null) {
+  const latest = useRef(sheet), focusRef = useRef(focus), box = useRef({ id: '', flying: new Set<string>(), tries: new Map<string, number>(),
+    changed: new Map<string, { sig: string; at: number }>(), timer: 0 as unknown as ReturnType<typeof setTimeout>, saved: null as Sheet | null });
+  latest.current = sheet; focusRef.current = focus;
   const on = !!sheet && !sheet.base && sheet.templateId === 'cdp_campaigns';
   const sigs = useMemo(() => on && sheet ? sigsOf(sheet) : {}, [sheet?.id, sheet?.assets, sheet?.edits.pic, sheet?.edits.gif, sheet?.edits.graphics,
     sheet?.edits.customBackground, sheet?.edits.off, sheet?.layout]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stale = on && sheet ? sheet.assets.filter(a => (sheet.contrastSeen ?? {})[a.id] !== sigs[a.id] && !tried.current.has(`${sheet.id}|${a.id}|${sigs[a.id]}`)).map(a => a.id) : [];
-  const key = stale.join('|');
-  useEffect(() => {
-    // (Another campaign opened: the one before stops where it is; it starts again when it is opened.)
-    if (running.current && running.current !== sheet?.id) running.current = null;
-    if (!on || !sheet || !stale.length || running.current === sheet.id) return;
-    const id = sheet.id;
-    const timer = setTimeout(() => {
-      if (running.current === id || !latest.current || latest.current.id !== id) return;
-      running.current = id;
-      void (async () => {
-        const start = latest.current!, queue = stale.filter(x => start.assets.some(a => a.id === x)), at = sigsOf(start);
-        const votes: Record<string, Record<string, Verdict>> = {}, seen: Record<string, string> = {};
-        // (What the server draws is the campaign as saved: so saved first.)
-        try { await saveSession(start); } catch { running.current = null; return; }
-        for (let i = 0; i < queue.length; i++) {
-          if (running.current !== id) return;
-          const assetId = queue[i], a = start.assets.find(x => x.id === assetId)!;
-          tried.current.add(`${id}|${assetId}|${at[assetId]}`);
-          try {
-            const r = await fetch('/api/contrast', { method: 'POST', headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ session: id, asset: a.id, origin: location.origin, skip: chromeIds(a),
-                madeBg: Object.keys(latest.current?.contrastAuto ?? {}).filter(k => k.endsWith('|bg') && latest.current?.edits.paint[k.slice(0, -3)]?.bg === latest.current?.contrastAuto?.[k]).map(k => k.slice(0, -3)) }) });
-            if (!r.ok) continue; // (A failed one changes nothing and isn't tried again until the campaign is reopened.)
-            const lines: Record<string, Verdict> = (await r.json()).lines ?? {};
-            votes[assetId] = lines; seen[assetId] = at[assetId];
-            // (Words this asset shares with others: the others measured too, so the vote is all of theirs.)
-            for (const lid of Object.keys(lines)) if (!own(assetId, lid)) for (const d of latest.current?.contrastDrawers?.[lid] ?? [])
-              if (!queue.includes(d) && start.assets.some(x => x.id === d)) queue.push(d);
-            for (const [lid, v] of Object.entries(lines)) if (v.stuck) console.info(`contrast: ${assetId} ${lid} can't be read even with a panel (holds ${v.held})`);
-          } catch { /* (As above.) */ }
-        }
-        if (running.current === id) { running.current = null; setSheet(s => s && s.id === id ? applyVerdicts(s, votes, seen) : s); }
-      })();
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [sheet?.id, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const STILL = 500, SIDE = 4;
+
+  const pump = () => {
+    const b = box.current, s = latest.current;
+    clearTimeout(b.timer);
+    if (!s || s.base || s.templateId !== 'cdp_campaigns') return;
+    if (b.id !== s.id) { b.id = s.id; b.flying.clear(); b.tries.clear(); b.changed.clear(); b.saved = null; }
+    const now = Date.now(), cur = sigsOf(s);
+    let wait = 0;
+    const todo = s.assets.filter(a => (s.contrastSeen ?? {})[a.id] !== cur[a.id] && !b.flying.has(a.id) && (b.tries.get(`${a.id}|${cur[a.id]}`) ?? 0) < 3);
+    const fmt = focusRef.current;
+    const isFocus = (a: SheetAsset) => !!fmt && (a.format === fmt || (fmt === 'email-body' && a.format === 'email-hero'));
+    todo.sort((x, y) => +isFocus(y) - +isFocus(x));
+    for (const a of todo) {
+      // (Already gone with an earlier one's job.)
+      if (b.flying.has(a.id)) continue;
+      // (A beat after it stopped changing.)
+      const c = b.changed.get(a.id);
+      if (!c || c.sig !== cur[a.id]) { b.changed.set(a.id, { sig: cur[a.id], at: now }); wait = Math.max(wait, STILL); continue; }
+      if (now - c.at < STILL) { wait = Math.max(wait, STILL - (now - c.at) + 30); continue; }
+      const side = b.flying.size;
+      if (side >= SIDE && !isFocus(a)) continue;
+      // (The assets that share words with it go with it.)
+      const unit = new Set([a.id]);
+      // (Those whose say on the shared words isn't kept yet, or is out of date -- their own look changed too: measured
+      // together, on the same saved campaign, the shared words settle the moment this one's verdict lands. The others'
+      // votes are in the campaign.)
+      const due = (d: string) => (s.contrastSeen ?? {})[d] !== cur[d] && (b.tries.get(`${d}|${cur[d]}`) ?? 0) < 3;
+      for (const [lid, ds] of Object.entries(s.contrastDrawers ?? {})) if (ds.includes(a.id) && !own(a.id, lid)) for (const d of ds) if (!b.flying.has(d) && (!s.contrastShared?.[lid]?.[d] || due(d))) unit.add(d);
+      void job(s, [...unit], cur);
+    }
+    if (wait) b.timer = setTimeout(pump, wait);
+  };
+
+  const job = async (s0: Sheet, ids: string[], at: Record<string, string>) => {
+    const b = box.current, id = s0.id;
+    for (const x of ids) b.flying.add(x);
+    const votes: Record<string, Record<string, Verdict>> = {}, seen: Record<string, string> = {};
+    try {
+      // (What the server draws is the campaign as saved: so saved first, once for whatever is the latest.)
+      const now = latest.current!;
+      if (b.saved !== now) { await saveSession(now); b.saved = now; }
+      const start = latest.current!, made = start.contrastAuto ?? {};
+      const madeBg = Object.keys(made).filter(k => k.endsWith('|bg') && start.edits.paint[k.slice(0, -3)]?.bg === made[k]).map(k => k.slice(0, -3));
+      await Promise.all(ids.map(async assetId => {
+        const a = start.assets.find(x => x.id === assetId); if (!a) return;
+        const key = `${assetId}|${at[assetId]}`;
+        try {
+          const r = await fetch('/api/contrast', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ session: id, asset: a.id, origin: location.origin, skip: chromeIds(a), madeBg }) });
+          if (!r.ok) throw new Error(String(r.status));
+          const lines: Record<string, Verdict> = (await r.json()).lines ?? {};
+          votes[assetId] = lines; seen[assetId] = at[assetId];
+          for (const [lid, v] of Object.entries(lines)) if (v.stuck) console.info(`contrast: ${assetId} ${lid} can't be read even with a panel (holds ${v.held})`);
+        } catch (e) { b.tries.set(key, (b.tries.get(key) ?? 0) + 1); console.info(`contrast: ${assetId} not measured (${(e as Error).message}); try ${b.tries.get(key)}`); }
+      }));
+    } catch (e) { for (const x of ids) { const k = `${x}|${at[x]}`; b.tries.set(k, (b.tries.get(k) ?? 0) + 1); } console.info(`contrast: not saved (${(e as Error).message})`); }
+    for (const x of ids) b.flying.delete(x);
+    if (Object.keys(votes).length && latest.current?.id === id) setSheet(s => s && s.id === id ? applyVerdicts(s, votes, seen, s.assets.flatMap(chromeIds)) : s);
+    // (Whatever is still to do, or failed and is to be tried again in a moment.)
+    clearTimeout(b.timer); b.timer = setTimeout(pump, 400);
+  };
+
+  useEffect(() => { if (on) pump(); return () => clearTimeout(box.current.timer); }, [sheet?.id, sigs, focus]); // eslint-disable-line react-hooks/exhaustive-deps
 }

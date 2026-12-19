@@ -69,7 +69,7 @@ export function Editable({ id, children, style, as = 'div', fit, still }: {
   if (paint.fg) st.color = paint.fg;
   // (Dark words drop a shadow that was there for light ones: black type in a dark haze reads muddy.)
   if (paint.fg && st.textShadow && isDark(paint.fg)) st.textShadow = 'none';
-  if (paint.bg) st.background = paint.bg;
+  if (paint.bg) { st.background = paint.bg; if (paint.pad) st.boxShadow = `0 0 0 ${paint.pad}px ${paint.bg}`; }
   if (sc !== 1) {
     if (typeof st.fontSize === 'number') st.fontSize = Math.round(st.fontSize * sc);
     if (typeof st.lineHeight === 'string' && st.lineHeight.endsWith('px'))
@@ -172,7 +172,7 @@ export function Ground({ id, style, className, children, ...rest }: {
   return (
     <div {...rest} ref={held} data-id={id} className={[className, 'gr', on && 'on', picked && 'picked',
         grouped && 'in-group'].filter(Boolean).join(' ')}
-      style={{ pointerEvents: 'auto', ...style, ...sized, transform: moved, ...(paint.bg ? { background: paint.bg } : null),
+      style={{ pointerEvents: 'auto', ...style, ...sized, transform: moved, ...(paint.bg ? { background: paint.bg, ...(paint.pad ? { boxShadow: `0 0 0 ${paint.pad}px ${paint.bg}` } : null) } : null),
         ...(texture ? { backgroundImage: `url(${texture})`, backgroundSize: 'cover',
                          backgroundPosition: 'center' } : null) }}
       onMouseDown={drag}

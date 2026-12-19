@@ -129,6 +129,8 @@ export type Sheet = {
   contrastAuto?: Record<string, string>;
   /** The assets that draw each line shared by several (the paid sizes' words): measured together. */
   contrastDrawers?: Record<string, string[]>;
+  /** Each asset's verdicts on the words it shares with others, by line: what the shared colour and panel are settled on. */
+  contrastShared?: Record<string, Record<string, import('../studio/contrastPass').Verdict>>;
   /** The first pass's earlier lists (dropped when the check next finishes). */
   contrastPending?: string[];
   contrastVotes?: Record<string, string>;

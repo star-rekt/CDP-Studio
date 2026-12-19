@@ -25,21 +25,61 @@ export type Verdict = { switch: boolean; to: string; stuck?: boolean; held?: num
   /** The least panel each pairing needs (null: none will do): what words shared by several assets are settled on. */
   options?: Record<string, number | null>;
   /** The line has a panel the check made, and reads without it: take it off. */
-  unscrim?: boolean };
+  unscrim?: boolean;
+  /** How far a panel reaches past the line's box (px), to cover its words' lines with some room. */
+  pad?: number };
+
+/** A few pages kept open (one Chrome each, at most four at a time): the studio takes seconds to load in a browser and well under
+ *  one to draw another asset in one that has it loaded. A page unused for a minute is closed. */
+type Kept = { origin: string; page: Awaited<ReturnType<typeof openPage>>; busy: boolean; idle?: ReturnType<typeof setTimeout> };
+const KEPT: Kept[] = [];
+const waiting: (() => void)[] = [];
+const LIMIT = 4;
+let opening = 0;
+async function lease(origin: string, session: string, asset: { id: string; size: [number, number] }) {
+  for (;;) {
+    const free = KEPT.find(k => !k.busy);
+    if (free) {
+      free.busy = true; clearTimeout(free.idle);
+      if (free.origin !== origin) { await free.page.close().catch(() => {}); KEPT.splice(KEPT.indexOf(free), 1); continue; }
+      try {
+        await free.page.resize(asset.size[0], Math.min(asset.size[1] || 1000, 1400));
+        await free.page.eval(`window.__shotAgain(${JSON.stringify(asset.id)}, ${JSON.stringify(session)})`, { ms: 15_000 });
+        return free;
+      } catch { await free.page.close().catch(() => {}); KEPT.splice(KEPT.indexOf(free), 1); continue; }
+    }
+    if (KEPT.length + opening < LIMIT) {
+      opening++;
+      try {
+        const page = await openPage(`${origin}/?shot=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(session)}`,
+          asset.size[0], Math.min(asset.size[1] || 1000, 1400), true);
+        const k: Kept = { origin, page, busy: true }; KEPT.push(k); return k;
+      } finally { opening--; }
+    }
+    await new Promise<void>(r => waiting.push(r));
+  }
+}
+function release(k: Kept, broken: boolean) {
+  if (broken) { void k.page.close().catch(() => {}); KEPT.splice(KEPT.indexOf(k), 1); }
+  else { k.busy = false; k.idle = setTimeout(() => { if (!k.busy) { void k.page.close().catch(() => {}); KEPT.splice(KEPT.indexOf(k), 1); } }, 60_000); }
+  waiting.shift()?.();
+}
 
 // Each visible line of copy (not the ones in `skip`: the store's and the email's own nav, footer and notes): its
 // colour, size, weight, shadow and line boxes on the sheet.
 const READ = (skip: string[]) => `(() => {
   const sheet = document.querySelector('.sheet'); if (!sheet) return null; const s = sheet.getBoundingClientRect();
-  const skip = new Set(${JSON.stringify(skip)}), out = [];
+  const skips = ${JSON.stringify(skip)}, out = [];
   for (const e of sheet.querySelectorAll('.ed[data-id]')) {
-    if (skip.has(e.dataset.id) || !e.innerText.trim()) continue;
+    // (A skipped line is the field itself or one of its words: field/0, field/1.)
+    if (skips.some(k => e.dataset.id === k || e.dataset.id.startsWith(k + '/')) || !e.innerText.trim()) continue;
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
     // (The boxes of its words' own lines, text node by text node: not a wrapper's box, which is wider than the glyphs.)
     const rects = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode());) { if (!n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n);
       for (const r of g.getClientRects()) if (r.width > 1 && r.height > 1) rects.push([r.left - s.left, r.top - s.top, r.width, r.height]); }
-    if (rects.length) out.push({ id: e.dataset.id, color: (cs.color.match(/[\\d.]+/g) || []).map(Number), size: parseFloat(cs.fontSize),
+    const eb = e.getBoundingClientRect();
+    if (rects.length) out.push({ id: e.dataset.id, box: [eb.left - s.left, eb.top - s.top, eb.width, eb.height], color: (cs.color.match(/[\\d.]+/g) || []).map(Number), size: parseFloat(cs.fontSize),
       weight: +cs.fontWeight || 400, shadow: cs.textShadow !== 'none', rects,
       panel: (() => { const n = cs.backgroundColor.match(/[\\d.]+/g); return !!n && (n.length < 4 || +n[3] > 0.02); })() || cs.backgroundImage !== 'none' });
   }
@@ -51,9 +91,9 @@ const BACKDROPS = `(async () => {
   for (const e of document.querySelectorAll('.sheet, .sheet *')) for (const m of getComputedStyle(e).backgroundImage.matchAll(/url\\(["']?([^"')]+)["']?\\)/g)) urls.add(m[1]);
   await Promise.all([...urls].map(u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; })));
   await Promise.all([...document.images].map(i => i.complete ? null : i.decode().catch(() => null)));
-  await document.fonts.ready; await new Promise(r => setTimeout(r, 1500)); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await document.fonts.ready; await new Promise(r => setTimeout(r, 200)); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 })()`;
-const HIDE = `(() => { const st = document.createElement('style'); st.textContent =
+const HIDE = `(() => { const st = document.createElement('style'); st.setAttribute('data-contrast', ''); st.textContent =
   '.sheet .ed, .sheet .ed * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }';
   document.head.appendChild(st); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); })()`;
 
@@ -62,22 +102,25 @@ const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * 
 const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const INK_L = lum([0x12, 0x12, 0x12]), PAPER_L = 1;
 
-/** Each pixel's luminance behind the boxes (inset off their anti-aliased edges; a big box sampled, ~4000 points). */
-function behind(px: Buffer, W: number, H: number, boxes: number[][]) {
-  const ls: number[] = [];
-  for (const [x, y, w, h] of boxes) {
+/** One sampling step for all of a line's boxes (~4000 points over the line): each box counts by its size -- a step of its own
+ *  would give a sliver of a box as many points as a whole line of words. */
+const stepOf = (boxes: number[][]) => Math.max(1, Math.round(Math.sqrt(boxes.reduce((s, [, , w, h]) => s + Math.max(0, w - 2) * Math.max(0, h - 2), 0) / 4000)));
+/** Each pixel's luminance behind the boxes (inset off their anti-aliased edges; a big line sampled, ~4000 points). */
+function behind(px: Buffer, W: number, H: number, boxes: number[][], y0s = 0) {
+  const ls: number[] = [], step = stepOf(boxes);
+  for (const [x, y0box, w, h] of boxes) {
+    const y = y0box - y0s;
     const x0 = Math.max(0, Math.round(x + 1)), y0 = Math.max(0, Math.round(y + 1)), x1 = Math.min(W, Math.round(x + w - 1)), y1 = Math.min(H, Math.round(y + h - 1));
-    const step = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 4000)));
     for (let j = y0; j < y1; j += step) for (let i = x0; i < x1; i += step) { const k = (j * W + i) * 4; ls.push(lum([px[k], px[k + 1], px[k + 2]])); }
   }
   return ls;
 }
 /** The same pixels as rgb triples, for what a panel over them would make of them. */
-function behindRgb(px: Buffer, W: number, H: number, boxes: number[][]) {
-  const out: number[][] = [];
-  for (const [x, y, w, h] of boxes) {
+function behindRgb(px: Buffer, W: number, H: number, boxes: number[][], y0s = 0) {
+  const out: number[][] = [], step = stepOf(boxes);
+  for (const [x, y0box, w, h] of boxes) {
+    const y = y0box - y0s;
     const x0 = Math.max(0, Math.round(x + 1)), y0 = Math.max(0, Math.round(y + 1)), x1 = Math.min(W, Math.round(x + w - 1)), y1 = Math.min(H, Math.round(y + h - 1));
-    const step = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 4000)));
     for (let j = y0; j < y1; j += step) for (let i = x0; i < x1; i += step) { const k = (j * W + i) * 4; out.push([px[k], px[k + 1], px[k + 2]]); }
   }
   return out;
@@ -102,43 +145,69 @@ const share = (l: number, ls: number[], bar: number) => ls.filter(b => ratio(l, 
 
 /** One asset of a saved campaign, drawn by the studio at `origin`: what each of its lines should do. */
 export async function contrastOf(origin: string, session: string, asset: { id: string; size: [number, number] }, skip: string[], madeBg: string[] = []) {
-  const page = await openPage(`${origin}/?shot=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(session)}`,
-    asset.size[0], Math.min(asset.size[1] || 1000, 1400));
+  const T0 = Date.now(), tick = (m: string) => { if (process.env.SAC_CONTRAST_LOG) console.error('contrast', asset.id, m, Date.now() - T0, 'ms'); };
+  const kept = await lease(origin, session, asset), page = kept.page;
+  let broken = true;
   try {
+    tick('opened');
     const st = await page.eval(SETTLED, { ms: 240_000, what: `${asset.id} never finished drawing` }) as { failed?: string } | undefined;
     if (st?.failed) throw new Error(st.failed);
+    tick('settled');
     await page.eval(BACKDROPS, { ms: 60_000 });
+    tick('backdrops');
     // (The panels the check made earlier are taken off while measuring: whether they're still needed is what's asked.)
-    if (madeBg.length) await page.eval(`(() => { const st = document.createElement('style'); st.textContent =
-      ${JSON.stringify(madeBg.map(id => `[data-id="${id.replace(/"/g, '\\"')}"]`).join(',') + '{ background: none !important; }')}; document.head.appendChild(st);
+    if (madeBg.length) await page.eval(`(() => { const st = document.createElement('style'); st.setAttribute('data-contrast', ''); st.textContent =
+      ${JSON.stringify(madeBg.map(id => `[data-id="${id.replace(/"/g, '\\"')}"]`).join(',') + '{ background: none !important; box-shadow: none !important; }')}; document.head.appendChild(st);
       return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); })()`);
     // (Read with the words showing: their colours, sizes and boxes; then hidden, to see what's behind.)
     const got = await page.eval(READ(skip), { ms: 30_000 }) as { w: number; h: number;
-      lines: { id: string; color: number[]; size: number; weight: number; shadow: boolean; rects: number[][]; panel: boolean }[] } | null;
+      lines: { id: string; box: number[]; color: number[]; size: number; weight: number; shadow: boolean; rects: number[][]; panel: boolean }[] } | null;
     if (!got) throw new Error('nothing drawn');
-    await page.eval(HIDE);
     const W = Math.round(got.w), H = Math.round(got.h);
+    // (Every line, on a picture or on a fill -- a fill can show where a picture doesn't reach. Bands of the sheet, one per run
+    // of lines: the screenshots are of those rows, not the whole sheet.)
+    // (A line's rows on the sheet, clipped to it; one that isn't on the sheet at all is not drawn, and not in question.)
+    const top = (l: { rects: number[][] }) => Math.max(0, Math.floor(Math.min(...l.rects.map(r => r[1])) - 2));
+    const foot = (l: { rects: number[][] }) => Math.min(H, Math.ceil(Math.max(...l.rects.map(r => r[1] + r[3])) + 2));
+    const lines = got.lines.filter(l => top(l) < foot(l));
+    const spans = lines.map(l => [top(l), foot(l)]).sort((a, b) => a[0] - b[0]);
+    const bands: number[][] = [];
+    for (const sp of spans) { const last = bands[bands.length - 1]; if (last && sp[0] <= last[1] + 60) last[1] = Math.max(last[1], sp[1]); else bands.push([...sp]); }
+    tick('read');
+    await page.eval(HIDE);
+    const lag = () => new Promise(r => setTimeout(r, 350));
+    // (One after the other: Chrome mixes up captures asked for together.)
+    const drawAll = async () => {
+      const got: { y0: number; data: Buffer; width: number; height: number }[] = [];
+      for (const [y0, y1] of bands) {
+        const png = await page.screenshot({ clip: { x: 0, y: y0, width: W, height: Math.max(2, y1 - y0), scale: 1 }, ms: 60_000 });
+        const r = await sharpOf()(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        got.push({ y0, data: r.data, width: r.info.width, height: r.info.height });
+      }
+      return got;
+    };
     // (Measured on a picture that has stopped changing: two drawings a moment apart must agree, else once more -- never on one
     // caught mid-load.)
-    const draw = async () => { const png = await page.screenshot({ clip: { x: 0, y: 0, width: W, height: H, scale: 1 }, ms: 60_000 });
-      return sharpOf()(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); };
-    let { data: px, info } = await draw(), steady = false;
-    for (let i = 0; i < 4 && !steady; i++) {
-      await new Promise(r => setTimeout(r, 2000));
-      const next = await draw();
-      let diff = 0, n = 0;
-      for (let k = 0; k < px.length; k += 28) { n++; if (Math.abs(px[k] - next.data[k]) + Math.abs(px[k + 1] - next.data[k + 1]) + Math.abs(px[k + 2] - next.data[k + 2]) > 48) diff++; }
-      steady = diff / n < 0.002; px = next.data; info = next.info;
+    let shots = bands.length ? await drawAll() : [], steady = !bands.length;
+    for (let i = 0; i < 8 && !steady; i++) {
+      await lag();
+      const next = await drawAll();
+      steady = next.every((b, j) => { let diff = 0, n = 0; const a = shots[j].data;
+        for (let k = 0; k < a.length; k += 28) { n++; if (Math.abs(a[k] - b.data[k]) + Math.abs(a[k + 1] - b.data[k + 1]) + Math.abs(a[k + 2] - b.data[k + 2]) > 48) diff++; }
+        return diff / n < 0.002; });
+      shots = next;
     }
+    tick('steady');
     if (!steady) throw new Error('the picture kept changing');
+    const bandOf = (l: { rects: number[][] }) => shots[bands.findIndex(([y0, y1]) => top(l) >= y0 && top(l) <= y1)];
     const out: Record<string, Verdict> = {};
     // (The template's own text colours: every colour the asset's lines are drawn in, as the design set them.)
     const hex = (c: number[]) => '#' + c.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, '0')).join('').toUpperCase();
     const cands = new Map<string, number>();
-    for (const t of got.lines) if (t.color[3] === undefined || t.color[3] >= 0.99) cands.set(hex(t.color), lum(t.color));
+    for (const t of lines) if (t.color[3] === undefined || t.color[3] >= 0.99) cands.set(hex(t.color), lum(t.color));
     cands.set(INK, INK_L).set(PAPER, PAPER_L);
-    for (const t of got.lines) {
-      const ls = behind(px, info.width, info.height, t.rects); if (!ls.length) continue;
+    for (const t of lines) {
+      const bd = bandOf(t), ls = behind(bd.data, bd.width, bd.height, t.rects, bd.y0); if (!ls.length) continue;
       const bar = t.size >= 40 || (t.size >= 24 && t.weight >= 700) ? 3 : 4.5;
       // (To whichever colour holds most of it: the asset's own text colours, then black, then white -- a red line on white
       // goes black, not white. A tie goes to the earlier.)
@@ -149,8 +218,12 @@ export async function contrastOf(origin: string, session: string, asset: { id: s
       // (Never to a colour that reads worse at its worst than the one it has.)
       const better = then >= 0.9 || (then >= now + 0.1 && p10(cands.get(to) ?? 0, ls) > p10(lum(t.color), ls));
       const v: Verdict = { switch: !holds && better, to, ...(!holds && then < 0.9 ? { stuck: true } : {}), held: Math.round(Math.max(now, then) * 100) / 100 };
-      const opts = t.panel ? null : scrimOptions(behindRgb(px, info.width, info.height, t.rects), bar);
+      const opts = t.panel ? null : scrimOptions(behindRgb(bd.data, bd.width, bd.height, t.rects, bd.y0), bar);
       if (opts) v.options = opts;
+      // (A panel is the line's own box; the words' lines can reach past it: padded to cover them, and a little more.)
+      const reach = Math.max(0, t.box[0] - Math.min(...t.rects.map(r => r[0])), t.box[1] - Math.min(...t.rects.map(r => r[1])),
+        Math.max(...t.rects.map(r => r[0] + r[2])) - (t.box[0] + t.box[2]), Math.max(...t.rects.map(r => r[1] + r[3])) - (t.box[1] + t.box[3]));
+      v.pad = Math.ceil(reach) + 8;
       if (!holds && then < 0.9 && opts) {
         // (No colour reads it: a panel behind the words, the least that does.)
         const bk = opts['#000000'], wh = opts['#FFFFFF'], useBlack = bk !== null && (wh === null || bk <= wh), alpha = useBlack ? bk : wh;
@@ -158,6 +231,8 @@ export async function contrastOf(origin: string, session: string, asset: { id: s
       } else if (holds && madeBg.includes(t.id)) v.unscrim = true;
       out[t.id] = out[t.id]?.switch ? out[t.id] : v;
     }
+    tick('done');
+    broken = false;
     return out;
-  } finally { await page.close(); }
+  } finally { release(kept, broken); }
 }
