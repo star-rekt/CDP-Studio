@@ -313,8 +313,9 @@ export function fitTo(c: Campaign, block: Block, containers: ReturnType<typeof c
     const cands = [...new Set(pool)].filter(n => isShot(n) && !fileOf(n)?.offCampaign && !barred(fileOf(n))
       && (!one || fileOf(n)?.product === b.product));
     let n = cands.find(x => !here.has(x));
-    // (A row's shots all placed and its slots not yet filled: the product's own lifestyle photos, before a shot twice.)
-    if (n === undefined && ownRow) {
+    // (A row for a product with no product shot at all: the product's own lifestyle photos (the user, 2026-12-18). A product
+    // that has shots keeps a shot in its product slot, even one its GIF shows too: a product slot is never a lifestyle.)
+    if (n === undefined && ownRow && !cands.length) {
       n = ownLife.find(x => isLife(x) && allowed.has(x) && !here.has(x) && !opts.blocked?.has(x));
       if (n !== undefined) { used.add(n); count.set(n, (count.get(n) ?? 0) + 1); }
     }

@@ -1288,7 +1288,7 @@ function Start({ onOpen }: { onOpen: (s: Sheet) => void }) {
       await saveSession(sheet);
       if (cdpRun) {
         const asked = readCdpBrief(text).deliverables;
-        lines.unshift(asked.length ? `The brief asks for: ${asked.map(d => `${d.format} ×${d.count}`).join(', ')}.`
+        lines.unshift(asked.length ? `The brief asks for: ${asked.map(d => `${d.format} ×${d.count}${d.note ? ` (${d.note})` : ''}`).join(', ')}.`
           : 'No deliverables found in Channel Deliverables, Contractual Obligations or WHERE: the plan uses the template\u2019s defaults.');
       }
       if (lines.length) { setReport({ sheet, lines }); setBusy(false); setStep(''); }
