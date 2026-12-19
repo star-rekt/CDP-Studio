@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { useEdits } from '../edit/store';
 import { cdpGroupOf, cdpSectionOf, isButtonField, isProductRow } from '../render/templates/cdp-campaigns/sections';
 import { describeSection, houseWords, ROLE_NAMES } from '../render/templates/cdp-campaigns/understand';
-import { fit, carryMain, carryPictures, pictureSlots, productFiles, rowProduct, rowButtons } from '../sheet/cdpFill';
+import { fit, carryMain, carryPictures, pictureSlots, productFiles, rowProduct, ROW_PAIR, rowButtonCount, productGenders, buttonsIn } from '../sheet/cdpFill';
 import type { Content } from '../model/briefContent';
 import type { EmailPart, FileRead, SheetAsset } from '../sheet/types';
 import type { Section } from '../model/sections';
@@ -37,7 +37,7 @@ function stylesOf(templateId: string) {
       pictures: templateId === 'cdp_campaigns' && !(cdpSectionOf({ design: x.design, section: x.section, key: '' })?.texts ?? []).some(t => (t.size ?? 0) >= 40) }));
 }
 
-export function Sections({ templateId, asset, design, brief, content, setParts, setSubjectOff, show, media, reads, assign, fits }: { templateId: string; asset: SheetAsset; design: string;
+export function Sections({ templateId, asset, design, brief, content, setParts, setSubjectOff, show, media, reads, assign, fits, skus, guideButton }: { templateId: string; asset: SheetAsset; design: string;
   /** The brief's copy as read at Create: a restyled product row's line when the old row had none of the brief's. */
   content?: Content;
   /** The send's sections in the brief (a Flash email's own). */
@@ -50,6 +50,10 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
   media?: string[]; reads?: Record<string, FileRead>; assign?: Record<string, string>;
   /** Whether a style (design:section) can show a composed block's words (compose.ts `styleFits`): the Style menu offers only those. */
   fits?: (key: string, style: string) => boolean;
+  /** The campaign's SKU records (their genders): an added product row's product is one its style is for. */
+  skus?: { sku?: string; gender?: string }[];
+  /** A button's words the app writes, in the copy guide's case for this asset's buttons (an email's: full caps). */
+  guideButton?: (v: string) => string;
   /** Bring the email's section into view: its marker on the page, else this height. */
   show: (part: number, top: number) => void }) {
   const STYLES = useMemo(() => stylesOf(templateId), [templateId]);
@@ -141,13 +145,12 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
     // A product row whose product the brief describes: its lines still the new style's own take the brief's line, then
     // its body (cut to a sentence that fits, as the fill does).
     if (!prod || !isProductRow(to)) return;
-    // Its buttons as one pair (rowButtons): a style with two buttons that the old one didn't fill both of -- never the
-    // board's "Shop Women's" beside a carried "Shop Now"; a style with one, from one with two, the product's own.
-    const btn = [...new Set(b.filter(button).map(t => t.chars))];
-    if (btn.length > 1 && btn.some(c => !wrote.has(c))) {
-      const w = rowButtons(prod, content?.brand ?? '', api.library.filter(m => media?.includes(m.id)), reads ?? {});
-      btn.forEach((c, n) => put({ chars: c }, true, w[n] ?? w[1]));
-    } else if (btn.length === 1 && groups(a, true).length > 1) put({ chars: btn[0] }, true, prod.cta ?? 'Shop Now');
+    // Its buttons as one pair (ROW_PAIR): a style with two buttons that the old one didn't fill both of -- never the
+    // board's "Shop Women's" beside a carried "Shop Now"; a style with one, from one with two, the product's own. (The
+    // app's words in the guide's case at once: "SHOP MEN'S", not only once reopened.)
+    const btn = [...new Set(b.filter(button).map(t => t.chars))], g = guideButton ?? ((v: string) => v);
+    if (btn.length > 1 && btn.some(c => !wrote.has(c))) btn.forEach((c, n) => put({ chars: c }, true, g(ROW_PAIR[n] ?? ROW_PAIR[1])));
+    else if (btn.length === 1 && groups(a, true).length > 1) put({ chars: btn[0] }, true, g(prod.cta ?? 'Shop Now'));
     const lines = [prod.line, prod.body].filter((x): x is string => !!x);
     groups(b, false).slice(1).filter(g => !wrote.has(g.chars)).forEach((g, n) => { if (lines[n]) put(g, false, fit(lines[n], g.chars, [])); });
   };
@@ -180,13 +183,16 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
     const part: EmailPart = { ...p, key: keyFor(p, parts) };
     written.clear();
     // A product row added: the next brief product no row shows yet -- its pictures, its name, line and button -- not
-    // the board's words and pictures dealt from every product.
+    // the board's words and pictures dealt from every product. The style is the user's pick: of those products, the
+    // first its style is for (rowButtonCount: two buttons only for a product measured as sold to both, else one), else the next.
     let pics: Record<string, string> | undefined;
-    const prod = templateId === 'cdp_campaigns' && isProductRow({ ...p, key: '' })
-      ? (content?.products ?? []).find(x => !parts.some(y => y.product === (x.sku || x.name))) : undefined;
+    const files = api.library.filter(m => media?.includes(m.id));
+    const free = templateId === 'cdp_campaigns' && isProductRow({ ...p, key: '' })
+      ? (content?.products ?? []).filter(x => !parts.some(y => y.product === (x.sku || x.name))) : [];
+    const prod = free.find(x => rowButtonCount(productGenders(x, files, reads ?? {}, skus)) === buttonsIn({ ...p, key: '' })) ?? free[0];
     if (prod) {
       part.product = prod.sku || prod.name;
-      const own = productFiles(prod, api.library.filter(m => media?.includes(m.id)), reads ?? {});
+      const own = productFiles(prod, files, reads ?? {});
       const at = part.key ? `${asset.id}~${part.key}` : asset.id;
       if (own.length) pics = Object.fromEntries(pictureSlots(part).map((sl, n) => [`${at}/${sl.id}`, own[n % own.length].id]));
       const texts = cdpSectionOf(part)?.texts ?? [];
@@ -194,9 +200,9 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
       const lines = [...new Map(texts.filter(t => !button(t)).map(t => [t.chars, t])).values()].sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
       const words = [prod.name, prod.line, prod.body];
       lines.forEach((g, n) => { const v = words[n]; if (v) for (const t of texts) if (t.chars === g.chars && !button(t)) setW(`${at}/${t.field}`, fit(v, g.chars, [])); });
-      // (Two buttons: the pair rowButtons gives, so a row's buttons read together; one: the product's own.)
-      const labels = [...new Set(texts.filter(button).map(t => t.chars))], pair = rowButtons(prod, content?.brand ?? '', api.library.filter(m => media?.includes(m.id)), reads ?? {});
-      for (const t of texts) if (button(t)) setW(`${at}/${t.field}`, labels.length > 1 ? pair[labels.indexOf(t.chars)] ?? pair[1] : prod.cta ?? 'Shop Now');
+      // (Two buttons: ROW_PAIR, so a row's buttons read together; one: the product's own -- in the guide's case at once.)
+      const labels = [...new Set(texts.filter(button).map(t => t.chars))], g = guideButton ?? ((v: string) => v);
+      for (const t of texts) if (button(t)) setW(`${at}/${t.field}`, g(labels.length > 1 ? ROW_PAIR[labels.indexOf(t.chars)] ?? ROW_PAIR[1] : prod.cta ?? 'Shop Now'));
     }
     clearBoard(part);
     const next = [...parts]; next.splice(at, 0, part); setParts(next, pics); setOpen(at);
@@ -228,7 +234,7 @@ export function Sections({ templateId, asset, design, brief, content, setParts, 
           <div className="st-sec-row">
             <span className="st-grip" aria-hidden>⋮⋮</span>
             <input type="checkbox" checked={!p.off} title={p.off ? 'Show' : 'Hide'}
-              onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true } : x))} />
+              onChange={() => set(parts.map((x, j) => j === i ? { ...x, off: x.off ? undefined : true, auto: undefined } : x))} />
             <button className="st-sec-name" onClick={() => { setOpen(open === i ? null : i); if (!p.off) show(i, topOf(parts, i)); }}
               title={templateId === 'cdp_campaigns' ? describeSection(p).name : nameOf(p, s)}>
               {nameOf(p, s)}

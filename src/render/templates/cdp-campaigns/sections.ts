@@ -78,7 +78,14 @@ function layerShowsNow(d: (typeof DESIGNS)[number], node: string): boolean {
   return !!box && !covered(L, node, box);
 }
 
+/** Text slots taken out of a design (the user, 2026-12-19: design 4's header paragraph, which lands on the photo card): not
+ *  drawn, never filled, not in the Copy panel or a section's description or the export -- a slot that shows nowhere. A
+ *  session that already has words there simply doesn't show them. */
+export const REMOVED_SLOTS: Record<string, string[]> = {
+  'design-4': ['react-faster-and-swap-easier-with-sharper-lenses-that-keep-you-in-control'],
+};
 export function cdpVisibleBox(d: (typeof DESIGNS)[number], slot: string): number[] | null {
+  if (REMOVED_SLOTS[d.id]?.includes(slot)) return null;
   let m = visibleBoxes.get(d.component);
   if (!m) {
     m = new Map(); visibleBoxes.set(d.component, m);

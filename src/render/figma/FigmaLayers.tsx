@@ -19,7 +19,8 @@ import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
 import { CellFit, LogoRoom, SlotLayerId, type Fit, type Room } from '../../edit/cellFit';
 import { useEdits, textOf, moveOf, sizeOf as scaleOf, rotOf } from '../../edit/store';
-import { CopyBlock } from '../../edit/autoPlace';
+import { CopyBlock, settled } from '../../edit/autoPlace';
+import { pending } from '../../edit/cutout';
 import { boardFit, measureAndFit } from '../../model/textContracts';
 import { stack } from '../../fonts';
 import { placeIn, typeOf, shadowFilter, type FigmaLayer, type FigmaLayout, type FigmaPaint } from './layout';
@@ -237,6 +238,8 @@ export type Band = { top: number; height: number; blocks: string[]; name?: strin
   heroCta?: { id: string; words: string };
   /** Button labels to take out, with their buttons (a copy section's: no button under the header's own). */
   drop?: string[];
+  /** Board layers the design has taken out (REMOVED_SLOTS): not drawn, and no room kept for them. */
+  hide?: string[];
   /** A header's button labels: each button set in a row of its own, to grow round its words (soleButton). */
   grow?: string[];
   /** A section whose parts sit closer (every one but the header, nav and footer): its room capped. */
@@ -262,7 +265,7 @@ const restyled = new WeakMap<FigmaLayout, Map<string, { layout: FigmaLayout; ids
  *  too: the lab's nudges for the board's own type don't apply to them. */
 function patchBand(layout: FigmaLayout, band: Band): { layout: FigmaLayout; ids: Set<string>; less: number } {
   const r: RowRestyle = band.restyle ?? { title: [], body: [], labels: [] };
-  const key = JSON.stringify([band.restyle, band.heroCta?.words, band.drop, band.grow, band.tight, band.blocks]), memo = restyled.get(layout) ?? new Map(); restyled.set(layout, memo);
+  const key = JSON.stringify([band.restyle, band.heroCta?.words, band.drop, band.hide, band.grow, band.tight, band.blocks]), memo = restyled.get(layout) ?? new Map(); restyled.set(layout, memo);
   const hit = memo.get(key); if (hit) return hit;
   const L = { ...layout.layers }, ids = new Set<string>();
   // A button's own box: the painted shape round its label, not much bigger than it (a pill -- as understand.ts tells a
@@ -275,7 +278,38 @@ function patchBand(layout: FigmaLayout, band: Band): { layout: FigmaLayout; ids:
     }
     return undefined;
   };
+  // A slot the design has taken out, in a column placed on its own in a section with no auto layout (design 4's header:
+  // the copy under the photo cards): what is left of that column stacks as the board does without it -- under the picture
+  // above it, the column's own gap between them (the board's, where its column already cleared the picture), what is left
+  // of the column, then the board's room under the column to the section's end. The section takes that height: no room
+  // kept where the slot was, and what is left never sits over the picture. (Only where the column is the section's last
+  // part, besides what spans the whole section -- else the column just closes up round the slot.)
+  const closeUp = (id: string) => {
+    const gone = L[id], col = gone.parent ? L[gone.parent] : undefined;
+    if (!col?.flow || col.flow.dir !== 'V') return;
+    let top = gone.parent!;
+    while (L[top].parent && L[L[top].parent!]?.flow) top = L[top].parent!;
+    const blockId = L[top].parent, block = blockId ? L[blockId] : undefined;
+    if (!blockId || !block || !band.blocks.includes(blockId) || block.flow) return;
+    const T = L[top], end = block.y + block.h;
+    const under = (k: string): string[] => Object.entries(L).filter(([, x]) => x.parent === k).flatMap(([c]) => [c, ...under(c)]);
+    const inside = under(top), spans = (x: FigmaLayer) => x.y <= block.y + 0.5 && x.y + x.h >= end - 0.5;
+    const sibs = Object.entries(L).filter(([k, x]) => x.parent === blockId && k !== top && x.visible && !spans(x)).map(([, x]) => x);
+    const shown = inside.map(k => L[k]).filter(x => x.visible);
+    if (!shown.length || sibs.some(x => x.y >= T.y - 0.5)) return;
+    const removed = gone.h + col.flow.gap, foot = Math.max(...shown.map(x => x.y + x.h)), room = end - foot, content = foot - T.y - removed;
+    const pics = sibs.filter(x => x.x < T.x + T.w && x.x + x.w > T.x), above = pics.length ? Math.max(...pics.map(x => x.y + x.h)) : undefined;
+    const y = above === undefined ? T.y : above + Math.max(col.flow.gap, T.y - above), dy = y - T.y, grow = y + content + room - end;
+    // The column and what's in it moved to its place (what was below the slot up by the slot's room too); the frames
+    // round the slot smaller by it.
+    for (const k of inside) { const x = L[k]; L[k] = { ...x, y: x.y + dy - (x.y >= gone.y + gone.h - 0.5 ? removed : 0) }; ids.add(k); }
+    for (let u = gone.parent!; ; u = L[u].parent!) { L[u] = { ...L[u], h: Math.max(u === top ? content : 0, L[u].h - removed) }; ids.add(u); if (u === top) break; }
+    L[top] = { ...L[top], y };
+    // The section ends the board's room under the column; what spans the section ends with it.
+    for (const k of [blockId, ...under(blockId)]) { const x = L[k]; if (!inside.includes(k) && k !== top && x.visible && spans(x)) { L[k] = { ...x, h: x.h + grow }; ids.add(k); } }
+  };
   // A copy section's buttons out, with the row that held only them: what follows closes up.
+  for (const id of band.hide ?? []) if (L[id]) { L[id] = { ...L[id], visible: false }; ids.add(id); closeUp(id); }
   for (const id of band.drop ?? []) {
     const lab = L[id]; if (!lab) continue;
     const box = pillOf(id) ?? lab.parent ?? id;
@@ -699,6 +733,60 @@ function Layer({ id, layout, kids, slots, nudges, plain, bare, celled, root }: {
   const band = useBand();
   const [fit, setFit] = useState<Fit | undefined>(undefined);
   const l = layout.layers[id];
+  // An auto-layout column that sits among siblings with no flow (a logo, a headline, a line and a button in a column beside
+  // an absolutely placed photo card): what is in it can be drawn lower than the board has it -- the brief's words wrap to
+  // more lines, a logo is sized up -- and what is placed outside the column doesn't know. Once settled, how far each of its
+  // texts is drawn below where the board has it (against the column's top) opens room under it: what lies below that
+  // text's middle moves down by it (less what the text above already opened), what spans it grows by it, the section
+  // too (insertSpace) -- the room a sized-up logo opens. A text that is drawn where the board has it opens nothing. The
+  // measure is the column's own drawing, which opening the room doesn't change (the column keeps its place and the
+  // texts' order), so it can't run on. One step at a time: the text's own growth first, then -- the pictures below moved
+  // by it -- what a picture still covers. A text drawn anew (other words, other lines: the brief's headline, then the one
+  // fitted to the board) is measured from scratch, so the room is what the words drawn now need, whatever was drawn
+  // before; at most six settings per drawing.
+  const rooms = useContext(LogoRoom);
+  const colAt = !!l.flow && l.visible && !!l.parent && !layout.layers[l.parent]?.flow && l.h > 40;
+  useLayoutEffect(() => {
+    if (!colAt || !rooms) return;
+    const col = document.querySelector<HTMLElement>(`[data-layer="${id}"]`); if (!col) return;
+    let live = true; pending(1);
+    void settled(col).then(() => {
+      if (!live || !col.isConnected) return;
+      const under = (u: string) => { for (let k: string | null = layout.layers[u].parent; k; k = layout.layers[k]?.parent ?? null) if (k === id) return true; return false; };
+      const texts = Object.entries(layout.layers).filter(([k, n]) => n.type === 'TEXT' && n.visible && !!n.text?.chars?.trim() && under(k)).sort((x, y) => x[1].y - y[1].y);
+      const top = col.getBoundingClientRect().top, per = col.getBoundingClientRect().height / (col.offsetHeight || 1) || 1;
+      // The pictures a text could go under: placed in the section after it (drawn over it), not a backdrop and not a logo.
+      const frame = col.closest<HTMLElement>('[data-export-frame]'), fr = frame?.getBoundingClientRect();
+      const cards = frame && fr ? [...frame.querySelectorAll<HTMLImageElement>('img')].filter(i => !/\/brand\/\d+$/.test(i.dataset.id ?? '')).map(i => ({ i, r: i.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 150 && r.height > 150 && r.width * r.height < fr.width * fr.height * 0.6) : [];
+      let before = 0;
+      for (const [k, n] of texts) {
+        const el = document.querySelector<HTMLElement>(`[data-layer="${k}"]`); if (!el) continue;
+        const drawn = (el.getBoundingClientRect().bottom - top) / per, delta = Math.max(0, Math.ceil(drawn - (n.y + n.h - l.y)));
+        const flow = Math.min(1500, delta - before) > 12 ? Math.min(1500, delta - before) : 0; // (A few px of type metrics is not a wrap.)
+        before = Math.max(before, delta);
+        // What still goes under a picture after the room opened so far: the ink's foot to the picture's top, and a gap.
+        const rg = document.createRange(); rg.selectNodeContents(el);
+        const ink = [...rg.getClientRects()].filter(q => q.width > 1 && q.height > 1);
+        const foot = ink.length ? Math.max(...ink.map(q => q.bottom)) : el.getBoundingClientRect().bottom, left = Math.min(...ink.map(q => q.left)), right = Math.max(...ink.map(q => q.right));
+        const need = Math.max(0, ...cards.filter(({ i, r }) => el.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING && r.left < right && r.right > left && r.top < foot + 8 && r.bottom > foot - 40)
+          .map(({ r }) => Math.ceil((foot + 8 - r.top) / per)));
+        const words = `${el.textContent}|${new Set(ink.map(q => Math.round(q.top))).size}`, now = rooms.applied[k], fresh = !!now && now.words !== words;
+        const tries = fresh ? 0 : now?.tries ?? 0, opens = fresh ? 0 : now?.opens ?? 0, extra = fresh ? 0 : now?.added ?? 0, last = fresh ? undefined : now?.last;
+        if (tries >= 6) continue;
+        // (From the text's middle: the board lets a card overlap the foot of its last line, which is not below it.)
+        const at = { y0: n.y + n.h / 2, centre: n.y + n.h / 2, words };
+        // Its own growth first, what it opened for a picture given back: what a picture covers is measured again after.
+        if (fresh || flow !== (now?.by ?? 0) - (now?.added ?? 0)) { rooms.set(k, { ...at, by: flow, tries: tries + 1, opens: 0, added: 0 }); continue; }
+        // (At most two openings for what a picture still covers; one that didn't reduce it is given back.)
+        const more = need > 0 && opens < 2 && (last === undefined || need < last) ? need : 0, gave = need > 0 && last !== undefined && need >= last;
+        const extraNow = gave ? 0 : extra + more, by = flow + extraNow;
+        if ((now?.by ?? 0) === by) continue;
+        rooms.set(k, { ...at, by, tries: tries + 1, opens: opens + (more ? 1 : 0), last: need || last, added: extraNow });
+      }
+    }).finally(() => pending(-1));
+    return () => { live = false; };
+  });
   if (!l.visible) return null;
   const parent = l.parent ? layout.layers[l.parent] : null;
   // In flow: in a cell of its parent's, or of the frame's stack -- or already in one (its slot's, drawing it from the board).
@@ -854,7 +942,7 @@ export function FigmaLayers(props: Omit<LayersProps, 'patched'>) {
     }
     return { ...props.layout, layers: L };
   }, [props.layout, type, spacing]);
-  const banded = band && (band.restyle || band.heroCta || band.drop?.length || band.grow?.length || band.tight) ? patchBand(typed, band) : undefined;
+  const banded = band && (band.restyle || band.heroCta || band.drop?.length || band.hide?.length || band.grow?.length || band.tight) ? patchBand(typed, band) : undefined;
   const made = banded ?? (type || spacing ? { layout: typed, ids: new Set([...Object.keys(type ?? {}), ...Object.keys(spacing ?? {})]), less: 0 } : undefined);
   // (What the section's own blocks gave up, against the board as drawn from Figma -- the spacing set by hand counted
   // too: its room below them doesn't take it back.)
@@ -863,11 +951,13 @@ export function FigmaLayers(props: Omit<LayersProps, 'patched'>) {
   const above = useContext(LogoRoom);
   const [own, setOwn] = useState<Record<string, Room>>({});
   const logoRoom = useMemo(() => above ?? ({ applied: own, set: (layer: string, room: Room | undefined) => setOwn(m => {
-    const had = m[layer]; if (had?.y0 === room?.y0 && had?.by === room?.by && had?.centre === room?.centre) return m; const n = { ...m }; if (room) n[layer] = room; else delete n[layer]; return n; }) }), [above, own]);
+    const had = m[layer]; if (had?.y0 === room?.y0 && had?.by === room?.by && had?.centre === room?.centre && had?.words === room?.words && had?.added === room?.added) return m; const n = { ...m }; if (room) n[layer] = room; else delete n[layer]; return n; }) }), [above, own]);
   const rooms = logoRoom.applied;
   const baseLayout = made?.layout ?? typed, opened = useMemo(() => insertSpace(baseLayout, rooms), [baseLayout, rooms]);
   const made2 = opened === baseLayout ? made : { layout: opened, ids: made?.ids ?? new Set<string>(), less: made?.less ?? 0 };
-  const patched = made2 && band ? { ...made2, less: band.blocks.reduce((t, b) => t + Math.max(0, (props.layout.layers[b]?.h ?? 0) - (made2.layout.layers[b]?.h ?? 0)), 0) } : made2;
+  // (What the patch gave up, before any room opened: the room is added to the section's height on its own (stackOf's
+  // grown), so measured after it, a room would hide what the patch gave up.)
+  const patched = made2 && band ? { ...made2, less: band.blocks.reduce((t, b) => t + Math.max(0, (props.layout.layers[b]?.h ?? 0) - (baseLayout.layers[b]?.h ?? 0)), 0) } : made2;
   const drawn = above ? <FigmaLayersInner {...props} patched={patched} /> : <LogoRoom.Provider value={logoRoom}><FigmaLayersInner {...props} patched={patched} /></LogoRoom.Provider>;
   return patched ? <BoardPatch.Provider value={{ board: props.layout, layout: patched.layout }}>{drawn}</BoardPatch.Provider> : drawn;
 }

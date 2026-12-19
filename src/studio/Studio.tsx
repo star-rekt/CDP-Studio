@@ -726,7 +726,9 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
       }
       // (A block's section turned back on -- or any other change -- while its style can't show the block's words, as an
       // old composition left it: the block takes a style that can, its content kept.)
-      if (!assign && parts.some(p => p.key && blocks.has(p.key) && !p.off && !styleFits(sheet, a.id, p.key, `${p.design}:${p.section}`))) {
+      // (A section shown or hidden is the only one looked at: a toggle never restyles the others.)
+      const toggle = parts.length === cur.length && parts.every((p, i) => p.key === cur[i].key && p.design === cur[i].design && p.section === cur[i].section);
+      if (!assign && parts.some((p, i) => p.key && blocks.has(p.key) && !p.off && (!toggle || cur[i].off) && !styleFits(sheet, a.id, p.key, `${p.design}:${p.section}`))) {
         void listUserMedia().catch(() => [] as UserMedia[]).then(library => setSheet(s => s && applyGuide(applyComposition(
           { ...s, assets: s.assets.map(x => x.id === a.id ? { ...x, parts } : x) }, library, { styles: { ...comp.styles }, asset: a.id }), s)));
         return;
@@ -877,6 +879,8 @@ function Build({ format: start, formats, fine, sheet, setSheet, template, outloo
             setSubjectOff={sheet.templateId === 'cdp_campaigns' && a.format === 'email-body' ? off => setSheet(s => s && ({ ...s, updatedAt: new Date().toISOString(),
               assets: s.assets.map(x => x.id === a.id ? { ...x, subjectOff: off ? true : undefined } : x) })) : undefined}
             media={sheet.media} reads={sheet.reads} assign={sheet.assign} fits={(key, style) => styleFits(sheet, a.id, key, style)}
+            skus={sheet.layout?.campaign.products}
+            guideButton={v => guideCtx ? styleLine(v, /^(email-|secondary-email)/.test(a.format) ? 'email-button' : 'button', guideCtx).text : v}
             show={(part, top) => {
               const el = stage.current?.querySelector(`[data-part="${part}"]`), at = pane.current;
               if (!at) return;

@@ -83,6 +83,9 @@ export type SheetAsset = {
  *  id; any other key gives it ids of its own (a section from another design,
  *  or a second copy), so its edits are its own. Off: hidden, kept with its edits. */
 export type EmailPart = { design: string; section: number; key: string; off?: true;
+  /** Hidden by the composition (a product shown in another row, a product with no pictures), not by the designer: it is
+   *  worked out again at every restyle, where a section the designer hid stays hidden. */
+  auto?: true;
   /** Its title bar's words from the brief (a section's header), over the board's. */
   heading?: string;
   /** The brief product a product row is for (its SKU, else its name): set by the fill, kept when it's restyled. */

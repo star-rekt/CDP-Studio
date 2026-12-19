@@ -106,9 +106,9 @@ export async function settled(box: HTMLElement) {
 /** Places a photo's copy and crop by design rules (composeCard). With
  *  `fixed` -- the designer's own crop, while following -- only the copy is
  *  placed around it and the photo is left exactly as it is. */
-export async function autoPlace({ id, box, natural, initialScale, src, api, fixed }: {
+export async function autoPlace({ id, box, natural, initialScale, src, api, fixed, again = 0 }: {
   id: string; box: HTMLElement; natural: { w: number; h: number };
-  initialScale: number; src: string; api: Api; fixed?: { x: number; y: number; scale: number };
+  initialScale: number; src: string; api: Api; fixed?: { x: number; y: number; scale: number }; again?: number;
 }): Promise<Composition | null> {
   const analysis = await analysisFor(src);
   if (!analysis || !box.isConnected) return null;
@@ -202,6 +202,15 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
 
   const comp = composeCard({ ...base, options });
   if (!comp) return null;
+  // (The section can still change size once it has settled -- room opened under a text or a logo, measured on that same
+  // settled layout -- and a crop made for the box it had is not the one for the box it keeps: placed again, at most three
+  // times, until the box it was made for is the box there is. Not while following a hand crop: that only places the copy.)
+  if (!fixed && again < 3) {
+    const w = box.clientWidth, h = box.clientHeight;
+    await settled(box);
+    if (!box.isConnected) return null;
+    if (box.clientWidth !== w || box.clientHeight !== h) return autoPlace({ id, box, natural, initialScale, src, api, again: again + 1 });
+  }
   const changes = (comp.option as Placed).apply();
   const moves = { ...api.edits.move }, sizes = { ...api.edits.size };
   for (const [key, v] of Object.entries(changes)) {

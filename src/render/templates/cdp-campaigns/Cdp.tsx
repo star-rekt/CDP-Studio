@@ -14,7 +14,7 @@ import { DESIGNS } from './designs';
 import { COMPONENTS } from './components';
 import { cdpDesign, cdpOwnParts, cdpSectionOf, cdpSections, isButtonField, CDP_SECONDARY } from './sections';
 import type { EmailPart } from '../../../sheet/types';
-import { rowRestyle, headerWantsButton, headerButtons, copyButtons, plpType, describeSection, ROLE_NAMES } from './understand';
+import { rowRestyle, headerWantsButton, headerButtons, copyButtons, removedLayers, plpType, describeSection, ROLE_NAMES } from './understand';
 import { useEdits } from '../../../edit/store';
 import { CdpSocial, SOCIAL_FORMATS } from './Social';
 import { CdpHpCard, CdpHpCard43 } from './HpCard';
@@ -120,7 +120,7 @@ function CdpEmail({ asset, design, width }: { asset: SheetAsset; design: string;
       const Design = d && COMPONENTS[d.component];
       const siblings = shown.filter(x => x === styleOf(p)).length > 1 ? styleOf(p) : undefined;
       // data-part: where the section starts, for the Sections list to scroll to.
-      return Design ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={{ ...s, name: nameOf(p, s), heading: p.heading, siblings, restyle: rowRestyle(p), drop: copyButtons(p), grow: headerButtons(p), tight: !SPACING[p.design] && !['nav', 'footer', 'notes', 'hero'].includes(s.kind) && describeSection(p).role !== 'header',
+      return Design ? <FigmaBand.Provider key={p.key || `${p.design}.${p.section}`} value={{ ...s, name: nameOf(p, s), heading: p.heading, siblings, restyle: rowRestyle(p), drop: copyButtons(p), hide: removedLayers(p), grow: headerButtons(p), tight: !SPACING[p.design] && !['nav', 'footer', 'notes', 'hero'].includes(s.kind) && describeSection(p).role !== 'header',
         rhythm: !['nav', 'footer', 'notes', 'hero'].includes(s.kind) && describeSection(p).role !== 'header',
         heroCta: headerWantsButton(p) ? { id: p.key ? `${asset.id}~${p.key}` : asset.id, words: heroWords } : undefined }}>
         <div data-part={n} />

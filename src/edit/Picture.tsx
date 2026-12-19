@@ -4,7 +4,7 @@
  *  Figma's crop does and the same thing an <img> in an email does. Keeping to
  *  that means what is seen here is what the exported asset is, rather than a
  *  preview that has to be reproduced somewhere else. */
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useEdits, picOf, moveOf, sizeOf, rotOf, FRESH_PIC, type Pic } from './store';
 import { SizeRow, PositionRow, RotateRow } from './Controls';
 import { asDataUrl } from './Media';
@@ -63,6 +63,15 @@ export function Picture({ id, zone, style, label, focus, initialSrc,
   const suggestion = useContext(SuggestedImage);
   const p = { ...picOf(api.edits, id), ...(api.edits.pic[id] ? {} : focus ?? {}) };
   const box = useRef<HTMLDivElement>(null);
+  // (Its crop is read off its box's size at each draw; the box can change size after a draw -- the section grew by room
+  // opened under a logo or a text -- so it draws again when it does, rather than keep the crop of the old size.)
+  const [, redraw] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    let w = el.clientWidth, h = el.clientHeight;
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== w || el.clientHeight !== h) { w = el.clientWidth; h = el.clientHeight; redraw(x => x + 1); } });
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
   const [missing, setMissing] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const z = (p.zone && byId.get(p.zone)) || zone;

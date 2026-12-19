@@ -9,7 +9,7 @@
  *   - its colour swatches (the lab's swatch strip).
  *  Its role, then a plain list of what it holds: "Product spec · SKU image, 4 callouts, button". */
 import type { EmailPart } from '../../../sheet/types';
-import { cdpDesign, cdpSectionOf, cdpGroupOf, isButtonField, cdpSections, cdpVisibleBox, cdpLayerShows } from './sections';
+import { cdpDesign, cdpSectionOf, cdpGroupOf, isButtonField, cdpSections, cdpVisibleBox, REMOVED_SLOTS, cdpLayerShows } from './sections';
 
 export type SectionRole = 'nav' | 'header' | 'product-row' | 'product-grid' | 'product-spec' | 'sale-banner' | 'banner'
   | 'split-banner' | 'body-copy' | 'button' | 'footer' | 'section';
@@ -299,6 +299,13 @@ export function headerButtons(p: EmailPart): string[] | undefined {
   return ids.length ? ids : undefined;
 }
 
+/** The board layers a design has taken out (REMOVED_SLOTS), in a section: not drawn (FigmaLayers, Band.hide). */
+export function removedLayers(p: EmailPart): string[] | undefined {
+  const b = boardOf(p.design), gone = REMOVED_SLOTS[p.design]; if (!b || !gone) return undefined;
+  const ids = gone.map(f => b.figma[f]).filter((x): x is string => !!x);
+  return ids.length ? ids : undefined;
+}
+
 /** A copy section's button labels, as board layers, to take out (the user, 2026-12-18: no button under the header's
  *  copy -- the header carries the email's first button). */
 export function copyButtons(p: EmailPart): string[] | undefined {
@@ -320,7 +327,7 @@ export function rowRestyle(p: EmailPart): { title: string[]; body: string[]; lab
 
 /** A board's own words that belong to no campaign -- the house's labels -- may stay where the brief has nothing for
  *  them; anything else a board says (another brand's product, its offer, its line) never does. */
-export const houseWords = (s: string) => /^(shop( now| all)?|new arrivals?|more new arrivals|just in|all[- ]new( from)?|new( arrival)?|featured|top picks|gearhead top picks|shop the collection|learn more|explore|discover more|see more|sale|men'?s|women'?s|kids)[.!]?$/i
+export const houseWords = (s: string) => /^(shop( now| all)?|new arrivals?|more new arrivals|just in|all[- ]new( from)?|new( arrival)?|featured|top picks|gearhead top picks|shop the collection|shop men['’]?s|shop women['’]?s|learn more|explore|discover more|see more|sale|men'?s|women'?s|kids)[.!]?$/i
   .test(s.replace(/[\u2028\n]+/g, ' ').replace(/\s+/g, ' ').trim());
 
 /** What each picture slot of a section is for -- its job -- read off the board, the same rules for every template:
