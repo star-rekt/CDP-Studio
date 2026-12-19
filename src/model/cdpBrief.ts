@@ -149,8 +149,10 @@ const KINDS: { re: RegExp; formats: string[]; name: string }[] = [
 /** How many a piece asks for: "x2", "2x", "Email: x1", "1 HP card", "1 set, 3 frames". */
 function countOf(text: string, story: boolean): number {
   if (story) {
-    const frames = /(\d+)\s*(?:vertical\s+)?(?:slides?|frames?)\b/i.exec(text) ?? /\bx\s*(\d+)\s*(?:slides?|frames?)/i.exec(text);
-    const sets = /(\d+)\s*sets?\b/i.exec(text);
+    // An aspect ratio is not a count: "3 vertical 9:16 frames" is 3 frames, not 16.
+    const t = text.replace(/\b\d+\s*[:x×]\s*\d+\b/gi, ' ');
+    const frames = /(\d+)\s*(?:vertical\s+)?(?:slides?|frames?)\b/i.exec(t) ?? /\bx\s*(\d+)\s*(?:slides?|frames?)/i.exec(t);
+    const sets = /(\d+)\s*sets?\b/i.exec(t);
     return Math.min(20, (frames ? Number(frames[1]) : 3) * (sets ? Number(sets[1]) : 1));
   }
   const n = /^(\d+)\s+\D/.exec(text) ?? /\bx\s*(\d+)\b|\b(\d+)\s*x\b|:\s*x?\s*(\d+)\b/i.exec(text);
