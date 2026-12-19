@@ -17,12 +17,14 @@
 import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Editable } from '../../edit/Editable';
 import { Media } from '../../edit/Media';
+import { CellFit, LogoRoom, SlotLayerId, type Fit, type Room } from '../../edit/cellFit';
 import { useEdits, textOf, moveOf, sizeOf as scaleOf, rotOf } from '../../edit/store';
 import { CopyBlock } from '../../edit/autoPlace';
 import { boardFit, measureAndFit } from '../../model/textContracts';
 import { stack } from '../../fonts';
 import { placeIn, typeOf, shadowFilter, type FigmaLayer, type FigmaLayout, type FigmaPaint } from './layout';
 import { CdpMove } from '../templates/cdp-campaigns/Background';
+import { TrimCell } from './trim';
 
 /** Figma's auto layout drawn as flow (the user, 2026-12-07; the only way the boards are drawn since 2026-12-10, no
  *  switch): a layer in an auto-layout frame takes its place in a flexbox row or column -- its padding, gap and alignment
@@ -85,7 +87,7 @@ function extentOf(layout: FigmaLayout, id: string): [number, number] {
  *  each block's room before it (the gap the template leaves, so every block lands where it does), what's left after
  *  the last, and the blocks that keep their place (Figma's absolute ones, turned ones). Null when the frame isn't a
  *  column, or its blocks don't follow one another down it. */
-function stackOf(layout: FigmaLayout, band: Band | null) {
+function stackOf(layout: FigmaLayout, band: Band | null, grown = 0) {
   const f = layout.frame.flow;
   if (!f || f.dir !== 'V' || f.wrap !== undefined) return null;
   const roots = Object.entries(layout.layers).filter(([, l]) => !l.parent).map(([id]) => id);
@@ -94,15 +96,18 @@ function stackOf(layout: FigmaLayout, band: Band | null) {
   const extra = band ? roots.filter(id => !top.includes(id) && inBand(layout, band, id)) : [];
   const flowing = top.filter(id => { const l = layout.layers[id]; return l.visible && !l.item?.abs && !l.turn; });
   if (!flowing.length) return null;
-  const from = band?.top ?? 0, to = from + (band?.height ?? layout.size[1]);
+  const from = band?.top ?? 0, to = from + (band?.height ?? layout.size[1]) + grown;
   const before: number[] = [];
   let at = from;
   // Exact, a fraction below zero included: a band's top and height are whole pixels and its blocks aren't (a block at
   // 4507.2 in a band from 4507), so rounding these up would add a fraction a section and drift the page down.
   for (const id of flowing) { const l = layout.layers[id]; if (l.y < at - 1) return null; before.push(l.y - at); at = l.y + l.h; }
+  // (A section kept to one rhythm: the cut's own pixel or two above its first block and below its last -- the board's
+  // rounding, not its design -- are no room: the first part stands the section's padding from its top.)
+  if (band?.rhythm && before[0] <= 2) before[0] = 0;
   // (Those the board stacks below the band's own blocks are drawn first, under them; the rest over them.)
   const first = Math.min(...flowing.map(id => roots.indexOf(id)));
-  return { flowing, under: extra.filter(id => roots.indexOf(id) < first), loose: [...extra.filter(id => roots.indexOf(id) >= first), ...top.filter(id => !flowing.includes(id))], before, after: to - at };
+  return { flowing, under: extra.filter(id => roots.indexOf(id) < first), loose: [...extra.filter(id => roots.indexOf(id) >= first), ...top.filter(id => !flowing.includes(id))], before, after: band?.rhythm && to - at <= 2 ? 0 : to - at };
 }
 
 /** A child's margins in a column laid out by the template's own spacing: its room before it (and after it, the last),
@@ -173,10 +178,17 @@ function soleCell(layout: FigmaLayout, id: string, l: FigmaLayer, holder: FigmaL
 
 /** A frame's sheet height: what its stacked sections take (none set) where it stacks them; otherwise the board's. */
 export function useFrameHeight(layout: FigmaLayout, fixed: number): number | undefined {
-  const band = useBand();
-  return stackOf(layout, band) ? undefined : fixed;
+  const band = useBand(), room = useContext(LogoRoom);
+  // (Not stacked: the board's own height, and the room opened under a logo (CellFit's LogoRoom).)
+  return stackOf(layout, band) ? undefined : fixed + Object.values(room?.applied ?? {}).reduce((t, r) => t + r.by, 0);
 }
 
+/** A cell at least as big as the slot drawn in it (CellFit), on the sides the board fixes. */
+function fitCell(s: CSSProperties, fit?: Fit): CSSProperties {
+  if (!fit || fit.top !== undefined) return s;
+  return { ...s, ...(typeof s.width === 'number' ? { width: Math.max(s.width, fit.w) } : null),
+    ...(typeof s.height === 'number' ? { height: Math.max(s.height, fit.h) } : typeof s.minHeight === 'number' ? { minHeight: Math.max(s.minHeight, fit.h) } : null) };
+}
 function cellStyle(l: FigmaLayer, parent: FigmaLayer, hugs: boolean): CSSProperties {
   const row = parent.flow!.dir === 'H', it = l.item ?? {}, turned = !!l.turn;
   const along = row ? it.w : it.h, across = row ? it.h : it.w;
@@ -228,7 +240,9 @@ export type Band = { top: number; height: number; blocks: string[]; name?: strin
   /** A header's button labels: each button set in a row of its own, to grow round its words (soleButton). */
   grow?: string[];
   /** A section whose parts sit closer (every one but the header, nav and footer): its room capped. */
-  tight?: boolean };
+  tight?: boolean;
+  /** A section the 30 px rhythm holds in (not a header, nav, footer or notes). */
+  rhythm?: boolean };
 export const FigmaBand = createContext<Band | null>(null);
 /** Type set over a board's own, by layer (a PLP card's header and subhead at Blake Hedges's mock sizes): drawn so, and
  *  exported so. */
@@ -331,9 +345,11 @@ function patchBand(layout: FigmaLayout, band: Band): { layout: FigmaLayout; ids:
   const type = (id: string, t: Partial<NonNullable<FigmaLayer['text']>>, colour?: string) => {
     const l = L[id]; if (!l?.text) return;
     // (Its box as many lines tall at the new line as it held at the board's: a body set 50/60 where the board set
-    // 54/67.5 would otherwise keep the board's height, room under its words.)
+    // 54/67.5 would otherwise keep the board's height, room under its words. In flow, the room of the lines it really has,
+    // drawn at whatever size they're fitted to: a row's gaps follow its words, not the board's two lines.)
     const lines = Math.max(1, Math.round(l.h / (l.text.lineHeight || l.text.size * 1.2)));
-    const h = t.lineHeight ? lines * t.lineHeight : l.h;
+    const flowing = !!l.parent && !!L[l.parent]?.flow && !l.item?.abs;
+    const h = flowing && t.lineHeight ? 0 : t.lineHeight ? lines * t.lineHeight : l.h;
     L[id] = { ...l, h, text: { ...l.text, ...t, italic: false }, ...(colour ? { paints: solid(colour), fill: colour } : null) }; ids.add(id);
   };
   for (const id of r.title) type(id, { family: 'Tiempos Headline', weight: 600, size: 70, lineHeight: 80, letterSpacing: 0 }, '#222222');
@@ -511,9 +527,11 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout: given }: 
   const layout = useMemo(() => same ? { ...given, layers: { ...given.layers, ...patch!.layout.layers } } : given, [same, given, patch]);
   const { edits } = useEdits();
   useFontsIn();
-  const band = useBand(), siblings = useContext(SiblingFit), grow = useContext(SoleGrow);
+  const band = useBand(), siblings = useContext(SiblingFit), grow = useContext(SoleGrow), spaced = useContext(BoardSpacing);
   // (This line's place among its section's repeats, and the size it's fitted to on its own: reported after drawing.)
-  const group = band?.siblings && siblings ? `${band.siblings}|${l.x}:${l.y}:${l.w}` : undefined, own = useRef<number | undefined>(undefined);
+  // (A product row's title: one group across the whole email, whatever row design it sits in -- its rows' titles are one size.)
+  const rowTitle = !!band?.restyle?.title.some(k => layout.layers[k] === l);
+  const group = siblings && rowTitle ? 'row-title' : band?.siblings && siblings ? `${band.siblings}|${l.x}:${l.y}:${l.w}` : undefined, own = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     if (!group || !siblings || own.current === undefined) return;
     const m = siblings.sizes.get(group) ?? new Map<string, number>();
@@ -553,10 +571,17 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout: given }: 
     // box. A label alone in a wide row -- an LP's page title made for "Cardiff" -- takes "Helly Hansen" at its size; a
     // button's label, whose room is its button, stays as it was.)
     let room = l.w;
-    if (box.position === 'relative' && live.trim() !== board.trim()) {
+    // A product row's title (restyled to the house's 70/80): never set below 80% of its size, and by the body's, wrapping
+    // to a second line rather than shrinking past that (the team's copy-fit rule: never cut a headline).
+    // (Only where its box grows with its lines, in flow: a title placed by hand over a card has no room for a second line,
+    // so it keeps to its one line, fitted as before.)
+    const floor = rowTitle && box.position === 'relative' ? Math.max(Math.round(t.size * 0.8), 50) : 0;
+    if (box.position === 'relative' && (live.trim() !== board.trim() || rowTitle || (spaced && band?.rhythm))) {
       if (t.resize === 'WIDTH_AND_HEIGHT') { box = { ...box, width: undefined as unknown as number, height: undefined as unknown as number }; room = hugRoom(layout, l); }
       else if (t.resize === 'HEIGHT') box = { ...box, height: undefined as unknown as number };
-      else if (t.resize !== 'TRUNCATE') box = { ...box, height: undefined as unknown as number, minHeight: l.h };
+      // (In a board whose spacing is set by hand (spacing.ts) a box takes the room of the lines it really has: the board's
+      // taller box would leave blank room the rhythm doesn't count.)
+      else if (t.resize !== 'TRUNCATE') box = { ...box, height: undefined as unknown as number, minHeight: spaced || rowTitle ? undefined : l.h };
     }
     // The label of a button alone in its row: the button grows round it (soleButton) -- its room the button's widest.
     const sole = soleButton(layout, l.parent), label = !!sole && layout.layers[sole.label] === l && box.position === 'relative';
@@ -569,13 +594,15 @@ export function FigmaText({ l, box, nudge, id, text, contract, layout: given }: 
     const said = (x: string) => t.case === 'UPPER' ? x.toUpperCase() : x;
     const fitted = label && t.family && t.weight ? { ...byBoard, fontSize: Math.min(...live.split('\n').map(line => measureAndFit(said(line.trimEnd()),
       { family: stack(t.family), weight: t.weight }, { widthBudget: room * 0.97, fontMax: t.size, fontMin: Math.round(t.size * 0.4) }))) } : byBoard;
-    const alone = paragraph ? { ...fitted, fontSize: t.size } : fitted;
+    const fit0 = paragraph ? { ...fitted, fontSize: t.size } : fitted;
+    const alone = fit0.fontSize < floor ? { ...fit0, fontSize: floor } : fit0;
     // Repeated sections' lines: at the smallest size any of them is fitted to (a paragraph wraps at the board's size,
-    // the same in each already).
+    // the same in each already -- a product row's title counts either way, so its rows' titles match).
     own.current = alone.fontSize;
-    const least = group && !paragraph ? Math.min(alone.fontSize, ...(siblings!.sizes.get(group)?.values() ?? [])) : alone.fontSize;
+    const least = group && (!paragraph || rowTitle) ? Math.max(floor, Math.min(alone.fontSize, ...(siblings!.sizes.get(group)?.values() ?? []))) : alone.fontSize;
     const fit = least < alone.fontSize ? { ...alone, fontSize: least } : alone;
     const look = textLook(l, fit.fontSize, nudge, box.width);
+    if (floor) Object.assign(look, { whiteSpace: 'pre-wrap', maxWidth: room });
     if (label) Object.assign(look, { width: undefined, whiteSpace: 'pre' });
     // Figma's truncate: a box set to truncate keeps its lines and ends the last with "…" (a product tile's name), never
     // spilling out of it.
@@ -667,6 +694,10 @@ function Layer({ id, layout, kids, slots, nudges, plain, bare, celled, root }: {
   root?: CSSProperties }) {
   const flip = useContext(FlipCtx);
   const [grown, setGrown] = useState<number | undefined>(undefined);
+  const [trim, setTrimState] = useState<[number, number]>([0, 0]);
+  const setTrim = (top: number, bottom: number) => setTrimState(t => Math.abs(t[0] - top) < 0.5 && Math.abs(t[1] - bottom) < 0.5 ? t : [top, bottom]);
+  const band = useBand();
+  const [fit, setFit] = useState<Fit | undefined>(undefined);
   const l = layout.layers[id];
   if (!l.visible) return null;
   const parent = l.parent ? layout.layers[l.parent] : null;
@@ -688,11 +719,14 @@ function Layer({ id, layout, kids, slots, nudges, plain, bare, celled, root }: {
   // draws a frame (a button's mover) keeps the board's size.
   // `fills`: a slot drawing its board layer straight into the cell (a backdrop: its photo, then the frame's words and
   // pictures over it) -- the cell takes the frame's height, and the slot's own photo and outline fill it (.fl-fill).
-  const cell = (what: ReactNode, fills = false) => inFlow && !celled
-    ? <div data-layer={id} className={fills ? 'fl-cell fl-fill' : 'fl-cell'} style={{ ...cellStyle(l, holder!, l.type === 'TEXT' || (!!l.flow && (!(slots[id] && !plain) || fills))),
-        ...(holder && !root ? spacedCell(l, id, holder, (kids.get(holder === parent ? l.parent : null) ?? []).filter(k => layout.layers[k].visible && !layout.layers[k].item?.abs), flip === l.parent) : null),
-        ...soleCell(layout, id, l, holder, grown), ...root }}>{soleButton(layout, id) ? <SoleGrow.Provider value={setGrown}>{what}</SoleGrow.Provider> : what}</div>
-    : what;
+  const cell = (what: ReactNode, fills = false) => {
+    if (!inFlow || celled) return what;
+    const st: CSSProperties = { ...fitCell(cellStyle(l, holder!, l.type === 'TEXT' || (!!l.flow && (!(slots[id] && !plain) || fills))), fit),
+      ...(holder && !root ? spacedCell(l, id, holder, (kids.get(holder === parent ? l.parent : null) ?? []).filter(k => layout.layers[k].visible && !layout.layers[k].item?.abs), flip === l.parent) : null),
+      ...soleCell(layout, id, l, holder, grown), ...root };
+    if (trim[0] || trim[1]) { st.marginTop = (Number(st.marginTop) || 0) - trim[0]; st.marginBottom = (Number(st.marginBottom) || 0) - trim[1]; }
+    return <div data-layer={id} className={fills ? 'fl-cell fl-fill' : 'fl-cell'} style={st}>{soleButton(layout, id) ? <SoleGrow.Provider value={setGrown}>{what}</SoleGrow.Provider> : what}</div>;
+  };
   const nudge = nudges[id] ?? {};
   const move = nudge.dx || nudge.dy ? ` translate(${nudge.dx ?? 0}px, ${nudge.dy ?? 0}px)` : '';
   const box = { ...placed, transform: `${placed.transform ?? ''}${move}` || undefined };
@@ -706,7 +740,15 @@ function Layer({ id, layout, kids, slots, nudges, plain, bare, celled, root }: {
     // below what it holds, which was the spacing before what follows (the swatches' 75 px above the buttons).
     if (drawn !== null && drawn !== undefined && drawn !== false) {
       const parts = isValidElement(drawn) && drawn.type === Fragment ? Children.toArray((drawn.props as { children?: ReactNode }).children) : [drawn];
-      return cell(drawn, !!l.flow && parts.some(c => isValidElement(c) && c.type === Layer));
+      // A slot the board places absolutely in a column, sized up past the room it was given: a spacer in the column
+      // (at the slot's place in its order) so the words below it flow down, the column growing round it.
+      const col = !inFlow && parent?.flow?.dir === 'V' && !parent.turn && l.item?.abs ? parent : null;
+      const below = col ? Object.entries(layout.layers).filter(([k, n]) => n.parent === l.parent && n.visible && !n.item?.abs && k !== id && n.y >= l.y + l.h / 2
+        && n.x < l.x + l.w && n.x + n.w > l.x).map(([, n]) => n.y - col.y) : [];
+      const room = col && fit?.top !== undefined && below.length ? Math.max(0, fit.top + fit.h + 8 - Math.min(...below) - (col.flow!.gap ?? 0)) : 0;
+      if (col) return <>{<SlotLayerId.Provider value={id}><CellFit.Provider value={setFit}>{drawn}</CellFit.Provider></SlotLayerId.Provider>}{room > 0 && <div data-fit-spacer="" style={{ height: room, width: 1, flexShrink: 0 }} />}</>;
+      const trimmed = <TrimCell.Provider value={inFlow && !celled && band?.rhythm && !l.flow ? setTrim : null}>{drawn}</TrimCell.Provider>;
+      return cell(<SlotLayerId.Provider value={id}>{inFlow && !celled ? <CellFit.Provider value={setFit}>{trimmed}</CellFit.Provider> : trimmed}</SlotLayerId.Provider>, !!l.flow && parts.some(c => isValidElement(c) && c.type === Layer));
     }
     if (!inFlow || celled || holder?.flow?.dir !== 'V') return null;
     const inside = (kids.get(id) ?? []).map(k => layout.layers[k]).filter(k => k.visible);
@@ -777,6 +819,25 @@ function Layer({ id, layout, kids, slots, nudges, plain, bare, celled, root }: {
 type LayersProps = Parameters<typeof FigmaLayersInner>[0];
 /** A board drawn as layers -- patched first where its band asks (patchBand), the patched board shared with the slots'
  *  own text (BoardPatch). */
+/** Room opened in a board: from each `y0` down, what lies below moves down by `by` and what spans it (a frame, a
+ *  background) grows by it -- but never the logo's own layer, which is neither moved nor stretched. The board's boxes
+ *  only; where the words are is read off the drawn page (BrandMark), once. */
+function insertSpace(layout: FigmaLayout, rooms: Record<string, Room>): FigmaLayout {
+  let L = layout.layers, changed = false;
+  for (const [lid, room] of Object.entries(rooms)) {
+    const { by } = room, me = layout.layers[lid];
+    if (by <= 0 || !me) continue;
+    const y0 = room.y0 + (me.y + me.h / 2 - room.centre);
+    if (!changed) { L = { ...L }; changed = true; }
+    for (const [id, n] of Object.entries(layout.layers)) {
+      if (id === lid || !n.visible) continue;
+      if (n.y >= y0 - 0.5) L[id] = { ...L[id], y: L[id].y + by };
+      else if (n.y + n.h > y0 + 0.5) L[id] = { ...L[id], h: L[id].h + by };
+    }
+  }
+  return changed ? { ...layout, layers: L } : layout;
+}
+
 export function FigmaLayers(props: Omit<LayersProps, 'patched'>) {
   const band = useBand(), type = useContext(BoardType), spacing = useContext(BoardSpacing);
   const typed = useMemo(() => {
@@ -797,8 +858,17 @@ export function FigmaLayers(props: Omit<LayersProps, 'patched'>) {
   const made = banded ?? (type || spacing ? { layout: typed, ids: new Set([...Object.keys(type ?? {}), ...Object.keys(spacing ?? {})]), less: 0 } : undefined);
   // (What the section's own blocks gave up, against the board as drawn from Figma -- the spacing set by hand counted
   // too: its room below them doesn't take it back.)
-  const patched = made && band ? { ...made, less: band.blocks.reduce((t, b) => t + Math.max(0, (props.layout.layers[b]?.h ?? 0) - (made.layout.layers[b]?.h ?? 0)), 0) } : made;
-  const drawn = <FigmaLayersInner {...props} patched={patched} />;
+  // (A logo whose box reaches words beside it in a frame with no flow: the board opens room under it. The room is kept
+  // by the section (RoomsProvider) where it has one, so the frame takes the height it needs; else here.)
+  const above = useContext(LogoRoom);
+  const [own, setOwn] = useState<Record<string, Room>>({});
+  const logoRoom = useMemo(() => above ?? ({ applied: own, set: (layer: string, room: Room | undefined) => setOwn(m => {
+    const had = m[layer]; if (had?.y0 === room?.y0 && had?.by === room?.by && had?.centre === room?.centre) return m; const n = { ...m }; if (room) n[layer] = room; else delete n[layer]; return n; }) }), [above, own]);
+  const rooms = logoRoom.applied;
+  const baseLayout = made?.layout ?? typed, opened = useMemo(() => insertSpace(baseLayout, rooms), [baseLayout, rooms]);
+  const made2 = opened === baseLayout ? made : { layout: opened, ids: made?.ids ?? new Set<string>(), less: made?.less ?? 0 };
+  const patched = made2 && band ? { ...made2, less: band.blocks.reduce((t, b) => t + Math.max(0, (props.layout.layers[b]?.h ?? 0) - (made2.layout.layers[b]?.h ?? 0)), 0) } : made2;
+  const drawn = above ? <FigmaLayersInner {...props} patched={patched} /> : <LogoRoom.Provider value={logoRoom}><FigmaLayersInner {...props} patched={patched} /></LogoRoom.Provider>;
   return patched ? <BoardPatch.Provider value={{ board: props.layout, layout: patched.layout }}>{drawn}</BoardPatch.Provider> : drawn;
 }
 
@@ -822,7 +892,13 @@ function FigmaLayersInner({ layout: board, slots = {}, nudges = {}, copy, patche
       'hero-cta': (_l, _box, _n, draw) => <CdpMove id={`${cta.id}/hero-cta/button`}>{draw()}</CdpMove>,
       'hero-cta~label': (l, box, n) => <FigmaText l={l} box={box} nudge={n} id={`${cta.id}/hero-cta`} contract="lab.text" layout={layout} text={cta.words} /> };
   }
-  const all = Object.fromEntries(Object.entries(live ? { ...nudges, ...live } : nudges).filter(([k]) => !row?.ids.has(k)));
+  // (Under a frame whose spacing is set by hand (spacing.ts), no layer is nudged down or up: the lab's corrections to a text's
+  // place against Figma's render would put its words off the room above and below that the table sets.)
+  const spacing = useContext(BoardSpacing);
+  const held = new Set<string>();
+  if (spacing) for (const k of Object.keys(layout.layers)) for (let u: string | null = k; u && !held.has(k); u = layout.layers[u]?.parent ?? null) if (spacing[u]) held.add(k);
+  const all = Object.fromEntries(Object.entries(live ? { ...nudges, ...live } : nudges).filter(([k]) => !row?.ids.has(k))
+    .map(([k, n]) => [k, held.has(k) && n.dy ? { ...n, dy: 0 } : n]));
   const kids = new Map<string | null, string[]>();
   for (const [id, l] of Object.entries(layout.layers)) kids.set(l.parent, [...(kids.get(l.parent) ?? []), id]);
   const [w, h] = layout.size;
@@ -831,7 +907,8 @@ function FigmaLayersInner({ layout: board, slots = {}, nudges = {}, copy, patche
   const top = (kids.get(null) ?? []).filter(id => inBand(layout, band, id));
   // In flow, an email's or a page's sections stacked: a block that grows pushes the next down, and the sheet (or the
   // band) takes the height they take (useFrameHeight).
-  const stack = !copy ? stackOf(layout, band) : null;
+  // (The room opened under a logo (LogoRoom) is the section's to take: its height grows by it.)
+  const stack = !copy ? stackOf(layout, band, Object.values(useContext(LogoRoom)?.applied ?? {}).reduce((t, r) => t + r.by, 0)) : null;
   if (stack) {
     const flipped = flip === 'frame';
     return <>

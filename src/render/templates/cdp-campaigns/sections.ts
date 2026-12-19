@@ -183,6 +183,12 @@ const navDonor = () => {
 const RETIRED: Record<string, number> = { 'design-4:4': 3 };
 const RETIRED_LOOKS = new Set(Object.keys(RETIRED).map(k => { const [d, n] = k.split(':'); return cdpSections(d)[Number(n)]?.look; }).filter(Boolean));
 
+/** Button styles not offered (the user, 2026-12-18: four Button styles, little but the words between them): design 3's
+ *  -- flat #121212, 500x114, Flama Condensed 50 -- is the one, as every product row's and header's button is drawn.
+ *  Designs 1, 2 and 6's (the same black, a grain on it, a width that follows its words) stay as they are in an email
+ *  that has them, drawn in their own designs; they are only left out of Add and Style. */
+const DUPLICATE_BUTTON_LOOKS = new Set(['design-1:5', 'design-2:7', 'design-6:7'].map(k => { const [d, n] = k.split(':'); return cdpSections(d)[Number(n)]?.look; }).filter(Boolean));
+
 export const cdpOwnParts = (design: string): EmailPart[] => {
   const nav = navDonor();
   return cdpSections(design).flatMap((s, section) => s.kind === 'notes' ? []
@@ -201,7 +207,7 @@ const WANTS: Record<string, Record<string, 'lifestyle' | 'product'>> = {
 export const slotWants = (design: string, slot: { id: string; wants?: string }) => WANTS[design]?.[slot.id] ?? slot.wants;
 
 export const cdpHiddenLook = (s: { kind: string; look: string }) =>
-  (s.kind === 'nav' && s.look !== navDonor()?.look) || ['intro', 'intro-badge'].includes(s.look) || RETIRED_LOOKS.has(s.look);
+  (s.kind === 'nav' && s.look !== navDonor()?.look) || ['intro', 'intro-badge'].includes(s.look) || RETIRED_LOOKS.has(s.look) || DUPLICATE_BUTTON_LOOKS.has(s.look);
 
 /** A part's section, if its design still has it. */
 export const cdpSectionOf = (p: EmailPart) => cdpSections(p.design)[p.section];

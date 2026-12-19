@@ -13,6 +13,7 @@
 import type { Sheet, FileRead, EmailPart } from './types';
 import { briefAssetOf, type BriefAsset, type Content } from '../model/briefContent';
 import type { UserMedia } from '../model/userMedia';
+import { titleContentProducts } from '../model/productName';
 import { DESIGNS } from '../render/templates/cdp-campaigns/designs';
 import { takesOf, textRolesOf, describeSection, houseWords, slotJobsOf, type TextRole } from '../render/templates/cdp-campaigns/understand';
 import { emailPictures } from './cdpPictures';
@@ -21,7 +22,7 @@ import { PAID_SIZES, cplpIndex, cplpRoot, sharedRootOf } from '../render/templat
 import { boardTerms, TERMS_PLACEHOLDER, cplpPageWords, cplpAbout } from '../render/templates/cdp-campaigns/cplpPage';
 import { cdpBriefEmail, cdpEmailFor, cdpOwnParts, cdpSectionOf, cdpSections, cdpDesign, cdpVisibleBox, slotWants, isButtonField, isProductRow, isProductGrid } from '../render/templates/cdp-campaigns/sections';
 
-const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
+export const BRANDS = /\b(poc|rossignol|patagonia|picture organic|cardiff|vallon|l\.?l\.? ?bean|the north face|arc'?teryx|smith|oakley|salomon)\b/i;
 
 /** The brief's words, whole. A character count can't tell what fits a box (it cut "Layer Smarter. Ride Longer." to its
  *  first sentence, and the text contract downstream never saw the rest): the line goes in as written, the renderer
@@ -86,6 +87,69 @@ function heroRoles(a: Sheet['assets'][number]) {
   // Its large pictures, largest first (a hero and the picture behind or beside it), paired by rank with its twin's.
   const large = pics.filter(x => x.w * x.h >= biggest * 0.25).sort((x, y) => y.w * y.h - x.w * x.h);
   return { inHero, lines, head, sub, para, button, hero, large };
+}
+
+/** The two buttons of a product row, as a pair that reads together: a men's and a women's where the product's files show
+ *  it in both, else its own call to action and the brand's -- never one gendered label next to a generic one, never the
+ *  same words twice. (Every path that writes a two-button row's words -- the fill, a restyle, an added row -- uses it.) */
+export function rowButtons(p: Content['products'][number], brand: string, files: UserMedia[], reads: Record<string, FileRead>): [string, string] {
+  const gender = new Set(productFiles(p, files, reads).map(m => (reads[m.id]?.variant ?? '').toLowerCase()).map(v => /^wom/.test(v) ? 'w' : /^men/.test(v) ? 'm' : ''));
+  if (gender.has('m') && gender.has('w')) return ["Shop Men's", "Shop Women's"];
+  const first = p.cta ?? 'Shop Now', second = `Shop All ${brand}`.trim();
+  return [first, second.toLowerCase() === first.toLowerCase() ? 'Shop Now' : second];
+}
+
+/** The button words of a composed email's block (compose.ts applyComposition), where the plan only gave the house's
+ *  "Shop Now": a header's one button the brief's call to action, else "Shop <brand>"; a product row's two buttons the pair
+ *  rowButtons gives (never "Shop Now" twice). Undefined where the plan's own words (the brief's, cited) stand. */
+export function blockButtons(sheet: Sheet, library: UserMedia[], b: { kind: string; product?: number | null; text?: { button?: (string | { text: string })[] } }, count: number): string[] | undefined {
+  const content = sheet.content; if (!content || !count) return undefined;
+  const said = b.text?.button?.[0], words = typeof said === 'string' ? said : said?.text;
+  if (words && !/^house:/i.test(words)) return undefined;
+  const brand = content.brand || '';
+  if (b.kind === 'header') return [content.cta || `Shop ${brand}`.trim()];
+  if (b.kind !== 'product-row' || count < 2) return undefined;
+  const named = sheet.layout?.campaign.products?.[b.product ?? -1]?.name ?? '';
+  const norm = (x = '') => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const prod = content.products.find(x => norm(named).includes(norm(x.name)) || norm(x.name).includes(norm(named))) ?? content.products[b.product ?? -1];
+  return prod ? rowButtons(prod, brand, library.filter(m => (sheet.media ?? []).includes(m.id)), sheet.reads ?? {}) : undefined;
+}
+
+/** A stored email's button words repaired (on load): the app's own, written by older code -- a restyled two-button row's
+ *  "Shop Now" beside the board's "Shop Women's", an added row's "Shop Now" twice, a header still on the board's words --
+ *  become the coherent pair / the header's CTA (rowButtons, else "Shop <brand>"). A word is the app's when its slot has
+ *  no edit (the board's), or the edit is what the fill wrote or the guide styled (fillText, styled), or is one of the
+ *  app's default labels (Shop Now / Shop All / Shop Men's / Shop Women's / Shop [All] <brand> / the brief's own button
+ *  words, any case). A section with a button whose words are none of these is the designer's: left alone. (Risk: a
+ *  designer who typed exactly one of those default labels is read as the app and gets the pair.) */
+export function repairButtons(sheet: Sheet, library: UserMedia[]): Sheet {
+  const content = sheet.content;
+  if (sheet.templateId !== 'cdp_campaigns' || !content) return sheet;
+  const brand = content.brand || '', files = library.filter(m => (sheet.media ?? []).includes(m.id)), reads = sheet.reads ?? {};
+  const norm = (x = '') => x.replace(/[\u2018\u2019]/g, "'").replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const text = { ...sheet.edits.text };
+  let changed = false;
+  for (const a of sheet.assets) {
+    if (a.format !== 'email-body' || !a.parts) continue;
+    for (const p of a.parts) {
+      if (p.off || !cdpSectionOf(p)) continue;
+      const id = p.key ? `${a.id}~${p.key}` : a.id, role = describeSection(p).role;
+      const btn = textRolesOf(p).filter(r => r.role === 'button');
+      if (!btn.length || (role !== 'header' && role !== 'product-row')) continue;
+      const prod = content.products.find(x => (x.sku || x.name) === p.product);
+      const defaults = new Set(['shop now', 'shop all', "shop men's", "shop women's", norm(`Shop All ${brand}`), norm(`Shop ${brand}`),
+        norm(content.cta), norm(content.closer?.cta), norm(prod?.cta)].filter(Boolean));
+      const app = btn.every(r => { const k = `${id}/${r.field}`, v = text[k];
+        return v === undefined || v === sheet.fillText?.[k] || v === sheet.styled?.[k]?.text || defaults.has(norm(v)); });
+      if (!app) continue;
+      const groups = [...new Set(btn.map(r => r.chars))];
+      const want = role === 'header' ? [content.cta || `Shop ${brand}`.trim()] : groups.length > 1 && prod ? rowButtons(prod, brand, files, reads) : undefined;
+      if (!want) continue;
+      for (const r of btn) { const k = `${id}/${r.field}`, w = want[groups.indexOf(r.chars)] ?? want[want.length - 1]; if (text[k] !== undefined && norm(text[k]) === norm(w)) continue; text[k] = w.toUpperCase(); changed = true; }
+    }
+  }
+  // (Written in the guide's case for an email button -- full caps -- and nothing else touched; the sheet itself when nothing changed.)
+  return changed ? { ...sheet, edits: { ...sheet.edits, text } } : sheet;
 }
 
 /** A desktop and its mobile (an LP, a PLP card) are one piece of content: each one's headline, subhead, paragraph,
@@ -303,8 +367,8 @@ function emailDesign(shots: number[], notes: string[]): string | undefined {
 }
 
 /** `only`: one email switched to another design (the Design menu) -- that email refilled into it, the rest untouched. */
-/** A section's name for a note ("Sale banner"). */
-const ROLE_NOTE = (name: string) => `The ${name.split(' · ')[0].toLowerCase()} section`;
+/** A section's name for a note ("The product row section", "The section"). */
+const ROLE_NOTE = (name: string) => { const w = name.split(' · ')[0].toLowerCase(); return w === 'section' ? 'The section' : `The ${w} section`; };
 
 /** A reading with its empty fields taken as missing (the reader leaves "" for what a brief doesn't give): so every
  *  fallback after one is reached ("Shop Now" for a product with no button of its own, not an empty button). */
@@ -348,7 +412,8 @@ export function skuFamilies(content: Content, featured: { sku: string }[], files
 
 export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, FileRead>, library: UserMedia[],
   only?: { asset: string; design: string }): { sheet: Sheet; notes: string[] } {
-  const content = skuFamilies(blankless(given), readCdpBrief(sheet.brief.text).featured, library.filter(m => (sheet.media ?? []).includes(m.id)), reads, sheet.brief.text);
+  const content0 = skuFamilies(blankless(given), readCdpBrief(sheet.brief.text).featured, library.filter(m => (sheet.media ?? []).includes(m.id)), reads, sheet.brief.text);
+  const content = { ...content0, products: titleContentProducts(content0.products, sheet.layout?.campaign, content0.brand || '') };
   const notes: string[] = [];
   const brand = content.brand || '';
   const files = library.filter(m => (sheet.media ?? []).includes(m.id));
@@ -596,10 +661,8 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
       } else if (what.role === 'product-row' && prod) {
         set('headline', [prod.name]); set('line', [prod.line]); set('paragraph', [prod.body ?? prod.line]); set('eyebrow', [brand]);
         set('offer', []);
-        // Two buttons: a men's and a women's where the brief's files show the product in both, else its own and the
-        // brand's -- never the same words twice.
-        const gender = new Set(filesFor(prod).map(m => (reads[m.id]?.variant ?? '').toLowerCase()).map(v => /^wom/.test(v) ? 'w' : /^men/.test(v) ? 'm' : ''));
-        set('button', gender.has('m') && gender.has('w') ? ["Shop Men's", "Shop Women's"] : [prod.cta ?? 'Shop Now', `Shop All ${brand}`.trim()]);
+        // Two buttons: a pair that reads together (rowButtons); one: the product's own.
+        set('button', new Set(roles.filter(x => x.role === 'button').map(x => x.chars)).size > 1 ? rowButtons(prod, brand, files, reads) : [prod.cta ?? 'Shop Now']);
       } else if (what.role === 'product-grid') {
         set('button', [parts.some(x => !x.off && cdpSectionOf(x)?.kind === 'cta') ? 'Shop Now' : closer?.cta ?? `Shop All ${brand}`.trim()]);
       } else if (what.role === 'product-spec' && specProduct) {
@@ -655,7 +718,9 @@ export function cdpFill(sheet: Sheet, given: Content, reads: Record<string, File
         if (button && /^shop\s+all\b/i.test(t.chars)) { texts[key] = content.closer?.cta ?? `Shop All ${brand}`; continue; }
         // Another brand's name in the campaign's own copy becomes the brief's brand.
         // (Its nav and footer too: a board's own "Shop POC" is the campaign's brand's.)
-        if (['hero', 'products', 'cta', 'section', 'copy', 'nav', 'footer'].includes(s.kind) && brand && BRANDS.test(t.chars) && !new RegExp(`\\b${brand}\\b`, 'i').test(t.chars))
+        if (['hero', 'products', 'cta', 'section', 'copy', 'nav', 'footer'].includes(s.kind) && brand && BRANDS.test(t.chars) && !new RegExp(`\\b${brand}\\b`, 'i').test(t.chars)
+          // (Only a label naming the brand -- "Shop POC"; a sentence of another brand's copy with its name swapped is still another brand's copy.)
+          && t.chars.replace(BRANDS, '').trim().split(/\s+/).filter(Boolean).length <= 3)
           texts[key] = t.chars.replace(BRANDS, brand);
         // Anything else in a section of the campaign's (not the nav, not the footer) that nothing above decided: the
         // board's words only if they're the house's own label; another campaign's never stay.
@@ -799,12 +864,30 @@ export function storyButton(briefText: string, content: Content, frame: number):
   return own || stories || 'Shop Now';
 }
 
-/** The link a brief gives its PLP card (Blake Hedges's PLP card spec: the CTA's URL): a web address on a line about the
- *  PLP, its card, the landing page or its link; else none -- never a guess. */
+/** The link a brief gives its PLP card (Blake Hedges's PLP card spec: the CTA's URL): a web address that is about the PLP
+ *  card or its landing page -- on a line saying so, or in its section (the nearest heading or label above it: "PLP Card
+ *  copy", "PLP Card link:"), the address itself on the line after its label if need be. A link about anything else (a
+ *  video embed, a PDP's A+ content, an email's or a brand page's button) is never taken for it; else none -- never a guess. */
 export function plpLink(briefText: string): string | undefined {
-  for (const line of briefText.split(/\n/)) {
-    const url = /https?:\/\/[^\s)>\]"']+/i.exec(line)?.[0];
-    if (url && /\bplp\b|landing|\bcta\b|link|url|destination/i.test(line)) return url.replace(/[.,;:]+$/, '');
+  const about = /\bplp\b|landing\s*page|product\s+listing/i;
+  const other = /video|youtube|youtu\.be|vimeo|embed|\bpdp\b|a\+|product\s+detail|\bemail\b|\bhero\b|\bstor(?:y|ies)\b|social|instagram|\bcplp\b|brand\s+page|\blp\b/i;
+  const lines = briefText.split(/\r?\n/), hasUrl = (l: string) => /https?:\/\//i.test(l);
+  for (let i = 0; i < lines.length; i++) {
+    const url = /https?:\/\/[^\s)>\]"']+/i.exec(lines[i])?.[0]?.replace(/[.,;:]+$/, '');
+    if (!url || /^https?:\/\/(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|vimeo\.com)\b/i.test(url)) continue;
+    // What it's about: its own line first, then each line above it in the same section (a blank line or two ends it),
+    // the nearest saying what it is.
+    let topic: boolean | undefined, blanks = 0;
+    for (let j = i, seen = 0; j >= 0 && seen < 8; j--) {
+      const l = lines[j];
+      if (j < i && hasUrl(l)) break;
+      if (!l.trim()) { if (++blanks > 1) break; continue; }
+      blanks = 0; seen++;
+      const label = j === i ? l.replace(/https?:\/\/\S+/gi, ' ') : l;
+      if (about.test(label)) { topic = true; break; }
+      if (other.test(label)) { topic = false; break; }
+    }
+    if (topic) return url;
   }
   return undefined;
 }

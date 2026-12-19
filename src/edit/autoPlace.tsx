@@ -88,6 +88,21 @@ const unionOf = (rects: DOMRect[]) => {
 const sigOf = (moves: Record<string, { dx: number; dy: number }>, sizes: Record<string, number>, ids: string[]) =>
   ids.map(i => `${Math.round(moves[i]?.dx ?? 0)},${Math.round(moves[i]?.dy ?? 0)},${Math.round((sizes[i] ?? 1) * 100)}`).join('|');
 
+/** Waits until the section is drawn as it will stay: its fonts in, its pictures drawn, and no layer moved over three
+ *  frames running -- so placement measures the same layout on every load, however slow a font or picture was. */
+export async function settled(box: HTMLElement) {
+  const tick = () => new Promise<void>(r => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
+  await document.fonts?.ready;
+  const scope = box.closest('.band, .sheet') ?? document.body, t0 = performance.now();
+  let last = '';
+  for (let same = 0; same < 3 && performance.now() - t0 < 5000;) {
+    const sig = [...scope.querySelectorAll('img')].every(i => i.complete)
+      ? [...scope.querySelectorAll('[data-id]')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(','); }).join('|') : '';
+    same = sig && sig === last ? same + 1 : 0; last = sig;
+    await tick();
+  }
+}
+
 /** Places a photo's copy and crop by design rules (composeCard). With
  *  `fixed` -- the designer's own crop, while following -- only the copy is
  *  placed around it and the photo is left exactly as it is. */
@@ -97,6 +112,8 @@ export async function autoPlace({ id, box, natural, initialScale, src, api, fixe
 }): Promise<Composition | null> {
   const analysis = await analysisFor(src);
   if (!analysis || !box.isConnected) return null;
+  await settled(box);
+  if (!box.isConnected) return null;
   const b = box.getBoundingClientRect();
   const k = box.clientWidth / b.width; // screen px -> the photo box's own px
   const pad = box.clientWidth * CLEARANCE;

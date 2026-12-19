@@ -13,9 +13,12 @@ import { cdpDesign, cdpSectionOf, cdpGroupOf, isButtonField, cdpSections, cdpVis
 
 export type SectionRole = 'nav' | 'header' | 'product-row' | 'product-grid' | 'product-spec' | 'sale-banner' | 'banner'
   | 'split-banner' | 'body-copy' | 'button' | 'footer' | 'section';
+/** What a role is CALLED in the app: only the user's own types, the ones the Add section menu shows (Nav, Hero, Body copy,
+ *  Product row, Product grid, Section, Button, Footer). The finer roles (a spec, a banner, a sale banner) are this file's
+ *  reading, for the fill -- the app never names a section for them: any other is a Section, its holds said after. */
 export const ROLE_NAMES: Record<SectionRole, string> = {
-  nav: 'Nav', header: 'Header', 'product-row': 'Product row', 'product-grid': 'Product grid', 'product-spec': 'Product spec',
-  'sale-banner': 'Sale banner', banner: 'Banner', 'split-banner': 'Split banner', 'body-copy': 'Body copy', button: 'Button',
+  nav: 'Nav', header: 'Hero', 'product-row': 'Product row', 'product-grid': 'Product grid', 'product-spec': 'Section',
+  'sale-banner': 'Section', banner: 'Section', 'split-banner': 'Section', 'body-copy': 'Body copy', button: 'Button',
   footer: 'Footer', section: 'Section',
 };
 
