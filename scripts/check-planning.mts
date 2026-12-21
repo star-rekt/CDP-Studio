@@ -8,7 +8,7 @@
  *  Reads the company's briefs in data/fill-fixtures and their expected lists in data/planning-expected.json (both
  *  gitignored); none there: skipped. Exits 1 on any brief whose assets differ. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { readCdpBrief, askedCount } from '../src/model/cdpBrief';
+import { readCdpBrief, askedCount, navOf } from '../src/model/cdpBrief';
 import { buildSheet } from '../src/sheet/build';
 import { deliverableFormats } from '../src/model/briefContent';
 
@@ -50,6 +50,17 @@ for (const [text, story, want, noted] of [
 ] as const) {
   const got = askedCount(text, story);
   if (got.count !== want || !!got.note !== noted) faults.push(`count "${text}": ${got.count}${got.note ? ' (noted)' : ''}, expected ${want}${noted ? ' (noted)' : ''}`);
+}
+// CPLP tile categories: the names the brief gives, never a fragment of its sentences.
+for (const [text, want] of [
+  ["Viz nav categories: Skis / Women's Skis / Ski Boots / Shop All Rossignol", ["Skis", "Women's Skis", "Ski Boots", "Shop All Rossignol"]],
+  ['Viz nav: none (single-product page). (5) Text links: "Shop All Hyperice", "Shop Massage & Recovery". (6) Footer: "Shop All Hyperice" CTA.', ['Shop All Hyperice', 'Shop Massage & Recovery']],
+  ['Viz nav: none (single-product page).', []],
+  ["3) Viz nav: Men's Insulators / Women's Insulators / Shop All Helly Hansen; 4) Product grid of featured insulators", ["Men's Insulators", "Women's Insulators", 'Shop All Helly Hansen']],
+  ['Viz nav categories: TBD by Viz Merch', []],
+] as const) {
+  const got = navOf(text);
+  if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`tiles "${text.slice(0, 50)}": ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
 }
 if (faults.length) { console.error(`check:planning: ${faults.length} faults`); for (const x of faults) console.error('  ✗', x); process.exit(1); }
 console.log(`check:planning: ${n} briefs -- every asset type and count as checked against the brief`);

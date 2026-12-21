@@ -11,6 +11,8 @@ import { migrateSheet } from '../sheet/build';
 import { repairButtons } from '../sheet/cdpFill';
 import { repairLoaded } from '../sheet/compose';
 import { listUserMedia } from '../model/userMedia';
+import { navOf } from '../model/cdpBrief';
+import { cplpRoot, cplpIndex } from '../render/templates/cdp-campaigns/cplpIds';
 
 export type Card = {
   id: string; name: string; templateId: string;
@@ -34,12 +36,47 @@ export const listSessions = (): Promise<Card[]> =>
 export const loadSession = (id: string): Promise<Sheet> =>
   fetch(`/api/sessions/${encodeURIComponent(id)}`).then(json).then(async j => {
     // On open: board words of another campaign cleared and hollow sections hidden (repairLoaded), then a stored CDP
-    // email's button words the app wrote -- older code's -- made coherent (repairButtons). Each leaves what the user typed.
+    // email's button words the app wrote -- older code's -- made coherent (repairButtons), and the colour check's panels off
+    // (dropCheckPanels). Each leaves what the user typed or set.
     const sheet = migrateSheet(j.sheet);
     let s = sheet;
     try { s = await repairLoaded(sheet, listUserMedia); } catch { s = sheet; }
-    try { return repairButtons(s, await listUserMedia()); } catch { return s; }
+    try { s = repairButtons(s, await listUserMedia()); } catch { /* as it was */ }
+    return repairTileLabels(dropCheckPanels(s));
   });
+
+/** CPLP tiles labelled as the brief names its categories, else the tile's own Shop All / New Arrivals / Best Sellers (the
+ *  user, 2026-12-20) -- never a product name or a reworded heading an older fill put there. Only a label the app wrote (none
+ *  stored, the fill's, or an AI fit of other words) is changed; a fit of the category itself, and anything typed, stay. */
+function repairTileLabels(s: Sheet): Sheet {
+  if (s.templateId !== 'cdp_campaigns') return s;
+  const tiles = s.assets.filter(a => a.format === 'cplp-card'); if (!tiles.length) return s;
+  const nav = navOf(s.brief?.text ?? ''), text = { ...s.edits.text }, aiFit = { ...(s.aiFit ?? {}) }, fillText = { ...(s.fillText ?? {}) };
+  let changed = false;
+  for (const a of tiles) {
+    const n = cplpIndex(a.id), key = `${cplpRoot(a.id)}/card-${n}/label`, want = nav[n - 1], cur = text[key];
+    // (An AI fit is the app's only while the label still reads what it wrote -- words typed over it are the user's.)
+    const fit = aiFit[key] as { from?: string; text?: string } | undefined, app = cur === undefined || fillText[key] === cur || (!!fit && fit.text === cur);
+    if (!app || (want !== undefined && (cur === want || fit?.from === want))) continue;
+    if (want === undefined) { if (cur === undefined) continue; delete text[key]; } else text[key] = want;
+    delete aiFit[key]; delete fillText[key]; changed = true;
+  }
+  return changed ? { ...s, edits: { ...s.edits, text }, aiFit, fillText } : s;
+}
+
+/** Panels behind words that the colour check made, off (text colour only, the user 2026-12-20: a panel is a design change
+ *  someone has to undo by hand) -- where still exactly what it wrote; one the user set or changed stays. */
+function dropCheckPanels(s: Sheet): Sheet {
+  const auto = s.contrastAuto ?? {}, keys = Object.keys(auto).filter(k => k.endsWith('|bg') && auto[k]);
+  if (!keys.length) return s;
+  const paint = { ...s.edits.paint }, kept = { ...auto };
+  for (const k of keys) {
+    const id = k.slice(0, -3), p = paint[id];
+    if (p?.bg === auto[k]) { const { bg: _b, pad: _p, ...rest } = p; if (Object.keys(rest).length) paint[id] = rest; else delete paint[id]; }
+    delete kept[k];
+  }
+  return { ...s, edits: { ...s.edits, paint }, contrastAuto: kept };
+}
 
 export const saveSession = (s: Sheet): Promise<void> =>
   fetch(`/api/sessions/${encodeURIComponent(s.id)}`,

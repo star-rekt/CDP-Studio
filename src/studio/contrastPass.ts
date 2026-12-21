@@ -72,14 +72,8 @@ export function applyVerdicts(s: Sheet, votes: Record<string, Record<string, Ver
   };
   const put = (id: string, v: Verdict) => {
     const fg = ours(id, paint[id]?.fg), bg = ours(`${id}|bg`, paint[id]?.bg);
-    if (v.scrim) {
-      // (A panel only behind words whose colour is the check's to set, over a fill that's its own or none.)
-      if (fg === 'hand' || bg === 'hand') return;
-      const c = v.scrim.color === '#FFFFFF' ? '255,255,255' : '0,0,0', css = `rgba(${c},${v.scrim.alpha})`;
-      paint[id] = { ...paint[id], fg: v.to, bg: css, pad: v.pad ?? 8 }; auto[id] = v.to; auto[`${id}|bg`] = css; return;
-    }
-    // (The words' own colour reads now: a panel the check made earlier comes off.)
-    if (bg === 'ours' && (v.switch || v.unscrim)) { const { bg: _b, pad: _p, ...rest } = paint[id]; paint[id] = rest; delete auto[`${id}|bg`]; }
+    // (Text colour only (the user, 2026-12-20): never a panel. One an earlier check made comes off.)
+    if (bg === 'ours') { const { bg: _b, pad: _p, ...rest } = paint[id]; paint[id] = rest; delete auto[`${id}|bg`]; }
     if (v.switch && v.to && fg !== 'hand' && paint[id]?.fg !== v.to) { paint[id] = { ...paint[id], fg: v.to }; auto[id] = v.to; }
   };
   // (Backcountry's own lines the check once wrote to, before it knew their words by `field/0`: put back as the template draws them.)
@@ -102,22 +96,15 @@ export function applyVerdicts(s: Sheet, votes: Record<string, Record<string, Ver
   const seenNow = { ...(s.contrastSeen ?? {}), ...seen }, sigs = sigsOf({ ...s, edits: { ...s.edits, paint } });
   const fresh = (a: string) => seenNow[a] === sigs[a] || !(a in sigs);
   const allFresh = Object.keys(sigs).every(fresh);
-  // Words shared by several assets: one colour and one panel for all, settled on what every one of them needs. (Every
+  // Words shared by several assets: one colour for all, settled on what every one of them needs. (Every
   // line with kept votes, not only this batch's: one whose drawers were all measured in earlier batches settles now.)
   for (const id of new Set([...sharedIds, ...Object.keys(keep)])) {
     if (!(known[id] ? known[id].every(d => fresh(d) && keep[id]?.[d]) : allFresh)) continue;
     const vs = Object.values(keep[id]);
-    if (!vs.some(v => v.switch)) continue;
-    const plain = vs.every(v => v.switch && !v.scrim && v.to === vs[0].to);
-    if (plain) { put(id, vs[0]); continue; }
-    if (!vs.every(v => v.options)) continue;
-    // (Light words on black, dark on white: the least panel every asset's picture asks of that pair.)
-    const need = (c: string) => vs.some(v => v.options![c] == null) ? null : Math.max(...vs.map(v => v.options![c]!));
-    const bk = need('#000000'), wh = need('#FFFFFF');
-    if (bk === null && wh === null) continue;
-    const useBlack = bk !== null && (wh === null || bk <= wh), alpha = (useBlack ? bk : wh)!;
-    put(id, { switch: true, to: useBlack ? '#FFFFFF' : '#121212', pad: Math.max(...vs.map(v => v.pad ?? 8)),
-      ...(alpha > 0 ? { scrim: { color: useBlack ? '#000000' : '#FFFFFF', alpha } } : {}) });
+    // (One colour for all: switched where every asset that draws the words asks for the same one; a panel an earlier check
+    // made comes off either way.)
+    if (vs.every(v => v.switch && v.to === vs[0].to)) put(id, vs[0]);
+    else if (vs.some(v => v.unscrim)) put(id, { switch: false, to: '', unscrim: true });
   }
   const { contrastPending: _p, contrastVotes: _v, ...rest } = s;
   return { ...rest, edits: { ...s.edits, paint }, contrastAuto: auto, contrastDrawers: drawers, contrastShared: keep, contrastSeen: seenNow };

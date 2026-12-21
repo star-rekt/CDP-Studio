@@ -152,6 +152,19 @@ const NOT_COUNTS = /\b\d+\s*[:x×]\s*\d+\b|\$\s*\d[\d,.]*|\b\d[\d,.]*\s*(?:%|px\
 /** The most of one deliverable a brief plausibly asks for: a reading above it is a misread, not an ask. */
 const MOST = 10;
 
+/** The brand page's categories as the brief names them, for its CPLP tiles: "Viz nav categories: Skis / Women's Skis / Ski
+ *  Boots / Shop All Rossignol". Names it quotes are taken as written ("none (single-product page). (5) Text links: \"Shop All
+ *  Hyperice\", \"Shop Massage & Recovery\"" is those two); "none" with nothing quoted is none; otherwise only the pieces that
+ *  read as a name -- short, no brackets, colons or full stops -- never a fragment of a sentence. */
+export function navOf(text: string): string[] {
+  const v = /viz(?:ual)?\s+nav[^:\n]*:\s*([^\n]+)/i.exec(text)?.[1]?.trim() ?? '';
+  const quoted = [...v.matchAll(/["“]([^"“”]{2,40})["”]/g)].map(m => m[1].trim());
+  if (quoted.length) return [...new Set(quoted)];
+  if (!v || /^(?:none|n\/a|tbd|tbc|no\b)/i.test(v)) return [];
+  // (The list ends where the brief's next item starts: "…/ Shop All Helly Hansen; 4) Product grid …".)
+  return v.split(/;|\s\(?\d+\)\s/)[0].split(/\s*[\/,|]\s*/).map(x => x.trim()).filter(x => x && x.length <= 40 && x.split(/\s+/).length <= 5 && !/[():.;]/.test(x));
+}
+
 /** How many a piece asks for: "x2", "2x", "Email: x1", "1 HP card", "1 set, 3 frames". */
 function countOf(text: string, story: boolean): number {
   const t = text.replace(NOT_COUNTS, ' ');
@@ -292,7 +305,7 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
       if (count > 0 && !deliverables.some(d => d.format === format)) deliverables.push({ format, count, evidence });
     };
     const sides = ['left', 'right'].filter(side => new RegExp(`callout[^,\\n]*\\b${side}\\b`, 'i').test(text)).length;
-    const nav = /viz(?:ual)?\s+nav[^:\n]*:\s*([^\n]+)/i.exec(text)?.[1].split(/\s*[\/,|]\s*/).filter(Boolean) ?? [];
+    const nav = navOf(text);
     add('brand-billboard', 1, 'CPLP: the brand billboard (hero)');
     if (/callout/i.test(text)) { add('cplp-callout', Math.max(1, sides), 'CPLP: callouts'); add('cplp-callout-mobile', Math.max(1, sides), 'CPLP: callouts, mobile'); }
     // "No tiles" is none (Columbia's "custom rules page with just amazepuff styles, no tiles").
@@ -356,7 +369,7 @@ export function readCdpBrief(text: string, title = ''): CdpBrief {
     skus: skusIn([s.skus, s.comments].filter(Boolean).join('\n')),
     featured: skusIn(s.skus ?? ''),
     plpTargeting: s.plp || undefined,
-    nav: /viz(?:ual)?\s+nav[^:\n]*:\s*([^\n]+)/i.exec(text)?.[1].split(/\s*[\/,|]\s*/).map(x => x.trim()).filter(Boolean) ?? [],
+    nav: navOf(text),
     blocks: blocksIn(s.skus ?? ''),
     theme: themeOf(title),
   };

@@ -24,7 +24,7 @@ export type Verdict = { switch: boolean; to: string; stuck?: boolean; held?: num
   scrim?: { color: string; alpha: number };
   /** The least panel each pairing needs (null: none will do): what words shared by several assets are settled on. */
   options?: Record<string, number | null>;
-  /** The line has a panel the check made, and reads without it: take it off. */
+  /** The line has a panel an earlier check made: take it off (text colour only, the user 2026-12-20). */
   unscrim?: boolean;
   /** How far a panel reaches past the line's box (px), to cover its words' lines with some room. */
   pad?: number };
@@ -115,32 +115,8 @@ function behind(px: Buffer, W: number, H: number, boxes: number[][], y0s = 0) {
   }
   return ls;
 }
-/** The same pixels as rgb triples, for what a panel over them would make of them. */
-function behindRgb(px: Buffer, W: number, H: number, boxes: number[][], y0s = 0) {
-  const out: number[][] = [], step = stepOf(boxes);
-  for (const [x, y0box, w, h] of boxes) {
-    const y = y0box - y0s;
-    const x0 = Math.max(0, Math.round(x + 1)), y0 = Math.max(0, Math.round(y + 1)), x1 = Math.min(W, Math.round(x + w - 1)), y1 = Math.min(H, Math.round(y + h - 1));
-    for (let j = y0; j < y1; j += step) for (let i = x0; i < x1; i += step) { const k = (j * W + i) * 4; out.push([px[k], px[k + 1], px[k + 2]]); }
-  }
-  return out;
-}
 /** The 10th-percentile contrast of a colour over the luminances. */
 const p10 = (l: number, ls: number[]) => { const r = ls.map(b => ratio(l, b)).sort((a, b) => a - b); return r[Math.floor(r.length * 0.1)] ?? 0; };
-/** The least panel (black or white, in steps of 5%) that brings the words to the bar over 95% of the pixels (a margin on the
- *  90% asked, for the steps and the sampling), for each pairing -- light words on black, dark words on white -- null where even
- *  90% won't. */
-function scrimOptions(rgb: number[][], bar: number) {
-  const out: Record<string, number | null> = {};
-  for (const [color, tl, c] of [['#000000', PAPER_L, 0], ['#FFFFFF', INK_L, 255]] as const) {
-    out[color] = null;
-    for (let a = 0; a <= 0.9001; a += 0.05) {
-      const ls = rgb.map(p => lum(p.map(v => v * (1 - a) + c * a)));
-      if (share(tl, ls, bar) >= 0.95) { out[color] = Math.round(a * 100) / 100; break; }
-    }
-  }
-  return out;
-}
 const share = (l: number, ls: number[], bar: number) => ls.filter(b => ratio(l, b) >= bar).length / ls.length;
 
 /** One asset of a saved campaign, drawn by the studio at `origin`: what each of its lines should do. */
@@ -218,17 +194,10 @@ export async function contrastOf(origin: string, session: string, asset: { id: s
       // (Never to a colour that reads worse at its worst than the one it has.)
       const better = then >= 0.9 || (then >= now + 0.1 && p10(cands.get(to) ?? 0, ls) > p10(lum(t.color), ls));
       const v: Verdict = { switch: !holds && better, to, ...(!holds && then < 0.9 ? { stuck: true } : {}), held: Math.round(Math.max(now, then) * 100) / 100 };
-      const opts = t.panel ? null : scrimOptions(behindRgb(bd.data, bd.width, bd.height, t.rects, bd.y0), bar);
-      if (opts) v.options = opts;
-      // (A panel is the line's own box; the words' lines can reach past it: padded to cover them, and a little more.)
-      const reach = Math.max(0, t.box[0] - Math.min(...t.rects.map(r => r[0])), t.box[1] - Math.min(...t.rects.map(r => r[1])),
-        Math.max(...t.rects.map(r => r[0] + r[2])) - (t.box[0] + t.box[2]), Math.max(...t.rects.map(r => r[1] + r[3])) - (t.box[1] + t.box[3]));
-      v.pad = Math.ceil(reach) + 8;
-      if (!holds && then < 0.9 && opts) {
-        // (No colour reads it: a panel behind the words, the least that does.)
-        const bk = opts['#000000'], wh = opts['#FFFFFF'], useBlack = bk !== null && (wh === null || bk <= wh), alpha = useBlack ? bk : wh;
-        if (alpha !== null) { Object.assign(v, { switch: true, to: useBlack ? PAPER : INK, scrim: { color: useBlack ? '#000000' : '#FFFFFF', alpha: Math.max(alpha, 0.05) } }); delete v.stuck; }
-      } else if (holds && madeBg.includes(t.id)) v.unscrim = true;
+      // (Text colour only (the user, 2026-12-20): never a panel behind words -- a panel is a design change someone has to
+      // undo by hand. A line no colour reads takes the one that reads clearly better, else stays as designed (`stuck`).
+      // A panel an earlier check made comes off.)
+      if (madeBg.includes(t.id)) v.unscrim = true;
       out[t.id] = out[t.id]?.switch ? out[t.id] : v;
     }
     tick('done');
